@@ -1,0 +1,193 @@
+# TOLO CALLEJERO 3D
+
+**Fútbol callejero sin reglas, en 3D, para 1 a 4 jugadores.**  
+Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador).
+
+![TOLO CALLEJERO 3D](capturas/tolo.png)
+
+## Qué es
+
+Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
+
+- Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
+- **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
+- **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
+- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
+- **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint.
+- **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
+- **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
+- **Personajes 3D humanos estilizados**: proporciones, caras, peinados, accesorios y equipaciones con números/nombres.
+- **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
+- **Repeticiones** automáticas de los goles con cámara de barrio.
+- **Muerte súbita** si hay empate a los 3 minutos.
+- Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
+
+## Planteles
+
+- **Los Rojos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
+- **Los Azules:** Cilia Pretel Gallo, Davincho Chito, Elsa Polindo, Aquiles Castro y Rosa Mesa (arquera).
+
+La cancha está llena de letreros del barrio: **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco** y **La combi completa (Cho, Cu, Te)**.
+
+## Cómo jugar en Windows
+
+1. Descomprimí la carpeta.
+2. Doble clic en **`JUGAR.bat`**.
+3. Se abre Edge/Chrome en modo aplicación y pantalla completa.
+4. Si el `.bat` no funciona, abrí **`index.html`** con Edge o Chrome.
+
+No requiere instalación, conexión a internet ni assets externos: todo (modelos, texturas, sonido) se genera por código.
+
+### Linux
+
+También corre en Linux con Chrome/Chromium:
+
+```bash
+cd soccer_tolo
+chmod +x JUGAR.sh   # solo la primera vez
+./JUGAR.sh
+```
+
+O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
+
+### Android / tablet
+
+El juego también corre en Chrome/Edge de Android. Hay dos formas de abrirlo:
+
+**A) Servirlo desde la PC (misma Wi-Fi):**
+
+```bash
+cd /home/devpaul/Documents/dev_projects/DevPaul/soccer_tolo
+python3 -m http.server 8099 --bind 0.0.0.0
+```
+
+En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
+
+**B) Subirlo a un hosting estático** (Netlify Drop, GitHub Pages, etc.) y abrir la URL desde el teléfono.
+
+- En Android hay **controles táctiles para 1 jugador** (P1). La IA completa los equipos.
+- Tocá **JUGAR** y el juego intenta entrar en pantalla completa y bloquear horizontal.
+- Si no gira, girá el teléfono: aparece un cartel que lo pide.
+- También podés conectar un mando Xbox por Bluetooth; con eso sumás P2–P4.
+- La primera vez tocá la pantalla para habilitar el audio.
+
+![Controles táctiles](capturas/android.png)
+
+### Controles táctiles
+
+| Zona | Acción |
+|---|---|
+| Joystick izquierdo | Mover |
+| **X** | Disparar / cubrirse |
+| **A** | Pase corto |
+| **Y** | Pase largo / mantener = sale el arquero |
+| **B** | Centro / objeto / plancha; mantener = brutal |
+| **RT** | Sprint |
+| **II** | Pausa |
+| **C / M** | Cámara / sonido |
+
+**Rendimiento:** en táctil se activa automáticamente el modo bajo (sin sombras dinámicas y pixel ratio 1). Se puede forzar con `?low=1` en cualquier equipo o desactivar en táctil con `?low=0`. `?touch=1` fuerza el modo táctil en un navegador de escritorio.
+
+> No es un APK: es una app web. Se puede empaquetar como APK/PWA más adelante con Capacitor, pero el juego actual se juega desde el navegador.
+
+### Menú
+
+- Cada jugador pulsa **su botón de tiro** para entrar:
+  - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
+  - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
+- `ENTER` o `START` para empezar.
+- Los equipos se balancean solos (máx. 2 humanos por equipo).
+
+### Controles Xbox (modo FIFA)
+
+| Botón | Ataque | Defensa / sin pelota |
+|---|---|---|
+| **X** | Disparar (mantener = cargar) | **Cubrirse**: menos daño y empuje |
+| **A** | Pase corto | — |
+| **Y** | Pase largo / filtrado | Mantener: **sale el arquero** |
+| **B** | Centro | **Objeto** o **planchazo**; mantener = **guascazo/planchazo brutal** |
+| **RT** | Sprint | Sprint |
+| **START** | Pausa | Pausa |
+
+### Teclado (hasta 4)
+
+| Jugador | Mover | X tiro | A pase corto | Y pase largo | B centro/objeto | Sprint |
+|---|---|---|---|---|---|---|
+| P1 | WASD | ESPACIO | E | R | Q | SHIFT |
+| P2 | Flechas | `.` | `,` | RSHIFT | `/` | RCTRL |
+| P3 | IJKL | U | O | Y | P | H |
+| P4 | Numpad 8456 | Numpad 0 | Numpad 1 | Numpad 2 | Numpad 3 | Numpad 7 |
+
+`C` cambia cámara, `M` silencia, `ESC` pausa.
+
+## Mecánicas
+
+- **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
+- **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
+- **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto.
+- **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Si lo matan, queda el arco abierto.
+- **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
+- **Partido**: 3 minutos; empate → muerte súbita.
+
+## Estructura
+
+```
+soccer_tolo/
+├── index.html            # UI y canvas
+├── css/estilo.css         # HUD, menú, pausa, fin, carteles
+├── src/
+│   ├── main.js            # arranque, loop, resize, teclas globales
+│   ├── game.js            # estados, reglas, goles, repeticiones, daño
+│   ├── entities.js        # jugador, pelota, pickups, vida/muerte
+│   ├── ai.js              # arqueros y jugadores IA
+│   ├── models.js          # personajes, objetos, pelota, iconos SVG
+│   ├── world.js           # cancha, rejas, arcos, tribuna, ciudad, luces
+│   ├── camera.js          # cámara CALLE / FIFA STREET / TV
+│   ├── fx.js              # partículas, humo, rayos, ondas, estelas
+│   ├── audio.js           # WebAudio procedural (SFX, música, tribuna)
+│   ├── input.js           # teclado 4P + gamepads Xbox
+│   ├── ui.js              # menú, HUD, pausa, fin, confeti
+│   ├── const.js           # constantes, roster, objetos, teclas
+│   └── utils.js           # matemática y helpers
+├── game.bundle.js         # build listo para jugar (Three.js incluido)
+├── JUGAR.bat              # lanzador Windows
+├── JUGAR.sh               # lanzador Linux
+├── LEEME.txt              # instrucciones para jugadores
+├── capturas/              # capturas del juego
+├── package.json           # build reproducible con esbuild
+└── LICENSE
+```
+
+## Desarrollo
+
+```bash
+npm install
+npm run build        # bundle minificado
+npm run build:debug  # bundle legible
+npm run serve        # http://127.0.0.1:8099
+```
+
+- Three.js r170 + esbuild. Sin frameworks de UI.
+- El bundle es un IIFE clásico para que funcione también abriendo `index.html` con `file://`.
+- `?auto=1..4` arranca una partida de prueba con esa cantidad de jugadores.
+- `?touch=1` fuerza controles táctiles; `?low=1`/`?low=0` fuerza calidad baja/alta.
+- `window.__TOLO__` expone el estado para depuración, incluido `step(segundos)` para pruebas deterministas.
+
+## Skills aplicadas
+
+Este proyecto se construyó usando las skills de `awesome-gamedev-agent-skills` como guía:
+
+- **prototype-fast**: alcance acotado, verbos claros (patear, golpear, cubrirse) y prueba jugable temprana.
+- **game-feel**: trauma shake, hit-stop, squash de cámara, partículas, flashes y knockback.
+- **input-systems**: acciones por intención, deadzone radial, gamepads hot-join, teclado 4P.
+- **game-ai**: percepción → decisión → steering, arquero con rush, reacción humana y separación.
+- **camera-systems**: seguimiento exponencial independiente del framerate, look-ahead, límites y modos.
+- **audio-design**: buses master/SFX/música/tribuna, variación de SFX, música adaptativa simple y ducking manual.
+- **game-ui-ux**: HUD legible, cartas de jugador, menú de lobby y pausa.
+- **level-design**: cancha cerrada, zonas de objetos y lectura del espacio.
+- **physics-tuning**: paso fijo 120 Hz, rebotes estables y anti-tunneling del balón.
+
+## Créditos
+
+Hecho por **DevPaul** con Three.js, WebAudio y ganas de romper todo.  
+Inspirado en el fútbol callejero y en FIFA Street.

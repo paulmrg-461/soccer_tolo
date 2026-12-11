@@ -1,0 +1,115 @@
+========================================================
+  TOLO CALLEJERO 3D
+  Fútbol de barrio sin reglas — creado por DevPaul
+========================================================
+
+CÓMO JUGAR (Windows 10/11)
+1. Descomprimí esta carpeta si vino en ZIP.
+2. Hacé doble clic en "JUGAR.bat".
+3. Si Windows pregunta, permití abrir Edge/Chrome. El juego corre
+   en el navegador en modo aplicación, sin instalar nada.
+4. Si el .bat no abre, abrí "index.html" con Edge o Chrome.
+
+JUGADORES
+- 1 a 4 jugadores en la misma PC.
+- Máximo 2 humanos por equipo. La IA completa los 5 de cada equipo
+  (4 jugadores de campo + 1 arquero).
+- En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar:
+    P1: ESPACIO       P2: .       P3: U       P4: NUM 0
+    Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Enter o START para empezar.
+
+CONTROLES XBOX (MODO FIFA)
+  X .......... Disparar. Mantener = cargar más potencia.
+               Sin pelota: CUBRIRSE (recibís menos daño y empuje).
+  A .......... Pase corto.
+  Y .......... Pase largo / pase filtrado.
+               Mantener Y SIN pelota: SALE EL ARQUERO de tu equipo.
+  B .......... Centro con pelota.
+               Sin pelota: golpe con el objeto que tengas.
+               Mantener B: planchazo brutal o guascazo con objeto
+               (tarda más, pega muchísimo más fuerte).
+  RT ......... Sprint.
+  START ...... Pausa.
+
+TECLADO (4 jugadores)
+  P1: WASD + ESPACIO(X) + E(A) + R(Y) + Q(B) + SHIFT
+  P2: FLECHAS + .(X) + ,(A) + RSHIFT(Y) + /(B) + RCTRL
+  P3: IJKL + U(X) + O(A) + Y(Y) + P(B) + H
+  P4: NUMPAD 8456 + 0(X) + 1(A) + 2(Y) + 3(B) + 7
+
+REGLAS
+- No hay reglas. No hay faltas, offside, outs ni tarjetas.
+- La pelota NUNCA sale: rebota en las rejas y en los muros.
+- Los arcos están abiertos: entrá con todo.
+
+OBJETOS (se recogen caminando)
+  Martillo, cadena, extintor, silla, casco, palo y taser.
+  Cada uno tiene usos limitados y efectos distintos:
+  - Martillo: mazazo y onda de choque.
+  - Cadena: enreda y frena al rival.
+  - Extintor: nube de humo que empuja a todos.
+  - Silla: sillazo brutal, se rompe.
+  - Casco: aguanta un golpe y te deja cabecear.
+  - Palo: alcance largo.
+  - Taser: electrocución por un instante (bueno, dos).
+
+VIDA Y CAÍDOS
+- Los golpes acumulan daño. Cuando la vida llega a 0, el jugador
+  queda CAÍDO en la cancha.
+- Los caídos NO desaparecen: estorban, bloquean la pelota y solo
+  los puede mover un jugador vivo empujándolos con el cuerpo.
+- No hay respawn durante el partido. En la revancha vuelven todos.
+
+CÁMARA Y SONIDO
+- C: cambia entre CALLE / FIFA STREET / TV.
+- M: silencia o prende el sonido.
+- ESC o START: pausa.
+
+BANDAS / EXTRAS
+- Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
+- Repetición automática de los goles (X para saltar).
+- Perro callejero, tribuna, comentarios y mucho descontrol.
+
+PROBLEMAS COMUNES
+- Si se ve lento: cerrá otras pestañas/programas y actualizá Edge/Chrome.
+- Si no hay sonido: hacé clic una vez dentro del juego y revisá M.
+- Si el mando no aparece: conectalo antes de abrir el juego y pulsá
+  un botón en el menú. En Windows, probá con cable USB.
+- Para pantalla completa: F11 (o el .bat ya abre en fullscreen).
+
+CRÉDITOS
+  Creado por DevPaul.
+  Hecho con Three.js, WebAudio y muchas ganas de romper todo.
+  Inspirado en el fútbol callejero y en FIFA Street.
+
+LINUX
+- Abrí una terminal en esta carpeta y ejecutá:
+      chmod +x JUGAR.sh   (solo la primera vez)
+      ./JUGAR.sh
+- También podés abrir index.html con Chrome/Chromium o con:
+      xdg-open index.html
+- Los mandos Xbox funcionan igual que en Windows si el navegador
+  los detecta. Conectalos antes de abrir el juego.
+
+ANDROID / TABLET
+- El juego corre en Chrome/Edge de Android.
+- Forma fácil: serví esta carpeta desde la PC en la misma Wi-Fi:
+      python3 -m http.server 8099 --bind 0.0.0.0
+  y abrí en el teléfono:
+      http://IP_DE_TU_PC:8099
+- También podés subir la carpeta a Netlify Drop / GitHub Pages y abrir la URL.
+- En Android hay controles táctiles para 1 jugador (P1):
+      joystick izquierdo = mover
+      X = disparo / cubrirse
+      A = pase corto
+      Y = pase largo / mantener = sale el arquero
+      B = centro / objeto / plancha (mantener = brutal)
+      RT = sprint
+      II = pausa
+      C / M = cámara / sonido
+- Tocá JUGAR para entrar en pantalla completa y horizontal.
+- En táctil se activa el modo rendimiento (sin sombras dinámicas).
+  Para forzar: ?low=1 (bajo) o ?low=0 (alto). ?touch=1 fuerza táctil.
+- Con un mando Xbox por Bluetooth podés sumar P2-P4.
+- No es un APK: es una app web que corre en el navegador.
