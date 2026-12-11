@@ -1,0 +1,304 @@
+// ============================================================
+//  Input: teclado para 4 + gamepads (hot-join)
+//  Acciones por intención, no por tecla (input-systems)
+// ============================================================
+import { KEYMAPS } from './const.js';
+import { clamp } from './utils.js';
+
+const MOVE_CODES = new Set();
+for (const km of KEYMAPS) {
+  for (const k of ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'join']) {
+    if (km[k]) MOVE_CODES.add(km[k]);
+  }
+}
+MOVE_CODES.add('Enter');
+MOVE_CODES.add('NumpadEnter');
+MOVE_CODES.add('Escape');
+MOVE_CODES.add('KeyP');
+MOVE_CODES.add('KeyM');
+MOVE_CODES.add('KeyC');
+MOVE_CODES.add('KeyR');
+
+const DEADZONE = 0.18;
+const CURVE = 1.25;
+
+export function detectTouch() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.get('touch') === '1') return true;
+    if (params.get('touch') === '0') return false;
+    return window.matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+function stick(x, y) {
+  const mag = Math.hypot(x, y);
+  if (mag <= DEADZONE) return { x: 0, y: 0, len: 0 };
+  const scaled = Math.min((mag - DEADZONE) / (1 - DEADZONE), 1);
+  const m = Math.pow(scaled, CURVE) / mag;
+  return { x: x * m, y: y * m, len: Math.min(scaled, 1) };
+}
+
+export class InputManager {
+  constructor(onJoin) {
+    this.onJoin = onJoin || (() => {});
+    this.held = new Set();
+    this.just = new Set();
+    this.slots = [null, null, null, null]; // {type:'key', km} | {type:'pad', pad} | {type:'touch'}
+    this.pads = new Map(); // padIndex -> {prev:[], connected}
+    this.touchDevice = detectTouch();
+    this.touch = {
+      mx: 0, mz: 0,
+      shoot: false, long: false, cross: false, sprint: false,
+    };
+    this.touchJust = new Set();
+    this.startEdge = false;
+    this.pauseEdge = false;
+    this.anyShootEdge = false;
+    this.joinEnabled = true;
+
+    this._onKeyDown = (e) => {
+      const code = e.code;
+      if (MOVE_CODES.has(code)) {
+        e.preventDefault();
+      }
+      if (!e.repeat) {
+        this.just.add(code);
+        // hot-join de teclado: cada jugador tiene su tecla de tiro
+        if (this.joinEnabled) {
+          KEYMAPS.forEach((km, i) => {
+            if (code === km.join && !this.slots[i]) {
+              this.slots[i] = { type: 'key', km: i };
+              this.onJoin(i, 'key');
+            }
+          });
+        }
+      }
+      this.held.add(code);
+    };
+
+    this._onKeyUp = (e) => {
+      this.held.delete(e.code);
+    };
+
+    this._onBlur = () => {
+      this.held.clear();
+      this.clearTouch();
+    };
+
+    window.addEventListener('keydown', this._onKeyDown, { passive: false });
+    window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
+  }
+
+  get joinedCount() {
+    return this.slots.filter(Boolean).length;
+  }
+
+  freeSlot() {
+    return this.slots.findIndex((s) => !s);
+  }
+
+  isJoined(slot) {
+    return !!this.slots[slot];
+  }
+
+  // Llamado una vez por frame, antes de leer acciones.
+  update() {
+    this.startEdge = false;
+    this.pauseEdge = false;
+    this.anyShootEdge = false;
+
+    if (this.just.has('Enter') || this.just.has('NumpadEnter')) {
+      this.startEdge = true;
+    }
+    if (this.just.has('Escape')) {
+      this.pauseEdge = true;
+    }
+
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (let i = 0; i < pads.length; i++) {
+      const pad = pads[i];
+      if (!pad || !pad.connected) {
+        this.pads.delete(i);
+        continue;
+      }
+      let rec = this.pads.get(i);
+      if (!rec) {
+        rec = { prev: pad.buttons.map(() => false), axesPrev: [0, 0] };
+        this.pads.set(i, rec);
+      }
+      const b = pad.buttons;
+      const pressed = (idx) => !!(b[idx] && b[idx].pressed);
+      rec.just = {
+        0: this._edge(rec, pressed, 0),
+        1: this._edge(rec, pressed, 1),
+        2: this._edge(rec, pressed, 2),
+        3: this._edge(rec, pressed, 3),
+        9: this._edge(rec, pressed, 9),
+      };
+
+      // unirse con cualquier botón de cara (A/B/X/Y) o Start
+      const joinBtn = this.joinEnabled && (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3] || rec.just[9]);
+      const assigned = this.slots.some((s) => s && s.type === 'pad' && s.pad === i);
+      if (!assigned && joinBtn) {
+        const slot = this.freeSlot();
+        if (slot >= 0) {
+          this.slots[slot] = { type: 'pad', pad: i };
+          this.onJoin(slot, 'pad');
+        }
+      }
+      if (assigned) {
+        if (rec.just[9]) this.startEdge = true;
+        if (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3]) this.anyShootEdge = true;
+      }
+      // guardar estados
+      for (let k = 0; k < b.length; k++) rec.prev[k] = !!(b[k] && b[k].pressed);
+      rec.axesPrev[0] = pad.axes[0] || 0;
+      rec.axesPrev[1] = pad.axes[1] || 0;
+    }
+
+    for (const km of KEYMAPS) {
+      if (this.just.has(km.shoot)) this.anyShootEdge = true;
+    }
+
+    if (this.touchJust.has('start')) this.startEdge = true;
+    if (this.touchJust.has('shoot')) this.anyShootEdge = true;
+  }
+
+  _edge(rec, pressedFn, idx) {
+    const now = pressedFn(idx);
+    const was = !!rec.prev[idx];
+    return now && !was;
+  }
+
+  endFrame() {
+    this.just.clear();
+    this.touchJust.clear();
+  }
+
+  // ---------------------------------------------------------
+  // Controles táctiles (un solo jugador en pantalla)
+  // ---------------------------------------------------------
+  setTouchAxis(x, z) {
+    this.touch.mx = clamp(x, -1, 1);
+    this.touch.mz = clamp(z, -1, 1);
+  }
+
+  setTouchHeld(action, held) {
+    if (action in this.touch) this.touch[action] = !!held;
+  }
+
+  pressTouch(action) {
+    this.touchJust.add(action);
+    if (action in this.touch) this.touch[action] = true;
+  }
+
+  clearTouch() {
+    this.touch.mx = 0;
+    this.touch.mz = 0;
+    this.touch.shoot = false;
+    this.touch.long = false;
+    this.touch.cross = false;
+    this.touch.sprint = false;
+    this.touchJust.clear();
+  }
+
+  // Acción cruda de un slot (0..3). Devuelve intención neutral si está libre.
+  get(slot) {
+    const s = this.slots[slot];
+    const out = {
+      mx: 0, mz: 0, moveLen: 0,
+      shootHeld: false, shootPressed: false,
+      shortPressed: false, longPressed: false, longHeld: false,
+      crossPressed: false, crossHeld: false,
+      itemPressed: false, sprint: false,
+      isPad: false,
+    };
+    if (!s) return out;
+
+    if (s.type === 'key') {
+      const km = KEYMAPS[s.km];
+      let x = 0, z = 0;
+      if (this.held.has(km.left)) x -= 1;
+      if (this.held.has(km.right)) x += 1;
+      if (this.held.has(km.up)) z -= 1;
+      if (this.held.has(km.down)) z += 1;
+      const l = Math.hypot(x, z);
+      if (l > 1) { x /= l; z /= l; }
+      out.mx = x;
+      out.mz = z;
+      out.moveLen = Math.min(l, 1);
+      out.shootHeld = this.held.has(km.shoot);
+      out.shootPressed = this.just.has(km.shoot);
+      out.shortPressed = this.just.has(km.short);
+      out.longPressed = this.just.has(km.long);
+      out.longHeld = this.held.has(km.long);
+      out.crossPressed = this.just.has(km.cross);
+      out.crossHeld = this.held.has(km.cross);
+      out.sprint = this.held.has(km.sprint);
+    } else if (s.type === 'touch') {
+      const t = this.touch;
+      out.mx = t.mx;
+      out.mz = t.mz;
+      out.moveLen = Math.min(1, Math.hypot(t.mx, t.mz));
+      out.shootHeld = t.shoot;
+      out.shootPressed = this.touchJust.has('shoot');
+      out.shortPressed = this.touchJust.has('short');
+      out.longPressed = this.touchJust.has('long');
+      out.longHeld = t.long;
+      out.crossPressed = this.touchJust.has('cross');
+      out.crossHeld = t.cross;
+      out.sprint = t.sprint;
+      out.isTouch = true;
+    } else {
+      const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];
+      if (!pad) return out;
+      const st = stick(pad.axes[0] || 0, pad.axes[1] || 0);
+      out.mx = st.x;
+      out.mz = st.y;
+      out.moveLen = st.len;
+      out.isPad = true;
+      const pr = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const rec = this.pads.get(s.pad);
+      // Xbox: A=0 pase corto, B=1 centro/planchazo/objeto, X=2 disparo/cubrirse, Y=3 pase largo/arquero
+      out.shootHeld = pr(2);
+      out.shootPressed = !!(rec && rec.just && rec.just[2]);
+      out.shortPressed = !!(rec && rec.just && rec.just[0]);
+      out.longHeld = pr(3);
+      out.longPressed = !!(rec && rec.just && rec.just[3]);
+      out.crossHeld = pr(1);
+      out.crossPressed = !!(rec && rec.just && rec.just[1]);
+      out.sprint = pr(7) || pr(5);
+      // Botón de pánico: start también pausa
+      if (rec && rec.just && rec.just[9]) out.pause = true;
+    }
+    return out;
+  }
+
+  get startPressed() { return this.startEdge; }
+  get pausePressed() { return this.pauseEdge; }
+  get anyShootPressed() { return this.anyShootEdge; }
+
+  rumble(slot, weak = 0.4, strong = 0.3, ms = 120) {
+    const s = this.slots[slot];
+    if (!s || s.type !== 'pad') return;
+    const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];
+    const actuator = pad && pad.vibrationActuator;
+    if (!actuator || !actuator.playEffect) return;
+    try {
+      actuator.playEffect('dual-rumble', {
+        startDelay: 0, duration: ms,
+        weakMagnitude: weak, strongMagnitude: strong,
+      }).catch(() => {});
+    } catch (e) { /* sin rumble, no pasa nada */ }
+  }
+
+  destroy() {
+    window.removeEventListener('keydown', this._onKeyDown);
+    window.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
+  }
+}

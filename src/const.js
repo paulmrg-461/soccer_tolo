@@ -1,0 +1,240 @@
+// ============================================================
+//  TOLO CALLEJERO 3D — constantes del juego
+//  Creado por DevPaul
+// ============================================================
+
+export const COURT = {
+  halfL: 17,        // eje X: de -17 a +17 (largo)
+  halfW: 11.5,      // eje Z: de -11.5 a +11.5 (ancho)
+  goalW: 2.75,      // medio ancho del arco (Z)
+  goalH: 2.35,      // alto del travesaño
+  goalDepth: 1.55,  // profundidad de la red
+  wallX: 18.9,      // muro detrás de cada arco
+  wallZ: 12.25,     // reja lateral
+  wallH: 4.6,
+};
+
+export const MATCH_SECONDS = 180;
+export const MAX_HUMANS = 4;
+export const MAX_PER_TEAM = 2;
+
+export const TEAMS = [
+  {
+    id: 0,
+    name: 'LOS ROJOS',
+    short: 'ROJO',
+    color: 0xe8352f,
+    dark: 0x8f1512,
+    light: 0xff6a5e,
+    accent: 0xffd23f,
+    css: '#ff4b42',
+    cssDark: '#7d1210',
+    attack: 1, // ataca hacia +X
+  },
+  {
+    id: 1,
+    name: 'LOS AZULES',
+    short: 'AZUL',
+    color: 0x2f6df6,
+    dark: 0x123a8f,
+    light: 0x6fa2ff,
+    accent: 0x38e8ff,
+    css: '#4b8cff',
+    cssDark: '#10276b',
+    attack: -1, // ataca hacia -X
+  },
+];
+
+// Cada equipo: 4 jugadores de campo + 1 arquero.
+// Los rasgos son cosméticos: nadie es mejor que nadie (acá no hay reglas, pero sí justicia).
+export const ROSTER = [
+  [
+    {
+      name: 'VITOR TOLO', full: 'Vitor Tolo', kind: 'vitor',
+      skin: 0xc98d63, hair: 0x24170f, eyeColor: 0x3a2416,
+      acc: 'gorra', accColor: 0xffd23f, hairStyle: 'short', build: 1.07,
+      shirt: 0xe8352f, shorts: 0x1b2436, socks: 0xf4f4f4, shoe: 0xf5f5f5, shoeAccent: 0xffd23f,
+      mustache: true, number: 7,
+    },
+    {
+      name: 'JORGE NITALES', full: 'Jorge Nitales', kind: 'jorge',
+      skin: 0xb98a63, hair: 0x2a1a12, eyeColor: 0x2d2018,
+      acc: 'visor', accColor: 0x38e8ff, hairStyle: 'short', build: 0.98,
+      shirt: 0xe8352f, shorts: 0x3a4759, socks: 0xf4f4f4, shoe: 0x5c6b7a, shoeAccent: 0x38e8ff,
+      visor: true, number: 3,
+    },
+    {
+      name: 'JUANCA CORRALES', full: 'Juanca Corrales', kind: 'juanca',
+      skin: 0xe0b088, hair: 0x3a2416, eyeColor: 0x3d2a1c,
+      acc: 'auriculares', accColor: 0x222831, hairStyle: 'short', build: 0.98,
+      shirt: 0xe8352f, shorts: 0x1f2a44, socks: 0xf4f4f4, shoe: 0x2e8b57, shoeAccent: 0xff5b8d,
+      tie: true, number: 11,
+    },
+    {
+      name: 'EDGAR GAJO', full: 'Edgar Gajo', kind: 'edgar',
+      skin: 0xd9a077, hair: 0x3a2416, eyeColor: 0x4a2b20,
+      acc: 'ninguno', accColor: 0x9aa0a8, hairStyle: 'short', build: 1.02,
+      shirt: 0xe8352f, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0x8a5a2b, shoeAccent: 0xf4f4f4,
+      glasses: true, beard: true, number: 10,
+    },
+    {
+      name: 'LOLA MERA', full: 'Lola Mera', kind: 'lola', gk: true,
+      skin: 0xb57a52, hair: 0x2a1a12, eyeColor: 0x2b3b70,
+      acc: 'dreads', accColor: 0x38e8ff, hairStyle: 'dreads', build: 1.0,
+      shirt: 0xe8352f, shorts: 0x2b1a4a, socks: 0xf4f4f4, shoe: 0x38e8ff, shoeAccent: 0xffffff,
+      number: 1,
+    },
+  ],
+  [
+    {
+      name: 'CILIA PRETEL GALLO', full: 'Cilia Pretel Gallo', kind: 'cilia',
+      skin: 0xd7a27a, hair: 0x8a2f3d, eyeColor: 0x4a2b20,
+      acc: 'ruleros', accColor: 0xff77c8, hairStyle: 'curly', build: 0.94,
+      shirt: 0x2f6df6, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0xff77c8, shoeAccent: 0xffffff,
+      glasses: true, number: 8,
+    },
+    {
+      name: 'DAVINCHO CHITO', full: 'Davincho Chito', kind: 'davincho',
+      skin: 0x9c6b45, hair: 0x17110c, eyeColor: 0x2a1a10,
+      acc: 'gorra', accColor: 0x38e8ff, hairStyle: 'short', build: 1.01,
+      shirt: 0x2f6df6, shorts: 0x171d2b, socks: 0xf4f4f4, shoe: 0xffd23f, shoeAccent: 0xffffff,
+      glasses: true, beard: true, number: 9,
+    },
+    {
+      name: 'ELSA POLINDO', full: 'Elsa Polindo', kind: 'elsa',
+      skin: 0xd9a077, hair: 0xd8dce2, eyeColor: 0x5a3b2a,
+      acc: 'rodete', accColor: 0x9aa0a8, hairStyle: 'bun', build: 0.95,
+      shirt: 0x2f6df6, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0x8a5a2b, shoeAccent: 0xf4f4f4,
+      glasses: true, number: 10,
+    },
+    {
+      name: 'AQUILES CASTRO', full: 'Aquiles Castro', kind: 'aquiles',
+      skin: 0xb57a52, hair: 0x141414, eyeColor: 0x1a120e,
+      acc: 'mascara', accColor: 0x38e8ff, hairStyle: 'short', build: 1.05,
+      shirt: 0x2f6df6, shorts: 0x101623, socks: 0xf4f4f4, shoe: 0x38e8ff, shoeAccent: 0xffd23f,
+      mask: true, number: 5,
+    },
+    {
+      name: 'ROSA MESA', full: 'Rosa Mesa', kind: 'rosa', gk: true,
+      skin: 0xd9a066, hair: 0x2a1b12, eyeColor: 0x2f5d2a,
+      acc: 'orejas', accColor: 0x38e8ff, hairStyle: 'short', build: 1.0,
+      shirt: 0x2f6df6, shorts: 0x1b2440, socks: 0xf4f4f4, shoe: 0x38e8ff, shoeAccent: 0xffffff,
+      number: 1,
+    },
+  ],
+];
+
+export const ITEMS = {
+  martillo: {
+    id: 'martillo', name: 'Martillo', emoji: '🔨', color: '#ffb347',
+    uses: 2, cooldown: 0.55, range: 2.35, arc: Math.PI * 0.85,
+    knock: 9.5, stun: 1.25, damage: 34, anim: 'swing', sound: 'hammer',
+    desc: 'Mazazo con onda de choque. También manda la pelota a la luna.',
+  },
+  cadena: {
+    id: 'cadena', name: 'Cadena', emoji: '⛓️', color: '#b9c3d1',
+    uses: 3, cooldown: 0.45, range: 3.3, arc: Math.PI * 0.5,
+    knock: 3.5, stun: 0.45, damage: 12, slow: 2.3, anim: 'whip', sound: 'chain',
+    desc: 'Látigo de eslabones: enreda y frena al rival por 2 segundos.',
+  },
+  extintor: {
+    id: 'extintor', name: 'Extintor', emoji: '🧯', color: '#ff5b4a',
+    uses: 2, cooldown: 0.7, range: 3.6, arc: Math.PI * 0.55,
+    knock: 6.5, stun: 0.35, damage: 10, smoke: true, anim: 'spray', sound: 'spray',
+    desc: 'Nube de polvo: empuja a todos y deja humo en la cancha.',
+  },
+  silla: {
+    id: 'silla', name: 'Silla', emoji: '🪑', color: '#ff8a3d',
+    uses: 1, cooldown: 0.8, range: 2.05, arc: Math.PI * 0.95,
+    knock: 13, stun: 1.9, damage: 48, anim: 'smash', sound: 'chair', breakable: true,
+    desc: 'Sillazo de barrio. Se rompe, pero vale cada astilla.',
+  },
+  casco: {
+    id: 'casco', name: 'Casco', emoji: '🪖', color: '#9be564',
+    uses: 1, cooldown: 0.4, range: 1.7, arc: Math.PI * 0.8,
+    knock: 5.5, stun: 0.7, damage: 0, equip: 12, anim: 'headbutt', sound: 'helmet',
+    desc: 'Te lo pones: aguanta un golpe y después sirve de cabezazo.',
+  },
+  palo: {
+    id: 'palo', name: 'Palo', emoji: '🏏', color: '#c98b4b',
+    uses: 3, cooldown: 0.4, range: 2.9, arc: Math.PI * 0.42,
+    knock: 7, stun: 0.85, damage: 22, anim: 'poke', sound: 'stick',
+    desc: 'Alcance largo y castigo corto. El clásico palo del patio.',
+  },
+  taser: {
+    id: 'taser', name: 'Taser', emoji: '⚡', color: '#ffe14a',
+    uses: 3, cooldown: 0.55, range: 2.7, arc: Math.PI * 0.7,
+    knock: 2.2, stun: 1.8, damage: 20, zap: true, anim: 'zap', sound: 'zap',
+    desc: 'Electrocutá al rival por un instante. Solo un instante. Bueno, dos.',
+  },
+};
+
+export const ITEM_POOL = ['martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser'];
+
+// Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
+// A pase corto · B centro / planchazo / objeto · X disparo / cubrirse · Y pase largo / sale el arquero.
+export const KEYMAPS = [
+  {
+    join: 'Space', shoot: 'Space', short: 'KeyE', long: 'KeyR', cross: 'KeyQ', sprint: 'ShiftLeft',
+    up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+    label: 'WASD',
+    shootLabel: 'ESPACIO', shortLabel: 'E', longLabel: 'R', crossLabel: 'Q', sprintLabel: 'SHIFT',
+  },
+  {
+    join: 'Period', shoot: 'Period', short: 'Comma', long: 'ShiftRight', cross: 'Slash', sprint: 'ControlRight',
+    up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+    label: 'FLECHAS',
+    shootLabel: 'PUNTO', shortLabel: ',', longLabel: 'RSHIFT', crossLabel: '/', sprintLabel: 'RCTRL',
+  },
+  {
+    join: 'KeyU', shoot: 'KeyU', short: 'KeyO', long: 'KeyY', cross: 'KeyP', sprint: 'KeyH',
+    up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL',
+    label: 'IJKL',
+    shootLabel: 'U', shortLabel: 'O', longLabel: 'Y', crossLabel: 'P', sprintLabel: 'H',
+  },
+  {
+    join: 'Numpad0', shoot: 'Numpad0', short: 'Numpad1', long: 'Numpad2', cross: 'Numpad3', sprint: 'Numpad7',
+    up: 'Numpad8', down: 'Numpad5', left: 'Numpad4', right: 'Numpad6',
+    label: 'NUMPAD',
+    shootLabel: 'NUM0', shortLabel: 'NUM1', longLabel: 'NUM2', crossLabel: 'NUM3', sprintLabel: 'NUM7',
+  },
+];
+
+export const BANNERS = {
+  gol: [
+    '¡GOOOL DE {p}!', '¡{p} LA CLAVÓ AL ÁNGULO!', '¡QUÉ GOLAZO, {p}!',
+    '¡{p} ROMPIÓ LA RED!', '¡ENTRÓ COMO TREN, {p}!',
+  ],
+  golPropio: [
+    '¡GOL EN PROPIA DE {p}!', '¡{p} LA EMPUJÓ PARA ADENTRO!', '¡AY, {p}! ¡EN TU ARCO!',
+  ],
+  martillo: ['¡MARTILLAZO DE {p}!', '¡{p} REPARTIÓ ALUMBRADO!', '¡PLOMO Y MARTILLO, {p}!'],
+  cadena: ['¡CADENAZO DE {p}!', '¡{p} LO DEJÓ ATADO!', '¡ESCLAVO DE LA CADENA, {p}!'],
+  extintor: ['¡{p} LO LLENÓ DE POLVO!', '¡FFFFSSHHH, {p}!', '¡{p} APAGÓ AL RIVAL!'],
+  silla: ['¡SILLAZO DE {p}!', '¡{p} TIRÓ LA SILLA!', '¡SE ROMPIÓ TODA, {p}!'],
+  casco: ['¡{p} SE PUSO EL CASCO!', '¡CABEZAZO CON CASCO, {p}!', '¡{p} ANDA BLINDADO!'],
+  palo: ['¡PALAZO DE {p}!', '¡{p} MIDIÓ EL ALCANCE!', '¡TOMA PALO, {p}!'],
+  taser: ['¡{p} LO ELECTROCUTÓ!', '¡BZZZT! ¡{p} ANDA CON CORRIENTE!', '¡{p} LO DEJÓ TEMBLANDO!'],
+  tackle: ['¡{p} BARRÓ LA CANCHA!', '¡{p} FUE CON TODO!', '¡QUÉ TACKLE, {p}!'],
+  save: ['¡ATAJADAAA DE {p}!', '¡{p} VOLÓ Y LA SACÓ!', '¡MANOS DE TITANIO, {p}!'],
+  poste: ['¡AL PALO!', '¡EL PALO SALVÓ AL ARQUERO!', '¡TRAVESAÑO Y AFUERA!'],
+  afuera: ['¡A LA LUNA!', '¡SE FUE A BUSCAR EL COLECTIVO!', '¡NI CERCA, HERMANO!'],
+  robo: ['¡{p} LE ROBÓ LA PELOTA!', '¡QUÉ ROBITO, {p}!'],
+  perro: ['¡SE SOLTÓ CHOCOLATE!', '¡PERRO EN LA CANCHA!', '¡CHOCOLATE OTRA VEZ!'],
+  killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
+  brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
+  cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],
+  gkRush: ['¡SALE EL ARQUERO!', '¡EL ARQUERO VA CON TODO!'],
+  inicio: ['¡A JUGAR!', '¡QUE EMPIECE EL DESCONTROL!', '¡SIN REGLAS, SIN PIEDAD!'],
+};
+
+export const COMMENTS = {
+  pickup: ['¡{p} AGARRÓ {i}!', '¡{i} PARA {p}!', '¡{p} SE ARMA CON {i}!'],
+  countdown: ['3', '2', '1'],
+};
+
+export const CAMERA_MODES = [
+  { id: 'calle', name: 'CALLE' },
+  { id: 'fifa', name: 'FIFA STREET' },
+  { id: 'tv', name: 'TV' },
+];

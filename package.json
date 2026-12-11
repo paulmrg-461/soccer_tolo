@@ -1,0 +1,20 @@
+{
+  "name": "tolo-callejero-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TOLO CALLEJERO 3D — fútbol callejero sin reglas para 1 a 4 jugadores. Creado por DevPaul.",
+  "author": "DevPaul",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --outfile=game.bundle.js",
+    "build:debug": "esbuild src/main.js --bundle --format=iife --outfile=game.bundle.js",
+    "serve": "python3 -m http.server 8099 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

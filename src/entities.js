@@ -1,0 +1,918 @@
+// ============================================================
+//  Entidades: jugadores, pelota y objetos recogibles
+// ============================================================
+import * as THREE from 'three';
+import { COURT, ITEMS, TEAMS } from './const.js';
+import { makeCharacter, makeBall, makeItemModel, makeNameTag, mat } from './models.js';
+import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
+
+const P_RADIUS = 0.46;
+
+export class Player {
+  constructor({ cfg, teamId, index, humanSlot, scene }) {
+    this.cfg = cfg;
+    this.teamId = teamId;
+    this.team = TEAMS[teamId];
+    this.index = index;
+    this.humanSlot = humanSlot; // 0..3 o -1 para IA
+    this.isGK = !!cfg.gk;
+    this.group = makeCharacter(cfg, teamId, {
+      showTag: humanSlot >= 0,
+      tag: humanSlot >= 0 ? `P${humanSlot + 1}` : '',
+    });
+    scene.add(this.group);
+    // material propio para el flash de golpe (no compartir con el resto del equipo)
+    this.group.userData.parts.torso.material = this.group.userData.parts.torso.material.clone();
+    this.group.userData.parts.torso.material.emissive = new THREE.Color(0xffffff);
+    this.group.userData.parts.torso.material.emissiveIntensity = 0;
+    this.pos = new THREE.Vector3(0, 0, 0);
+    this.vel = new THREE.Vector3();
+    this.face = this.teamId === 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.baseSpeed = 6.15;
+    this.sprintSpeed = 8.55;
+    this.stamina = 100;
+    this.staminaBlocked = false;
+    this.stunTimer = 0;
+    this.slowTimer = 0;
+    this.helmet = 0;
+    this.item = null;
+    this.itemUses = 0;
+    this.itemCooldown = 0;
+    this.equipTimer = 0;
+    this.charge = 0;
+    this.charging = false;
+    this.kickAnim = 0;
+    this.itemAnim = 0;
+    this.tackleTimer = 0;
+    this.tackleCd = 0;
+    this.tackleHit = null;
+    this.animPhase = rand(0, TAU);
+    this.stepTimer = 0;
+    this.lastKickAt = -10;
+    this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
+    this.maxHp = 120;
+    this.hp = 120;
+    this.dead = false;
+    this.cover = false;
+    this.coverLock = 0;
+    this.coverShield = new THREE.Mesh(
+      new THREE.SphereGeometry(0.92, 14, 10),
+      new THREE.MeshBasicMaterial({
+        color: 0x7fe0ff, transparent: true, opacity: 0.1, depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.coverShield.position.y = 1.0;
+    this.coverShield.visible = false;
+    this.group.add(this.coverShield);
+
+    // barra de vida flotante
+    this.hpCanvas = document.createElement('canvas');
+    this.hpCanvas.width = 128;
+    this.hpCanvas.height = 22;
+    this.hpTex = new THREE.CanvasTexture(this.hpCanvas);
+    this.hpTex.colorSpace = THREE.SRGBColorSpace;
+    this.hpBar = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.hpTex, transparent: true, depthWrite: false, depthTest: false,
+    }));
+    this.hpBar.position.y = 2.10;
+    this.hpBar.scale.set(1.25, 0.21, 1);
+    this.hpBar.visible = false;
+    this.group.add(this.hpBar);
+    this._drawHp();
+
+    // marca de caído
+    this.deadMark = makeNameTag('CAÍDO', '#ff4b42');
+    this.deadMark.scale.set(1.1, 0.42, 1);
+    this.deadMark.position.y = 1.25;
+    this.deadMark.visible = false;
+    this.group.add(this.deadMark);
+
+    this.aiTimer = 0;
+    this.aiState = null;
+    this.runPhase = rand(0, TAU);
+    this.shotHold = false;
+    this._prevShootHeld = false;
+    this._prevPass = false;
+    this._prevShort = false;
+    this._prevItem = false;
+    this._prevLong = false;
+    this._prevCross = false;
+    this.actionCharge = 0;
+    this.crossMode = null;
+    this._tackleActive = false;
+    this.tackleHits = 0;
+    this.tacklePower = 1;
+    this._heldModel = null;
+    this.isHuman = humanSlot >= 0;
+    this.inputLabel = '';
+    this.hitFlash = 0;
+    this.pendingFace = null;
+    this.footstep = 0;
+    this.reaction = rand(0.12, 0.28);
+  }
+
+  get pos2() { return { x: this.pos.x, z: this.pos.z }; }
+  get speed2() { return Math.hypot(this.vel.x, this.vel.z); }
+  get forward() { return { x: Math.sin(this.face), z: Math.cos(this.face) }; }
+
+  reset(x, z, face) {
+    this.dead = false;
+    this.hp = this.maxHp;
+    this.cover = false;
+    this.coverLock = 0;
+    this.deadMark.visible = false;
+    this.hpBar.visible = false;
+    this._drawHp();
+    this.place(x, z, face);
+    this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
+    this.setItem(null);
+    this.itemUses = 0;
+  }
+
+  // Reposicionar sin borrar estadísticas, vida ni objetos (para el saque del medio)
+  place(x, z, face) {
+    if (this.dead) return;
+    this.pos.set(x, 0, z);
+    this.vel.set(0, 0, 0);
+    this.face = face;
+    this.group.position.set(x, 0, z);
+    this.group.rotation.y = face;
+    this.stunTimer = 0;
+    this.slowTimer = 0;
+    this.helmet = 0;
+    this.charge = 0;
+    this.charging = false;
+    this.tackleTimer = 0;
+    this.tackleCd = 0;
+    this.itemCooldown = 0;
+    this.itemAnim = 0;
+    this.kickAnim = 0;
+    this.stamina = 100;
+    this.staminaBlocked = false;
+    this.cover = false;
+    this.coverLock = 0;
+    this.coverShield.visible = false;
+    this.actionCharge = 0;
+    this.crossMode = null;
+    this._tackleActive = false;
+    this.aiTimer = 0;
+    this.aiState = null;
+    this.pendingFace = null;
+    this.group.userData.parts.bodyGroup.rotation.set(0, 0, 0);
+    this.group.userData.parts.bodyGroup.position.set(0, 0, 0);
+    this.group.userData.parts.stars.visible = false;
+    this._updateVisual(0.016, 0);
+  }
+
+  _drawHp() {
+    const ctx = this.hpCanvas.getContext('2d');
+    const w = this.hpCanvas.width, h = this.hpCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(5,8,14,0.8)';
+    ctx.fillRect(0, 0, w, h);
+    const ratio = clamp(this.hp / this.maxHp, 0, 1);
+    const col = ratio > 0.6 ? '#7dff6a' : ratio > 0.3 ? '#ffd23f' : '#ff4b42';
+    ctx.fillStyle = col;
+    ctx.fillRect(3, 3, (w - 6) * ratio, h - 6);
+    ctx.strokeStyle = this.team.accent === 0xffd23f ? '#ffd23f' : '#38e8ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    this.hpTex.needsUpdate = true;
+    this.hpBar.visible = this.hp < this.maxHp && !this.dead;
+  }
+
+  takeDamage(amount, source, game) {
+    if (this.dead) return false;
+    let dmg = amount;
+    if (this.cover) dmg *= 0.35;
+    if (this.helmet > 0) dmg = 0;
+    this.hp = Math.max(0, this.hp - dmg);
+    this._drawHp();
+    this.hitFlash = Math.max(this.hitFlash, 0.18);
+    if (this.hp <= 0) {
+      this.die(source, game);
+      return true;
+    }
+    return false;
+  }
+
+  die(source, game) {
+    if (this.dead) return;
+    this.dead = true;
+    this.hp = 0;
+    this.cover = false;
+    this.coverShield.visible = false;
+    this.helmet = 0;
+    this.stunTimer = 0;
+    this.charging = false;
+    this.charge = 0;
+    this.tackleTimer = 0;
+    this.itemCooldown = 0;
+    this.deadMark.visible = true;
+    this.hpBar.visible = false;
+    this.setItem(null);
+    this.itemUses = 0;
+    this.stats.deaths++;
+    if (game) {
+      this.group.userData.parts.stars.visible = false;
+    }
+  }
+
+  setItem(type) {
+    if (this._heldModel) {
+      this.group.userData.parts.itemAnchor.remove(this._heldModel);
+      this._heldModel = null;
+    }
+    this.item = type;
+    if (type) {
+      const m = makeItemModel(type, 0.9);
+      m.rotation.set(-0.35, 0, 0.35);
+      m.position.set(0, -0.02, 0.12);
+      this.group.userData.parts.itemAnchor.add(m);
+      this._heldModel = m;
+    }
+  }
+
+  addItem(type) {
+    if (this.item) return false;
+    this.setItem(type);
+    this.itemUses = ITEMS[type].uses;
+    this.itemCooldown = 0;
+    this.stats.items++;
+    return true;
+  }
+
+  stun(dur, kx = 0, kz = 0, force = 5, game = null) {
+    if (this.dead) return false;
+    if (this.stunTimer > 0) return false;
+    if (this.helmet > 0) {
+      this.helmet = 0;
+      this.hitFlash = 0.28;
+      return false;
+    }
+    if (this.cover) {
+      dur *= 0.35;
+      force *= 0.4;
+      this.coverLock = 0.8;
+    }
+    this.stunTimer = Math.max(this.stunTimer, dur);
+    this.vel.set(kx * force, 0, kz * force);
+    this.charging = false;
+    this.charge = 0;
+    this.actionCharge = 0;
+    this.tackleTimer = 0;
+    this.hitFlash = 0.2;
+    return true;
+  }
+
+  update(dt, game, intent) {
+    this.itemCooldown = Math.max(0, this.itemCooldown - dt);
+    this.equipTimer = Math.max(0, this.equipTimer - dt);
+    this.kickAnim = Math.max(0, this.kickAnim - dt);
+    this.itemAnim = Math.max(0, this.itemAnim - dt);
+    this.tackleCd = Math.max(0, this.tackleCd - dt);
+    const wasTackling = this.tackleTimer > 0;
+    this.tackleTimer = Math.max(0, this.tackleTimer - dt);
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    if (this.helmet > 0) this.helmet = Math.max(0, this.helmet - dt);
+
+    this.coverLock = Math.max(0, this.coverLock - dt);
+
+    // muerto: queda tirado en la cancha, no se mueve solo
+    if (this.dead) {
+      this.cover = false;
+      this.vel.set(0, 0, 0);
+      this._updateVisual(dt, 0);
+      return;
+    }
+
+    const playing = game.state === 'play';
+    const locked = !playing || this.stunTimer > 0;
+
+    // fin de plancha: si fue brutal y no acertó, queda pagando
+    if (wasTackling && this.tackleTimer <= 0 && this._tackleActive) {
+      this._tackleActive = false;
+      if (this.tackleBrutal && this.tackleHits === 0) {
+        this.stun(0.55, this.forward.x, this.forward.z, 2.2, game);
+        game.say('¡SE LA COMBIÓ!', `${this.cfg.name} quedó tirado.`, 'info');
+      }
+    }
+
+    // aturdimiento
+    if (this.stunTimer > 0) {
+      this.stunTimer -= dt;
+      this.vel.multiplyScalar(Math.exp(-3.5 * dt));
+      this.pos.addScaledVector(this.vel, dt);
+      this._clampPos();
+      this._updateVisual(dt, 0);
+      this.charging = false;
+      this.charge = 0;
+      this.crossMode = null;
+      this.actionCharge = 0;
+      return;
+    }
+
+    let mx = intent.mx || 0;
+    let mz = intent.mz || 0;
+    if (locked) { mx = 0; mz = 0; }
+    const ml = Math.hypot(mx, mz);
+    if (ml > 1) { mx /= ml; mz /= ml; }
+
+    const nearBall = game.ballNear(this, 1.9);
+    const enemyPossession = game.possessionTeam !== null && game.possessionTeam !== this.teamId;
+
+    // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
+    this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
+
+    // stamina / sprint
+    const wantSprint = !!intent.sprint && !this.charging && !this.cover;
+    if (this.staminaBlocked && this.stamina > 22) this.staminaBlocked = false;
+    let maxSpeed = this.baseSpeed;
+    const moving = Math.hypot(mx, mz) > 0.08;
+    if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) {
+      maxSpeed = this.sprintSpeed;
+      this.stamina = Math.max(0, this.stamina - 25 * dt);
+      if (this.stamina <= 0.5) this.staminaBlocked = true;
+    } else {
+      this.stamina = Math.min(100, this.stamina + 19 * dt);
+    }
+    if (this.slowTimer > 0) {
+      this.slowTimer -= dt;
+      maxSpeed *= 0.46;
+    }
+    if (this.charging) maxSpeed *= 0.55;
+    if (this.cover) maxSpeed *= 0.62;
+    if (this.crossMode && this.actionCharge > 0.4) maxSpeed *= 0.75;
+    if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
+
+    // tackle lunge
+    if (this.tackleTimer > 0) {
+      const boost = 13.5 + (this.tacklePower - 1) * 4.5;
+      this.vel.set(this.forward.x * boost, 0, this.forward.z * boost);
+    } else {
+      const t = 1 - Math.exp(-11 * dt);
+      this.vel.x += (mx * maxSpeed - this.vel.x) * t;
+      this.vel.z += (mz * maxSpeed - this.vel.z) * t;
+    }
+    this.pos.addScaledVector(this.vel, dt);
+    this._clampPos();
+
+    // orientación
+    let fx = 0, fz = 0;
+    if (intent.faceX || intent.faceZ) {
+      fx = intent.faceX; fz = intent.faceZ;
+    } else if (moving) {
+      fx = mx; fz = mz;
+    } else if (game.ball && this === game.nearestToBall(this.teamId)) {
+      fx = game.ball.pos.x - this.pos.x;
+      fz = game.ball.pos.z - this.pos.z;
+    } else {
+      const goalX = this.team.attack * COURT.halfL;
+      fx = goalX - this.pos.x;
+      fz = -this.pos.z * 0.2;
+    }
+    if (this.charging && intent.aimGoal) {
+      const goalX = this.team.attack * COURT.halfL;
+      fx = goalX - this.pos.x;
+      fz = clamp(-this.pos.z, -4, 4);
+    }
+    if (this.tackleTimer > 0) { fx = this.forward.x; fz = this.forward.z; }
+    if (fx || fz) {
+      const target = Math.atan2(fx, fz);
+      this.face = dampAngle(this.face, target, locked ? 5 : 14, dt);
+    }
+
+    // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
+    const shortEdge = !!intent.shortPressed && !this._prevShort;
+    const longEdge = !!intent.longPressed && !this._prevLong;
+    const itemEdge = !!intent.itemPressed && !this._prevItem;
+    const crossEdge = !!intent.crossPressed && !this._prevCross;
+    const crossRelease = !intent.crossHeld && this._prevCross;
+    this._prevShort = !!intent.shortPressed;
+    this._prevLong = !!intent.longPressed;
+    this._prevItem = !!intent.itemPressed;
+    this._prevCross = !!intent.crossHeld;
+
+    if (!locked) {
+      // X sostenido cerca de la pelota = carga de tiro
+      if (intent.shootHeld && nearBall && !this.cover) {
+        this.charging = true;
+        this.charge = Math.min(1, this.charge + dt / 0.68);
+      }
+      if (!intent.shootHeld && this.charging) {
+        this.releaseShot(game);
+      }
+
+      if (shortEdge) this.doPass(game);
+      if (longEdge && nearBall) this.doLongPass(game);
+      if (itemEdge) this.useAction(game, 0.3);
+
+      // B: centro si tiene la pelota; si no, objeto o plancha (sostenido = guascazo/planchazo brutal)
+      const canCross = nearBall && !enemyPossession;
+      if (crossEdge) {
+        if (canCross) {
+          this.doCross(game);
+          this.crossMode = null;
+          this.actionCharge = 0;
+        } else if (this.item) {
+          this.crossMode = 'item';
+          this.actionCharge = 0;
+        } else {
+          this.crossMode = 'tackle';
+          this.actionCharge = 0;
+        }
+      }
+      if (this.crossMode && intent.crossHeld) {
+        this.actionCharge = Math.min(1, this.actionCharge + dt / 0.8);
+      }
+      if (crossEdge && !intent.crossHeld && !canCross) {
+        // toque rapidito
+        if (this.item) this.useAction(game, 0.15);
+        else this.startTackle(game, 0.15);
+        this.crossMode = null;
+        this.actionCharge = 0;
+      }
+      if (crossRelease && this.crossMode) {
+        const ch = this.actionCharge;
+        if (this.crossMode === 'item') this.useAction(game, ch);
+        else if (this.crossMode === 'tackle') this.startTackle(game, ch);
+        this.crossMode = null;
+        this.actionCharge = 0;
+      }
+
+      if (intent.forceShot && game.ballNear(this, 1.9)) {
+        this.face = Math.atan2(this.team.attack * COURT.halfL - this.pos.x, -this.pos.z * 0.5);
+        this.charge = clamp(intent.forceShot, 0.25, 1);
+        this.releaseShot(game);
+        intent.forceShot = 0;
+      }
+      if (intent.forceClear && game.ballNear(this, 2.2)) {
+        this.face = Math.atan2(this.team.attack, 0);
+        game.clearBall(this);
+        this.kickAnim = 0.26;
+        this.aiShootCd = 0.8;
+        intent.forceClear = false;
+      }
+    } else {
+      this.charging = false;
+      this.charge = 0;
+      this.cover = false;
+      this.crossMode = null;
+      this.actionCharge = 0;
+    }
+
+    // pasos / polvo
+    const sp = this.speed2;
+    if (sp > 2.2 && playing) {
+      this.stepTimer -= dt;
+      if (this.stepTimer <= 0) {
+        this.stepTimer = this.isGK ? 0.3 : 0.26 - Math.min(0.08, sp * 0.008);
+        game.fx.dust(this.pos, { x: this.vel.x, z: this.vel.z }, this.isGK ? 0x9fd8ff : 0xbfae94);
+        if (sp > 5.5 && Math.random() < 0.4) game.audio.bounce(0.18);
+      }
+    }
+
+    this._updateVisual(dt, sp);
+  }
+
+  releaseShot(game) {
+    this.charging = false;
+    const power = this.charge;
+    this.charge = 0;
+    if (this.stunTimer > 0) return;
+    if (!game.ballNear(this, 1.95)) return;
+    if (game.ball.pos.y > 1.8) return;
+
+    let dir = this.forward;
+    // asistencia de puntería hacia el arco rival
+    const goalX = this.team.attack * COURT.halfL;
+    const gx = goalX - game.ball.pos.x;
+    const gz = clamp(-game.ball.pos.z * 0.7, -COURT.goalW + 0.55, COURT.goalW - 0.55) - game.ball.pos.z;
+    const gl = Math.hypot(gx, gz) || 1;
+    const gN = { x: gx / gl, z: gz / gl };
+    const dot = dir.x * gN.x + dir.z * gN.z;
+    if (dot > 0.35) {
+      const w = 0.45 * (dot - 0.35) / 0.65;
+      dir = { x: dir.x * (1 - w) + gN.x * w, z: dir.z * (1 - w) + gN.z * w };
+      const l = Math.hypot(dir.x, dir.z) || 1;
+      dir = { x: dir.x / l, z: dir.z / l };
+    }
+    const shotPower = 11.5 + power * 14.5;
+    const lift = 1.0 + power * 2.6 + (this.isGK ? 1.6 : 0);
+    game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot' });
+    this.kickAnim = 0.26;
+    this.lastKickAt = game.time;
+    this.stats.shots = (this.stats.shots || 0) + 1;
+  }
+
+  doPass(game) {
+    if (!game.ballNear(this, 1.95) || this.stunTimer > 0) return;
+    this.charging = false;
+    this.charge = 0;
+    game.passBall(this);
+    this.kickAnim = 0.18;
+    this.lastKickAt = game.time;
+  }
+
+  doLongPass(game) {
+    if (!game.ballNear(this, 1.95) || this.stunTimer > 0) return;
+    this.charging = false;
+    this.charge = 0;
+    game.longPass(this);
+    this.kickAnim = 0.22;
+    this.lastKickAt = game.time;
+  }
+
+  doCross(game) {
+    if (!game.ballNear(this, 1.95) || this.stunTimer > 0) return;
+    this.charging = false;
+    this.charge = 0;
+    game.crossBall(this);
+    this.kickAnim = 0.24;
+    this.lastKickAt = game.time;
+  }
+
+  useAction(game, charge = 0.2) {
+    if (this.stunTimer > 0 || this.dead) return;
+    this.charging = false;
+    this.charge = 0;
+    if (this.item && this.itemCooldown <= 0) {
+      const type = this.item;
+      const def = ITEMS[type];
+      game.useItem(this, type, charge);
+      const consume = charge > 0.5 && this.itemUses >= 2 ? 2 : 1;
+      this.itemCooldown = def.cooldown * (1 + charge * 0.45);
+      this.itemAnim = 0.34;
+      this.itemUses -= consume;
+      if (this.itemUses <= 0) this.setItem(null);
+      return;
+    }
+    if (!this.item) this.startTackle(game, charge);
+  }
+
+  startTackle(game, charge = 0.2) {
+    if (this.tackleCd > 0 || this.stunTimer > 0 || this.dead) return;
+    const ch = clamp(charge, 0.1, 1);
+    this.tackleTimer = 0.24 + ch * 0.26;
+    this.tackleCd = 1.1 + ch * 0.6;
+    this.tackleBrutal = ch >= 0.45;
+    this.tacklePower = 1 + ch * 1.15;
+    this.tackleHits = 0;
+    this.tackleHit = new Set();
+    this._tackleActive = true;
+    this.charging = false;
+    this.charge = 0;
+    this.stats.tackles++;
+    game.audio.whoosh?.(ch);
+    game.fx.wave(this.pos, this.tackleBrutal ? 0xff6a3d : 0xffffff, 1.6 + ch * 3);
+    if (this.tackleBrutal) {
+      game.camera.addTrauma(0.12);
+    }
+  }
+
+  _clampPos() {
+    const limX = COURT.halfL - 0.5;
+    const limZ = COURT.halfW - 0.5;
+    this.pos.x = clamp(this.pos.x, -limX, limX);
+    this.pos.z = clamp(this.pos.z, -limZ, limZ);
+  }
+
+  _updateVisual(dt, speed) {
+    const parts = this.group.userData.parts;
+    this.group.position.set(this.pos.x, 0, this.pos.z);
+    this.group.rotation.y = this.face;
+
+    // caído: queda en el piso estorbando, no desaparece
+    if (this.dead) {
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.52, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.24, 10, dt);
+      parts.leftThigh.rotation.x = 0.35;
+      parts.rightThigh.rotation.x = -0.12;
+      parts.leftShin.rotation.x = 0.55;
+      parts.rightShin.rotation.x = 0.18;
+      parts.leftUpperArm.rotation.x = 0.65;
+      parts.rightUpperArm.rotation.x = -0.55;
+      parts.leftForearm.rotation.x = -0.2;
+      parts.rightForearm.rotation.x = -0.3;
+      parts.stars.visible = false;
+      parts.chargeRing.visible = false;
+      parts.shadow.material.opacity = 0.28;
+      parts.ring.material.opacity = 0.22;
+      parts.ring.material.color.setHex(0xff4b42);
+      parts.tag.visible = false;
+      this.coverShield.visible = false;
+      this.deadMark.visible = true;
+      this.deadMark.position.y = 1.15 + Math.sin(this.animPhase * 2) * 0.04;
+      this.animPhase += dt * 2;
+      this.hpBar.visible = false;
+      parts.torso.material.emissiveIntensity = 0;
+      return;
+    }
+
+    const run = clamp(speed / 6.4, 0, 1.25);
+    if (speed > 0.4 && this.stunTimer <= 0) {
+      this.animPhase += dt * (6.2 + speed * 1.15);
+    } else {
+      this.animPhase += dt * 1.5;
+    }
+
+    const stride = Math.sin(this.animPhase);
+    const step = Math.cos(this.animPhase);
+    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0);
+
+    // piernas con rodilla
+    parts.leftThigh.rotation.x = -stride * 0.70 * run;
+    parts.rightThigh.rotation.x = stride * 0.70 * run;
+    parts.leftShin.rotation.x = 0.055 + Math.max(0, -stride) * 0.95 * run;
+    parts.rightShin.rotation.x = 0.055 + Math.max(0, stride) * 0.95 * run;
+
+    // brazos con codo, balanceo opuesto
+    parts.leftUpperArm.rotation.x = stride * 0.55 * run;
+    parts.rightUpperArm.rotation.x = -stride * 0.55 * run;
+    parts.leftUpperArm.rotation.z = 0.09 + Math.abs(stride) * 0.03;
+    parts.rightUpperArm.rotation.z = -0.09 - Math.abs(stride) * 0.03;
+    parts.leftForearm.rotation.x = -0.20 - Math.max(0, stride) * 0.55 * run;
+    parts.rightForearm.rotation.x = -0.20 - Math.max(0, -stride) * 0.55 * run;
+
+    // torso
+    parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean + (this.tackleTimer > 0 ? 0.55 : 0), 10, dt);
+    parts.bodyGroup.position.y = damp(
+      parts.bodyGroup.position.y,
+      Math.abs(Math.sin(this.animPhase * 2)) * 0.028 * run,
+      12, dt
+    );
+    parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+    parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);
+
+    // sostener objeto
+    if (this.item) {
+      parts.rightUpperArm.rotation.x = -0.45;
+      parts.rightUpperArm.rotation.z = -0.22;
+      parts.rightForearm.rotation.x = -1.15;
+    }
+    if (this.itemAnim > 0) {
+      const t = 1 - this.itemAnim / 0.34;
+      parts.rightUpperArm.rotation.x = -0.65;
+      parts.rightForearm.rotation.x = -1.05 - Math.sin(t * Math.PI) * 1.55;
+      parts.rightUpperArm.rotation.z = -0.35;
+      parts.bodyGroup.rotation.y = Math.sin(t * Math.PI) * 0.28;
+    }
+
+    // patada
+    if (this.kickAnim > 0) {
+      const t = 1 - this.kickAnim / 0.26;
+      const k = Math.sin(t * Math.PI);
+      parts.rightThigh.rotation.x = -1.15 * k;
+      parts.rightShin.rotation.x = 0.12 + 0.65 * (1 - k);
+      parts.leftUpperArm.rotation.x = -0.65 * k;
+      parts.rightUpperArm.rotation.x = 0.35 * k;
+    }
+
+    // cubrirse con X
+    this.coverShield.visible = this.cover;
+    if (this.cover) {
+      parts.leftUpperArm.rotation.x = -1.95;
+      parts.rightUpperArm.rotation.x = -1.95;
+      parts.leftForearm.rotation.x = -1.15;
+      parts.rightForearm.rotation.x = -1.15;
+      parts.leftUpperArm.rotation.z = 0.24;
+      parts.rightUpperArm.rotation.z = -0.24;
+      parts.bodyGroup.rotation.x = 0.16;
+      this.coverShield.material.opacity = 0.1 + Math.sin(this.animPhase * 4) * 0.04;
+      this.coverShield.scale.setScalar(1 + Math.sin(this.animPhase * 3) * 0.04);
+    } else {
+      this.coverShield.scale.setScalar(1);
+    }
+
+    // aturdimiento
+    if (this.stunTimer > 0) {
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.5, 12, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.22, 12, dt);
+      parts.leftThigh.rotation.x = 0.25;
+      parts.rightThigh.rotation.x = -0.18;
+      parts.leftShin.rotation.x = 0.6;
+      parts.rightShin.rotation.x = 0.4;
+      parts.leftUpperArm.rotation.x = -0.85;
+      parts.rightUpperArm.rotation.x = -0.7;
+      parts.leftForearm.rotation.x = -0.4;
+      parts.rightForearm.rotation.x = -0.45;
+      parts.stars.visible = true;
+      parts.stars.rotation.y += dt * 5;
+      parts.stars.children.forEach((s, i) => {
+        const a = (i / 3) * TAU + this.animPhase;
+        s.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
+      });
+    } else {
+      parts.stars.visible = false;
+    }
+
+    // anillo de jugador humano
+    parts.ring.material.opacity = this.humanSlot >= 0 ? 0.5 + Math.sin(this.animPhase * 1.5) * 0.12 : 0.0;
+    parts.ring.material.color.setHex(this.team.accent);
+    parts.tag.visible = this.humanSlot >= 0;
+
+    // carga
+    const chargeVal = this.charging ? this.charge : this.actionCharge;
+    const showCharge = (this.charging && this.charge > 0.02) || (this.crossMode && this.actionCharge > 0.02);
+    parts.chargeRing.visible = showCharge;
+    if (parts.chargeRing.visible) {
+      const s = 0.55 + chargeVal * 0.7;
+      parts.chargeRing.scale.setScalar(s);
+      parts.chargeRing.material.opacity = 0.35 + chargeVal * 0.6;
+      parts.chargeRing.material.color.setHex(
+        this.crossMode
+          ? (chargeVal > 0.62 ? 0xff2b2b : 0xff8a3d)
+          : (chargeVal > 0.92 ? 0xff3b3b : this.team.accent)
+      );
+      parts.chargeRing.rotation.z += dt * 2.5;
+    }
+
+    // flash de golpe
+    parts.torso.material.emissiveIntensity = this.hitFlash > 0 ? this.hitFlash * 3 : 0;
+    parts.shadow.material.opacity = 0.34;
+  }
+}
+
+export class Ball {
+  constructor(scene) {
+    this.group = makeBall();
+    scene.add(this.group);
+    this.mesh = this.group.userData.ballMesh;
+    this.shadow = this.group.userData.shadow;
+    this.pos = new THREE.Vector3(0, 0.225, 0);
+    this.vel = new THREE.Vector3();
+    this.prev = new THREE.Vector3();
+    this.radius = 0.225;
+    this.lastTouch = null;
+    this.lastKick = null;
+    this.spinAxis = new THREE.Vector3(1, 0, 0);
+    this.inNet = false;
+    this.goalCooldown = 0;
+    this.trail = null;
+    this._trailT = 0;
+  }
+
+  reset() {
+    this.pos.set(0, 0.225, 0);
+    this.vel.set(0, 0, 0);
+    this.prev.copy(this.pos);
+    this.lastTouch = null;
+    this.lastKick = null;
+    this.inNet = false;
+    this.goalCooldown = 0;
+    this.group.position.copy(this.pos);
+    this.group.visible = true;
+    this.mesh.rotation.set(0, 0, 0);
+    this.shadow.visible = true;
+    if (this.trail) this.trail.points.length = 0;
+  }
+
+  update(dt, game) {
+    this.prev.copy(this.pos);
+    this.goalCooldown = Math.max(0, this.goalCooldown - dt);
+
+    if (this.pos.y > this.radius + 0.001 || this.vel.y > 0.001) {
+      this.vel.y -= 20.5 * dt;
+    }
+    this.pos.addScaledVector(this.vel, dt);
+
+    // piso
+    if (this.pos.y < this.radius) {
+      this.pos.y = this.radius;
+      if (this.vel.y < -1.2) {
+        this.vel.y = -this.vel.y * 0.56;
+        this.vel.x *= 0.92;
+        this.vel.z *= 0.92;
+        game.audio.bounce(clamp(Math.abs(this.vel.y) / 7, 0, 1));
+        game.fx.dust(this.pos, null, 0xd4cbb8);
+        if (Math.abs(this.vel.y) < 1.5) this.vel.y = 0;
+      } else {
+        this.vel.y = 0;
+      }
+      // rodadura
+      const friction = Math.exp(-1.12 * dt);
+      this.vel.x *= friction;
+      this.vel.z *= friction;
+    } else {
+      const air = Math.exp(-0.08 * dt);
+      this.vel.x *= air;
+      this.vel.z *= air;
+    }
+
+    // rebotes en rejas / muros
+    const bx = COURT.halfL - this.radius;
+    const bz = COURT.halfW - this.radius;
+    if (Math.abs(this.pos.z) > bz) {
+      this.pos.z = Math.sign(this.pos.z) * bz;
+      this.vel.z *= -0.72;
+      game.audio.bounce(0.5);
+      game.fx.dust(this.pos, { x: 0, z: Math.sign(this.vel.z) });
+    }
+    const inGoalMouth = Math.abs(this.pos.z) < COURT.goalW - 0.06 && this.pos.y < COURT.goalH - 0.02;
+    const limitX = inGoalMouth ? COURT.wallX - 0.55 : bx;
+    if (Math.abs(this.pos.x) > limitX) {
+      this.pos.x = Math.sign(this.pos.x) * limitX;
+      this.vel.x *= -0.6;
+      game.audio.bounce(0.35);
+    }
+    // postes (rebote seco)
+    if (Math.abs(Math.abs(this.pos.x) - bx) < 0.3 && Math.abs(Math.abs(this.pos.z) - COURT.goalW) < 0.22 && this.pos.y < COURT.goalH) {
+      if (this.goalCooldown <= 0) {
+        game.audio.post();
+        game.camera.addTrauma(0.35);
+        game.fx.hit(this.pos, 0xffffff, false);
+        this.goalCooldown = 0.4;
+      }
+      this.vel.x *= -0.75;
+      this.vel.z *= -0.4;
+    }
+
+    // techo invisible de seguridad (la pelota jamás sale)
+    if (this.pos.y > 9) { this.pos.y = 9; this.vel.y = Math.min(0, this.vel.y); }
+    if (Math.abs(this.pos.x) > 19.2 || Math.abs(this.pos.z) > 12.6) {
+      this.pos.set(0, 0.225, 0);
+      this.vel.set(0, 0, 0);
+    }
+
+    // rotación visual
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    if (sp > 0.05) {
+      this.spinAxis.set(this.vel.z, 0, -this.vel.x).normalize();
+      this.mesh.rotateOnWorldAxis(this.spinAxis, (sp * dt) / this.radius);
+    }
+    this.group.position.copy(this.pos);
+    this.shadow.position.y = 0.012;
+    this.shadow.scale.setScalar(1);
+    const h = clamp(1 - this.pos.y / 3.5, 0.25, 1);
+    this.shadow.material.opacity = 0.34 * h;
+    this.shadow.position.x = 0;
+    this.shadow.position.z = 0;
+    this.shadow.scale.setScalar(1 + this.pos.y * 0.18);
+
+    if (this.trail) {
+      this._trailT += dt;
+      if (sp > 5 && this._trailT > 0.016) {
+        this._trailT = 0;
+        game.fx.pushTrail(this.trail, this.pos);
+      }
+    }
+  }
+}
+
+export class Pickup {
+  constructor(type, pos, scene) {
+    this.type = type;
+    this.def = ITEMS[type];
+    this.pos = new THREE.Vector3(pos.x, 0, pos.z);
+    this.group = new THREE.Group();
+    this.group.position.set(pos.x, 0, pos.z);
+
+    const model = makeItemModel(type, 1.0);
+    model.position.y = 0.62;
+    model.rotation.z = 0.15;
+    this.model = model;
+    this.group.add(model);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.52, 24),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(this.def.color), transparent: true, opacity: 0.65,
+        side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.025;
+    this.group.add(ring);
+    this.ring = ring;
+
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(this.def.color), transparent: true, opacity: 0.12,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true), beamMat);
+    beam.position.y = 0.8;
+    this.group.add(beam);
+
+    scene.add(this.group);
+    this.age = 0;
+    this.phase = rand(0, TAU);
+    this.active = true;
+  }
+
+  update(dt) {
+    this.age += dt;
+    this.phase += dt;
+    this.model.position.y = 0.62 + Math.sin(this.phase * 2.1) * 0.09;
+    this.model.rotation.y += dt * 1.6;
+    this.ring.rotation.z += dt * 0.8;
+    this.ring.material.opacity = 0.5 + Math.sin(this.phase * 3) * 0.18;
+  }
+
+  dispose(scene) {
+    scene.remove(this.group);
+    this.active = false;
+  }
+}
+
+export { P_RADIUS };

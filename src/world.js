@@ -1,0 +1,879 @@
+// ============================================================
+//  Mundo: cancha de asfalto, rejas, arcos, tribuna, ciudad y luces
+// ============================================================
+import * as THREE from 'three';
+import { COURT, TEAMS } from './const.js';
+import { canvasTexture, mat, basicMat } from './models.js';
+import { rand, seeded, TAU, clamp } from './utils.js';
+
+const NEON = ['#ff4b8a', '#38e8ff', '#ffd23f', '#9bff5a', '#c08bff'];
+
+function makeCourtTexture() {
+  const W = 1400, H = 950;
+  return canvasTexture(W, H, (ctx, w, h) => {
+    const r = seeded(1337);
+    // asfalto base
+    ctx.fillStyle = '#42474f';
+    ctx.fillRect(0, 0, w, h);
+    // manchas y parches
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = `rgba(${20 + r() * 40 | 0},${22 + r() * 40 | 0},${28 + r() * 42 | 0},${0.05 + r() * 0.12})`;
+      const bw = 30 + r() * 220, bh = 20 + r() * 130;
+      ctx.beginPath();
+      ctx.ellipse(r() * w, r() * h, bw / 2, bh / 2, r() * TAU, 0, TAU);
+      ctx.fill();
+    }
+    // granulado
+    for (let i = 0; i < 9000; i++) {
+      const g = 40 + r() * 90;
+      ctx.fillStyle = `rgba(${g},${g + 3},${g + 8},${0.08 + r() * 0.16})`;
+      ctx.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2);
+    }
+    // grietas
+    ctx.strokeStyle = 'rgba(15,16,20,0.55)';
+    for (let i = 0; i < 14; i++) {
+      let x = r() * w, y = r() * h;
+      ctx.lineWidth = 1 + r() * 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      const segs = 4 + (r() * 8 | 0);
+      for (let s = 0; s < segs; s++) {
+        x += (r() - 0.5) * 90;
+        y += (r() - 0.4) * 70;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // líneas de la cancha
+    ctx.strokeStyle = 'rgba(238,242,245,0.86)';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.strokeRect(26, 26, w - 52, h - 52);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 26);
+    ctx.lineTo(w / 2, h - 26);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 126, 0, TAU);
+    ctx.stroke();
+    // punto central
+    ctx.fillStyle = 'rgba(238,242,245,0.9)';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 11, 0, TAU);
+    ctx.fill();
+
+    const goalH = (COURT.goalW * 2 / (COURT.halfW * 2)) * h;
+    const boxH = goalH + 190;
+    const boxD = 250;
+    const smallH = goalH + 70;
+    const smallD = 105;
+    for (const side of [0, 1]) {
+      const x0 = side === 0 ? 26 : w - 26;
+      const dir = side === 0 ? 1 : -1;
+      // área grande
+      ctx.strokeRect(side === 0 ? x0 : x0 - boxD, h / 2 - boxH / 2, boxD, boxH);
+      // área chica
+      ctx.strokeRect(side === 0 ? x0 : x0 - smallD, h / 2 - smallH / 2, smallD, smallH);
+      // punto penal
+      ctx.beginPath();
+      ctx.arc(x0 + dir * 330, h / 2, 9, 0, TAU);
+      ctx.fill();
+    }
+    // arcos de esquina
+    ctx.lineWidth = 7;
+    for (const [cx, cy, a0] of [[26, 26, 0], [w - 26, 26, Math.PI / 2], [w - 26, h - 26, Math.PI], [26, h - 26, -Math.PI / 2]]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, a0, a0 + Math.PI / 2);
+      ctx.stroke();
+    }
+
+    // graffiti
+    const graffiti = [
+      ['TOLO', 190, 150, 130, -0.16, '#ff4b8a'],
+      ['SIN REGLAS', 560, 760, 86, 0.08, '#38e8ff'],
+      ['DEVPAUL', 1020, 120, 74, -0.05, '#ffd23f'],
+      ['BARRIO', 120, 800, 88, 0.12, '#9bff5a'],
+      ['NO HAY FALTAS', 820, 560, 52, -0.1, '#c08bff'],
+      ['CHLT', 650, 170, 118, 0.05, '#ffd23f'],
+      ['LA COMBI COMPLETA', 430, 330, 54, -0.04, '#c08bff'],
+      ['(CHO, CU, TE)', 570, 388, 42, -0.04, '#c08bff'],
+      ['CON TODO Y POLAINAS', 900, 420, 52, 0.03, '#38e8ff'],
+      ['MAESTRO EL BURRO', 1000, 700, 54, -0.04, '#9bff5a'],
+    ];
+    for (const [text, x, y, size, rot, color] of graffiti) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, 0);
+      ctx.globalAlpha = 0.36;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = color;
+      ctx.strokeText(text, 0, 0);
+      ctx.restore();
+    }
+    // coronita
+    ctx.save();
+    ctx.translate(1220, 720);
+    ctx.rotate(0.2);
+    ctx.fillStyle = 'rgba(255,210,63,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, -60); ctx.lineTo(30, -20); ctx.lineTo(60, -60);
+    ctx.lineTo(90, -20); ctx.lineTo(120, -60); ctx.lineTo(120, 0); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // mancha de aceite
+    ctx.fillStyle = 'rgba(10,10,14,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(1080, 420, 70, 34, 0.7, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(120,140,160,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(1060, 410, 40, 16, 0.7, 0, TAU);
+    ctx.fill();
+  });
+}
+
+function makeWallTexture() {
+  return canvasTexture(1024, 256, (ctx, w, h) => {
+    const r = seeded(77);
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#565a63');
+    grad.addColorStop(1, '#343841');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    // ladrillos
+    ctx.strokeStyle = 'rgba(20,22,28,0.18)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y < h; y += 26) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      const off = (y / 26) % 2 ? 32 : 0;
+      for (let x = off; x < w; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 26); ctx.stroke();
+      }
+    }
+    // mural
+    ctx.save();
+    ctx.font = '900 116px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = 'rgba(255,75,138,0.6)';
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = 4;
+    ctx.fillText('BARRIO', 36, 118);
+    ctx.strokeText('BARRIO', 36, 118);
+    ctx.font = '900 62px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = 'rgba(56,232,255,0.55)';
+    ctx.fillText('TOLO CALLEJERO', 50, 190);
+    ctx.font = '900 74px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = 'rgba(155,255,90,0.65)';
+    ctx.strokeStyle = '#071600';
+    ctx.lineWidth = 3;
+    ctx.fillText('CHLT', 760, 92);
+    ctx.strokeText('CHLT', 760, 92);
+    ctx.font = '900 25px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = 'rgba(255,210,63,0.7)';
+    ctx.fillText('LA COMBI COMPLETA (CHO, CU, TE)', 560, 154);
+    ctx.fillStyle = 'rgba(255,75,138,0.7)';
+    ctx.font = '900 30px Impact, Arial Black, sans-serif';
+    ctx.fillText('MAESTRO EL BURRO', 620, 220);
+    ctx.font = '900 17px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = 'rgba(255,75,138,0.72)';
+    ctx.fillText('HAGALE DURO QUE LOS OLEOS LEVAS', 40, 218);
+    ctx.fillStyle = 'rgba(255,210,63,0.72)';
+    ctx.fillText('MAS MALOS QUE CORRETEAR A LA MAMA', 40, 238);
+    ctx.fillText('CON EL PIPI EN LA MANO', 40, 254);
+    ctx.fillStyle = 'rgba(155,255,90,0.72)';
+    ctx.fillText('EL QUE HAGA GOL SE GANA UN TRABUCO', 620, 248);
+    ctx.restore();
+    // aerosol
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = NEON[(r() * NEON.length) | 0] + '33';
+      ctx.beginPath();
+      ctx.arc(r() * w, r() * h, 8 + r() * 40, 0, TAU);
+      ctx.fill();
+    }
+    // gotas
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = NEON[(r() * NEON.length) | 0] + '55';
+      ctx.fillRect(r() * w, r() * h, 2, 10 + r() * 40);
+    }
+  });
+}
+
+function makeChainTexture() {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(205,214,226,0.95)';
+    ctx.lineWidth = 2;
+    for (let i = -h; i < w + h; i += 18) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i, h); ctx.lineTo(i + h, 0); ctx.stroke();
+    }
+  }, 10, 3);
+}
+
+function makeScoreTexture() {
+  return canvasTexture(1024, 300, (ctx, w, h) => {
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#1d2a3f';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+  });
+}
+
+export function makeSky(scene) {
+  scene.background = new THREE.Color(0x070a13);
+  scene.fog = new THREE.Fog(0x0a0e18, 48, 110);
+
+  const skyGeo = new THREE.SphereGeometry(120, 24, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x05060f) },
+      mid: { value: new THREE.Color(0x161a33) },
+      hor: { value: new THREE.Color(0x3a2338) },
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 top; uniform vec3 mid; uniform vec3 hor;
+      varying vec3 vDir;
+      void main() {
+        float y = clamp(vDir.y, 0.0, 1.0);
+        vec3 c = mix(hor, mid, smoothstep(0.0, 0.28, y));
+        c = mix(c, top, smoothstep(0.25, 0.85, y));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+  // estrellas
+  const starPos = [];
+  for (let i = 0; i < 420; i++) {
+    const a = rand(0, TAU), r = rand(50, 105);
+    const y = rand(12, 80);
+    starPos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color: 0xbfd4ff, size: 0.28, transparent: true, opacity: 0.75, depthWrite: false,
+  }));
+  scene.add(stars);
+
+  // luna
+  const moonTex = canvasTexture(128, 128, (ctx) => {
+    const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+    g.addColorStop(0, 'rgba(255,248,220,1)');
+    g.addColorStop(0.5, 'rgba(255,240,190,0.85)');
+    g.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  });
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false }));
+  moon.position.set(-38, 34, -68);
+  moon.scale.set(14, 14, 1);
+  scene.add(moon);
+
+  // edificios lejanos
+  const winTex = canvasTexture(128, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#10131f';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 10; y < h; y += 22) {
+      for (let x = 8; x < w; x += 20) {
+        if (Math.random() < 0.32) {
+          ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,205,110,0.8)' : 'rgba(120,180,255,0.55)';
+          ctx.fillRect(x, y, 7, 10);
+        }
+      }
+    }
+  });
+  const city = new THREE.Group();
+  const rr = seeded(2024);
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const bw = 5 + rr() * 7;
+    const bh = 8 + rr() * 16;
+    const bd = 5 + rr() * 5;
+    const geo = new THREE.BoxGeometry(bw, bh, bd);
+    const mm = new THREE.MeshStandardMaterial({
+      color: 0x151a28, roughness: 0.95, metalness: 0.05,
+      emissive: 0x0a0d16, emissiveIntensity: 0.6,
+    });
+    const b = new THREE.Mesh(geo, mm);
+    b.position.set(-40 + i * 5.5 + rr() * 3, bh / 2 - 0.5, side * (38 + rr() * 14));
+    city.add(b);
+    // ventanas emisivas como plano
+    const win = new THREE.Mesh(
+      new THREE.PlaneGeometry(bw * 0.92, bh * 0.9),
+      new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.75, depthWrite: false })
+    );
+    win.position.set(b.position.x, b.position.y, b.position.z - side * (bd / 2 + 0.05));
+    win.rotation.y = side > 0 ? Math.PI : 0;
+    city.add(win);
+  }
+  scene.add(city);
+  return { moon, stars };
+}
+
+function makeGoal(scene, side) {
+  const sx = side === 0 ? -1 : 1;
+  const x = sx * COURT.halfL;
+  const zH = COURT.goalW;
+  const h = COURT.goalH;
+  const depth = COURT.goalDepth;
+  const group = new THREE.Group();
+  const frameMat = mat(0xf2f2f2, { roughness: 0.45 });
+  const postGeo = new THREE.CylinderGeometry(0.07, 0.07, h, 10);
+  for (const sz of [-1, 1]) {
+    const post = new THREE.Mesh(postGeo, frameMat);
+    post.position.set(x, h / 2, sz * zH);
+    post.castShadow = true;
+    group.add(post);
+  }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, zH * 2, 10), frameMat);
+  bar.rotation.x = Math.PI / 2;
+  bar.position.set(x, h, 0);
+  bar.castShadow = true;
+  group.add(bar);
+
+  // red
+  const netMat = new THREE.LineBasicMaterial({ color: 0xf2f6ff, transparent: true, opacity: 0.38 });
+  const verts = [];
+  const bx = x + sx * depth;
+  const addLine = (x1, y1, z1, x2, y2, z2) => verts.push(x1, y1, z1, x2, y2, z2);
+  const step = 0.34;
+  // fondo
+  for (let zz = -zH; zz <= zH + 0.01; zz += step) addLine(bx, 0.02, zz, bx, h, zz);
+  for (let yy = 0.02; yy <= h; yy += step) addLine(bx, yy, -zH, bx, yy, zH);
+  // laterales
+  for (const sz of [-1, 1]) {
+    for (let yy = 0.02; yy <= h; yy += step) addLine(x, yy, sz * zH, bx, yy, sz * zH);
+    for (let xx = x; sx > 0 ? xx <= bx : xx >= bx; xx += sx * step) {
+      addLine(xx, 0.02, sz * zH, xx, h, sz * zH);
+    }
+  }
+  // techo
+  for (let zz = -zH; zz <= zH; zz += step) addLine(x, h, zz, bx, h, zz);
+  for (let xx = x; sx > 0 ? xx <= bx : xx >= bx; xx += sx * step) addLine(xx, h, -zH, xx, h, zH);
+
+  const netGeo = new THREE.BufferGeometry();
+  netGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  const net = new THREE.LineSegments(netGeo, netMat);
+  group.add(net);
+
+  // postes de atrás
+  for (const sz of [-1, 1]) {
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, h, 8), mat(0xc7ced8, { metalness: 0.4, roughness: 0.5 }));
+    back.position.set(bx, h / 2, sz * zH);
+    group.add(back);
+  }
+  const topBack = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, zH * 2, 8), mat(0xc7ced8, { metalness: 0.4, roughness: 0.5 }));
+  topBack.rotation.x = Math.PI / 2;
+  topBack.position.set(bx, h, 0);
+  group.add(topBack);
+
+  // cinta de color en los postes
+  const tapeColor = side === 0 ? TEAMS[0].accent : TEAMS[1].accent;
+  for (const sz of [-1, 1]) {
+    const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10), mat(tapeColor, { roughness: 0.6 }));
+    tape.position.set(x, 0.35, sz * zH);
+    group.add(tape);
+  }
+
+  scene.add(group);
+  return group;
+}
+
+function makeCrowd(scene) {
+  const count = 120;
+  const bodyGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.52, 6);
+  const headGeo = new THREE.SphereGeometry(0.135, 7, 6);
+  const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
+  const headMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
+  const heads = new THREE.InstancedMesh(headGeo, headMat, count);
+  bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  bodies.castShadow = false;
+  heads.castShadow = false;
+
+  const palette = [0xff4b42, 0x4b8cff, 0xffd23f, 0x9bff5a, 0xc08bff, 0xff8a3d, 0xe8e8e8, 0x38e8ff];
+  const data = [];
+  const dummy = new THREE.Object3D();
+  const rr = seeded(99);
+  for (let i = 0; i < count; i++) {
+    const side = i < count / 2 ? -1 : 1;
+    const row = Math.floor((i % (count / 2)) / 30);
+    const col = i % 30;
+    const x = -20 + col * 1.38 + rr() * 0.4;
+    const z = side * (13.4 + row * 1.15 + rr() * 0.3);
+    const s = 0.85 + rr() * 0.35;
+    data.push({ x, z, s, phase: rr() * TAU, side, row });
+    bodies.setColorAt(i, new THREE.Color(palette[(rr() * palette.length) | 0]));
+    heads.setColorAt(i, new THREE.Color([0x8c5a3c, 0xc98d63, 0xe0b088, 0x6b4226, 0xd9a077][(rr() * 5) | 0]));
+    dummy.position.set(x, 0.26 * s, z);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    bodies.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 0.62 * s;
+    dummy.updateMatrix();
+    heads.setMatrixAt(i, dummy.matrix);
+  }
+  bodies.instanceColor.needsUpdate = true;
+  heads.instanceColor.needsUpdate = true;
+  scene.add(bodies, heads);
+
+  const dummy2 = new THREE.Object3D();
+  let t = 0;
+  function update(dt, excitement) {
+    t += dt;
+    for (let i = 0; i < count; i++) {
+      const d = data[i];
+      const jump = excitement * Math.max(0, Math.sin(t * 7 + d.phase)) * 0.3;
+      const bob = Math.sin(t * 1.6 + d.phase) * 0.025 + jump;
+      dummy2.position.set(d.x, 0.26 * d.s + bob, d.z);
+      dummy2.scale.set(d.s, d.s, d.s);
+      dummy2.rotation.set(0, 0, 0);
+      dummy2.updateMatrix();
+      bodies.setMatrixAt(i, dummy2.matrix);
+      dummy2.position.y = 0.62 * d.s + bob;
+      dummy2.updateMatrix();
+      heads.setMatrixAt(i, dummy2.matrix);
+    }
+    bodies.instanceMatrix.needsUpdate = true;
+    heads.instanceMatrix.needsUpdate = true;
+  }
+  return { update };
+}
+
+function makeProps(scene) {
+  const props = new THREE.Group();
+  const rr = seeded(4242);
+  const darkMetal = mat(0x2c313a, { metalness: 0.5, roughness: 0.5 });
+  const plastic = [0xff8a3d, 0x38e8ff, 0xffd23f, 0x9bff5a];
+  // tachos
+  for (const [x, z] of [[-21, -11], [21, 10], [-20, 12], [19, -12.6], [-11, 13.8], [13, 14.2]]) {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.95, 10), darkMetal);
+    can.position.set(x, 0.48, z);
+    can.castShadow = true;
+    props.add(can);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 10), mat(0x454b56, { metalness: 0.4 }));
+    lid.position.set(x, 0.98, z);
+    props.add(lid);
+  }
+  // conos
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 7), mat(0xff6a2a, { roughness: 0.7 }));
+    c.position.set(-23 + rr() * 46, 0.25, (rr() > 0.5 ? 1 : -1) * (12.9 + rr() * 2.5));
+    props.add(c);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.34), mat(0x23262d));
+    base.position.copy(c.position).setY(0.025);
+    props.add(base);
+  }
+  // cajones / banquetas
+  for (const [x, z, s] of [[-22.5, 8, 1], [22, -7, 1.2], [0, 15.2, 1.5], [-8, -14.5, 0.9]]) {
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.9 * s, 0.75 * s, 0.9 * s), mat(0x6b4a2b, { roughness: 0.9 }));
+    crate.position.set(x, 0.375 * s, z);
+    crate.rotation.y = rr() * 1.2;
+    crate.castShadow = true;
+    props.add(crate);
+  }
+  // llantas
+  for (const [x, z] of [[-18.2, 14.5], [17.5, 15.1], [-24, 3]]) {
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.14, 7, 14), mat(0x16171b, { roughness: 0.95 }));
+    tire.position.set(x, 0.14, z);
+    tire.rotation.x = Math.PI / 2;
+    props.add(tire);
+  }
+  // banquetas de utilería
+  for (const [x, z] of [[-14, 15], [14, 15.5]]) {
+    const bench = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.09, 0.5), mat(0x7a4f2b));
+    seat.position.y = 0.46;
+    bench.add(seat);
+    for (const sx of [-0.9, 0.9]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.42), darkMetal);
+      leg.position.set(sx, 0.23, 0);
+      bench.add(leg);
+    }
+    bench.position.set(x, 0, z);
+    props.add(bench);
+  }
+  // tachos de pintura / aerosol
+  for (let i = 0; i < 8; i++) {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 7), mat(plastic[(rr() * plastic.length) | 0]));
+    can.position.set(-24 + rr() * 48, 0.1, (rr() > 0.5 ? 1 : -1) * (13 + rr() * 3));
+    props.add(can);
+  }
+  // torres de luz
+  const lampGroup = new THREE.Group();
+  for (const [x, z] of [[-18, -13.5], [18, -13.5], [-18, 14], [18, 14]]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 8.5, 8), darkMetal);
+    pole.position.set(x, 4.25, z);
+    pole.castShadow = false;
+    lampGroup.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.4), darkMetal);
+    arm.position.set(x, 8.2, z + (z > 0 ? -0.7 : 0.7));
+    lampGroup.add(arm);
+    const lightBox = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.35), mat(0xfff2c9, { emissive: 0xffe9a8, emissiveIntensity: 2.4 }));
+    lightBox.position.set(x, 8.1, z + (z > 0 ? -1.25 : 1.25));
+    lampGroup.add(lightBox);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture(), color: 0xffe9a8, transparent: true, opacity: 0.30,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.position.copy(lightBox.position);
+    glow.scale.set(2.6, 2.6, 1);
+    lampGroup.add(glow);
+
+
+  }
+  props.add(lampGroup);
+  scene.add(props);
+}
+
+let _glowTex = null;
+function glowTexture() {
+  if (_glowTex) return _glowTex;
+  _glowTex = canvasTexture(128, 128, (ctx) => {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.25, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  });
+  return _glowTex;
+}
+
+export function makeArena(scene, renderer) {
+  const arena = new THREE.Group();
+  scene.add(arena);
+
+  // piso exterior
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 70),
+    new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.98 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.04;
+  ground.receiveShadow = true;
+  arena.add(ground);
+
+  // cancha
+  const courtTex = makeCourtTexture();
+  const court = new THREE.Mesh(
+    new THREE.PlaneGeometry(COURT.halfL * 2, COURT.halfW * 2),
+    new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.88, metalness: 0.02 })
+  );
+  court.rotation.x = -Math.PI / 2;
+  court.position.y = 0;
+  court.receiveShadow = true;
+  arena.add(court);
+
+  // marco de la cancha (cordón)
+  const curbMat = mat(0x5a5f69, { roughness: 0.9 });
+  for (const sz of [-1, 1]) {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(COURT.halfL * 2 + 0.6, 0.12, 0.2), curbMat);
+    curb.position.set(0, 0.06, sz * (COURT.halfW + 0.1));
+    arena.add(curb);
+  }
+  for (const sx of [-1, 1]) {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, COURT.halfW * 2 + 0.6), curbMat);
+    curb.position.set(sx * (COURT.halfL + 0.1), 0.06, 0);
+    arena.add(curb);
+  }
+
+  // muros de los extremos
+  const wallTex = makeWallTexture();
+  for (const sx of [-1, 1]) {
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 5.2, 27),
+      new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.95 })
+    );
+    wall.position.set(sx * COURT.wallX, 2.6, 0);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    arena.add(wall);
+    const mural = new THREE.Mesh(
+      new THREE.PlaneGeometry(26.6, 5.1),
+      new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 })
+    );
+    mural.position.set(sx * (COURT.wallX - 0.27), 2.55, 0);
+    mural.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+    arena.add(mural);
+  }
+
+  // rejas laterales
+  const chainTex = makeChainTexture();
+  const chainMat = new THREE.MeshStandardMaterial({
+    map: chainTex, transparent: true, alphaTest: 0.18, opacity: 0.48,
+    side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false,
+  });
+  const fences = {};
+  for (const sz of [-1, 1]) {
+    const fence = new THREE.Mesh(new THREE.PlaneGeometry(38, 3.7), chainMat);
+    fence.position.set(0, 1.85, sz * COURT.wallZ);
+    arena.add(fence);
+    fences[sz > 0 ? 'south' : 'north'] = fence;
+    const railMat = mat(0x39404b, { metalness: 0.6, roughness: 0.4 });
+    const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 38, 8), railMat);
+    topRail.rotation.z = Math.PI / 2;
+    topRail.position.set(0, 3.72, sz * COURT.wallZ);
+    arena.add(topRail);
+    for (let x = -18; x <= 18; x += 6) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.9, 7), railMat);
+      post.position.set(x, 1.95, sz * COURT.wallZ);
+      post.castShadow = false;
+      arena.add(post);
+    }
+  }
+
+  // banderas / carteles callejeros en la reja del fondo
+  const bannerData = [
+    ['TOLO CALLEJERO', '#ffd23f', '#1a1200'],
+    ['DEVPAUL', '#ff4b8a', '#16040b'],
+    ['BARRIO', '#38e8ff', '#00161a'],
+    ['SIN REGLAS', '#9bff5a', '#071600'],
+  ];
+  bannerData.forEach(([text, fg, bg], i) => {
+    const tex = canvasTexture(512, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 7;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = fg;
+      const size = Math.min(62, Math.floor(900 / Math.max(5, text.length)));
+      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 3);
+    });
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.78),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+    );
+    banner.position.set(-10.2 + i * 6.8, 2.55, -COURT.wallZ + 0.10);
+    arena.add(banner);
+  });
+
+  // segunda fila de letreros
+  const extraBanners = [
+    ['CHLT', '#ffd23f', '#1a1200', -7.2, 1.82, 2.2, 0.65],
+    ['MAESTRO EL BURRO', '#9bff5a', '#071600', 0, 1.82, 3.0, 0.65],
+    ['LA COMBI COMPLETA (CHO, CU, TE)', '#c08bff', '#160b1a', 7.4, 1.82, 4.7, 0.68],
+    ['CON TODO Y POLAINAS', '#38e8ff', '#00161a', -13.2, 1.82, 3.5, 0.62],
+    ['EL QUE HAGA GOL SE GANA UN TRABUCO', '#9bff5a', '#071600', 13.4, 1.82, 5.7, 0.62],
+  ];
+  extraBanners.forEach(([text, fg, bg, x, y, pw, ph]) => {
+    const tex = canvasTexture(512, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = fg;
+      const size = Math.min(58, Math.floor(900 / Math.max(5, text.length)));
+      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, h / 2 + 3);
+    });
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(pw, ph),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+    );
+    banner.position.set(x, y, -COURT.wallZ + 0.10);
+    arena.add(banner);
+  });
+
+  // arcos
+  makeGoal(scene, 0);
+  makeGoal(scene, 1);
+
+  // tablones bajos a los costados de cada arco (la cancha está cerrada)
+  const boardMat = mat(0x2b303a, { roughness: 0.85 });
+  const boardLen = COURT.halfW - COURT.goalW;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 1.35, boardLen - 0.1),
+        boardMat
+      );
+      board.position.set(sx * COURT.halfL, 0.675, sz * (COURT.goalW + boardLen / 2));
+      board.castShadow = true;
+      board.receiveShadow = true;
+      arena.add(board);
+      const tape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.09, boardLen - 0.1),
+        mat(sx === 1 ? TEAMS[1].accent : TEAMS[0].accent, { roughness: 0.6 })
+      );
+      tape.position.set(sx * COURT.halfL, 1.34, sz * (COURT.goalW + boardLen / 2));
+      arena.add(tape);
+    }
+  }
+
+  // tribuna
+  const crowd = makeCrowd(scene);
+  // gradas simples
+  for (const sz of [-1, 1]) {
+    for (let row = 0; row < 3; row++) {
+      const step = new THREE.Mesh(
+        new THREE.BoxGeometry(40, 0.4 + row * 0.28, 1.1),
+        mat(0x2b2f38, { roughness: 0.95 })
+      );
+      step.position.set(0, 0.2 + row * 0.14, sz * (13.2 + row * 1.15));
+      step.receiveShadow = true;
+      arena.add(step);
+    }
+  }
+
+  // cartel TOLO
+  const signTex = canvasTexture(1024, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '900 150px Impact, Arial Black, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#0a0d14';
+    ctx.strokeText('TOLO CALLEJERO', w / 2, 104);
+    const g = ctx.createLinearGradient(0, 40, 0, 180);
+    g.addColorStop(0, '#fff3b0');
+    g.addColorStop(0.5, '#ffd23f');
+    g.addColorStop(1, '#ff7a3d');
+    ctx.fillStyle = g;
+    ctx.fillText('TOLO CALLEJERO', w / 2, 104);
+    ctx.font = '900 54px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = '#38e8ff';
+    ctx.fillText('3D  ·  SIN REGLAS  ·  DEVPAUL', w / 2, 205);
+  });
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(13, 3.25),
+    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false })
+  );
+  sign.position.set(0, 7.4, -COURT.wallZ - 1.1);
+  arena.add(sign);
+
+  // luces
+  const hemi = new THREE.HemisphereLight(0x7f95ff, 0x3a2a22, 1.12);
+  scene.add(hemi);
+  scene.add(new THREE.AmbientLight(0x5a6a88, 0.35));
+  const dir = new THREE.DirectionalLight(0xd6e4ff, 2.7);
+  dir.position.set(9, 20, 10);  dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024);
+  dir.shadow.camera.left = -26;
+  dir.shadow.camera.right = 26;
+  dir.shadow.camera.top = 22;
+  dir.shadow.camera.bottom = -22;
+  dir.shadow.camera.near = 1;
+  dir.shadow.camera.far = 60;
+  dir.shadow.bias = -0.0006;
+  dir.shadow.normalBias = 0.025;
+  scene.add(dir);
+
+  const fill = new THREE.DirectionalLight(0x8fb4ff, 0.88);
+  fill.position.set(-8, 9, 20);
+  scene.add(fill);
+
+  const rim = new THREE.DirectionalLight(0x9cc0ff, 0.85);
+  rim.position.set(-10, 11, -19);
+  scene.add(rim);
+
+  const warmA = new THREE.PointLight(0xffb46b, 95, 34, 2);
+  warmA.position.set(-12, 8.5, 8);
+  scene.add(warmA);
+  const warmB = new THREE.PointLight(0x8fb4ff, 80, 34, 2);
+  warmB.position.set(12, 8.5, -7);
+  scene.add(warmB);
+  const redLight = new THREE.PointLight(0xff3b3b, 18, 14, 2);
+  redLight.position.set(-COURT.halfL - 0.8, 2.2, 0);
+  scene.add(redLight);
+  const blueLight = new THREE.PointLight(0x3b8bff, 18, 14, 2);
+  blueLight.position.set(COURT.halfL + 0.8, 2.2, 0);
+  scene.add(blueLight);
+
+  // polvo flotante
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = [];
+  for (let i = 0; i < 160; i++) {
+    dustPos.push(rand(-22, 22), rand(0.5, 8), rand(-14, 14));
+  }
+  dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+    color: 0xffe9c9, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false,
+  }));
+  arena.add(dust);
+
+  makeProps(scene);
+
+  // marcador 3D
+  const scoreTex = makeScoreTexture();
+  const scoreCanvas = scoreTex.image;
+  const scoreTex2 = new THREE.CanvasTexture(scoreCanvas);
+  scoreTex2.colorSpace = THREE.SRGBColorSpace;
+  const scoreMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(9.2, 2.7),
+    new THREE.MeshBasicMaterial({ map: scoreTex2 })
+  );
+  scoreMesh.position.set(0, 6.1, -COURT.wallZ - 0.7);
+  arena.add(scoreMesh);
+  const frame = new THREE.Mesh(
+    new THREE.BoxGeometry(9.7, 3.1, 0.18),
+    mat(0x0b0f18, { roughness: 0.6, metalness: 0.3 })
+  );
+  frame.position.set(0, 6.1, -COURT.wallZ - 0.85);
+  arena.add(frame);
+
+  function updateScore(scoreA, scoreB, time, state) {
+    const ctx = scoreCanvas.getContext('2d');
+    const w = scoreCanvas.width, h = scoreCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b0f1a';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#24344f';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, w - 10, h - 10);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 50px Impact, Arial Black, sans-serif';
+    ctx.fillStyle = TEAMS[0].css;
+    ctx.fillText('ROJO', w * 0.24, 62);
+    ctx.fillStyle = TEAMS[1].css;
+    ctx.fillText('AZUL', w * 0.76, 62);
+    ctx.font = '900 130px Arial Black, Arial, sans-serif';
+    ctx.fillStyle = '#f4f7ff';
+    ctx.fillText(`${scoreA}`, w * 0.32, 160);
+    ctx.fillStyle = '#7d8798';
+    ctx.fillText('-', w * 0.5, 160);
+    ctx.fillStyle = '#f4f7ff';
+    ctx.fillText(`${scoreB}`, w * 0.68, 160);
+    ctx.font = '900 62px "Courier New", monospace';
+    ctx.fillStyle = state === 'sudden' ? '#ffd23f' : '#9bff5a';
+    ctx.fillText(state === 'sudden' ? 'MUERTE SÚBITA' : time, w * 0.5, 248);
+    scoreTex2.needsUpdate = true;
+  }
+
+  let dustT = 0;
+  function update(dt, excitement, cameraZ = 0) {
+    dustT += dt;
+    dust.rotation.y = dustT * 0.01;
+    dust.position.y = Math.sin(dustT * 0.2) * 0.15;
+    if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
+    if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
+    crowd.update(dt, excitement);
+  }
+
+  return { update, updateScore, crowd, dir, hemi, scoreMesh };
+}

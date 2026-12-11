@@ -1,0 +1,309 @@
+// ============================================================
+//  IA de compañeros y arqueros: percepción -> decisión -> steering
+//  Simple, con reacción humana y errores para que sea divertido.
+// ============================================================
+import { COURT, ITEMS } from './const.js';
+import { clamp, dist2, norm2, rand, chance, TAU } from './utils.js';
+
+const neutral = () => ({
+  mx: 0, mz: 0, shootHeld: false, shortPressed: false, longPressed: false,
+  crossPressed: false, itemPressed: false,
+  sprint: false, forceShot: 0, forceClear: false, faceX: 0, faceZ: 0, aimGoal: false,
+});
+
+function ownGoalX(p) { return -p.team.attack * COURT.halfL; }
+function attackGoalX(p) { return p.team.attack * COURT.halfL; }
+
+function nearestItem(game, p, maxDist = 8) {
+  let best = null, bd = maxDist;
+  for (const it of game.pickups) {
+    if (!it.active) continue;
+    const d = dist2(p.pos, it.pos);
+    if (d < bd) { bd = d; best = it; }
+  }
+  return best;
+}
+
+function nearestOpponent(game, p, maxDist = 99) {
+  let best = null, bd = maxDist;
+  for (const o of game.players) {
+    if (o.teamId === p.teamId || o.dead) continue;
+    const d = dist2(p.pos, o.pos);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+function separation(game, p, tx, tz) {
+  let sx = 0, sz = 0;
+  for (const o of game.players) {
+    if (o === p) continue;
+    const d = dist2(p.pos, o.pos);
+    if (d < 3.2 && d > 0.01) {
+      const n = norm2(p.pos.x - o.pos.x, p.pos.z - o.pos.z);
+      const w = (3.2 - d) / 3.2;
+      const weight = o.dead ? 2.6 : (o.teamId === p.teamId ? 1.8 : 0.6);
+      sx += n.x * w * weight;
+      sz += n.z * w * weight;
+    }
+  }
+  return { x: tx + sx, z: tz + sz };
+}
+
+function teammateOpen(game, p) {
+  let best = null, bs = -999;
+  for (const o of game.players) {
+    if (o === p || o.teamId !== p.teamId || o.isGK || o.dead) continue;
+    const forward = (o.pos.x - p.pos.x) * p.team.attack;
+    const d = dist2(p.pos, o.pos);
+    if (d < 2 || d > 22) continue;
+    let oppNear = 99;
+    for (const e of game.players) {
+      if (e.teamId === p.teamId || e.dead) continue;
+      oppNear = Math.min(oppNear, dist2(o.pos, e.pos));
+    }
+    const score = forward * 0.55 + oppNear * 0.9 - Math.abs(o.pos.z) * 0.08 - d * 0.15;
+    if (score > bs) { bs = score; best = o; }
+  }
+  return best;
+}
+
+function canShoot(game, p) {
+  const gx = attackGoalX(p);
+  const d = Math.hypot(gx - p.pos.x, p.pos.z * 0.7);
+  if (d > 13.5) return 0;
+  // ángulo: no disparar desde atrás del arco
+  const forward = (p.pos.x * p.team.attack) + 17;
+  if (forward < 2) return 0;
+  // arquero rival adelantado = más ganas
+  const gk = game.teams[1 - p.teamId].find((x) => x.isGK);
+  let bonus = 0;
+  if (!gk || gk.dead) bonus = 0.3;
+  else if (Math.abs(gk.pos.x) < COURT.halfL - 3) bonus = 0.1;
+  const base = 0.5 + clamp((14 - d) / 14, 0, 0.45) + bonus;
+  return clamp(base, 0.35, 1);
+}
+
+function decideGK(p, game) {
+  const int = neutral();
+  const ball = game.ball;
+  const ogx = ownGoalX(p);
+
+  // Y sostenido por un humano del equipo: el arquero sale a la locura
+  if (game.gkRush && game.gkRush[p.teamId] && game.possessionTeam !== p.teamId) {
+    const n = norm2(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+    const sep = separation(game, p, n.x, n.z);
+    int.mx = sep.x;
+    int.mz = sep.z;
+    int.sprint = true;
+    int.faceX = ball.pos.x - p.pos.x;
+    int.faceZ = ball.pos.z - p.pos.z;
+    if (Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z) < 2.3 && p.aiShootCd <= 0) {
+      int.forceClear = true;
+    }
+    return int;
+  }
+
+  const lineX = ogx + Math.sign(-ogx) * 1.15;
+  const onMySide = ball.pos.x * Math.sign(ogx) > -2;
+  const ballDist = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+
+  // predicción simple del cruce por la línea
+  let targetZ = clamp(ball.pos.z * 0.72, -2.15, 2.15);
+  if (Math.abs(ball.vel.x) > 2 && Math.sign(ball.vel.x) === Math.sign(ogx)) {
+    const t = (lineX - ball.pos.x) / ball.vel.x;
+    if (t > 0 && t < 1.4) targetZ = clamp(ball.pos.z + ball.vel.z * t, -2.25, 2.25);
+  }
+  // achicar un poco si la pelota está cerca
+  let targetX = lineX;
+  if (ballDist < 8 && onMySide) targetX = ogx + Math.sign(-ogx) * clamp(1.15 + (8 - ballDist) * 0.22, 1.15, 2.8);
+
+  int.mx = clamp((targetX - p.pos.x) * 1.4, -1, 1);
+  int.mz = clamp((targetZ - p.pos.z) * 1.9, -1, 1);
+  int.sprint = ballDist > 4 || Math.abs(ball.vel.x) > 9;
+
+  // despeje
+  if (ballDist < 2.4 && ball.pos.y < 2.1 && p.aiShootCd <= 0) {
+    if (chance(0.55)) int.forceClear = true;
+  }
+  // salir a barrer si queda solo
+  if (ballDist < 1.5 && onMySide) {
+    int.itemPressed = true;
+  }
+  return int;
+}
+
+function decideField(p, game) {
+  const int = neutral();
+  const ball = game.ball;
+  const mates = game.teams[p.teamId].filter((x) => !x.isGK && !x.dead);
+  if (!mates.length) return neutral();
+  const chaser = mates.reduce((a, b) => (dist2(a.pos, ball.pos) <= dist2(b.pos, ball.pos) ? a : b));
+  const iAmChaser = chaser === p;
+  const dBall = dist2(p.pos, ball.pos);
+  const possession = game.possessionTeam;
+  const weHave = possession === p.teamId;
+  const loose = possession === null;
+  const opp = nearestOpponent(game, p, 3.2);
+
+  // ¿tengo la pelota?
+  const iHave = weHave && dBall < 1.35;
+
+  // objeto cercano
+  const item = !p.item ? nearestItem(game, p, 7.5) : null;
+
+  // ---------- CON PELOTA ----------
+  if (iHave) {
+    const gx = attackGoalX(p);
+    const distGoal = Math.hypot(gx - p.pos.x, p.pos.z);
+    const pressure = opp && dist2(p.pos, opp.pos) < 2.1;
+    const openMate = teammateOpen(game, p);
+
+    // usar objeto si hay rival cerca
+    if (p.item && pressure && p.itemCooldown <= 0 && chance(0.4)) int.itemPressed = true;
+
+    if (pressure && openMate && chance(0.55)) {
+      int.shortPressed = true;
+      int.faceX = openMate.pos.x - p.pos.x;
+      int.faceZ = openMate.pos.z - p.pos.z;
+    } else if (pressure && openMate && dist2(p.pos, openMate.pos) > 10 && chance(0.25)) {
+      int.longPressed = true;
+      int.faceX = openMate.pos.x - p.pos.x;
+      int.faceZ = openMate.pos.z - p.pos.z;
+    } else if (!pressure && Math.abs(p.pos.z) > 5.5 && p.pos.x * p.team.attack > 5 && chance(0.16)) {
+      int.crossPressed = true;
+    } else if (distGoal < 13.5 && p.aiShootCd <= 0) {
+      const shot = canShoot(game, p);
+      if (shot > 0 && (distGoal < 8.5 || chance(0.12))) {
+        int.forceShot = shot;
+        int.faceX = gx - p.pos.x;
+        int.faceZ = -p.pos.z * 0.6;
+        p.aiShootCd = rand(1.0, 2.0);
+      }
+    }
+
+    if (!int.forceShot && !int.shortPressed && !int.longPressed && !int.crossPressed) {
+      // driblar hacia el arco, abriéndose si hay rival adelante
+      let tx = gx;
+      let tz = clamp(-p.pos.z * 0.35, -4, 4);
+      if (opp && Math.abs(opp.pos.x - p.pos.x) < 2.5) {
+        tz += (p.pos.z - opp.pos.z > 0 ? 1 : -1) * 3.2;
+      }
+      const dir = norm2(tx - p.pos.x, tz - p.pos.z);
+      const sep = separation(game, p, dir.x, dir.z);
+      int.mx = sep.x;
+      int.mz = sep.z;
+      int.faceX = dir.x;
+      int.faceZ = dir.z;
+      int.sprint = distGoal > 5 && pressure && p.stamina > 25;
+    }
+    return int;
+  }
+
+  // ---------- SIN PELOTA ----------
+
+  // ir por un objeto si está cerca y la pelota no está a punto de entrar
+  if (item && (dBall > 6.5 || !weHave) && chance(0.9)) {
+    const n = norm2(item.pos.x - p.pos.x, item.pos.z - p.pos.z);
+    const sep = separation(game, p, n.x, n.z);
+    int.mx = sep.x;
+    int.mz = sep.z;
+    int.sprint = true;
+    int.faceX = n.x;
+    int.faceZ = n.z;
+    return int;
+  }
+
+  // perseguir / presionar
+  if (iAmChaser) {
+    let tx = ball.pos.x;
+    let tz = ball.pos.z;
+    // interceptar el movimiento de la pelota
+    tx += clamp(ball.vel.x * 0.18, -3, 3);
+    tz += clamp(ball.vel.z * 0.18, -3, 3);
+    // si el rival la tiene, atacar por el lado del arco propio
+    if (!loose && !weHave && opp) {
+      const own = ownGoalX(p);
+      const n = norm2(own - ball.pos.x, -ball.pos.z);
+      tx = ball.pos.x + n.x * 0.55;
+      tz = ball.pos.z + n.z * 0.55;
+    }
+    const n = norm2(tx - p.pos.x, tz - p.pos.z);
+    const sep = separation(game, p, n.x, n.z);
+    int.mx = sep.x;
+    int.mz = sep.z;
+    int.sprint = dBall > 2.4 && p.stamina > 18;
+    int.faceX = ball.pos.x - p.pos.x;
+    int.faceZ = ball.pos.z - p.pos.z;
+
+    // tackle / objeto
+    if (!loose && !weHave) {
+      const carrier = game.carrierOf(p.teamId === 0 ? 1 : 0);
+      if (carrier && dist2(p.pos, carrier.pos) < 1.7 && p.tackleCd <= 0 && chance(0.4)) {
+        int.itemPressed = true;
+      }
+    }
+    if (p.item && opp && dist2(p.pos, opp.pos) < 2.4 && p.itemCooldown <= 0 && chance(0.35)) {
+      int.itemPressed = true;
+      int.faceX = opp.pos.x - p.pos.x;
+      int.faceZ = opp.pos.z - p.pos.z;
+    }
+    return int;
+  }
+
+  // ---------- POSICIÓN DE EQUIPO ----------
+  const attack = p.team.attack;
+  const progress = clamp(ball.pos.x * attack, -15, 15);
+  const roleOffsets = [6.5, 3.2, 0, -5.2];
+  const role = Math.min(3, Math.max(0, p.index));
+  const baseX = attack * (2 + progress * 0.52 + roleOffsets[role]);
+  const zBase = [-4.3, 3.8, 0.2, -1.5][role];
+  let tx = baseX;
+  let tz = zBase + ball.pos.z * 0.24;
+
+  if (!loose && !weHave) {
+    // replegar
+    tx -= attack * 4.2;
+    // marcar al rival más cercano de la zona
+    let mark = null, md = 99;
+    for (const o of game.players) {
+      if (o.teamId === p.teamId || o.isGK) continue;
+      const d = dist2(p.pos, o.pos);
+      if (d < md) { md = d; mark = o; }
+    }
+    if (mark) {
+      tz = tz * 0.55 + mark.pos.z * 0.45;
+      tx = tx * 0.75 + (mark.pos.x - attack * 1.8) * 0.25;
+    }
+  } else if (weHave) {
+    // acompañar el ataque
+    tx += attack * 1.4;
+  }
+
+  tx = clamp(tx, -COURT.halfL + 2, COURT.halfL - 2);
+  tz = clamp(tz, -COURT.halfW + 2, COURT.halfW - 2);
+  const n = norm2(tx - p.pos.x, tz - p.pos.z);
+  const sep = separation(game, p, n.x, n.z);
+  const distTarget = Math.hypot(tx - p.pos.x, tz - p.pos.z);
+  int.mx = sep.x;
+  int.mz = sep.z;
+  int.sprint = distTarget > 7 && p.stamina > 30;
+  int.faceX = attack;
+  int.faceZ = 0;
+
+  // usar objeto si un rival se acerca
+  if (p.item && opp && dist2(p.pos, opp.pos) < 2.6 && p.itemCooldown <= 0 && chance(0.25)) {
+    int.itemPressed = true;
+  }
+  return int;
+}
+
+export function computeAI(player, game) {
+  player.aiShootCd = Math.max(0, (player.aiShootCd || 0) - 0); // se descuenta en game
+  if (player.isGK) return decideGK(player, game);
+  return decideField(player, game);
+}
+
+export function updateAITimers(player, dt) {
+  player.aiShootCd = Math.max(0, (player.aiShootCd || 0) - dt);
+}

@@ -1,0 +1,344 @@
+// ============================================================
+//  Audio 100% procedural (WebAudio, sin archivos externos)
+//  Inspirado en audio-design: buses separados + variación de SFX
+// ============================================================
+import { clamp, damp, rand } from './utils.js';
+
+export class GameAudio {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.sfxBus = null;
+    this.musicBus = null;
+    this.crowdBus = null;
+    this.muted = false;
+    this.ready = false;
+    this.excitement = 0;
+    this.targetExcitement = 0;
+    this.musicOn = false;
+    this._step = 0;
+    this._nextNote = 0;
+    this._noiseBuf = null;
+    this.lastHitAt = 0;
+  }
+
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+    } catch (e) {
+      return;
+    }
+    const ctx = this.ctx;
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.85;
+    this.master.connect(ctx.destination);
+
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = 0.9;
+    this.sfxBus.connect(this.master);
+
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = 0.32;
+    this.musicBus.connect(this.master);
+
+    this.crowdBus = ctx.createGain();
+    this.crowdBus.gain.value = 0.0;
+    this.crowdBus.connect(this.master);
+
+    // buffer de ruido reutilizable
+    const len = Math.floor(ctx.sampleRate * 2);
+    this._noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = this._noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    this.ready = true;
+    this._startCrowd();
+    this.startMusic();
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) {
+      this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  toggleMute() {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
+  startMusic() {
+    if (!this.ready) return;
+    this.musicOn = true;
+    this._nextNote = this.ctx.currentTime + 0.1;
+  }
+
+  stopMusic() {
+    this.musicOn = false;
+  }
+
+  // ---------------------------------------------------------
+  _tone(freq, dur, opts = {}) {
+    if (!this.ready) return;
+    const {
+      type = 'sine', gain = 0.15, slide = 0, delay = 0,
+      attack = 0.004, dest = this.sfxBus, detune = 0,
+    } = opts;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+    osc.detune.value = detune;
+    if (slide) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t0 + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  _noise(dur, opts = {}) {
+    if (!this.ready) return;
+    const {
+      gain = 0.15, delay = 0, filter = 'bandpass', freq = 900,
+      q = 0.8, sweep = 0, dest = this.sfxBus, attack = 0.002,
+    } = opts;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuf;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = filter;
+    f.frequency.setValueAtTime(freq, t0);
+    f.Q.value = q;
+    if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * sweep), t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(dest);
+    src.start(t0, rand(0, 1.5));
+    src.stop(t0 + dur + 0.05);
+  }
+
+  _startCrowd() {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this._noiseBuf;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 780;
+    f.Q.value = 0.4;
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'highpass';
+    f2.frequency.value = 180;
+    const g = ctx.createGain();
+    g.gain.value = 0.0;
+    src.connect(f);
+    f.connect(f2);
+    f2.connect(g);
+    g.connect(this.crowdBus);
+    src.start(0);
+    this._crowdGain = g;
+    // murmullo lejano
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.11;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.18;
+    lfo.connect(lfoGain);
+    lfoGain.connect(g.gain);
+    lfo.start(0);
+    this.crowdBus.gain.value = 0.5;
+  }
+
+  // ---------------------------------------------------------
+  ui() { this._tone(520, 0.07, { type: 'square', gain: 0.05, slide: 1.4 }); }
+
+  kick(power = 1) {
+    const p = clamp(power, 0.25, 1.4);
+    this._tone(120, 0.14, { type: 'sine', gain: 0.25 * p, slide: 0.35 });
+    this._noise(0.07, { gain: 0.1 * p, freq: 1700, q: 1.2, filter: 'bandpass' });
+    this._tone(70, 0.1, { type: 'triangle', gain: 0.12 * p, slide: 0.6, delay: 0.01 });
+  }
+
+  pass() {
+    this._tone(330, 0.08, { type: 'triangle', gain: 0.09, slide: 1.5 });
+  }
+
+  whoosh(power = 0.4) {
+    this._noise(0.22, {
+      gain: 0.07 + power * 0.06, freq: 420, q: 0.7, filter: 'bandpass',
+      sweep: 2.2, attack: 0.03,
+    });
+  }
+
+  bounce(v = 0.4) {
+    this._tone(260 + 120 * v, 0.05, { type: 'sine', gain: 0.035 * (0.4 + v), slide: 0.7 });
+  }
+
+  post() {
+    this._tone(1180, 0.45, { type: 'square', gain: 0.07, slide: 0.985 });
+    this._tone(1790, 0.35, { type: 'sine', gain: 0.05, slide: 0.99, delay: 0.005 });
+    this._noise(0.12, { gain: 0.05, freq: 2600, q: 3, filter: 'bandpass' });
+  }
+
+  whistle(long = false) {
+    const d = long ? 0.75 : 0.32;
+    this._tone(2380, d, { type: 'sine', gain: 0.07, slide: 1.02 });
+    this._tone(2520, d, { type: 'sine', gain: 0.05, slide: 1.015, delay: 0.01 });
+    this._noise(d, { gain: 0.02, freq: 3000, q: 6, filter: 'bandpass' });
+  }
+
+  countdown(n) {
+    if (n <= 0) {
+      this._tone(880, 0.25, { type: 'square', gain: 0.09 });
+      this._tone(1320, 0.35, { type: 'square', gain: 0.06, delay: 0.06 });
+      this.whistle(true);
+    } else {
+      this._tone(440 + n * 60, 0.16, { type: 'square', gain: 0.07 });
+    }
+  }
+
+  goal() {
+    this.whistle(true);
+    this._tone(196, 1.15, { type: 'sawtooth', gain: 0.08 });
+    this._tone(246.9, 1.15, { type: 'sawtooth', gain: 0.07, delay: 0.02 });
+    this._tone(293.7, 1.2, { type: 'sawtooth', gain: 0.07, delay: 0.04 });
+    this._tone(392, 0.5, { type: 'square', gain: 0.05, delay: 0.05 });
+    this.crowdSwell(1);
+    this._noise(1.6, { gain: 0.18, freq: 900, q: 0.5, filter: 'bandpass', attack: 0.12 });
+    this._noise(0.5, { gain: 0.06, freq: 200, q: 0.6, filter: 'lowpass', delay: 0.1 });
+  }
+
+  save() {
+    this._noise(0.22, { gain: 0.12, freq: 500, q: 0.7, filter: 'bandpass' });
+    this._tone(160, 0.18, { type: 'sine', gain: 0.1, slide: 0.5 });
+  }
+
+  crowdSwell(amount = 0.7) {
+    this.targetExcitement = clamp(this.targetExcitement + amount, 0, 1);
+  }
+
+  pickup() {
+    this._tone(660, 0.08, { type: 'square', gain: 0.05, slide: 1.5 });
+    this._tone(990, 0.1, { type: 'square', gain: 0.04, slide: 1.3, delay: 0.06 });
+    this._noise(0.08, { gain: 0.03, freq: 4000, q: 2, filter: 'bandpass' });
+  }
+
+  hit(type) {
+    const now = performance.now();
+    if (now - this.lastHitAt < 35) return;
+    this.lastHitAt = now;
+    switch (type) {
+      case 'hammer':
+        this._tone(150, 0.28, { type: 'square', gain: 0.09, slide: 0.45 });
+        this._noise(0.18, { gain: 0.16, freq: 420, q: 0.7, filter: 'lowpass' });
+        this._tone(720, 0.22, { type: 'triangle', gain: 0.05, slide: 0.7 });
+        break;
+      case 'stick':
+        this._noise(0.1, { gain: 0.14, freq: 1400, q: 1.2, filter: 'bandpass' });
+        this._tone(210, 0.1, { type: 'triangle', gain: 0.1, slide: 0.7 });
+        break;
+      case 'chair':
+        this._noise(0.42, { gain: 0.18, freq: 900, q: 0.5, filter: 'bandpass', sweep: 0.4 });
+        this._tone(95, 0.3, { type: 'square', gain: 0.1, slide: 0.4 });
+        this._noise(0.12, { gain: 0.1, freq: 2600, q: 2, delay: 0.05 });
+        break;
+      case 'chain':
+        this._noise(0.26, { gain: 0.13, freq: 2200, q: 1.1, filter: 'bandpass', sweep: 0.7 });
+        this._tone(310, 0.12, { type: 'square', gain: 0.04, slide: 0.6 });
+        break;
+      case 'spray':
+        this._noise(0.85, { gain: 0.2, freq: 1800, q: 0.4, filter: 'highpass', attack: 0.02, sweep: 0.6 });
+        break;
+      case 'helmet':
+        this._tone(520, 0.22, { type: 'square', gain: 0.08, slide: 0.5 });
+        this._noise(0.15, { gain: 0.1, freq: 1200, q: 2, filter: 'bandpass' });
+        break;
+      case 'zap':
+        this._noise(0.35, { gain: 0.16, freq: 3200, q: 0.8, filter: 'bandpass', sweep: 0.15 });
+        this._tone(1100, 0.24, { type: 'sawtooth', gain: 0.09, slide: 0.08 });
+        this._tone(180, 0.3, { type: 'square', gain: 0.06, slide: 0.5, delay: 0.1 });
+        break;
+      default:
+        this._noise(0.12, { gain: 0.12, freq: 600, q: 0.8, filter: 'lowpass' });
+    }
+  }
+
+  stun() {
+    this._tone(420, 0.35, { type: 'triangle', gain: 0.06, slide: 0.3 });
+    this._noise(0.2, { gain: 0.05, freq: 900, q: 1, filter: 'bandpass', sweep: 0.5 });
+  }
+
+  dog() {
+    this._tone(340, 0.08, { type: 'square', gain: 0.06, slide: 0.7 });
+    this._tone(280, 0.1, { type: 'square', gain: 0.05, slide: 0.6, delay: 0.12 });
+  }
+
+  // ---------------------------------------------------------
+  update(dt, active) {
+    if (!this.ready) return;
+    this.excitement = damp(this.excitement, this.targetExcitement, 1.8, dt);
+    this.targetExcitement = Math.max(0, this.targetExcitement - dt * 0.22);
+    if (this._crowdGain) {
+      const target = active ? 0.035 + this.excitement * 0.22 : 0.015;
+      this._crowdGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+    }
+    if (this.musicOn && this.ctx.state === 'running') {
+      this._scheduleMusic();
+    }
+  }
+
+  _scheduleMusic() {
+    const ctx = this.ctx;
+    const stepDur = 0.15; // 100 BPM, semicorcheas
+    if (this._nextNote < ctx.currentTime - 0.5) this._nextNote = ctx.currentTime + 0.05;
+    while (this._nextNote < ctx.currentTime + 0.18) {
+      const s = this._step % 16;
+      const t = this._nextNote - ctx.currentTime;
+      const bar = Math.floor(this._step / 16) % 4;
+      // bombo
+      if (s === 0 || s === 4 || s === 8 || s === 12) {
+        this._tone(92, 0.14, { type: 'sine', gain: 0.05, slide: 0.45, delay: t, dest: this.musicBus });
+      }
+      // charles
+      if (s % 2 === 1) {
+        this._noise(0.035, { gain: 0.012, freq: 7000, q: 1.2, filter: 'highpass', delay: t, dest: this.musicBus });
+      }
+      // caja
+      if (s === 4 || s === 12) {
+        this._noise(0.09, { gain: 0.022, freq: 1600, q: 1.2, filter: 'bandpass', delay: t, dest: this.musicBus });
+      }
+      // bajo
+      if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) {
+        const notes = [55, 55, 65.4, 49, 55, 73.4];
+        const f = notes[(s + bar * 2) % notes.length];
+        this._tone(f, 0.19, { type: 'triangle', gain: 0.045, delay: t, dest: this.musicBus });
+      }
+      // acorde suave cada 2 compases
+      if (s === 0 && bar % 2 === 0) {
+        this._tone(220, 0.8, { type: 'sine', gain: 0.012, delay: t, dest: this.musicBus });
+        this._tone(277.2, 0.8, { type: 'sine', gain: 0.01, delay: t + 0.02, dest: this.musicBus });
+      }
+      this._nextNote += stepDur;
+      this._step++;
+    }
+  }
+}

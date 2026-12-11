@@ -1,0 +1,362 @@
+// ============================================================
+//  Efectos: partículas, humo, relámpagos, ondas y estelas
+// ============================================================
+import * as THREE from 'three';
+import { rand, TAU, clamp } from './utils.js';
+
+function softTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export class FX {
+  constructor(scene) {
+    this.scene = scene;
+    this.max = 900;
+    this.particles = [];
+    for (let i = 0; i < this.max; i++) {
+      this.particles.push({
+        alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(),
+        life: 0, maxLife: 1, size: 0.1, color: new THREE.Color(), gravity: -9, drag: 0.5,
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    this.posArr = new Float32Array(this.max * 3);
+    this.colArr = new Float32Array(this.max * 3);
+    this.sizeArr = new Float32Array(this.max);
+    this.alphaArr = new Float32Array(this.max);
+    geo.setAttribute('position', new THREE.BufferAttribute(this.posArr, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(this.colArr, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(this.sizeArr, 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.alphaArr, 1));
+    const material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aColor; attribute float aSize; attribute float aAlpha;
+        varying vec3 vColor; varying float vAlpha;
+        void main() {
+          vColor = aColor; vAlpha = aAlpha;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * (340.0 / max(0.1, -mv.z));
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        varying vec3 vColor; varying float vAlpha;
+        void main() {
+          vec2 p = gl_PointCoord - 0.5;
+          float d = length(p);
+          if (d > 0.5) discard;
+          float a = smoothstep(0.5, 0.05, d) * vAlpha;
+          gl_FragColor = vec4(vColor, a);
+        }`,
+    });
+    this.points = new THREE.Points(geo, material);
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+    this.geo = geo;
+    this._free = this.max - 1;
+
+    // humo
+    this.smokeTex = softTexture();
+    this.smokes = [];
+    for (let i = 0; i < 42; i++) {
+      const m = new THREE.SpriteMaterial({
+        map: this.smokeTex, color: 0xd8dde6, transparent: true, opacity: 0,
+        depthWrite: false,
+      });
+      const s = new THREE.Sprite(m);
+      s.visible = false;
+      scene.add(s);
+      this.smokes.push({ sprite: s, life: 0, maxLife: 1, vel: new THREE.Vector3(), grow: 1 });
+    }
+
+    // ondas
+    this.waves = [];
+    for (let i = 0; i < 14; i++) {
+      const mesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.52, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.visible = false;
+      scene.add(mesh);
+      this.waves.push({ mesh, life: 0, maxLife: 1, speed: 1 });
+    }
+
+    // relámpagos
+    this.bolts = [];
+    // estelas
+    this.trails = [];
+  }
+
+  spawn(count, pos, color, opts = {}) {
+    const {
+      speed = 4, spread = TAU, up = 2, size = 0.15, life = 0.6,
+      gravity = -10, drag = 1.2, dir = null, jitter = 0.2,
+    } = opts;
+    const col = new THREE.Color(color);
+    let spawned = 0;
+    for (let i = 0; i < this.max && spawned < count; i++) {
+      const p = this.particles[i];
+      if (p.alive) continue;
+      p.alive = true;
+      spawned++;
+      p.pos.set(pos.x + rand(-jitter, jitter), pos.y + rand(-jitter, jitter), pos.z + rand(-jitter, jitter));
+      let a = rand(0, spread);
+      if (dir) a = Math.atan2(dir.z, dir.x) + rand(-spread / 2, spread / 2);
+      const sp = speed * rand(0.35, 1.15);
+      p.vel.set(Math.cos(a) * sp, up * rand(0.2, 1.2), Math.sin(a) * sp);
+      p.life = p.maxLife = life * rand(0.65, 1.25);
+      p.size = size * rand(0.6, 1.6);
+      p.color.copy(col);
+      p.gravity = gravity;
+      p.drag = drag;
+    }
+  }
+
+  burst(pos, color, count = 18, opts = {}) {
+    this.spawn(count, pos, color, opts);
+  }
+
+  hit(pos, color = 0xffd23f, big = false) {
+    this.burst(pos, color, big ? 34 : 16, {
+      speed: big ? 7 : 4.2, up: big ? 4.2 : 2.4, size: big ? 0.22 : 0.14, life: big ? 0.75 : 0.5,
+    });
+    this.wave(pos, color, big ? 5 : 3);
+  }
+
+  dust(pos, dir, color = 0xbfae94) {
+    this.spawn(2, { x: pos.x, y: 0.06, z: pos.z }, color, {
+      speed: 1.1, up: 0.5, size: 0.18, life: 0.5, gravity: -2, dir: dir ? { x: -dir.x, z: -dir.z } : null, spread: 1.2,
+    });
+  }
+
+  smoke(pos, dir, count = 16) {
+    let used = 0;
+    for (const s of this.smokes) {
+      if (used >= count) break;
+      if (s.life > 0) continue;
+      used++;
+      s.life = s.maxLife = rand(1.4, 2.8);
+      s.sprite.visible = true;
+      s.sprite.position.set(pos.x + rand(-0.2, 0.2), pos.y + rand(0.2, 1.2), pos.z + rand(-0.2, 0.2));
+      s.vel.set(
+        (dir?.x || 0) * rand(1.5, 3.5) + rand(-0.8, 0.8),
+        rand(0.2, 1.1),
+        (dir?.z || 0) * rand(1.5, 3.5) + rand(-0.8, 0.8)
+      );
+      s.grow = rand(2.2, 4.2);
+      s.sprite.scale.setScalar(rand(0.6, 1.1));
+      s.sprite.material.opacity = rand(0.35, 0.6);
+      s.sprite.material.color.setHex(0xdfe4ec);
+    }
+  }
+
+  wave(pos, color = 0xffffff, speed = 4, y = 0.04) {
+    for (const w of this.waves) {
+      if (w.life > 0) continue;
+      w.life = w.maxLife = 0.45;
+      w.speed = speed;
+      w.mesh.visible = true;
+      w.mesh.position.set(pos.x, y, pos.z);
+      w.mesh.scale.setScalar(0.6);
+      w.mesh.material.color.set(color);
+      w.mesh.material.opacity = 0.85;
+      break;
+    }
+  }
+
+  lightning(a, b, color = 0x9be8ff) {
+    const pts = [];
+    const segs = 9;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const jitter = i === 0 || i === segs ? 0 : rand(-0.28, 0.28);
+      pts.push(
+        a.x + (b.x - a.x) * t + jitter,
+        a.y + (b.y - a.y) * t + rand(-0.15, 0.15),
+        a.z + (b.z - a.z) * t + jitter
+      );
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+      color, transparent: true, opacity: 1, linewidth: 2,
+    }));
+    this.scene.add(line);
+    this.bolts.push({ line, life: 0.22, maxLife: 0.22 });
+    // ramitas
+    for (let k = 0; k < 3; k++) {
+      const idx = 2 + ((Math.random() * (segs - 3)) | 0);
+      const p0 = new THREE.Vector3(pts[idx * 3], pts[idx * 3 + 1], pts[idx * 3 + 2]);
+      const p1 = p0.clone().add(new THREE.Vector3(rand(-0.7, 0.7), rand(-0.5, 0.5), rand(-0.7, 0.7)));
+      const g2 = new THREE.BufferGeometry().setFromPoints([p0, p1]);
+      const l2 = new THREE.Line(g2, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 }));
+      this.scene.add(l2);
+      this.bolts.push({ line: l2, life: 0.16, maxLife: 0.16 });
+    }
+  }
+
+  goalConfetti(center, teamColor) {
+    const colors = [teamColor, 0xffd23f, 0xffffff, 0x38e8ff, 0xff4b8a];
+    for (let i = 0; i < 90; i++) {
+      const p = this._alloc();
+      if (!p) break;
+      p.alive = true;
+      p.pos.set(center.x + rand(-2.5, 2.5), rand(2.5, 7), center.z + rand(-2, 2));
+      p.vel.set(rand(-3, 3), rand(0.5, 3), rand(-3, 3));
+      p.life = p.maxLife = rand(1.6, 3.2);
+      p.size = rand(0.1, 0.24);
+      p.color.setHex(colors[(Math.random() * colors.length) | 0]);
+      p.gravity = -3.2;
+      p.drag = 0.6;
+    }
+  }
+
+  _alloc() {
+    for (let i = 0; i < this.max; i++) if (!this.particles[i].alive) return this.particles[i];
+    return null;
+  }
+
+  addTrail(color = 0xffffff, count = 18) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const alphas = new Float32Array(count);
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+    const material = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(color) } },
+      vertexShader: `
+        attribute float aAlpha; varying float vA;
+        void main(){ vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform vec3 uColor; varying float vA;
+        void main(){ gl_FragColor = vec4(uColor, vA); }`,
+    });
+    const line = new THREE.Line(geo, material);
+    line.frustumCulled = false;
+    this.scene.add(line);
+    const trail = { line, positions, alphas, count, points: [] };
+    this.trails.push(trail);
+    return trail;
+  }
+
+  pushTrail(trail, pos) {
+    trail.points.unshift({ x: pos.x, y: pos.y, z: pos.z });
+    if (trail.points.length > trail.count) trail.points.pop();
+    for (let i = 0; i < trail.count; i++) {
+      const p = trail.points[i];
+      const a = i < trail.points.length ? p : trail.points[trail.points.length - 1] || pos;
+      trail.positions[i * 3] = a.x;
+      trail.positions[i * 3 + 1] = a.y;
+      trail.positions[i * 3 + 2] = a.z;
+      trail.alphas[i] = i < trail.points.length ? (1 - i / trail.count) * 0.55 : 0;
+    }
+    trail.line.geometry.attributes.position.needsUpdate = true;
+    trail.line.geometry.attributes.aAlpha.needsUpdate = true;
+  }
+
+  clearTrail(trail) {
+    trail.points.length = 0;
+    for (let i = 0; i < trail.count; i++) trail.alphas[i] = 0;
+    trail.line.geometry.attributes.aAlpha.needsUpdate = true;
+  }
+
+  update(dt) {
+    // partículas
+    for (let i = 0; i < this.max; i++) {
+      const p = this.particles[i];
+      const i3 = i * 3;
+      if (!p.alive) {
+        this.alphaArr[i] = 0;
+        this.sizeArr[i] = 0;
+        this.posArr[i3 + 1] = -50;
+        continue;
+      }
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.alive = false;
+        this.alphaArr[i] = 0;
+        this.sizeArr[i] = 0;
+        this.posArr[i3 + 1] = -50;
+        continue;
+      }
+      const k = Math.max(0, 1 - p.drag * dt);
+      p.vel.multiplyScalar(k);
+      p.vel.y += p.gravity * dt;
+      p.pos.addScaledVector(p.vel, dt);
+      if (p.pos.y < 0.03) {
+        p.pos.y = 0.03;
+        p.vel.y *= -0.35;
+        p.vel.x *= 0.7;
+        p.vel.z *= 0.7;
+      }
+      const t = p.life / p.maxLife;
+      this.posArr[i3] = p.pos.x;
+      this.posArr[i3 + 1] = p.pos.y;
+      this.posArr[i3 + 2] = p.pos.z;
+      this.colArr[i3] = p.color.r;
+      this.colArr[i3 + 1] = p.color.g;
+      this.colArr[i3 + 2] = p.color.b;
+      this.sizeArr[i] = p.size * (0.4 + t * 0.8);
+      this.alphaArr[i] = Math.min(1, t * 1.6);
+    }
+    this.geo.attributes.position.needsUpdate = true;
+    this.geo.attributes.aColor.needsUpdate = true;
+    this.geo.attributes.aSize.needsUpdate = true;
+    this.geo.attributes.aAlpha.needsUpdate = true;
+
+    // humo
+    for (const s of this.smokes) {
+      if (s.life <= 0) continue;
+      s.life -= dt;
+      if (s.life <= 0) {
+        s.sprite.visible = false;
+        continue;
+      }
+      s.sprite.position.addScaledVector(s.vel, dt);
+      s.sprite.position.y += dt * 0.25;
+      const t = s.life / s.maxLife;
+      const scale = (1 - t) * s.grow + 0.6;
+      s.sprite.scale.setScalar(scale);
+      s.sprite.material.opacity = t * 0.5;
+      s.vel.multiplyScalar(1 - 1.2 * dt);
+    }
+
+    // ondas
+    for (const w of this.waves) {
+      if (w.life <= 0) continue;
+      w.life -= dt;
+      if (w.life <= 0) { w.mesh.visible = false; continue; }
+      const t = 1 - w.life / w.maxLife;
+      w.mesh.scale.setScalar(0.6 + t * w.speed);
+      w.mesh.material.opacity = (1 - t) * 0.8;
+    }
+
+    // relámpagos
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const b = this.bolts[i];
+      b.life -= dt;
+      b.line.material.opacity = Math.max(0, b.life / b.maxLife);
+      if (b.life <= 0) {
+        this.scene.remove(b.line);
+        b.line.geometry.dispose();
+        b.line.material.dispose();
+        this.bolts.splice(i, 1);
+      }
+    }
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a13" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>TOLO CALLEJERO 3D — por DevPaul</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f4f2ea'/%3E%3Cpath d='M50 22l17 12-6 20H39l-6-20z' fill='%2320242b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/estilo.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+    <div id="vignette"></div>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <div id="scoreboard">
+        <div class="sb-team rojo">
+          <span class="sb-dot"></span>
+          <span class="sb-name">LOS ROJOS</span>
+          <span id="scoreA" class="sb-score">0</span>
+        </div>
+        <div class="sb-center">
+          <div id="clock">3:00</div>
+          <div id="rulesTag">SIN REGLAS</div>
+        </div>
+        <div class="sb-team azul">
+          <span id="scoreB" class="sb-score">0</span>
+          <span class="sb-name">LOS AZULES</span>
+          <span class="sb-dot"></span>
+        </div>
+      </div>
+
+      <div id="banner" class="hidden">
+        <div id="bannerText"></div>
+        <div id="bannerSub"></div>
+      </div>
+
+      <div id="cards"></div>
+
+      <div id="hudHints">
+        <span><b>C</b> cámara</span>
+        <span><b>M</b> sonido</span>
+        <span><b>ESC</b> pausa</span>
+      </div>
+      <div id="cameraTag">CÁMARA: CALLE</div>
+    </div>
+
+    <!-- ================= overlays ================= -->
+    <div id="touch" class="hidden">
+      <div id="touchStick" aria-label="Joystick">
+        <div id="touchKnob"></div>
+        <span class="stick-label">MOVER</span>
+      </div>
+      <div id="touchActions">
+        <button type="button" class="tbtn t-y" data-touch="long">Y</button>
+        <button type="button" class="tbtn t-x" data-touch="shoot">X</button>
+        <button type="button" class="tbtn t-b" data-touch="cross">B</button>
+        <button type="button" class="tbtn t-a" data-touch="short">A</button>
+        <button type="button" class="tbtn t-rt" data-touch="sprint">RT</button>
+        <button type="button" class="tbtn t-start" data-touch="start">II</button>
+        <button type="button" class="tbtn t-cam" data-touch="cam">C</button>
+        <button type="button" class="tbtn t-mute" data-touch="mute">M</button>
+      </div>
+    </div>
+
+    <div id="rotateHint">
+      GIRÁ EL TELÉFONO
+      <span>para jugar en horizontal</span>
+    </div>
+
+    <div id="countdown" class="hidden">3</div>
+
+    <div id="goalOverlay" class="hidden">
+      <div class="goal-kicker">¡GOOOL!</div>
+      <div id="goalName">PACHO</div>
+      <div id="goalTeam">LOS ROJOS</div>
+    </div>
+
+    <div id="replayTag" class="hidden"><span class="rec-dot"></span> REPETICIÓN <small>DEVPAUL CAM · X SALTAR</small></div>
+    <div id="toast" class="hidden"></div>
+    <div id="flash"></div>
+    <div id="confetti"></div>
+
+    <!-- ================= MENÚ ================= -->
+    <div id="menu" class="overlay">
+      <div class="menu-inner">
+        <header class="hero">
+          <div class="hero-badge">3D · STREET SOCCER · SIN REGLAS</div>
+          <h1>TOLO<span>CALLEJERO</span></h1>
+          <div class="hero-sub">FÚTBOL DE BARRIO <b>·</b> 1 A 4 JUGADORES <b>·</b> 2 POR EQUIPO</div>
+          <div class="hero-credit">creado por <b>DEVPAUL</b></div>
+        </header>
+
+        <div class="menu-grid">
+          <section class="panel lobby">
+            <h2>JUGADORES</h2>
+            <div id="lobbySlots"></div>
+            <div class="lobby-note">
+              Pulsá <b>TU BOTÓN DE TIRO</b> para entrar (tecla indicada o cualquier botón del mando Xbox).
+              Máximo 2 por equipo; la IA completa el resto.
+            </div>
+            <button id="startBtn" class="big-btn">JUGAR</button>
+            <div class="start-hint">o apretá <kbd>ENTER</kbd> / <kbd>START</kbd></div>
+          </section>
+
+          <section class="panel controls">
+            <h2>CONTROLES XBOX · MODO FIFA</h2>
+            <div class="ctrl-grid">
+              <div class="ctrl"><kbd class="btn x">X</kbd><span><b>Disparar</b> (mantener = carga)<br><small>Sin pelota: <b>cubrirse</b></small></span></div>
+              <div class="ctrl"><kbd class="btn a">A</kbd><span><b>Pase corto</b></span></div>
+              <div class="ctrl"><kbd class="btn y">Y</kbd><span><b>Pase largo</b><br><small>Mantener sin pelota: <b>sale el arquero</b></small></span></div>
+              <div class="ctrl"><kbd class="btn b">B</kbd><span><b>Centro</b><br><small>Sin pelota: <b>objeto</b> o <b>plancha</b> (mantener = brutal)</small></span></div>
+              <div class="ctrl"><kbd class="btn rt">RT</kbd><span><b>Sprint</b></span></div>
+              <div class="ctrl"><kbd class="btn st">START</kbd><span><b>Pausa</b></span></div>
+            </div>
+            <div class="keyboard-help">
+              <b>P1</b> WASD · <b>ESPACIO=X</b> · E=A · R=Y · Q=B · SHIFT &nbsp;·&nbsp;
+              <b>P2</b> FLECHAS · .=X · ,=A · RSHIFT=Y · /=B · RCTRL<br>
+              <b>P3</b> IJKL · U=X · O=A · Y=Y · P=B · H &nbsp;·&nbsp;
+              <b>P4</b> NUMPAD 8456 · 0=X · 1=A · 2=Y · 3=B · 7
+            </div>
+            <div class="danger-note">Los golpes acumulan daño. Si te noquean, quedás tirado en la cancha estorbando: solo te mueve un jugador vivo.</div>
+          </section>
+        </div>
+
+        <footer class="menu-footer">
+          <span>La pelota nunca sale. No hay faltas, ni outs, ni excusas.</span>
+          <span><kbd>C</kbd> cámara · <kbd>M</kbd> sonido</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ================= PAUSA ================= -->
+    <div id="pause" class="overlay hidden">
+      <div class="panel pause-panel">
+        <div class="panel-kicker">PARTIDO EN PAUSA</div>
+        <h2>PAUSA</h2>
+        <button id="resumeBtn" class="big-btn">SEGUIR JUGANDO</button>
+        <div class="pause-row">
+          <button id="restartBtn">REINICIAR</button>
+          <button id="pauseMenuBtn">MENÚ</button>
+          <button id="muteBtn">SONIDO: ON</button>
+          <button id="camBtn">CÁMARA: CALLE</button>
+          <button id="fullBtn">PANTALLA COMPLETA</button>
+        </div>
+        <div class="pause-controls">
+          <b>X</b> tiro/cubrirse · <b>A</b> pase corto · <b>Y</b> pase largo/arquero · <b>B</b> centro/objeto/plancha · <b>RT</b> sprint
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= FIN ================= -->
+    <div id="end" class="overlay hidden">
+      <div class="panel end-panel">
+        <div class="panel-kicker" id="endKicker">FIN DEL PARTIDO</div>
+        <h2 id="endTitle">GANAN LOS ROJOS</h2>
+        <div id="endScore">3 - 2</div>
+        <div id="endStats"></div>
+        <div class="pause-row">
+          <button id="rematchBtn" class="big-btn">REVANCHA</button>
+          <button id="endMenuBtn">MENÚ</button>
+        </div>
+        <div class="start-hint"><kbd>ENTER</kbd> revancha · <kbd>ESC</kbd> menú</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.bundle.js"></script>
+</body>
+</html>

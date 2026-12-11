@@ -1,0 +1,1464 @@
+// ============================================================
+//  TOLO CALLEJERO 3D — lógica principal del partido
+//  Creado por DevPaul
+// ============================================================
+import * as THREE from 'three';
+import {
+  COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, ROSTER, ITEMS, ITEM_POOL,
+  BANNERS, KEYMAPS,
+} from './const.js';
+import { Ball, Player, Pickup } from './entities.js';
+import { makeNameTag, makeItemModel, mat } from './models.js';
+import { computeAI, updateAITimers } from './ai.js';
+import {
+  clamp, damp, dist2, fmt, pick, rand, randInt, chance, choice, TAU, formatTime,
+} from './utils.js';
+
+const SPAWNS = [
+  { x: -6.5, z: -8.2 }, { x: 6.5, z: 8.2 }, { x: -11.5, z: 0 },
+  { x: 11.5, z: 0 }, { x: 0, z: -9.2 }, { x: 0, z: 9.2 },
+  { x: -4, z: 4.5 }, { x: 4, z: -4.5 }, { x: -13, z: 7 },
+  { x: 13, z: -7 }, { x: -13, z: -7 }, { x: 13, z: 7 },
+];
+
+const NEUTRAL = {
+  mx: 0, mz: 0, shootHeld: false, shootPressed: false,
+  shortPressed: false, longPressed: false, longHeld: false,
+  crossPressed: false, crossHeld: false,
+  itemPressed: false, sprint: false, forceShot: 0, forceClear: false,
+  faceX: 0, faceZ: 0, aimGoal: false,
+};
+
+function makeDog() {
+  const g = new THREE.Group();
+  const brown = mat(0x9a5b2e, { roughness: 0.9 });
+  const dark = mat(0x4a2a14, { roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.38, 0.34), brown);
+  body.position.y = 0.48;
+  body.castShadow = true;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.32), brown);
+  head.position.set(0.55, 0.62, 0);
+  head.castShadow = true;
+  g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.2), dark);
+  snout.position.set(0.76, 0.54, 0);
+  g.add(snout);
+  for (const sz of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), dark);
+    ear.position.set(0.5, 0.84, sz * 0.12);
+    ear.rotation.z = sz * 0.2;
+    g.add(ear);
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), dark);
+      leg.position.set(sx * 0.3, 0.17, sz * 0.12);
+      g.add(leg);
+    }
+  }
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.5, 5), brown);
+  tail.position.set(-0.55, 0.62, 0);
+  tail.rotation.z = 0.8;
+  g.add(tail);
+  g.visible = false;
+  return g;
+}
+
+export class Game {
+  constructor({ scene, renderer, rig, fx, audio, input, arena }) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.rig = rig;
+    this.camera = rig;
+    this.fx = fx;
+    this.audio = audio;
+    this.input = input;
+    this.arena = arena;
+    this.ui = null;
+
+    this.state = 'menu';
+    this.prevState = 'menu';
+    this.stateTime = 0;
+    this.time = 0;
+    this.score = [0, 0];
+    this.matchTime = MATCH_SECONDS;
+    this.sudden = false;
+    this.countdown = 0;
+    this.lastCount = 99;
+    this.hitStop = 0;
+    this.excitement = 0;
+    this.cameraMode = 0;
+    this.scoreboardTimer = 0;
+    this.goalSide = 0;
+    this.goalTeam = 0;
+    this.goalScorer = null;
+    this.pendingEnd = false;
+    this.accumulator = 0;
+    this.lastGoalBanner = '';
+    this.lastBannerAt = -10;
+
+    this.ball = new Ball(scene);
+    this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
+
+    this.players = [];
+    this.teams = [[], []];
+    for (let t = 0; t < 2; t++) {
+      for (let i = 0; i < 5; i++) {
+        const cfg = ROSTER[t][i];
+        const p = new Player({
+          cfg, teamId: t, index: i, humanSlot: -1, scene,
+        });
+        p.aiIntent = NEUTRAL;
+        this.players.push(p);
+        this.teams[t].push(p);
+      }
+    }
+
+    this.lobbyTeams = [null, null, null, null];
+    this.humanEntries = [];
+    this.pickups = [];
+    this.itemTimer = 3;
+    this.possessionTeam = null;
+    this.possessionOwner = null;
+    this.possessionHold = 0;
+    this.attackDir = 1;
+    this.lastAttackTeam = 0;
+    this.gkRush = [false, false];
+    this.gkRushPrev = [false, false];
+    this.record = [];
+    this.recordTimer = 0;
+    this.playClock = 0;
+    this.replayFrames = null;
+    this.replayTime = 0;
+    this.replayDuration = 3.4;
+    this.replay = false;
+
+    this.dogGroup = makeDog();
+    scene.add(this.dogGroup);
+    this.dog = { active: false, x: -28, z: 0, dir: 1, speed: 6, t: 0 };
+    this.dogTimer = rand(38, 60);
+
+    this.placeMenuFormation();
+    this.ball.reset();
+    this.spawnInitialItems();
+  }
+
+  init() {
+    this.rig.setMode(0);
+    if (this.ui) {
+      this.ui.showMenu();
+      this.ui.renderLobby(this.lobbyInfo());
+    }
+  }
+
+  // ---------------------------------------------------------
+  lobbyInfo() {
+    return this.lobbyTeams.map((team, slot) => {
+      if (team === null) return null;
+      const dev = this.input.slots[slot];
+      if (dev && dev.type === 'touch') {
+        return { slot, team, label: 'TÁCTIL', key: '▶' };
+      }
+      const isPad = dev?.type === 'pad';
+      return {
+        slot, team,
+        label: isPad ? `GAMEPAD ${slot + 1}` : KEYMAPS[slot].label,
+        key: isPad ? 'A' : KEYMAPS[slot].shootLabel,
+      };
+    });
+  }
+
+  onJoin(slot) {
+    if (this.state !== 'menu' && this.state !== 'ended') return;
+    if (this.lobbyTeams[slot] !== null) return;
+    const counts = [0, 0];
+    this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
+    let team;
+    if (counts[0] >= MAX_PER_TEAM) team = 1;
+    else if (counts[1] >= MAX_PER_TEAM) team = 0;
+    else if (counts[0] < counts[1]) team = 0;
+    else if (counts[1] < counts[0]) team = 1;
+    else team = slot % 2;
+    this.lobbyTeams[slot] = team;
+    this.audio.unlock();
+    this.audio.ui();
+    if (this.ui) {
+      this.ui.renderLobby(this.lobbyInfo());
+      this.ui.toast(`P${slot + 1} se unió a ${TEAMS[team].name}`);
+    }
+    this.assignHumans();
+  }
+
+  enableTouchPlayer() {
+    if (!this.input.touchDevice) return false;
+    if (this.input.slots.some((s) => s && s.type === 'touch')) return true;
+    const free = this.input.slots.findIndex((s) => !s);
+    if (free < 0) return false;
+    this.input.slots[free] = { type: 'touch' };
+    const counts = [0, 0];
+    this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
+    this.lobbyTeams[free] = counts[0] <= counts[1] ? 0 : 1;
+    this.assignHumans();
+    if (this.ui) {
+      this.ui.renderLobby(this.lobbyInfo());
+      this.ui.toast('MODO TÁCTIL · P1 LISTO');
+    }
+    return true;
+  }
+
+  assignHumans() {
+    // limpiar
+    for (const p of this.players) {
+      if (p.humanSlot >= 0) this._setTag(p, -1);
+      p.humanSlot = -1;
+      p.isHuman = false;
+    }
+    this.humanEntries = [];
+    for (let team = 0; team < 2; team++) {
+      const field = this.teams[team].filter((p) => !p.isGK);
+      let idx = 0;
+      for (let slot = 0; slot < 4; slot++) {
+        if (this.lobbyTeams[slot] !== team) continue;
+        const p = field[idx++];
+        if (!p) continue;
+        p.humanSlot = slot;
+        p.isHuman = true;
+        this._setTag(p, slot);
+        this.humanEntries.push({ slot, team, player: p });
+      }
+    }
+    if (this.ui) this.ui.setHumanCards(this.humanEntries);
+  }
+
+  _setTag(p, slot) {
+    const parts = p.group.userData.parts;
+    if (parts.tag) {
+      p.group.remove(parts.tag);
+      if (parts.tag.material.map) parts.tag.material.map.dispose();
+      parts.tag.material.dispose();
+    }
+    const tag = makeNameTag(slot >= 0 ? `P${slot + 1}` : '', TEAMS[p.teamId].accent === 0xffd23f ? '#ffd23f' : '#38e8ff');
+    tag.position.y = 2.36;
+    tag.visible = slot >= 0;
+    tag.scale.set(1.35, 0.5, 1);
+    p.group.add(tag);
+    parts.tag = tag;
+  }
+
+  // ---------------------------------------------------------
+  placeMenuFormation() {
+    for (let t = 0; t < 2; t++) {
+      const list = this.teams[t];
+      const atk = TEAMS[t].attack;
+      const base = [
+        { x: 4.2, z: -3.2 }, { x: 4.2, z: 3.2 }, { x: 7.6, z: 0 },
+        { x: 10.6, z: -1.2 }, { x: 14.2, z: 0 },
+      ];
+      list.forEach((p, i) => {
+        p.place(-atk * base[i].x, base[i].z, Math.atan2(atk, 0));
+      });
+    }
+    this.ball.reset();
+    this.ball.group.position.set(0, 0.225, 0);
+    this.attackDir = 1;
+    this.possessionTeam = null;
+  }
+
+  spawnInitialItems() {
+    for (let i = 0; i < 4; i++) {
+      const sp = SPAWNS[i];
+      const type = ITEM_POOL[(i * 2 + 1) % ITEM_POOL.length];
+      const pk = new Pickup(type, sp, this.scene);
+      this.pickups.push(pk);
+    }
+  }
+
+  clearPickups() {
+    for (const p of this.pickups) p.dispose(this.scene);
+    this.pickups.length = 0;
+  }
+
+  // ---------------------------------------------------------
+  startMatch() {
+    if (this.input.touchDevice && this.input.joinedCount === 0) {
+      this.enableTouchPlayer();
+    }
+    if (this.input.joinedCount === 0) {
+      this.ui?.denyStart();
+      this.audio.ui();
+      return;
+    }
+    this.assignHumans();
+    this.score = [0, 0];
+    this.matchTime = MATCH_SECONDS;
+    this.sudden = false;
+    this.input.joinEnabled = false;
+    this.time = 0;
+    this.record = [];
+    this.replayFrames = null;
+    this.replay = false;
+    this.dogTimer = rand(38, 60);
+    this.dog.active = false;
+    this.dogGroup.visible = false;
+
+    for (const p of this.players) p.reset(0, 0, p.face);
+    this.clearPickups();
+    this.spawnInitialItems();
+
+    this.rig.setMode(this.input.joinedCount <= 2 ? 1 : 0);
+    this.ui?.setCameraMode(this.rig.mode);
+    this.ui?.hideMenu();
+    this.ui?.hideEnd();
+    this.ui?.showHud(true);
+
+    this.kickoff(true);
+    this.ui?.toast('SIN REGLAS: no hay faltas, no hay outs, no hay excusas.');
+  }
+
+  kickoff(first = false) {
+    this.input.clearTouch();
+    this.state = 'countdown';
+    this.stateTime = 0;
+    this.countdown = first ? 3.0 : 2.0;
+    this.lastCount = 99;
+    this.ui?.hideGoal();
+    this.ui?.hideReplay();
+    this.ui?.hideCountdown();
+    this.pendingEnd = false;
+    this.hitStop = 0;
+    this.possessionTeam = null;
+    this.possessionOwner = null;
+    this.possessionHold = 0;
+    this.record = [];
+    this.recordTimer = 0;
+    this.playClock = 0;
+    this.replayFrames = null;
+    this.replay = false;
+
+    for (let t = 0; t < 2; t++) {
+      const atk = TEAMS[t].attack;
+      const spots = [
+        { x: -2.9, z: -3.0 }, { x: -2.9, z: 3.0 }, { x: -6.6, z: 0 },
+        { x: -10.2, z: -1.2 }, { x: -15.9, z: 0 },
+      ];
+      this.teams[t].forEach((p, i) => {
+        if (p.dead) return;
+        const sx = atk * spots[i].x;
+        const sz = spots[i].z * (t === 0 ? 1 : -1);
+        p.place(sx, sz, Math.atan2(atk, 0));
+      });
+    }
+    this.ball.reset();
+    this.attackDir = 1;
+    for (const p of this.players) {
+      p._drawHp();
+      p.group.userData.parts.tag.visible = p.humanSlot >= 0 && !p.dead;
+      p.deadMark.visible = p.dead;
+    }
+    this.audio.whistle(false);
+  }
+
+  // ---------------------------------------------------------
+  scoreGoal(teamId) {
+    if (this.state !== 'play') return;
+    const scorer = this.ball.lastTouch;
+    const own = scorer ? scorer.teamId !== teamId : false;
+    this.score[teamId]++;
+    if (scorer) scorer.stats.goals++;
+    this.goalTeam = teamId;
+    this.goalScorer = scorer;
+    this.goalSide = this.ball.pos.x > 0 ? 1 : 0;
+
+    const name = scorer ? scorer.cfg.full : 'Alguien';
+    const text = own
+      ? `¡GOL EN PROPIA DE ${name}!`
+      : `¡GOOOL DE ${name}!`;
+    this.say(text, own ? '¡QUÉ DESASTRE!' : '¡QUÉ GOLAZO!', 'goal');
+
+    this.audio.goal();
+    this.audio.stopMusic();
+    for (const e of this.humanEntries) this.input.rumble(e.slot, 0.6, 0.85, 350);
+    this.haptic([35, 40, 90]);
+    this.audio.crowdSwell(1);
+    this.camera.addTrauma(1);
+    this.rig.punchFov(7);
+    this.excitement = 1;
+    this.fx.goalConfetti(
+      { x: this.ball.pos.x > 0 ? COURT.halfL - 0.5 : -COURT.halfL + 0.5, y: 1.2, z: clamp(this.ball.pos.z, -2, 2) },
+      TEAMS[teamId].color
+    );
+    this.fx.wave(this.ball.pos, TEAMS[teamId].color, 8, 0.1);
+    this.ui?.flash(TEAMS[teamId].css, own ? 0.32 : 0.55);
+    this.ui?.showGoal(name, teamId, own);
+    this.ui?.setScore(this.score, this.matchTime, this.sudden);
+
+    this.input.clearTouch();
+    this.state = 'goal';
+    this.stateTime = 0;
+    this.hitStop = 0.09;
+    this.pendingEnd = this.sudden;
+
+    // último frame: que la repetición muestre la pelota entrando
+    this.record.push({
+      t: this.playClock,
+      ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
+      p: this.players.map((p) => [
+        p.pos.x, p.pos.z, p.group.rotation.y,
+        p.group.userData.parts.bodyGroup.rotation.x,
+        p.stunTimer > 0 ? 1 : 0,
+      ]),
+    });
+    // guardar repetición
+    this.replayFrames = this.record.slice(-Math.floor(4.2 / 0.05));
+    if (this.replayFrames.length < 8) this.replayFrames = null;
+  }
+
+  startReplay() {
+    if (!this.replayFrames || this.replayFrames.length < 8) {
+      this.afterGoal();
+      return;
+    }
+    this.state = 'replay';
+    this.stateTime = 0;
+    this.replayTime = 0;
+    this.replay = true;
+    this.hitStop = 0;
+    for (const p of this.players) {
+      p.group.userData.parts.tag.visible = false;
+      p.group.userData.parts.chargeRing.visible = false;
+      p.deadMark.visible = false;
+      p.hpBar.visible = false;
+    }
+    this.ui?.hideGoal();
+    this.ui?.hideBanner();
+    this.ui?.showReplay();
+    this.audio.stopMusic();
+    this.ball.trail && this.fx.clearTrail(this.ball.trail);
+  }
+
+  updateReplay(dt) {
+    this.replayTime += dt;
+    const frames = this.replayFrames;
+    const first = frames[0];
+    const last = frames[frames.length - 1];
+    const t0 = last.t - 3.6;
+    const span = Math.max(0.1, last.t - t0);
+    const p = clamp(this.replayTime / this.replayDuration, 0, 1);
+    const targetT = t0 + span * p;
+    let idx = 0;
+    while (idx < frames.length - 2 && frames[idx + 1].t < targetT) idx++;
+    const a = frames[idx];
+    const b = frames[Math.min(frames.length - 1, idx + 1)];
+    const k = b.t > a.t ? clamp((targetT - a.t) / (b.t - a.t), 0, 1) : 0;
+
+    this.ball.pos.set(
+      a.ball[0] + (b.ball[0] - a.ball[0]) * k,
+      a.ball[1] + (b.ball[1] - a.ball[1]) * k,
+      a.ball[2] + (b.ball[2] - a.ball[2]) * k
+    );
+    this.ball.group.position.copy(this.ball.pos);
+    this.players.forEach((pl, i) => {
+      const pa = a.p[i];
+      const pb = b.p[i] || pa;
+      pl.group.position.set(
+        pa[0] + (pb[0] - pa[0]) * k,
+        0,
+        pa[1] + (pb[1] - pa[1]) * k
+      );
+      pl.group.rotation.y = pa[2] + (pb[2] - pa[2]) * k;
+      pl.group.userData.parts.bodyGroup.rotation.x = (pa[3] || 0) + ((pb[3] || 0) - (pa[3] || 0)) * k;
+      pl.group.userData.parts.stars.visible = !!pa[4];
+    });
+
+    if (this.replayTime >= this.replayDuration) {
+      this.replay = false;
+      this.ui?.hideReplay();
+      this.audio.startMusic();
+      this.afterGoal();
+    }
+  }
+
+  skipReplay() {
+    if (this.state !== 'replay') return;
+    this.replay = false;
+    this.ui?.hideReplay();
+    this.audio.startMusic();
+    this.afterGoal();
+  }
+
+  afterGoal() {
+    if (this.pendingEnd) {
+      this.endMatch();
+    } else {
+      this.kickoff(false);
+    }
+  }
+
+  endMatch() {
+    this.input.clearTouch();
+    this.state = 'ended';
+    this.stateTime = 0;
+    this.input.joinEnabled = true;
+    this.audio.stopMusic();
+    this.ui?.hideGoal();
+    this.ui?.hideReplay();
+    this.ui?.hideCountdown();
+    const winner = this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1;
+    const stats = this.players
+      .filter((p) => p.humanSlot >= 0)
+      .map((p) => ({
+        slot: p.humanSlot, name: p.cfg.name, team: p.teamId,
+        goals: p.stats.goals, hits: p.stats.hits, items: p.stats.items,
+        kills: p.stats.kills || 0, deaths: p.stats.deaths || 0,
+        hp: Math.round(p.hp), dead: p.dead,
+      }));
+    this.ui?.showEnd({
+      winner, score: this.score, stats, sudden: this.sudden,
+    });
+    this.audio.whistle(true);
+    this.audio.crowdSwell(0.8);
+    this.ui?.confetti();
+  }
+
+  rematch() {
+    if (this.input.joinedCount === 0) return;
+    this.ui?.hideEnd();
+    this.startMatch();
+  }
+
+  toMenu() {
+    this.input.clearTouch();
+    this.state = 'menu';
+    this.stateTime = 0;
+    this.input.joinEnabled = true;
+    this.audio.startMusic();
+    this.ui?.hideEnd();
+    this.ui?.hideGoal();
+    this.ui?.hideReplay();
+    this.ui?.showMenu();
+    this.ui?.showHud(false);
+    this.ui?.setScore([0, 0], MATCH_SECONDS, false);
+    this.ui?.renderLobby(this.lobbyInfo());
+    this.assignHumans();
+    for (const p of this.players) p.reset(0, 0, p.face);
+    this.clearPickups();
+    this.spawnInitialItems();
+    this.record = [];
+    this.replayFrames = null;
+    this.ball.reset();
+    this.placeMenuFormation();
+    this.rig.setMode(0);
+    this.dogGroup.visible = false;
+    this.dog.active = false;
+  }
+
+  togglePause() {
+    if (this.state === 'paused') {
+      this.state = this.prevState;
+      this.ui?.hidePause();
+      this.audio.startMusic();
+      return;
+    }
+    if (!['play', 'countdown', 'goal', 'replay'].includes(this.state)) return;
+    this.prevState = this.state;
+    this.input.clearTouch();
+    this.state = 'paused';
+    this.ui?.showPause();
+    this.audio.stopMusic();
+    this.audio.ui();
+  }
+
+  cycleCamera() {
+    this.rig.cycleMode();
+    this.ui?.setCameraMode(this.rig.mode);
+    this.ui?.toast(`CÁMARA: ${['CALLE', 'FIFA STREET', 'TV'][this.rig.mode]}`);
+    this.audio.ui();
+  }
+
+  // ---------------------------------------------------------
+  say(text, sub = '', tone = 'normal') {
+    this.ui?.showBanner(text, sub, tone);
+    this.lastBannerAt = this.time;
+  }
+
+  haptic(pattern) {
+    if (!this.input.touchDevice) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) { /* sin vibración */ }
+  }
+
+  // ---------------------------------------------------------
+  update(dt) {
+    dt = Math.min(dt, 0.05);
+    this.time += dt;
+
+    if (this.state === 'paused') {
+      this.updateCamera(dt);
+      this.ui?.update(dt);
+      return;
+    }
+
+    if (this.state === 'replay') {
+      this.updateReplay(dt);
+      this.fx.update(dt);
+      this.audio.update(dt, false);
+      this.updateCamera(dt);
+      this.ui?.update(dt);
+      return;
+    }
+
+    let scale = 1;
+    if (this.hitStop > 0) {
+      scale *= 0.08;
+      this.hitStop -= dt;
+    }
+
+    this.accumulator += dt * scale;
+    const step = 1 / 120;
+    let steps = 0;
+    while (this.accumulator >= step && steps < 8) {
+      this.simulate(step);
+      this.accumulator -= step;
+      steps++;
+      if (this.state === 'replay') break;
+    }
+
+    for (const pk of this.pickups) pk.update(dt);
+    this.fx.update(dt);
+    this.audio.update(dt, this.state === 'play');
+    this.arena.update(dt, this.excitement, this.rig.camera.position.z);
+    this.scoreboardTimer -= dt;
+    if (this.scoreboardTimer <= 0) {
+      this.scoreboardTimer = 0.4;
+      this.arena.updateScore(
+        this.score[0], this.score[1],
+        formatTime(this.matchTime),
+        this.sudden ? 'sudden' : (this.state === 'play' ? 'play' : 'stop')
+      );
+    }
+    this.excitement = damp(this.excitement, 0, 1.2, dt);
+    if (this.ui && this.ui.frame) this.ui.frame(this);
+    this.updateCamera(dt);
+    this.ui?.update(dt);
+  }
+
+  // Convierte el stick/teclas (pantalla) a dirección del mundo según la cámara.
+  toCameraRelative(it) {
+    if (!it || (it.mx === 0 && it.mz === 0)) return;
+    const dir = new THREE.Vector3();
+    this.rig.camera.getWorldDirection(dir);
+    let fx = dir.x, fz = dir.z;
+    let l = Math.hypot(fx, fz);
+    if (l < 0.15) {
+      fx = 0; fz = -1; l = 1;
+    } else {
+      fx /= l; fz /= l;
+    }
+    const rx = -fz, rz = fx;
+    const wx = fx * (-it.mz) + rx * it.mx;
+    const wz = fz * (-it.mz) + rz * it.mx;
+    const wl = Math.hypot(wx, wz);
+    if (wl > 1) {
+      it.mx = wx / wl;
+      it.mz = wz / wl;
+    } else {
+      it.mx = wx;
+      it.mz = wz;
+    }
+    it.moveLen = Math.min(1, wl);
+  }
+
+  updateCamera(dt) {
+    const state = this.state === 'ended' ? 'goal' : this.state;
+    const ctxState = state === 'ended' ? 'menu' : state;
+    this.rig.update(dt, {
+      ballPos: this.ball.pos,
+      ballVel: this.ball.vel,
+      state: ctxState,
+      attackDir: this.attackDir,
+      goalSide: this.goalSide,
+    });
+  }
+
+  simulate(dt) {
+    if (this.state === 'countdown') {
+      this.countdown -= dt;
+      const n = Math.ceil(this.countdown);
+      if (n !== this.lastCount) {
+        this.lastCount = n;
+        if (n > 0 && n <= 3) {
+          this.audio.countdown(n);
+          this.ui?.showCountdown(String(n));
+        }
+      }
+      for (const p of this.players) {
+        p.update(dt, this, NEUTRAL);
+        this.updateHelmet(p);
+      }
+      this.ball.update(dt, this);
+      if (this.countdown <= 0) {
+        this.state = 'play';
+        this.stateTime = 0;
+        this.ui?.hideCountdown();
+        this.audio.whistle(true);
+        this.audio.startMusic();
+        this.say('¡A JUGAR!', 'Sin reglas. Con objetos.', 'go');
+        this.audio.crowdSwell(0.5);
+      }
+      return;
+    }
+
+    if (this.state === 'goal') {
+      this.stateTime += dt;
+      for (const p of this.players) {
+        p.update(dt, this, NEUTRAL);
+        this.updateHelmet(p);
+      }
+      this.ball.update(dt, this);
+      if (this.stateTime > 1.35) {
+        this.startReplay();
+      }
+      return;
+    }
+
+    if (this.state === 'ended' || this.state === 'menu') {
+      for (const p of this.players) {
+        p.update(dt, this, NEUTRAL);
+        this.updateHelmet(p);
+      }
+      if (this.state === 'menu') this.ball.update(dt, this);
+      return;
+    }
+
+    if (this.state !== 'play') return;
+
+    // si no quedó nadie vivo, se termina el partido (no hay nadie que mueva la pelota)
+    if (this.players.every((p) => p.dead)) {
+      this.endMatch();
+      return;
+    }
+
+    // reloj
+    this.playClock += dt;
+    this.matchTime -= dt;
+    if (this.matchTime <= 0) {
+      this.matchTime = 0;
+      if (this.score[0] === this.score[1]) {
+        if (!this.sudden) {
+          this.sudden = true;
+          this.matchTime = 0;
+          this.say('MUERTE SÚBITA', 'El próximo gol gana. Sin excusas.', 'go');
+          this.audio.whistle(true);
+          this.audio.crowdSwell(0.6);
+        }
+      } else {
+        this.endMatch();
+        return;
+      }
+    }
+
+    // grabación para repetición
+    this.recordTimer += dt;
+    if (this.recordTimer >= 0.05) {
+      this.recordTimer = 0;
+      this.record.push({
+        t: this.playClock,
+        ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
+        p: this.players.map((p) => [
+          p.pos.x, p.pos.z, p.group.rotation.y,
+          p.group.userData.parts.bodyGroup.rotation.x,
+          p.stunTimer > 0 ? 1 : 0,
+        ]),
+      });
+      if (this.record.length > 150) this.record.shift();
+    }
+
+    this.updatePossession(dt);
+
+    // intenciones humanas + gk rush (Y sostenido sin pelota)
+    this.gkRush[0] = false;
+    this.gkRush[1] = false;
+    for (const p of this.players) {
+      updateAITimers(p, dt);
+      if (p.dead) {
+        p.aiIntent = NEUTRAL;
+        continue;
+      }
+      if (p.humanSlot >= 0) {
+        const it = this.input.get(p.humanSlot);
+        this.toCameraRelative(it);
+        p.aiIntent = it;
+        if (it.longHeld && this.possessionTeam !== p.teamId) {
+          this.gkRush[p.teamId] = true;
+        }
+      }
+    }
+    for (let t = 0; t < 2; t++) {
+      if (this.gkRush[t] && !this.gkRushPrev[t]) {
+        this.say(fmt(pick(BANNERS.gkRush)), TEAMS[t].name, 'info');
+        this.audio.crowdSwell(0.35);
+      }
+      this.gkRushPrev[t] = this.gkRush[t];
+    }
+
+    // IA con reacción
+    for (const p of this.players) {
+      if (p.humanSlot >= 0 || p.dead) continue;
+      p.aiTimer -= dt;
+      if (p.aiTimer <= 0 || !p.aiIntent) {
+        p.aiIntent = computeAI(p, this);
+        p.aiTimer = rand(0.11, 0.24);
+      }
+    }
+
+    for (const p of this.players) {
+      p.update(dt, this, p.aiIntent || NEUTRAL);
+      this.updateHelmet(p);
+    }
+
+    // colisiones jugador-jugador y barridas
+    this.resolvePlayerCollisions();
+
+    this.ball.update(dt, this);
+    this.resolveBallInteractions(dt);
+    this.checkGoal();
+    if (this.state !== 'play') return;
+
+    this.resolvePickups();
+    this.updateDog(dt);
+    this.spawnItems(dt);
+
+    // fin por tiempo (por si el gol cambió el estado)
+    if (this.matchTime <= 0 && !this.sudden && this.score[0] !== this.score[1]) this.endMatch();
+  }
+
+  updatePossession(dt) {
+    const ball = this.ball;
+    let owner = null, best = 1.5;
+    if (ball.pos.y < 1.6) {
+      for (const p of this.players) {
+        if (p.dead || p.stunTimer > 0) continue;
+        const d = dist2(p.pos, ball.pos);
+        if (d < best) { best = d; owner = p; }
+      }
+    }
+    this.possessionOwner = owner;
+    if (owner) {
+      if (owner.teamId !== this.possessionTeam) this.possessionHold = 0;
+      this.possessionHold += dt;
+      this.possessionTeam = owner.teamId;
+      if (this.possessionHold > 0.18) {
+        this.attackDir = this.teams[owner.teamId].attack;
+      }
+    } else {
+      this.possessionTeam = null;
+      this.possessionHold = 0;
+    }
+  }
+
+  resolvePlayerCollisions() {
+    const n = this.players.length;
+    for (let i = 0; i < n; i++) {
+      const a = this.players[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = this.players[j];
+        const dx = b.pos.x - a.pos.x;
+        const dz = b.pos.z - a.pos.z;
+        const d = Math.hypot(dx, dz);
+        const min = 0.9;
+        if (d > min || d < 0.0001) continue;
+        const nx = dx / d, nz = dz / d;
+        const overlap = min - d;
+
+        // los caídos son obstáculos que se pueden empujar a pata
+        if (a.dead || b.dead) {
+          if (a.dead && b.dead) {
+            a.pos.x -= nx * overlap * 0.5;
+            a.pos.z -= nz * overlap * 0.5;
+            b.pos.x += nx * overlap * 0.5;
+            b.pos.z += nz * overlap * 0.5;
+          } else if (a.dead) {
+            a.pos.x -= nx * overlap * 0.92;
+            a.pos.z -= nz * overlap * 0.92;
+            b.pos.x += nx * overlap * 0.08;
+            b.pos.z += nz * overlap * 0.08;
+          } else {
+            b.pos.x += nx * overlap * 0.92;
+            b.pos.z += nz * overlap * 0.92;
+            a.pos.x -= nx * overlap * 0.08;
+            a.pos.z -= nz * overlap * 0.08;
+          }
+          a._clampPos();
+          b._clampPos();
+          continue;
+        }
+
+        a.pos.x -= nx * overlap * 0.5;
+        a.pos.z -= nz * overlap * 0.5;
+        b.pos.x += nx * overlap * 0.5;
+        b.pos.z += nz * overlap * 0.5;
+        if (a.tackleTimer > 0 && a.stunTimer <= 0 && !a.tackleHit.has(b) && b.stunTimer <= 0) {
+          a.tackleHit.add(b);
+          a.tackleHits = (a.tackleHits || 0) + 1;
+          this.hitPlayer(b, a, 'tackle', nx, nz, a.tacklePower || 1);
+        }
+        if (b.tackleTimer > 0 && b.stunTimer <= 0 && !b.tackleHit.has(a) && a.stunTimer <= 0) {
+          b.tackleHit.add(a);
+          b.tackleHits = (b.tackleHits || 0) + 1;
+          this.hitPlayer(a, b, 'tackle', -nx, -nz, b.tacklePower || 1);
+        }
+      }
+    }
+  }
+
+  hitPlayer(target, source, itemType, nx, nz, charge = 1) {
+    if (target.dead || target.stunTimer > 0) return;
+    const def = itemType === 'tackle'
+      ? { stun: 1.15, knock: 7.5, sound: 'hit', damage: 16 }
+      : ITEMS[itemType];
+    const hadHelmet = target.helmet > 0;
+    const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
+    target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult, this);
+    if (hadHelmet) {
+      target.hitFlash = 0.3;
+      this.fx.hit({ x: target.pos.x, y: 1.4, z: target.pos.z }, 0x9be564, false);
+      this.audio.hit('helmet');
+      this.audio.stun();
+      this.camera.addTrauma(0.3);
+      this.hitStop = 0.045;
+      this.dropBallFrom(target, nx, nz);
+      if (chance(0.4)) this.dropItemFrom(target);
+      if (source) {
+        source.stats.hits++;
+        this.say('¡EL CASCO AGUANTÓ!', `${source.cfg.name} se quedó con las ganas.`, 'info');
+      }
+      return;
+    }
+    this.dropBallFrom(target, nx, nz);
+    if (chance(itemType === 'silla' ? 0.9 : 0.45)) this.dropItemFrom(target);
+    if (source) source.stats.hits++;
+
+    // daño y muerte
+    const dmg = (def.damage || 14) * charge;
+    const killed = target.takeDamage(dmg, source, this);
+    if (killed) {
+      this.onKill(target, source);
+    } else if (source && !target.dead) {
+      const arr = itemType === 'tackle' && charge > 1.25 ? BANNERS.brutal : (BANNERS[itemType] || BANNERS.tackle);
+      this.say(fmt(pick(arr), { p: source.cfg.name }), '', 'hit');
+    }
+
+    this.audio.hit(itemType === 'tackle' ? 'hit' : def.sound);
+    if (target.humanSlot >= 0) this.input.rumble(target.humanSlot, 0.8, 0.65, 180);
+    this.haptic(55);
+    if (source && source.humanSlot >= 0) this.input.rumble(source.humanSlot, 0.45, 0.25, 90);
+    this.camera.addTrauma(itemType === 'tackle' ? 0.32 : 0.5);
+    this.hitStop = itemType === 'silla' ? 0.1 : 0.055;
+    this.fx.hit({ x: target.pos.x, y: 1.2, z: target.pos.z }, TEAMS[source?.teamId ?? 0].accent, itemType === 'silla' || charge > 1.3);
+  }
+
+  onKill(victim, killer) {
+    if (killer) killer.stats.kills++;
+    this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'queda tirado en la cancha', 'death');
+    this.audio.hit('chair');
+    this.audio.stun();
+    for (const e of this.humanEntries) this.input.rumble(e.slot, 0.9, 1, 280);
+    this.haptic([50, 30, 100]);
+    this.audio.crowdSwell(0.9);
+    this.camera.addTrauma(1);
+    this.rig.punchFov(5);
+    this.hitStop = 0.14;
+    this.fx.burst({ x: victim.pos.x, y: 1, z: victim.pos.z }, 0xff4b42, 45, {
+      speed: 6, up: 4, size: 0.2, life: 0.9,
+    });
+    this.fx.wave(victim.pos, 0xff4b42, 6);
+    this.ui?.flash('#ff2b2b', 0.4);
+    this.excitement = 1;
+  }
+
+  dropBallFrom(target, nx, nz) {
+    const d = dist2(target.pos, this.ball.pos);
+    if (d < 1.5) {
+      this.ball.vel.x = nx * 8 + rand(-2, 2);
+      this.ball.vel.z = nz * 8 + rand(-2, 2);
+      this.ball.vel.y = Math.max(this.ball.vel.y, 2.4);
+      this.ball.lastTouch = target;
+    }
+  }
+
+  dropItemFrom(target) {
+    if (!target.item) return;
+    const type = target.item;
+    target.setItem(null);
+    target.itemUses = 0;
+    const pk = new Pickup(type, {
+      x: clamp(target.pos.x + rand(-0.8, 0.8), -COURT.halfL + 1, COURT.halfL - 1),
+      z: clamp(target.pos.z + rand(-0.8, 0.8), -COURT.halfW + 1, COURT.halfW - 1),
+    }, this.scene);
+    this.pickups.push(pk);
+  }
+
+  resolveBallInteractions(dt) {
+    const ball = this.ball;
+    if (ball.pos.y > 1.5) return;
+    for (const p of this.players) {
+      const d = dist2(p.pos, ball.pos);
+      if (p.dead) {
+        // la pelota rebota contra el cuerpo caído
+        if (d < 0.7) {
+          const nx = (ball.pos.x - p.pos.x) / (d || 1);
+          const nz = (ball.pos.z - p.pos.z) / (d || 1);
+          ball.pos.x += nx * (0.7 - d);
+          ball.pos.z += nz * (0.7 - d);
+          const vn = ball.vel.x * nx + ball.vel.z * nz;
+          if (vn < 0) {
+            ball.vel.x -= 1.5 * vn * nx;
+            ball.vel.z -= 1.5 * vn * nz;
+            this.audio.bounce(0.3);
+          }
+        }
+        continue;
+      }
+      if (p.stunTimer > 0) continue;
+      if (d < 0.78) {
+        const nx = (ball.pos.x - p.pos.x) / (d || 1);
+        const nz = (ball.pos.z - p.pos.z) / (d || 1);
+        const push = Math.max(1.4, p.speed2 * 1.1);
+        ball.pos.x += nx * (0.78 - d);
+        ball.pos.z += nz * (0.78 - d);
+        ball.vel.x = ball.vel.x * 0.45 + nx * push + p.vel.x * 0.45;
+        ball.vel.z = ball.vel.z * 0.45 + nz * push + p.vel.z * 0.45;
+        ball.lastTouch = p;
+      }
+    }
+    // control / gambeta
+    const owner = this.possessionOwner;
+    if (owner && owner.stunTimer <= 0 && ball.pos.y < 1.0) {
+      const d = dist2(owner.pos, ball.pos);
+      if (d < 1.15) {
+        const f = owner.forward;
+        const sp = Math.max(0.5, owner.speed2);
+        if (owner.speed2 > 0.55) {
+          const desiredX = f.x * (sp * 1.12 + 1.0) + owner.vel.x * 0.15;
+          const desiredZ = f.z * (sp * 1.12 + 1.0) + owner.vel.z * 0.15;
+          ball.vel.x = damp(ball.vel.x, desiredX, 9, dt);
+          ball.vel.z = damp(ball.vel.z, desiredZ, 9, dt);
+          ball.lastTouch = owner;
+        }
+      }
+    }
+  }
+
+  checkGoal() {
+    if (this.state !== 'play') return;
+    const b = this.ball;
+    const line = COURT.halfL;
+    const zOk = Math.abs(b.pos.z) < COURT.goalW - 0.05;
+    const yOk = b.pos.y < COURT.goalH - 0.05;
+    if (!zOk || !yOk) return;
+    if (b.prev.x < line && b.pos.x >= line) {
+      this.scoreGoal(0);
+    } else if (b.prev.x > -line && b.pos.x <= -line) {
+      this.scoreGoal(1);
+    }
+  }
+
+  resolvePickups() {
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const pk = this.pickups[i];
+      if (!pk.active) { this.pickups.splice(i, 1); continue; }
+      for (const p of this.players) {
+        if (p.item || p.stunTimer > 0 || p.dead) continue;
+        if (dist2(p.pos, pk.pos) < 1.0) {
+          p.addItem(pk.type);
+          p.itemCooldown = 0.1;
+          pk.dispose(this.scene);
+          this.pickups.splice(i, 1);
+          this.audio.pickup();
+          this.fx.wave(pk.pos, new THREE.Color(ITEMS[pk.type].color).getHex(), 2.2);
+          this.fx.burst({ x: pk.pos.x, y: 0.8, z: pk.pos.z }, new THREE.Color(ITEMS[pk.type].color).getHex(), 12, {
+            speed: 2.6, up: 2, size: 0.12, life: 0.5,
+          });
+          this.ui?.toast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
+          break;
+        }
+      }
+    }
+  }
+
+  spawnItems(dt) {
+    this.itemTimer -= dt;
+    if (this.itemTimer > 0) return;
+    this.itemTimer = rand(3.4, 5.4);
+    if (this.pickups.length >= 5) return;
+    const free = SPAWNS.filter((s) => !this.pickups.some((p) => dist2(p.pos, s) < 2.2));
+    if (!free.length) return;
+    const sp = choice(free);
+    const type = choice(ITEM_POOL);
+    const pk = new Pickup(type, sp, this.scene);
+    this.pickups.push(pk);
+    this.fx.wave(sp, new THREE.Color(ITEMS[type].color).getHex(), 2.5);
+  }
+
+  // ---------------------------------------------------------
+  kickBall(player, dir, power, lift, opts = {}) {
+    const l = Math.hypot(dir.x, dir.z) || 1;
+    const nx = dir.x / l, nz = dir.z / l;
+    this.ball.vel.x = nx * power + player.vel.x * 0.18;
+    this.ball.vel.z = nz * power + player.vel.z * 0.18;
+    this.ball.vel.y = lift;
+    this.ball.lastTouch = player;
+    this.ball.lastKick = player;
+    this.audio.kick(clamp(power / 22, 0.35, 1.3));
+    if (player.humanSlot >= 0) this.input.rumble(player.humanSlot, 0.35, 0.2, 70);
+    this.haptic(18);
+    this.fx.hit({ x: this.ball.pos.x, y: this.ball.pos.y, z: this.ball.pos.z }, 0xfff2c9, power > 19);
+    this.camera.addTrauma(0.06 + power * 0.004);
+    this.rig.punchFov(power > 20 ? 1.6 : 0.4);
+    this.excitement = Math.min(1, this.excitement + 0.12);
+    this.audio.crowdSwell(0.06);
+    if (power > 19) this.hitStop = Math.max(this.hitStop, 0.025);
+  }
+
+  passBall(player) {
+    let best = null, bs = -999;
+    for (const mate of this.players) {
+      if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
+      const d = dist2(player.pos, mate.pos);
+      if (d < 2.2 || d > 24) continue;
+      const forward = (mate.pos.x - player.pos.x) * player.team.attack;
+      const open = this.openness(mate);
+      const score = forward * 0.7 + open * 2.2 - d * 0.18;
+      if (score > bs) { bs = score; best = mate; }
+    }
+    let dir;
+    if (best) {
+      dir = { x: best.pos.x - player.pos.x, z: best.pos.z - player.pos.z };
+    } else {
+      dir = player.forward;
+    }
+    const l = Math.hypot(dir.x, dir.z) || 1;
+    const dist = Math.min(22, l);
+    const power = clamp(8 + dist * 0.62, 9, 19);
+    this.kickBall(player, { x: dir.x / l, z: dir.z / l }, power, 0.7, { kind: 'pass' });
+    this.audio.pass();
+    this.camera.addTrauma(0.05);
+    player.kickAnim = 0.18;
+  }
+
+  longPass(player) {
+    let best = null, bs = -999;
+    for (const mate of this.players) {
+      if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
+      const d = dist2(player.pos, mate.pos);
+      if (d < 4 || d > 30) continue;
+      const forward = (mate.pos.x - player.pos.x) * player.team.attack;
+      const open = this.openness(mate);
+      const score = forward * 0.9 + open * 1.4 - Math.abs(mate.pos.z) * 0.1;
+      if (score > bs) { bs = score; best = mate; }
+    }
+    let dir;
+    if (best) {
+      dir = { x: best.pos.x - player.pos.x + player.team.attack * 2.5, z: best.pos.z - player.pos.z };
+    } else {
+      dir = { x: player.team.attack * 10, z: rand(-4, 4) };
+    }
+    const l = Math.hypot(dir.x, dir.z) || 1;
+    this.kickBall(player, { x: dir.x / l, z: dir.z / l }, 21.5, 3.4, { kind: 'long' });
+    this.audio.pass();
+    this.audio.kick(0.8);
+    this.camera.addTrauma(0.1);
+    player.kickAnim = 0.22;
+  }
+
+  crossBall(player) {
+    let mate = null, bs = -999;
+    for (const m of this.players) {
+      if (m === player || m.teamId !== player.teamId || m.isGK || m.dead) continue;
+      const advance = m.pos.x * player.team.attack;
+      if (advance < 5) continue;
+      const score = advance * 1.2 - Math.abs(m.pos.z) * 0.35;
+      if (score > bs) { bs = score; mate = m; }
+    }
+    const goalX = player.team.attack * COURT.halfL;
+    const tx = mate ? mate.pos.x : goalX - player.team.attack * 3;
+    const tz = mate ? clamp(mate.pos.z, -3.2, 3.2) : rand(-2.4, 2.4);
+    let dx = tx - this.ball.pos.x;
+    let dz = tz - this.ball.pos.z;
+    const l = Math.hypot(dx, dz) || 1;
+    this.kickBall(player, { x: dx / l, z: dz / l }, 17.5, 7.2, { kind: 'cross' });
+    this.audio.pass();
+    this.audio.kick(0.75);
+    this.camera.addTrauma(0.08);
+    this.excitement = Math.min(1, this.excitement + 0.15);
+    player.kickAnim = 0.24;
+  }
+
+  clearBall(player) {
+    const targetZ = rand(-5, 5);
+    const dir = { x: player.team.attack, z: targetZ / 30 };
+    this.kickBall(player, dir, 20.5, 5.4, { kind: 'clear' });
+    this.audio.kick(1.25);
+    this.camera.addTrauma(0.18);
+    this.excitement = Math.min(1, this.excitement + 0.15);
+  }
+
+  openness(p) {
+    let d = 12;
+    for (const o of this.players) {
+      if (o.teamId === p.teamId || o.dead) continue;
+      d = Math.min(d, dist2(p.pos, o.pos));
+    }
+    return d;
+  }
+
+  // ---------------------------------------------------------
+  useItem(player, type, charge = 1) {
+    const def = ITEMS[type];
+    const f = player.forward;
+    const color = new THREE.Color(def.color).getHex();
+    const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
+    const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
+    const targets = this.players.filter((o) => {
+      if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) return false;
+      const d = dist2(o.pos, player.pos);
+      if (d > range + 0.3) return false;
+      const dot = ((o.pos.x - player.pos.x) * f.x + (o.pos.z - player.pos.z) * f.z) / (d || 1);
+      return dot > Math.cos(def.arc * 0.55) || d < 0.9;
+    });
+
+    if (charge > 0.55) this.audio.whoosh?.(charge);
+
+    if (type === 'casco') {
+      player.helmet = def.equip;
+      player.equipTimer = def.equip;
+      this._equipHelmetVisual(player);
+      this.fx.wave(player.pos, color, 3.5);
+      this.fx.burst({ x: player.pos.x, y: 1.8, z: player.pos.z }, color, 16, { speed: 3, up: 2, size: 0.12, life: 0.5 });
+      this.audio.hit('helmet');
+      this.say(fmt(pick(BANNERS.casco), { p: player.cfg.name }), '', 'hit');
+      return;
+    }
+
+    if (type === 'extintor') {
+      for (let i = 0; i < 12 + Math.floor(charge * 8); i++) {
+        const a = Math.atan2(f.z, f.x) + rand(-0.55, 0.55);
+        this.fx.smoke(
+          { x: player.pos.x + Math.cos(a) * rand(0.4, 1.6), y: 0.7, z: player.pos.z + Math.sin(a) * rand(0.4, 1.6) },
+          { x: Math.cos(a), z: Math.sin(a) }, 3
+        );
+      }
+      for (const t of targets) this.hitPlayer(t, player, 'extintor', f.x, f.z, mult);
+      if (!targets.length) this.audio.hit('spray');
+      if (dist2(player.pos, this.ball.pos) < range + 0.8) {
+        this.ball.vel.x += f.x * 9 * mult + rand(-2, 2);
+        this.ball.vel.z += f.z * 9 * mult + rand(-2, 2);
+        this.ball.vel.y = Math.max(this.ball.vel.y, 3.2);
+        this.ball.lastTouch = player;
+      }
+      this.camera.addTrauma(0.25);
+      this.say(fmt(pick(BANNERS.extintor), { p: player.cfg.name }), '', 'hit');
+      return;
+    }
+
+    if (type === 'martillo' || type === 'silla' || type === 'palo' || type === 'cadena') {
+      for (const t of targets) {
+        this.hitPlayer(t, player, type, f.x, f.z, mult);
+      }
+      if (dist2(player.pos, this.ball.pos) < range + 0.5) {
+        const dx = this.ball.pos.x - player.pos.x;
+        const dz = this.ball.pos.z - player.pos.z;
+        const n = Math.hypot(dx, dz) || 1;
+        const bp = (type === 'silla' ? 24 : type === 'martillo' ? 21 : 16) * mult;
+        this.ball.vel.x = (dx / n) * bp;
+        this.ball.vel.z = (dz / n) * bp;
+        this.ball.vel.y = type === 'martillo' ? 6 : 3.5;
+        this.ball.lastTouch = player;
+        this.audio.kick(1.2);
+      }
+      if (type === 'cadena' && dist2(player.pos, this.ball.pos) < 4.2) {
+        const dx = player.pos.x - this.ball.pos.x;
+        const dz = player.pos.z - this.ball.pos.z;
+        const n = Math.hypot(dx, dz) || 1;
+        this.ball.vel.x = (dx / n) * 7.5;
+        this.ball.vel.z = (dz / n) * 7.5;
+        this.ball.lastTouch = player;
+      }
+      this.fx.hit({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, color, type === 'silla' || type === 'martillo' || charge > 0.6);
+      this.fx.wave({ x: player.pos.x + f.x * 0.9, z: player.pos.z + f.z * 0.9 }, color, (type === 'silla' ? 5.5 : 3.5) * mult);
+      this.camera.addTrauma((type === 'silla' ? 0.7 : type === 'martillo' ? 0.55 : 0.3) * Math.min(1.5, mult));
+      this.rig.punchFov(type === 'silla' ? 4 : 2);
+      if (!targets.length) this.audio.hit(type);
+      return;
+    }
+
+    if (type === 'taser') {
+      let zapped = 0;
+      for (const t of targets) {
+        if (zapped >= 2) break;
+        zapped++;
+        const hadHelmet = t.helmet > 0;
+        t.stun(def.stun * (1 + charge * 0.3), 0, 0, 1, this);
+        this.fx.lightning(
+          { x: player.pos.x + f.x * 0.5, y: 1.35, z: player.pos.z + f.z * 0.5 },
+          { x: t.pos.x, y: 1.15, z: t.pos.z },
+          0x9be8ff
+        );
+        this.fx.burst({ x: t.pos.x, y: 1.3, z: t.pos.z }, 0x9be8ff, 20, {
+          speed: 4.5, up: 2.5, size: 0.14, life: 0.55,
+        });
+        this.audio.hit('zap');
+        this.dropBallFrom(t, f.x, f.z);
+        if (!hadHelmet) {
+          this.dropItemFrom(t);
+          player.stats.hits++;
+          if (t.takeDamage(def.damage * mult, player, this)) this.onKill(t, player);
+        } else {
+          t.hitFlash = 0.3;
+          this.fx.hit({ x: t.pos.x, y: 1.4, z: t.pos.z }, 0x9be564, false);
+        }
+      }
+      this.camera.addTrauma(0.45);
+      this.hitStop = 0.07;
+      this.ui?.flash('#9be8ff', 0.18);
+      this.say(fmt(pick(BANNERS.taser), { p: player.cfg.name }), '', 'hit');
+      return;
+    }
+  }
+
+  _equipHelmetVisual(p) {
+    const parts = p.group.userData.parts;
+    if (p._helmetMesh) {
+      parts.head.remove(p._helmetMesh);
+      p._helmetMesh = null;
+    }
+    const m = makeItemModel('casco', 0.78);
+    m.position.set(0, 0.22, 0);
+    m.rotation.set(0, 0, 0);
+    p._helmetMesh = m;
+    parts.head.add(m);
+  }
+
+  // ---------------------------------------------------------
+  updateDog(dt) {
+    if (!this.dog.active) {
+      this.dogTimer -= dt;
+      if (this.dogTimer <= 0) {
+        this.dog.active = true;
+        this.dog.t = 0;
+        this.dog.z = rand(-8.5, 8.5);
+        this.dog.dir = chance(0.5) ? 1 : -1;
+        this.dog.x = -this.dog.dir * 27;
+        this.dog.speed = rand(6.5, 8.2);
+        this.dogGroup.visible = true;
+        this.dogGroup.rotation.y = this.dog.dir > 0 ? 0 : Math.PI;
+        this.dogGroup.position.set(this.dog.x, 0, this.dog.z);
+        this.audio.dog();
+        this.say(fmt(pick(BANNERS.perro)), '', 'info');
+        this.audio.crowdSwell(0.45);
+      }
+      return;
+    }
+    this.dog.t += dt;
+    this.dog.x += this.dog.dir * this.dog.speed * dt;
+    this.dog.z += Math.sin(this.dog.t * 3) * 0.25 * dt;
+    this.dogGroup.position.set(this.dog.x, 0, this.dog.z);
+    this.dogGroup.rotation.z = Math.sin(this.dog.t * 10) * 0.04;
+    // empuja la pelota
+    const db = Math.hypot(this.ball.pos.x - this.dog.x, this.ball.pos.z - this.dog.z);
+    if (db < 1.2 && this.ball.pos.y < 1.2) {
+      this.ball.vel.x = this.dog.dir * 10 + rand(-2, 2);
+      this.ball.vel.z += rand(-4, 4);
+      this.ball.vel.y = 3.8;
+      this.ball.lastTouch = null;
+      this.audio.dog();
+      this.fx.burst(this.ball.pos, 0xd9b38c, 8, { speed: 2, up: 1.5, size: 0.1, life: 0.4 });
+    }
+    // tropieza jugadores
+    for (const p of this.players) {
+      if (p.stunTimer > 0 || p.dead) continue;
+      if (Math.hypot(p.pos.x - this.dog.x, p.pos.z - this.dog.z) < 0.95) {
+        p.stun(0.5, this.dog.dir, rand(-0.5, 0.5), 3.5, this);
+        p.vel.y = 0;
+      }
+    }
+    if (Math.abs(this.dog.x) > 27) {
+      this.dog.active = false;
+      this.dogGroup.visible = false;
+      this.dogTimer = rand(42, 72);
+    }
+  }
+
+  // ---------------------------------------------------------
+  updateHelmet(p) {
+    if (p._helmetMesh && p.helmet <= 0) {
+      p.group.userData.parts.head.remove(p._helmetMesh);
+      p._helmetMesh = null;
+    }
+  }
+
+  nearestToBall(teamId) {
+    let best = null, bd = 999;
+    for (const p of this.players) {
+      if (p.teamId !== teamId || p.dead) continue;
+      const d = dist2(p.pos, this.ball.pos);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  carrierOf(teamId) {
+    let best = null, bd = 1.6;
+    for (const p of this.players) {
+      if (p.teamId !== teamId || p.stunTimer > 0 || p.dead) continue;
+      const d = dist2(p.pos, this.ball.pos);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  ballNear(p, range) {
+    return dist2(p.pos, this.ball.pos) < range && this.ball.pos.y < 1.9;
+  }
+
+  // ---------------------------------------------------------
+  handleGlobalKey(e) {
+    if (e.code === 'KeyM') {
+      const m = this.audio.toggleMute();
+      this.ui?.setMuted(m);
+      this.ui?.toast(m ? 'SONIDO APAGADO' : 'SONIDO PRENDIDO');
+    }
+    if (e.code === 'KeyC') this.cycleCamera();
+  }
+
+  handleStart() {
+    if (this.state === 'menu') this.startMatch();
+    else if (this.state === 'ended') this.rematch();
+    else if (this.state === 'replay') this.skipReplay();
+  }
+
+  // Lee los bordes de input del frame (pausa, start, saltar repetición).
+  processInput() {
+    let consumed = false;
+    if (this.state === 'replay' && (this.input.anyShootPressed || this.input.startPressed)) {
+      this.skipReplay();
+      consumed = true;
+    }
+    if (consumed) return;
+    if (this.input.pausePressed) {
+      this.handlePause();
+      return;
+    }
+    if (this.input.startPressed) {
+      if (this.state === 'paused') this.togglePause();
+      else if (this.state === 'menu' || this.state === 'ended') this.handleStart();
+      else if (this.state === 'play' || this.state === 'countdown' || this.state === 'goal') this.togglePause();
+    }
+  }
+
+  handlePause() {
+    if (this.state === 'ended') { this.toMenu(); return; }
+    if (this.state === 'paused') this.togglePause();
+    else if (['play', 'countdown', 'goal', 'replay'].includes(this.state)) this.togglePause();
+  }
+}
