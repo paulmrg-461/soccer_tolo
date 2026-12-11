@@ -7,7 +7,7 @@ import { clamp } from './utils.js';
 
 const MOVE_CODES = new Set();
 for (const km of KEYMAPS) {
-  for (const k of ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'join']) {
+  for (const k of ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'switch', 'join']) {
     if (km[k]) MOVE_CODES.add(km[k]);
   }
 }
@@ -137,6 +137,8 @@ export class InputManager {
         1: this._edge(rec, pressed, 1),
         2: this._edge(rec, pressed, 2),
         3: this._edge(rec, pressed, 3),
+        4: this._edge(rec, pressed, 4),
+        6: this._edge(rec, pressed, 6),
         9: this._edge(rec, pressed, 9),
       };
 
@@ -214,7 +216,7 @@ export class InputManager {
       shootHeld: false, shootPressed: false,
       shortPressed: false, longPressed: false, longHeld: false,
       crossPressed: false, crossHeld: false,
-      itemPressed: false, sprint: false,
+      itemPressed: false, sprint: false, switchPressed: false,
       isPad: false,
     };
     if (!s) return out;
@@ -239,6 +241,7 @@ export class InputManager {
       out.crossPressed = this.just.has(km.cross);
       out.crossHeld = this.held.has(km.cross);
       out.sprint = this.held.has(km.sprint);
+      out.switchPressed = this.just.has(km.switch);
     } else if (s.type === 'touch') {
       const t = this.touch;
       out.mx = t.mx;
@@ -252,6 +255,7 @@ export class InputManager {
       out.crossPressed = this.touchJust.has('cross');
       out.crossHeld = t.cross;
       out.sprint = t.sprint;
+      out.switchPressed = this.touchJust.has('switch');
       out.isTouch = true;
     } else {
       const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];
@@ -272,6 +276,8 @@ export class InputManager {
       out.crossHeld = pr(1);
       out.crossPressed = !!(rec && rec.just && rec.just[1]);
       out.sprint = pr(7) || pr(5);
+      // LT (o LB) cambia al jugador más cercano cuando se defiende
+      out.switchPressed = !!(rec && rec.just && (rec.just[6] || rec.just[4]));
       // Botón de pánico: start también pausa
       if (rec && rec.just && rec.just[9]) out.pause = true;
     }

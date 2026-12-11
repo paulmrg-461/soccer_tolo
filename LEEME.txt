@@ -30,13 +30,24 @@ CONTROLES XBOX (MODO FIFA)
                Mantener B: planchazo brutal o guascazo con objeto
                (tarda más, pega muchísimo más fuerte).
   RT ......... Sprint.
+  LT ......... Cambiar de jugador cuando estás defendiendo:
+               pasa al compañero de campo más cercano a la pelota.
   START ...... Pausa.
 
 TECLADO (4 jugadores)
-  P1: WASD + ESPACIO(X) + E(A) + R(Y) + Q(B) + SHIFT
-  P2: FLECHAS + .(X) + ,(A) + RSHIFT(Y) + /(B) + RCTRL
-  P3: IJKL + U(X) + O(A) + Y(Y) + P(B) + H
-  P4: NUMPAD 8456 + 0(X) + 1(A) + 2(Y) + 3(B) + 7
+  P1: WASD + ESPACIO(X) + E(A) + R(Y) + Q(B) + SHIFT + F(cambiar)
+  P2: FLECHAS + .(X) + ,(A) + RSHIFT(Y) + /(B) + RCTRL + \(cambiar)
+  P3: IJKL + U(X) + O(A) + Y(Y) + P(B) + H + N(cambiar)
+  P4: NUMPAD 8456 + 0(X) + 1(A) + 2(Y) + 3(B) + 7 + +(cambiar)
+
+VOZ / COMENTARISTA
+- El juego usa la voz en español del sistema (Windows/Android/Chrome).
+- Cuando un jugador agarra la pelota, dice su nombre.
+- Cuando hay golpes, suelta frases como "¡Casi lo mata!",
+  "¡Le pegó en las polainas!", "¡Sácalo, marrano!",
+  "¡Feliz Navidad, inmundo animal!" y más.
+- La tecla M (o el botón de sonido) apaga también la voz.
+- Si tu equipo no tiene voz en español instalada, el juego sigue igual.
 
 REGLAS
 - No hay reglas. No hay faltas, offside, outs ni tarjetas.
@@ -106,6 +117,7 @@ ANDROID / TABLET
       Y = pase largo / mantener = sale el arquero
       B = centro / objeto / plancha (mantener = brutal)
       RT = sprint
+      LT = cambiar jugador (defendiendo)
       II = pausa
       C / M = cámara / sonido
 - Tocá JUGAR para entrar en pantalla completa y horizontal.

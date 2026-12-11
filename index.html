@@ -21,7 +21,7 @@
       <div id="scoreboard">
         <div class="sb-team rojo">
           <span class="sb-dot"></span>
-          <span class="sb-name">LOS ROJOS</span>
+          <span class="sb-name">ROJOS ABERICANOS</span>
           <span id="scoreA" class="sb-score">0</span>
         </div>
         <div class="sb-center">
@@ -30,7 +30,7 @@
         </div>
         <div class="sb-team azul">
           <span id="scoreB" class="sb-score">0</span>
-          <span class="sb-name">LOS AZULES</span>
+          <span class="sb-name">AZULES SML</span>
           <span class="sb-dot"></span>
         </div>
       </div>
@@ -43,6 +43,7 @@
       <div id="cards"></div>
 
       <div id="hudHints">
+        <span><b>LT</b> cambiar jugador</span>
         <span><b>C</b> cámara</span>
         <span><b>M</b> sonido</span>
         <span><b>ESC</b> pausa</span>
@@ -57,6 +58,7 @@
         <span class="stick-label">MOVER</span>
       </div>
       <div id="touchActions">
+        <button type="button" class="tbtn t-lt" data-touch="switch">LT</button>
         <button type="button" class="tbtn t-y" data-touch="long">Y</button>
         <button type="button" class="tbtn t-x" data-touch="shoot">X</button>
         <button type="button" class="tbtn t-b" data-touch="cross">B</button>
@@ -77,8 +79,8 @@
 
     <div id="goalOverlay" class="hidden">
       <div class="goal-kicker">¡GOOOL!</div>
-      <div id="goalName">PACHO</div>
-      <div id="goalTeam">LOS ROJOS</div>
+      <div id="goalName">VITOR TOLO</div>
+      <div id="goalTeam">ROJOS ABERICANOS</div>
     </div>
 
     <div id="replayTag" class="hidden"><span class="rec-dot"></span> REPETICIÓN <small>DEVPAUL CAM · X SALTAR</small></div>
@@ -116,13 +118,14 @@
               <div class="ctrl"><kbd class="btn y">Y</kbd><span><b>Pase largo</b><br><small>Mantener sin pelota: <b>sale el arquero</b></small></span></div>
               <div class="ctrl"><kbd class="btn b">B</kbd><span><b>Centro</b><br><small>Sin pelota: <b>objeto</b> o <b>plancha</b> (mantener = brutal)</small></span></div>
               <div class="ctrl"><kbd class="btn rt">RT</kbd><span><b>Sprint</b></span></div>
+              <div class="ctrl"><kbd class="btn lt">LT</kbd><span><b>Cambiar jugador</b><br><small>Defendiendo: pasa al más cercano a la pelota</small></span></div>
               <div class="ctrl"><kbd class="btn st">START</kbd><span><b>Pausa</b></span></div>
             </div>
             <div class="keyboard-help">
-              <b>P1</b> WASD · <b>ESPACIO=X</b> · E=A · R=Y · Q=B · SHIFT &nbsp;·&nbsp;
-              <b>P2</b> FLECHAS · .=X · ,=A · RSHIFT=Y · /=B · RCTRL<br>
-              <b>P3</b> IJKL · U=X · O=A · Y=Y · P=B · H &nbsp;·&nbsp;
-              <b>P4</b> NUMPAD 8456 · 0=X · 1=A · 2=Y · 3=B · 7
+              <b>P1</b> WASD · <b>ESPACIO=X</b> · E=A · R=Y · Q=B · SHIFT · F=cambiar &nbsp;·&nbsp;
+              <b>P2</b> FLECHAS · .=X · ,=A · RSHIFT=Y · /=B · RCTRL · \=cambiar<br>
+              <b>P3</b> IJKL · U=X · O=A · Y=Y · P=B · H · N=cambiar &nbsp;·&nbsp;
+              <b>P4</b> NUMPAD 8456 · 0=X · 1=A · 2=Y · 3=B · 7 · +=cambiar
             </div>
             <div class="danger-note">Los golpes acumulan daño. Si te noquean, quedás tirado en la cancha estorbando: solo te mueve un jugador vivo.</div>
           </section>
@@ -149,7 +152,7 @@
           <button id="fullBtn">PANTALLA COMPLETA</button>
         </div>
         <div class="pause-controls">
-          <b>X</b> tiro/cubrirse · <b>A</b> pase corto · <b>Y</b> pase largo/arquero · <b>B</b> centro/objeto/plancha · <b>RT</b> sprint
+          <b>X</b> tiro/cubrirse · <b>A</b> pase corto · <b>Y</b> pase largo/arquero · <b>B</b> centro/objeto/plancha · <b>RT</b> sprint · <b>LT</b> cambiar jugador
         </div>
       </div>
     </div>
@@ -158,7 +161,7 @@
     <div id="end" class="overlay hidden">
       <div class="panel end-panel">
         <div class="panel-kicker" id="endKicker">FIN DEL PARTIDO</div>
-        <h2 id="endTitle">GANAN LOS ROJOS</h2>
+        <h2 id="endTitle">GANAN ROJOS ABERICANOS</h2>
         <div id="endScore">3 - 2</div>
         <div id="endStats"></div>
         <div class="pause-row">

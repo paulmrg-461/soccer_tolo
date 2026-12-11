@@ -1,0 +1,190 @@
+// ============================================================
+//  Comentarista de voz en español (Web Speech API)
+//  Sin archivos: usa las voces del sistema/navegador.
+//  Si no hay voces en español, el juego sigue funcionando igual.
+// ============================================================
+
+const POSSESSION_LINES = [
+  '¡{p} tiene la pelota!',
+  '¡Atención, {p}!',
+  '¡La tiene {p}!',
+  '¡{p} la pide!',
+  '¡Ahí va {p}!',
+];
+
+const HIT_LINES = [
+  '¡Casi lo mata!',
+  '¡Le pegó en las polainas!',
+  '¡Se chumó hasta la pecueca!',
+  '¡Sácalo, marrano!',
+  '¡Feliz Navidad, inmundo animal!',
+  '¡Bienvenido a la Patria Milagro!',
+  '¡Casi le arranca la pierna!',
+  '¡Infeliz desgraciado animal!',
+];
+
+export class Commentator {
+  constructor() {
+    this.supported = typeof window !== 'undefined'
+      && 'speechSynthesis' in window
+      && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    this.muted = false;
+    this.voice = null;
+    this.queue = [];
+    this.speaking = false;
+    this.current = null;
+    this.lastPossession = -99;
+    this.lastHit = -99;
+    this.lastGoal = -99;
+    this._watchdog = null;
+    if (this.supported) {
+      this._loadVoices();
+      try {
+        window.speechSynthesis.onvoiceschanged = () => this._loadVoices();
+      } catch (e) { /* algunos navegadores no lo permiten */ }
+    }
+  }
+
+  _loadVoices() {
+    if (!this.supported) return;
+    let voices = [];
+    try {
+      voices = window.speechSynthesis.getVoices() || [];
+    } catch (e) {
+      return;
+    }
+    const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang || ''));
+    if (!spanish.length) {
+      this.voice = null;
+      return;
+    }
+    // Preferimos una voz latina y, si se puede, masculina de narrador.
+    const latin = spanish.find((v) => /(mex|méx|latam|us|419|ar|co|cl|pe)/i.test(`${v.lang} ${v.name}`));
+    const male = spanish.find((v) => /(jorge|diego|raúl|raul|pablo|miguel|carlos|enrique|hombre|male)/i.test(v.name || ''));
+    this.voice = latin || male || spanish[0];
+  }
+
+  // Desbloquea la voz dentro de un gesto del usuario (inicio de partida).
+  prime() {
+    if (!this.supported) return;
+    try {
+      const u = new window.SpeechSynthesisUtterance(' ');
+      u.lang = this.voice?.lang || 'es-MX';
+      u.volume = 0.01;
+      u.rate = 2;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* sin voz, no pasa nada */ }
+  }
+
+  setMuted(muted) {
+    this.muted = !!muted;
+    if (this.muted) this.cancel();
+  }
+
+  cancel() {
+    this.queue.length = 0;
+    this.speaking = false;
+    this.current = null;
+    if (this._watchdog) {
+      clearTimeout(this._watchdog);
+      this._watchdog = null;
+    }
+    if (this.supported) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
+    }
+  }
+
+  reset() {
+    this.queue.length = 0;
+    // No cortamos el "prime" del gesto de inicio; sí una frase vieja.
+    if (this.speaking) this.cancel();
+    this.lastPossession = -99;
+    this.lastHit = -99;
+    this.lastGoal = -99;
+  }
+
+  _pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  say(text, opts = {}) {
+    if (!this.supported || this.muted || !text) return false;
+    const {
+      priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
+    } = opts;
+    // El gol manda: corta lo que esté diciendo.
+    if (priority >= 3 && this.speaking) this.cancel();
+    if (this.queue.length >= 3) {
+      this.queue.sort((a, b) => a.priority - b.priority);
+      this.queue.shift();
+    }
+    this.queue.push({ text, priority, rate, pitch, volume });
+    this._pump();
+    return true;
+  }
+
+  _pump() {
+    if (!this.supported || this.muted || this.speaking || !this.queue.length) return;
+    const item = this.queue.shift();
+    const Utter = window.SpeechSynthesisUtterance;
+    let u;
+    try {
+      u = new Utter(item.text);
+    } catch (e) {
+      return;
+    }
+    if (this.voice) u.voice = this.voice;
+    u.lang = this.voice?.lang || 'es-MX';
+    u.rate = item.rate;
+    u.pitch = item.pitch;
+    u.volume = item.volume;
+    this.current = u;
+    this.speaking = true;
+
+    const done = () => {
+      if (this.current !== u) return;
+      if (this._watchdog) {
+        clearTimeout(this._watchdog);
+        this._watchdog = null;
+      }
+      this.current = null;
+      this.speaking = false;
+      this._pump();
+    };
+    u.onend = done;
+    u.onerror = done;
+    // Por si el navegador nunca dispara onend.
+    const ms = Math.max(1600, item.text.length * 135 + 1200);
+    this._watchdog = setTimeout(done, ms);
+    try {
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      done();
+    }
+  }
+
+  possession(name, now) {
+    if (now - this.lastPossession < 2.6) return false;
+    const line = this._pick(POSSESSION_LINES).replace('{p}', name);
+    const ok = this.say(line, { priority: 1, rate: 1.16, pitch: 0.9 });
+    if (ok) this.lastPossession = now;
+    return ok;
+  }
+
+  hit(now) {
+    if (now - this.lastHit < 2.0) return false;
+    const ok = this.say(this._pick(HIT_LINES), { priority: 2, rate: 1.18, pitch: 0.78 });
+    if (ok) this.lastHit = now;
+    return ok;
+  }
+
+  goal(name, own, now) {
+    if (now - this.lastGoal < 3) return false;
+    const text = own
+      ? `¡Gol en propia de ${name}!`
+      : `¡Gooool de ${name}!`;
+    const ok = this.say(text, { priority: 3, rate: 1.05, pitch: 0.8 });
+    if (ok) this.lastGoal = now;
+    return ok;
+  }
+}

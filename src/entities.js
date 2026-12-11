@@ -107,6 +107,7 @@ export class Player {
     this.isHuman = humanSlot >= 0;
     this.inputLabel = '';
     this.hitFlash = 0;
+    this.switchFlash = 0;
     this.pendingFace = null;
     this.footstep = 0;
     this.reaction = rand(0.12, 0.28);
@@ -124,6 +125,7 @@ export class Player {
     this.deadMark.visible = false;
     this.hpBar.visible = false;
     this._drawHp();
+    this.switchFlash = 0;
     this.place(x, z, face);
     this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.setItem(null);
@@ -275,6 +277,7 @@ export class Player {
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.switchFlash = Math.max(0, this.switchFlash - dt);
     if (this.helmet > 0) this.helmet = Math.max(0, this.helmet - dt);
 
     this.coverLock = Math.max(0, this.coverLock - dt);
@@ -599,6 +602,7 @@ export class Player {
       parts.chargeRing.visible = false;
       parts.shadow.material.opacity = 0.28;
       parts.ring.material.opacity = 0.22;
+      parts.ring.scale.setScalar(1);
       parts.ring.material.color.setHex(0xff4b42);
       parts.tag.visible = false;
       this.coverShield.visible = false;
@@ -708,7 +712,11 @@ export class Player {
     }
 
     // anillo de jugador humano
-    parts.ring.material.opacity = this.humanSlot >= 0 ? 0.5 + Math.sin(this.animPhase * 1.5) * 0.12 : 0.0;
+    const switchGlow = this.switchFlash > 0 ? Math.min(1, this.switchFlash / 0.45) : 0;
+    parts.ring.material.opacity = this.humanSlot >= 0
+      ? 0.5 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
+      : 0.0;
+    parts.ring.scale.setScalar(1 + switchGlow * 0.6);
     parts.ring.material.color.setHex(this.team.accent);
     parts.tag.visible = this.humanSlot >= 0;
 

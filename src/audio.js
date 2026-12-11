@@ -3,6 +3,7 @@
 //  Inspirado en audio-design: buses separados + variación de SFX
 // ============================================================
 import { clamp, damp, rand } from './utils.js';
+import { Commentator } from './voice.js';
 
 export class GameAudio {
   constructor() {
@@ -20,6 +21,7 @@ export class GameAudio {
     this._nextNote = 0;
     this._noiseBuf = null;
     this.lastHitAt = 0;
+    this.voice = new Commentator();
   }
 
   unlock() {
@@ -58,12 +60,14 @@ export class GameAudio {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
     this.ready = true;
+    this.voice.prime();
     this._startCrowd();
     this.startMusic();
   }
 
   setMuted(m) {
     this.muted = m;
+    if (this.voice) this.voice.setMuted(m);
     if (this.master) {
       this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
     }
@@ -293,6 +297,31 @@ export class GameAudio {
   }
 
   // ---------------------------------------------------------
+  // ---------------------------------------------------------
+  // Comentarista en español
+  // ---------------------------------------------------------
+  commentPossession(name, now) {
+    return this.voice ? this.voice.possession(name, now) : false;
+  }
+
+  commentHit(now) {
+    return this.voice ? this.voice.hit(now) : false;
+  }
+
+  commentGoal(name, own, now) {
+    return this.voice ? this.voice.goal(name, own, now) : false;
+  }
+
+  commentStart() {
+    if (this.voice) {
+      this.voice.say('¡A jugar!', { priority: 2, rate: 1.16, pitch: 0.86 });
+    }
+  }
+
+  commentReset() {
+    if (this.voice) this.voice.reset();
+  }
+
   update(dt, active) {
     if (!this.ready) return;
     this.excitement = damp(this.excitement, this.targetExcitement, 1.8, dt);

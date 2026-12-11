@@ -675,6 +675,8 @@ export function makeArena(scene, renderer) {
     ['LA COMBI COMPLETA (CHO, CU, TE)', '#c08bff', '#160b1a', 7.4, 1.82, 4.7, 0.68],
     ['CON TODO Y POLAINAS', '#38e8ff', '#00161a', -13.2, 1.82, 3.5, 0.62],
     ['EL QUE HAGA GOL SE GANA UN TRABUCO', '#9bff5a', '#071600', 13.4, 1.82, 5.7, 0.62],
+    ['SML SOLO MILLOS LOCAS', '#38e8ff', '#00161a', -14.0, 2.45, 4.6, 0.52],
+    ['VERDI LAISAS', '#9bff5a', '#071600', 14.0, 2.45, 3.2, 0.52],
   ];
   extraBanners.forEach(([text, fg, bg, x, y, pw, ph]) => {
     const tex = canvasTexture(512, 128, (ctx, w, h) => {
@@ -849,9 +851,9 @@ export function makeArena(scene, renderer) {
     ctx.textBaseline = 'middle';
     ctx.font = '900 50px Impact, Arial Black, sans-serif';
     ctx.fillStyle = TEAMS[0].css;
-    ctx.fillText('ROJO', w * 0.24, 62);
+    ctx.fillText(TEAMS[0].short, w * 0.24, 62);
     ctx.fillStyle = TEAMS[1].css;
-    ctx.fillText('AZUL', w * 0.76, 62);
+    ctx.fillText(TEAMS[1].short, w * 0.76, 62);
     ctx.font = '900 130px Arial Black, Arial, sans-serif';
     ctx.fillStyle = '#f4f7ff';
     ctx.fillText(`${scoreA}`, w * 0.32, 160);

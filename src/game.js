@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, ROSTER, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS,
+  BANNERS, KEYMAPS, GOAL_PHRASES,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
@@ -120,6 +120,9 @@ export class Game {
     this.possessionTeam = null;
     this.possessionOwner = null;
     this.possessionHold = 0;
+    this.voiceOwner = null;
+    this.voiceOwnerTimer = 0;
+    this.announcedOwner = null;
     this.attackDir = 1;
     this.lastAttackTeam = 0;
     this.gkRush = [false, false];
@@ -229,6 +232,57 @@ export class Game {
     if (this.ui) this.ui.setHumanCards(this.humanEntries);
   }
 
+  // Cambio de jugador en defensa (LT/LB): pasa al compañero de campo
+  // más cercano a la pelota, sin quitarle el control al otro humano.
+  switchPlayer(slot, force = false) {
+    const entry = this.humanEntries.find((e) => e.slot === slot);
+    if (!entry || !entry.player) return false;
+    const current = entry.player;
+    // Solo se cambia cuando el equipo NO tiene la pelota (o el jugador está caído/aturdido).
+    if (!force && this.possessionTeam === current.teamId && current.stunTimer <= 0 && !current.dead) return false;
+    const controlled = new Set(this.humanEntries.map((e) => e.player));
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of this.teams[current.teamId]) {
+      if (p === current || p.isGK || p.dead || controlled.has(p)) continue;
+      const d = dist2(p.pos, this.ball.pos);
+      if (d < bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    // Si no queda ningún jugador de campo vivo, el arquero es la última opción.
+    if (!best) {
+      for (const p of this.teams[current.teamId]) {
+        if (p === current || !p.isGK || p.dead || controlled.has(p)) continue;
+        const d = dist2(p.pos, this.ball.pos);
+        if (d < bestDist) {
+          bestDist = d;
+          best = p;
+        }
+      }
+    }
+    if (!best) return false;
+    this._setTag(current, -1);
+    current.humanSlot = -1;
+    current.isHuman = false;
+    current.aiIntent = NEUTRAL;
+    current.aiTimer = 0;
+    best.humanSlot = slot;
+    best.isHuman = true;
+    best.aiIntent = NEUTRAL;
+    best.switchFlash = 0.55;
+    this._setTag(best, slot);
+    entry.player = best;
+    if (this.ui) {
+      this.ui.setHumanCards(this.humanEntries);
+      this.ui.toast(`P${slot + 1} → ${best.cfg.full}`);
+    }
+    this.audio.ui();
+    this.input.rumble(slot, 0.22, 0.14, 55);
+    return true;
+  }
+
   _setTag(p, slot) {
     const parts = p.group.userData.parts;
     if (parts.tag) {
@@ -293,6 +347,7 @@ export class Game {
     this.sudden = false;
     this.input.joinEnabled = false;
     this.time = 0;
+    this.audio.commentReset();
     this.record = [];
     this.replayFrames = null;
     this.replay = false;
@@ -369,12 +424,12 @@ export class Game {
     this.goalSide = this.ball.pos.x > 0 ? 1 : 0;
 
     const name = scorer ? scorer.cfg.full : 'Alguien';
-    const text = own
-      ? `¡GOL EN PROPIA DE ${name}!`
-      : `¡GOOOL DE ${name}!`;
-    this.say(text, own ? '¡QUÉ DESASTRE!' : '¡QUÉ GOLAZO!', 'goal');
+    const named = own ? `¡GOL EN PROPIA DE ${name}!` : `¡GOOOL DE ${name}!`;
+    const text = own ? '¡QUÉ DESASTRE!' : pick(GOAL_PHRASES);
+    this.say(text, named, 'goal');
 
     this.audio.goal();
+    this.audio.commentGoal(name, own, this.time);
     this.audio.stopMusic();
     for (const e of this.humanEntries) this.input.rumble(e.slot, 0.6, 0.85, 350);
     this.haptic([35, 40, 90]);
@@ -530,6 +585,7 @@ export class Game {
     this.state = 'menu';
     this.stateTime = 0;
     this.input.joinEnabled = true;
+    this.audio.commentReset();
     this.audio.startMusic();
     this.ui?.hideEnd();
     this.ui?.hideGoal();
@@ -564,6 +620,7 @@ export class Game {
     this.state = 'paused';
     this.ui?.showPause();
     this.audio.stopMusic();
+    this.audio.voice?.cancel();
     this.audio.ui();
   }
 
@@ -703,6 +760,7 @@ export class Game {
         this.audio.whistle(true);
         this.audio.startMusic();
         this.say('¡A JUGAR!', 'Sin reglas. Con objetos.', 'go');
+        this.audio.commentStart();
         this.audio.crowdSwell(0.5);
       }
       return;
@@ -775,6 +833,17 @@ export class Game {
 
     this.updatePossession(dt);
 
+    // cambio de jugador en defensa con LT (Xbox) o tecla de cambio
+    for (const e of this.humanEntries.slice()) {
+      if (!e.player) continue;
+      if (e.player.dead) {
+        this.switchPlayer(e.slot, true);
+        continue;
+      }
+      const it = this.input.get(e.slot);
+      if (it.switchPressed) this.switchPlayer(e.slot);
+    }
+
     // intenciones humanas + gk rush (Y sostenido sin pelota)
     this.gkRush[0] = false;
     this.gkRush[1] = false;
@@ -843,6 +912,23 @@ export class Game {
       }
     }
     this.possessionOwner = owner;
+    // Voz: avisa el nombre del jugador que acaba de agarrar la pelota.
+    if (owner !== this.voiceOwner) {
+      this.voiceOwner = owner;
+      this.voiceOwnerTimer = 0;
+    }
+    if (owner) {
+      this.voiceOwnerTimer += dt;
+      if (this.voiceOwnerTimer >= 0.22 && owner !== this.announcedOwner) {
+        if (this.audio.commentPossession(owner.cfg.full, this.time)) {
+          this.announcedOwner = owner;
+        }
+      }
+    } else {
+      this.voiceOwner = null;
+      this.voiceOwnerTimer = 0;
+      this.announcedOwner = null;
+    }
     if (owner) {
       if (owner.teamId !== this.possessionTeam) this.possessionHold = 0;
       this.possessionHold += dt;
@@ -919,6 +1005,7 @@ export class Game {
     const hadHelmet = target.helmet > 0;
     const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
     target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult, this);
+    this.audio.commentHit(this.time);
     if (hadHelmet) {
       target.hitFlash = 0.3;
       this.fx.hit({ x: target.pos.x, y: 1.4, z: target.pos.z }, 0x9be564, false);

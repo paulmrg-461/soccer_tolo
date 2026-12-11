@@ -21,8 +21,8 @@ export const MAX_PER_TEAM = 2;
 export const TEAMS = [
   {
     id: 0,
-    name: 'LOS ROJOS',
-    short: 'ROJO',
+    name: 'ROJOS ABERICANOS',
+    short: 'ROJOS',
     color: 0xe8352f,
     dark: 0x8f1512,
     light: 0xff6a5e,
@@ -33,8 +33,8 @@ export const TEAMS = [
   },
   {
     id: 1,
-    name: 'LOS AZULES',
-    short: 'AZUL',
+    name: 'AZULES SML',
+    short: 'AZULES',
     color: 0x2f6df6,
     dark: 0x123a8f,
     light: 0x6fa2ff,
@@ -124,6 +124,16 @@ export const ROSTER = [
   ],
 ];
 
+export const GOAL_PHRASES = [
+  '¡Sacalo marrano!',
+  '¡Yo ya me chume!',
+  '¡Bienvenidos a la Patria Milagro!',
+  '¡Hoy me emborracho, picho y peleo!',
+  '¡Te comiste ese gol con papas a la francesa y salsa rosada!',
+  '¡Sacale la una!',
+  '¡Hetor Tolazo...!',
+];
+
 export const ITEMS = {
   martillo: {
     id: 'martillo', name: 'Martillo', emoji: '🔨', color: '#ffb347',
@@ -175,25 +185,25 @@ export const ITEM_POOL = ['martillo', 'cadena', 'extintor', 'silla', 'casco', 'p
 // A pase corto · B centro / planchazo / objeto · X disparo / cubrirse · Y pase largo / sale el arquero.
 export const KEYMAPS = [
   {
-    join: 'Space', shoot: 'Space', short: 'KeyE', long: 'KeyR', cross: 'KeyQ', sprint: 'ShiftLeft',
+    join: 'Space', shoot: 'Space', short: 'KeyE', long: 'KeyR', cross: 'KeyQ', sprint: 'ShiftLeft', switch: 'KeyF',
     up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
     label: 'WASD',
     shootLabel: 'ESPACIO', shortLabel: 'E', longLabel: 'R', crossLabel: 'Q', sprintLabel: 'SHIFT',
   },
   {
-    join: 'Period', shoot: 'Period', short: 'Comma', long: 'ShiftRight', cross: 'Slash', sprint: 'ControlRight',
+    join: 'Period', shoot: 'Period', short: 'Comma', long: 'ShiftRight', cross: 'Slash', sprint: 'ControlRight', switch: 'Backslash',
     up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
     label: 'FLECHAS',
     shootLabel: 'PUNTO', shortLabel: ',', longLabel: 'RSHIFT', crossLabel: '/', sprintLabel: 'RCTRL',
   },
   {
-    join: 'KeyU', shoot: 'KeyU', short: 'KeyO', long: 'KeyY', cross: 'KeyP', sprint: 'KeyH',
+    join: 'KeyU', shoot: 'KeyU', short: 'KeyO', long: 'KeyY', cross: 'KeyP', sprint: 'KeyH', switch: 'KeyN',
     up: 'KeyI', down: 'KeyK', left: 'KeyJ', right: 'KeyL',
     label: 'IJKL',
     shootLabel: 'U', shortLabel: 'O', longLabel: 'Y', crossLabel: 'P', sprintLabel: 'H',
   },
   {
-    join: 'Numpad0', shoot: 'Numpad0', short: 'Numpad1', long: 'Numpad2', cross: 'Numpad3', sprint: 'Numpad7',
+    join: 'Numpad0', shoot: 'Numpad0', short: 'Numpad1', long: 'Numpad2', cross: 'Numpad3', sprint: 'Numpad7', switch: 'NumpadAdd',
     up: 'Numpad8', down: 'Numpad5', left: 'Numpad4', right: 'Numpad6',
     label: 'NUMPAD',
     shootLabel: 'NUM0', shortLabel: 'NUM1', longLabel: 'NUM2', crossLabel: 'NUM3', sprintLabel: 'NUM7',

@@ -13,21 +13,24 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
-- **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint.
+- **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
 - **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
 - **Personajes 3D humanos estilizados**: proporciones, caras, peinados, accesorios y equipaciones con números/nombres.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara de barrio.
 - **Muerte súbita** si hay empate a los 3 minutos.
+- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota y suelta frases de golpe (“¡Casi lo mata!”, “¡Le pegó en las polainas!”, “¡Sácalo, marrano!” y más). Usa la voz del sistema/navegador (Web Speech API), sin archivos externos.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Planteles
 
-- **Los Rojos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
-- **Los Azules:** Cilia Pretel Gallo, Davincho Chito, Elsa Polindo, Aquiles Castro y Rosa Mesa (arquera).
+- **Rojos Abericanos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
+- **Azules SML:** Cilia Pretel Gallo, Davincho Chito, Elsa Polindo, Aquiles Castro y Rosa Mesa (arquera).
 
-La cancha está llena de letreros del barrio: **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco** y **La combi completa (Cho, Cu, Te)**.
+La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
+
+Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!** o **¡Hetor Tolazo...!**.
 
 ## Cómo jugar en Windows
 
@@ -83,6 +86,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 | **Y** | Pase largo / mantener = sale el arquero |
 | **B** | Centro / objeto / plancha; mantener = brutal |
 | **RT** | Sprint |
+| **LT** | Cambiar al jugador más cercano (defendiendo) |
 | **II** | Pausa |
 | **C / M** | Cámara / sonido |
 
@@ -107,18 +111,23 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 | **Y** | Pase largo / filtrado | Mantener: **sale el arquero** |
 | **B** | Centro | **Objeto** o **planchazo**; mantener = **guascazo/planchazo brutal** |
 | **RT** | Sprint | Sprint |
+| **LT** | Cambiar jugador (solo defendiendo) | Pasa al compañero de campo más cercano a la pelota |
 | **START** | Pausa | Pausa |
 
 ### Teclado (hasta 4)
 
-| Jugador | Mover | X tiro | A pase corto | Y pase largo | B centro/objeto | Sprint |
-|---|---|---|---|---|---|---|
-| P1 | WASD | ESPACIO | E | R | Q | SHIFT |
-| P2 | Flechas | `.` | `,` | RSHIFT | `/` | RCTRL |
-| P3 | IJKL | U | O | Y | P | H |
-| P4 | Numpad 8456 | Numpad 0 | Numpad 1 | Numpad 2 | Numpad 3 | Numpad 7 |
+| Jugador | Mover | X tiro | A pase corto | Y pase largo | B centro/objeto | Sprint | Cambiar |
+|---|---|---|---|---|---|---|---|
+| P1 | WASD | ESPACIO | E | R | Q | SHIFT | F |
+| P2 | Flechas | `.` | `,` | RSHIFT | `/` | RCTRL | `\` |
+| P3 | IJKL | U | O | Y | P | H | N |
+| P4 | Numpad 8456 | Numpad 0 | Numpad 1 | Numpad 2 | Numpad 3 | Numpad 7 | Numpad + |
 
-`C` cambia cámara, `M` silencia, `ESC` pausa.
+`C` cambia cámara, `M` silencia todo (incluida la voz), `ESC` pausa.
+
+### Comentarista de voz
+
+La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome). Si el sistema no tiene una voz en español instalada, el juego sigue funcionando sin voz. Frases de golpe incluidas: **¡Casi lo mata!**, **¡Le pegó en las polainas!**, **¡Se chumó hasta la pecueca!**, **¡Sácalo, marrano!**, **¡Feliz Navidad, inmundo animal!**, **¡Bienvenido a la Patria Milagro!**, **¡Casi le arranca la pierna!** e **¡Infeliz desgraciado animal!**.
 
 ## Mecánicas
 

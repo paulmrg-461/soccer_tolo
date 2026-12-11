@@ -130,6 +130,8 @@ export class UI {
           input.pressTouch('cross');
         } else if (action === 'short') {
           input.pressTouch('short');
+        } else if (action === 'switch') {
+          input.pressTouch('switch');
         } else if (action === 'start') {
           input.pressTouch('start');
         } else if (action === 'cam') {
@@ -271,7 +273,7 @@ export class UI {
             <div class="slot-key">${km.shootLabel}</div>
           </div>`;
       }
-      const teamName = info.team === 0 ? 'LOS ROJOS' : 'LOS AZULES';
+      const teamName = TEAMS[info.team].name;
       return `
         <div class="slot joined team${info.team}">
           <div class="slot-num">P${info.slot + 1}</div>
