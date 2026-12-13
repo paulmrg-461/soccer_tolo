@@ -27,6 +27,14 @@ export class UI {
     this.powerMeters = $('powerMeters');
     this.powerRows = new Map();
     this.lobbyEl = $('lobbySlots');
+    if (this.lobbyEl) {
+      this.lobbyEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.team-btn');
+        if (!btn) return;
+        e.preventDefault();
+        this.game.setTeam(parseInt(btn.dataset.slot, 10), parseInt(btn.dataset.team, 10));
+      });
+    }
     this.startBtn = $('startBtn');
     this.scoreA = $('scoreA');
     this.scoreB = $('scoreB');
@@ -54,7 +62,7 @@ export class UI {
       document.body.classList.add('touch');
       const note = document.querySelector('.lobby-note');
       if (note) {
-        note.innerHTML = 'Modo táctil: <b>P1 entra al tocar JUGAR</b>. También podés conectar un mando Xbox para sumar P2–P4.';
+        note.innerHTML = 'Modo táctil: <b>P1 ya está listo</b>. Cambiá de equipo con los botones <b>ROJOS/AZULES</b> y tocá JUGAR. También podés conectar un mando Xbox para sumar P2–P4.';
       }
     }
     this._setupTouch();
@@ -287,6 +295,10 @@ export class UI {
           <div class="slot-main">
             <div class="slot-title">${teamName}</div>
             <div class="slot-sub">${info.label} · LISTO</div>
+            <div class="team-pick">
+              <button type="button" class="team-btn team0 ${info.team === 0 ? 'active' : ''}" data-slot="${info.slot}" data-team="0">ROJOS</button>
+              <button type="button" class="team-btn team1 ${info.team === 1 ? 'active' : ''}" data-slot="${info.slot}" data-team="1">AZULES</button>
+            </div>
           </div>
           <div class="slot-key">✓</div>
         </div>`;

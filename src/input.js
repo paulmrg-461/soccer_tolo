@@ -57,6 +57,7 @@ export class InputManager {
       shoot: false, long: false, cross: false, sprint: false,
     };
     this.touchJust = new Set();
+    this.teamToggleSlots = new Set();
     this.startEdge = false;
     this.pauseEdge = false;
     this.anyShootEdge = false;
@@ -69,15 +70,20 @@ export class InputManager {
       }
       if (!e.repeat) {
         this.just.add(code);
-        // hot-join de teclado: cada jugador tiene su tecla de tiro
-        if (this.joinEnabled) {
-          KEYMAPS.forEach((km, i) => {
-            if (code === km.join && !this.slots[i]) {
-              this.slots[i] = { type: 'key', km: i };
-              this.onJoin(i, 'key');
+        // hot-join de teclado: cada jugador tiene su tecla de tiro.
+        // Si ya está dentro, volver a pulsarla cambia de equipo.
+        KEYMAPS.forEach((km, i) => {
+          if (code !== km.join && code !== km.shoot) return;
+          const slot = this.slots[i];
+          if (slot) {
+            if (slot.type === 'key' && code === km.shoot) {
+              this.teamToggleSlots.add(i);
             }
-          });
-        }
+          } else if (this.joinEnabled) {
+            this.slots[i] = { type: 'key', km: i };
+            this.onJoin(i, 'key');
+          }
+        });
       }
       this.held.add(code);
     };
@@ -157,7 +163,11 @@ export class InputManager {
       }
       if (assigned) {
         if (rec.just[9]) this.startEdge = true;
-        if (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3]) this.anyShootEdge = true;
+        if (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3]) {
+          this.anyShootEdge = true;
+          const slot = this.slots.findIndex((s) => s && s.type === 'pad' && s.pad === i);
+          if (slot >= 0) this.teamToggleSlots.add(slot);
+        }
       }
       // guardar estados
       for (let k = 0; k < b.length; k++) rec.prev[k] = !!(b[k] && b[k].pressed);
@@ -182,6 +192,13 @@ export class InputManager {
   endFrame() {
     this.just.clear();
     this.touchJust.clear();
+    this.teamToggleSlots.clear();
+  }
+
+  consumeTeamToggle(slot) {
+    if (!this.teamToggleSlots.has(slot)) return false;
+    this.teamToggleSlots.delete(slot);
+    return true;
   }
 
   // ---------------------------------------------------------

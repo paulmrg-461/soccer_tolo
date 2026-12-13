@@ -849,6 +849,26 @@ body.touch #toast { bottom: 175px; }
 }
 .slot.team1 .slot-key { background: var(--cyan); box-shadow: 0 2px 0 #0d6f7d; }
 
+.team-pick { display: flex; gap: 4px; margin-top: 4px; }
+.team-btn {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #92a3bd;
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, filter 0.12s;
+}
+.team-btn.team0 { border-color: rgba(255, 75, 66, 0.45); }
+.team-btn.team1 { border-color: rgba(75, 140, 255, 0.45); }
+.team-btn.team0.active { background: var(--rojo); color: #fff; }
+.team-btn.team1.active { background: var(--azul); color: #fff; }
+.team-btn:hover { filter: brightness(1.18); }
+.team-btn:active { transform: translateY(1px); }
+
 .big-btn {
   width: 100%;
   margin-top: 4px;

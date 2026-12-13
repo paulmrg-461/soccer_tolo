@@ -22,7 +22,10 @@ JUGADORES
 - 1 a 4 jugadores en la misma PC.
 - Máximo 2 humanos por equipo. La IA completa los 5 de cada equipo
   (4 jugadores de campo + 1 arquero).
-- En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar:
+- En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar.
+  Después puede cambiar de equipo con los botones ROJOS/AZULES
+  o volviendo a pulsar su botón de tiro.
+  Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
 - Enter o START para empezar.

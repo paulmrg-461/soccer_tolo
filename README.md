@@ -10,6 +10,7 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
+- **Selección de equipo**: cada jugador puede elegir **Rojos Abericanos** o **Azules SML** desde el lobby con los botones del equipo, o volviendo a pulsar su botón de tiro. Si un equipo está lleno, avisa.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
@@ -98,7 +99,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 **B) Subirlo a un hosting estático** (Netlify Drop, GitHub Pages, etc.) y abrir la URL desde el teléfono.
 
-- En Android hay **controles táctiles para 1 jugador** (P1). La IA completa los equipos.
+- En Android hay **controles táctiles para 1 jugador** (P1), que ya queda listo en el lobby para elegir equipo. La IA completa los equipos.
 - Tocá **JUGAR** y el juego intenta entrar en pantalla completa y bloquear horizontal.
 - Si no gira, girá el teléfono: aparece un cartel que lo pide.
 - También podés conectar un mando Xbox por Bluetooth; con eso sumás P2–P4.
@@ -130,7 +131,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
   - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
 - `ENTER` o `START` para empezar.
-- Los equipos se balancean solos (máx. 2 humanos por equipo).
+- Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones **ROJOS/AZULES** del lobby o volviendo a pulsar su botón de tiro.
 
 ### Controles Xbox (modo FIFA)
 

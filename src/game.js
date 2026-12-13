@@ -162,6 +162,10 @@ export class Game {
 
   init() {
     this.rig.setMode(0);
+    // En Android/táctil, P1 ya queda dentro del lobby para elegir equipo.
+    if (this.input.touchDevice && this.input.joinedCount === 0) {
+      this.enableTouchPlayer(true);
+    }
     if (this.ui) {
       this.ui.showMenu();
       this.ui.renderLobby(this.lobbyInfo());
@@ -206,7 +210,33 @@ export class Game {
     this.assignHumans();
   }
 
-  enableTouchPlayer() {
+  setTeam(slot, team) {
+    if (this.state !== 'menu') return false;
+    if (team !== 0 && team !== 1) return false;
+    if (this.lobbyTeams[slot] === null || this.lobbyTeams[slot] === team) return false;
+    const counts = [0, 0];
+    this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
+    if (counts[team] >= MAX_PER_TEAM) {
+      this.ui?.toast(`${TEAMS[team].short} LLENO (máx. 2)`);
+      this.audio.ui();
+      return false;
+    }
+    this.lobbyTeams[slot] = team;
+    this.assignHumans();
+    if (this.ui) {
+      this.ui.renderLobby(this.lobbyInfo());
+      this.ui.toast(`P${slot + 1} → ${TEAMS[team].name}`);
+    }
+    this.audio.ui();
+    return true;
+  }
+
+  cycleTeam(slot) {
+    if (this.lobbyTeams[slot] === null) return false;
+    return this.setTeam(slot, this.lobbyTeams[slot] === 0 ? 1 : 0);
+  }
+
+  enableTouchPlayer(quiet = false) {
     if (!this.input.touchDevice) return false;
     if (this.input.slots.some((s) => s && s.type === 'touch')) return true;
     const free = this.input.slots.findIndex((s) => !s);
@@ -218,7 +248,7 @@ export class Game {
     this.assignHumans();
     if (this.ui) {
       this.ui.renderLobby(this.lobbyInfo());
-      this.ui.toast('MODO TÁCTIL · P1 LISTO');
+      if (!quiet) this.ui.toast('MODO TÁCTIL · P1 LISTO');
     }
     return true;
   }
@@ -1633,6 +1663,11 @@ export class Game {
 
   // Lee los bordes de input del frame (pausa, start, saltar repetición).
   processInput() {
+    if (this.state === 'menu') {
+      for (let slot = 0; slot < 4; slot++) {
+        if (this.input.consumeTeamToggle(slot)) this.cycleTeam(slot);
+      }
+    }
     let consumed = false;
     if (this.state === 'replay' && (this.input.anyShootPressed || this.input.startPressed)) {
       this.skipReplay();
