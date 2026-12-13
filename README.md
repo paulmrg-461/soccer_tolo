@@ -14,7 +14,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
-- **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave.
+- **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
+- **Pase dirigido**: con la pelota, **A** pasa al compañero hacia donde apuntás con el stick; un anillo de tu color marca al receptor. Sin stick, elige el pase más adelantado.
 - **Selección clara**: el jugador controlado lleva una **flecha flotante**, un **anillo exterior** y la etiqueta **P1/P2/P3/P4** con color propio (P1 amarillo, P2 cyan, P3 rosa, P4 verde). La tarjeta del HUD usa el mismo color.
 - **Auto-control al recuperar**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
@@ -135,8 +136,8 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 | Botón | Ataque | Defensa / sin pelota |
 |---|---|---|
-| **X** | Disparar (mantener = cargar) | **Cubrirse**: menos daño y empuje |
-| **A** | Pase corto | — |
+| **X** | Disparar; mantener = cargar y mover stick = apuntar al palo | **Cubrirse**: menos daño y empuje |
+| **A** | Pase corto al compañero que apuntás | — |
 | **Y** | Pase largo / filtrado | Mantener: **sale el arquero** |
 | **B** | Centro | **Objeto** o **planchazo**; mantener = **guascazo/planchazo brutal** |
 | **RT** | Sprint | Sprint |

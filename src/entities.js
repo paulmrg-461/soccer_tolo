@@ -433,11 +433,11 @@ export class Player {
         this.charge = Math.min(1, this.charge + dt / 0.9);
       }
       if (!intent.shootHeld && this.charging) {
-        this.releaseShot(game);
+        this.releaseShot(game, intent);
       }
 
-      if (shortEdge) this.doPass(game);
-      if (longEdge && nearBall) this.doLongPass(game);
+      if (shortEdge) this.doPass(game, intent);
+      if (longEdge && nearBall) this.doLongPass(game, intent);
       if (itemEdge) this.useAction(game, 0.3);
 
       // B: centro si tiene la pelota; si no, objeto o plancha (sostenido = guascazo/planchazo brutal)
@@ -476,7 +476,7 @@ export class Player {
       if (intent.forceShot && game.ballNear(this, 1.9)) {
         this.face = Math.atan2(this.team.attack * COURT.halfL - this.pos.x, -this.pos.z * 0.5);
         this.charge = clamp(intent.forceShot, 0.25, 1);
-        this.releaseShot(game);
+        this.releaseShot(game, intent);
         intent.forceShot = 0;
       }
       if (intent.forceClear && game.ballNear(this, 2.2)) {
@@ -508,7 +508,7 @@ export class Player {
     this._updateVisual(dt, sp);
   }
 
-  releaseShot(game) {
+  releaseShot(game, intent = null) {
     this.charging = false;
     const power = this.charge;
     this.charge = 0;
@@ -516,19 +516,48 @@ export class Player {
     if (!game.ballNear(this, 1.95)) return;
     if (game.ball.pos.y > 1.8) return;
 
-    let dir = this.forward;
-    // asistencia de puntería hacia el arco rival
     const goalX = this.team.attack * COURT.halfL;
-    const gx = goalX - game.ball.pos.x;
-    const gz = clamp(-game.ball.pos.z * 0.7, -COURT.goalW + 0.55, COURT.goalW - 0.55) - game.ball.pos.z;
-    const gl = Math.hypot(gx, gz) || 1;
-    const gN = { x: gx / gl, z: gz / gl };
-    const dot = dir.x * gN.x + dir.z * gN.z;
-    if (dot > 0.35) {
-      const w = 0.45 * (dot - 0.35) / 0.65;
-      dir = { x: dir.x * (1 - w) + gN.x * w, z: dir.z * (1 - w) + gN.z * w };
-      const l = Math.hypot(dir.x, dir.z) || 1;
-      dir = { x: dir.x / l, z: dir.z / l };
+    const centerZ = clamp(
+      -game.ball.pos.z * 0.7,
+      -COURT.goalW + 0.55,
+      COURT.goalW - 0.55
+    );
+    let dir;
+    if (this.humanSlot >= 0) {
+      // Tiro al arco: el stick elige el palo; sin stick, apunta al centro.
+      const al = intent ? Math.hypot(intent.mx || 0, intent.mz || 0) : 0;
+      let targetZ = centerZ;
+      if (al > 0.25) {
+        const cgx = goalX - game.ball.pos.x;
+        const cgz = centerZ - game.ball.pos.z;
+        const cl = Math.hypot(cgx, cgz) || 1;
+        const cNx = cgx / cl, cNz = cgz / cl;
+        const latX = -cNz, latZ = cNx;
+        const side = (intent.mx / al) * latX + (intent.mz / al) * latZ;
+        targetZ = clamp(
+          centerZ + side * (COURT.goalW - 0.7),
+          -COURT.goalW + 0.55,
+          COURT.goalW - 0.55
+        );
+      }
+      const dx = goalX - game.ball.pos.x;
+      const dz = targetZ - game.ball.pos.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      dir = { x: dx / dl, z: dz / dl };
+    } else {
+      dir = this.forward;
+      // asistencia de puntería hacia el arco rival para la IA
+      const gx = goalX - game.ball.pos.x;
+      const gz = centerZ - game.ball.pos.z;
+      const gl = Math.hypot(gx, gz) || 1;
+      const gN = { x: gx / gl, z: gz / gl };
+      const dot = dir.x * gN.x + dir.z * gN.z;
+      if (dot > 0.35) {
+        const w = 0.45 * (dot - 0.35) / 0.65;
+        dir = { x: dir.x * (1 - w) + gN.x * w, z: dir.z * (1 - w) + gN.z * w };
+        const l = Math.hypot(dir.x, dir.z) || 1;
+        dir = { x: dir.x / l, z: dir.z / l };
+      }
     }
     const shotPower = 11 + power * 16;
     const lift = 1.0 + power * 2.6 + (this.isGK ? 1.6 : 0);
@@ -538,20 +567,20 @@ export class Player {
     this.stats.shots = (this.stats.shots || 0) + 1;
   }
 
-  doPass(game) {
+  doPass(game, intent = null) {
     if (!game.ballNear(this, 1.95) || this.stunTimer > 0) return;
     this.charging = false;
     this.charge = 0;
-    game.passBall(this);
+    game.passBall(this, intent);
     this.kickAnim = 0.18;
     this.lastKickAt = game.time;
   }
 
-  doLongPass(game) {
+  doLongPass(game, intent = null) {
     if (!game.ballNear(this, 1.95) || this.stunTimer > 0) return;
     this.charging = false;
     this.charge = 0;
-    game.longPass(this);
+    game.longPass(this, intent);
     this.kickAnim = 0.22;
     this.lastKickAt = game.time;
   }

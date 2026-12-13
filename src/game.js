@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, ROSTER, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS,
+  BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
@@ -98,6 +98,20 @@ export class Game {
 
     this.ball = new Ball(scene);
     this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
+    this.passRings = SLOT_COLORS.map((color) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 0.63, 24),
+        new THREE.MeshBasicMaterial({
+          color, transparent: true, opacity: 0, depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.035;
+      ring.visible = false;
+      scene.add(ring);
+      return ring;
+    });
 
     this.players = [];
     this.teams = [[], []];
@@ -315,6 +329,28 @@ export class Game {
         this.lastAutoControlAt = this.time;
       }
     }
+  }
+
+  updatePassIndicators() {
+    for (const ring of this.passRings) ring.visible = false;
+    if (this.state !== 'play') return;
+    for (const e of this.humanEntries) {
+      const p = e.player;
+      if (!p || p.dead || p.stunTimer > 0 || p.charging) continue;
+      if (!this.ballNear(p, 1.95)) continue;
+      const target = this.findPassTarget(p, p.aiIntent);
+      if (!target) continue;
+      const ring = this.passRings[e.slot];
+      ring.position.set(target.pos.x, 0.035, target.pos.z);
+      ring.visible = true;
+      const pulse = Math.sin(this.time * 5 + e.slot);
+      ring.material.opacity = 0.32 + pulse * 0.1;
+      ring.scale.setScalar(1 + pulse * 0.04);
+    }
+  }
+
+  hidePassIndicators() {
+    for (const ring of this.passRings) ring.visible = false;
   }
 
   _setTag(p, slot) {
@@ -686,6 +722,7 @@ export class Game {
   update(dt) {
     dt = Math.min(dt, 0.05);
     this.time += dt;
+    if (this.state !== 'play') this.hidePassIndicators();
 
     if (this.state === 'paused') {
       this.updateCamera(dt);
@@ -923,6 +960,7 @@ export class Game {
       p.update(dt, this, p.aiIntent || NEUTRAL);
       this.updateHelmet(p);
     }
+    this.updatePassIndicators();
 
     // colisiones jugador-jugador y barridas
     this.resolvePlayerCollisions();
@@ -1253,20 +1291,49 @@ export class Game {
     if (power > 19) this.hitStop = Math.max(this.hitStop, 0.025);
   }
 
-  passBall(player) {
+  _aimDir(player, intent) {
+    if (!player || player.humanSlot < 0 || !intent) return null;
+    const l = Math.hypot(intent.mx || 0, intent.mz || 0);
+    if (l < 0.25) return null;
+    return { x: intent.mx / l, z: intent.mz / l };
+  }
+
+  findPassTarget(player, intent = null, minD = 2.2, maxD = 24, long = false) {
+    const aim = this._aimDir(player, intent);
     let best = null, bs = -999;
     for (const mate of this.players) {
       if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
-      const d = dist2(player.pos, mate.pos);
-      if (d < 2.2 || d > 24) continue;
-      const forward = (mate.pos.x - player.pos.x) * player.team.attack;
+      const dx = mate.pos.x - player.pos.x;
+      const dz = mate.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d < minD || d > maxD) continue;
+      const forward = dx * player.team.attack;
       const open = this.openness(mate);
-      const score = forward * 0.7 + open * 2.2 - d * 0.18;
+      let score;
+      if (aim) {
+        const dot = (dx / d) * aim.x + (dz / d) * aim.z;
+        score = dot * (long ? 10 : 12)
+          + forward * (long ? 0.3 : 0.25)
+          + open * (long ? 0.8 : 0.9)
+          - d * (long ? 0.06 : 0.1);
+      } else if (long) {
+        score = forward * 0.9 + open * 1.4 - Math.abs(mate.pos.z) * 0.1;
+      } else {
+        score = forward * 0.7 + open * 2.2 - d * 0.18;
+      }
       if (score > bs) { bs = score; best = mate; }
     }
+    return best;
+  }
+
+  passBall(player, intent = null) {
+    const best = this.findPassTarget(player, intent);
+    const aim = this._aimDir(player, intent);
     let dir;
     if (best) {
       dir = { x: best.pos.x - player.pos.x, z: best.pos.z - player.pos.z };
+    } else if (aim) {
+      dir = { x: aim.x * 10, z: aim.z * 10 };
     } else {
       dir = player.forward;
     }
@@ -1279,20 +1346,14 @@ export class Game {
     player.kickAnim = 0.18;
   }
 
-  longPass(player) {
-    let best = null, bs = -999;
-    for (const mate of this.players) {
-      if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
-      const d = dist2(player.pos, mate.pos);
-      if (d < 4 || d > 30) continue;
-      const forward = (mate.pos.x - player.pos.x) * player.team.attack;
-      const open = this.openness(mate);
-      const score = forward * 0.9 + open * 1.4 - Math.abs(mate.pos.z) * 0.1;
-      if (score > bs) { bs = score; best = mate; }
-    }
+  longPass(player, intent = null) {
+    const best = this.findPassTarget(player, intent, 4, 30, true);
+    const aim = this._aimDir(player, intent);
     let dir;
     if (best) {
       dir = { x: best.pos.x - player.pos.x + player.team.attack * 2.5, z: best.pos.z - player.pos.z };
+    } else if (aim) {
+      dir = { x: aim.x * 10, z: aim.z * 10 };
     } else {
       dir = { x: player.team.attack * 10, z: rand(-4, 4) };
     }

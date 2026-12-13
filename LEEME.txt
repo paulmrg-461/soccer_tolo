@@ -34,9 +34,10 @@ JUGADORES
 CONTROLES XBOX (MODO FIFA)
   X .......... Disparar. Mantener = cargar más potencia.
                Abajo aparece la barra: SUAVE, MEDIO, DURO o BOMBAZO.
-               Soltá para patear con la fuerza que cargaste.
+               Mové el stick para apuntar a un palo y soltá para patear.
                Sin pelota: CUBRIRSE (recibís menos daño y empuje).
-  A .......... Pase corto.
+  A .......... Pase corto al compañero hacia donde apuntás.
+               Un anillo de tu color marca al receptor.
   Y .......... Pase largo / pase filtrado.
                Mantener Y SIN pelota: SALE EL ARQUERO de tu equipo.
   B .......... Centro con pelota.
