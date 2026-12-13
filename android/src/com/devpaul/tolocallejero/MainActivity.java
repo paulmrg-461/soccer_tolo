@@ -2,20 +2,31 @@ package com.devpaul.tolocallejero;
 
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.util.Locale;
+
 public class MainActivity extends Activity {
     private WebView gameView;
     private long lastBackAt = 0L;
+
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
+    private final Object ttsLock = new Object();
+    private String pendingTts = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +48,7 @@ public class MainActivity extends Activity {
         }
 
         hideSystemUi();
+        initTts();
 
         gameView = new WebView(this);
         gameView.setBackgroundColor(0xFF070A13);
@@ -61,10 +73,89 @@ public class MainActivity extends Activity {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         }
 
+        gameView.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         gameView.setWebViewClient(new WebViewClient());
         gameView.setWebChromeClient(new WebChromeClient());
         setContentView(gameView);
         gameView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void initTts() {
+        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) {
+                if (status != TextToSpeech.SUCCESS || tts == null) {
+                    ttsReady = false;
+                    Log.w("TOLO_TTS", "TTS no disponible: " + status);
+                    return;
+                }
+                int lang = tts.setLanguage(new Locale("es", "MX"));
+                if (lang < 0) lang = tts.setLanguage(new Locale("es", "ES"));
+                if (lang < 0) lang = tts.setLanguage(new Locale("es", "US"));
+                if (lang < 0) lang = tts.setLanguage(Locale.getDefault());
+                tts.setSpeechRate(1.08f);
+                tts.setPitch(0.92f);
+                try {
+                    tts.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build());
+                } catch (Exception e) { /* API vieja o motor sin soporte */ }
+                ttsReady = true;
+                Log.i("TOLO_TTS", "TTS listo; lang=" + lang);
+                synchronized (ttsLock) {
+                    if (pendingTts != null) {
+                        tts.speak(pendingTts, TextToSpeech.QUEUE_FLUSH, null, "tolo-pending");
+                        pendingTts = null;
+                    }
+                }
+            }
+        });
+    }
+
+    private static float clamp(float v, float lo, float hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    public class TtsBridge {
+        @JavascriptInterface
+        public boolean isReady() {
+            return ttsReady;
+        }
+
+        @JavascriptInterface
+        public void speak(final String text, final float rate, final float pitch, final boolean flush) {
+            if (text == null || text.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (!ttsReady || tts == null) {
+                        synchronized (ttsLock) { pendingTts = text; }
+                        Log.i("TOLO_TTS", "pendiente: " + text);
+                        return;
+                    }
+                    tts.setSpeechRate(clamp(rate, 0.5f, 2.0f));
+                    tts.setPitch(clamp(pitch, 0.5f, 2.0f));
+                    int mode = flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+                    tts.speak(text, mode, null, "tolo-" + System.nanoTime());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (tts != null) tts.stop();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void prime() {
+            // El TTS nativo de Android no necesita gesto del usuario.
+        }
     }
 
     private void hideSystemUi() {
@@ -110,6 +201,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         pauseGameIfNeeded();
+        if (tts != null) tts.stop();
         if (gameView != null) gameView.onPause();
     }
 
@@ -122,6 +214,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+            tts = null;
+        }
         if (gameView != null) {
             gameView.loadUrl("about:blank");
             gameView.destroy();

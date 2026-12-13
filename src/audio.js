@@ -308,6 +308,10 @@ export class GameAudio {
     return this.voice ? this.voice.hit(now) : false;
   }
 
+  commentLowHealth(name, now) {
+    return this.voice ? this.voice.lowHealth(name, now) : false;
+  }
+
   commentGoal(name, own, now) {
     return this.voice ? this.voice.goal(name, own, now) : false;
   }

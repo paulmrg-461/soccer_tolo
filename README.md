@@ -20,7 +20,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara de barrio.
 - **Muerte súbita** si hay empate a los 3 minutos.
-- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota y suelta frases de golpe (“¡Casi lo mata!”, “¡Le pegó en las polainas!”, “¡Sácalo, marrano!” y más). Usa la voz del sistema/navegador (Web Speech API), sin archivos externos.
+- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe (“¡Casi lo mata!”, “¡Le pegó en las polainas!”, “¡Sácalo, marrano!” y más) y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Planteles
@@ -153,7 +153,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 ### Comentarista de voz
 
-La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome). Si el sistema no tiene una voz en español instalada, el juego sigue funcionando sin voz. Frases de golpe incluidas: **¡Casi lo mata!**, **¡Le pegó en las polainas!**, **¡Se chumó hasta la pecueca!**, **¡Sácalo, marrano!**, **¡Feliz Navidad, inmundo animal!**, **¡Bienvenido a la Patria Milagro!**, **¡Casi le arranca la pierna!**, **¡Infeliz desgraciado animal!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!** y **¡Ven a Mbappé y se hacen popó!**.
+La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome). En el APK se usa `TextToSpeech` nativo de Android, así funciona aunque el WebView no implemente Web Speech API. Si el sistema no tiene una voz en español instalada, igual habla con la voz disponible; si no hay ninguna, el juego sigue funcionando sin voz. Frases de golpe incluidas: **¡Casi lo mata!**, **¡Le pegó en las polainas!**, **¡Se chumó hasta la pecueca!**, **¡Sácalo, marrano!**, **¡Feliz Navidad, inmundo animal!**, **¡Bienvenido a la Patria Milagro!**, **¡Casi le arranca la pierna!**, **¡Infeliz desgraciado animal!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!** y **¡Ven a Mbappé y se hacen popó!**. Cuando un jugador baja de 30% de vida: **¡Yo ya me chume, yo ya ni sé!**, **¡Quedé todo desfrangullao, quedé angarillo!** o **¡[nombre] está todo desfrangullao, entelerido!**.
 
 ## Mecánicas
 

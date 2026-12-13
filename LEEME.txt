@@ -8,7 +8,7 @@ ANDROID (APK)
 - Pasalo al telefono, abrilo y permití instalar apps desconocidas.
 - Requiere Android 7.0 o superior.
 - No necesita internet. Arranca en horizontal y con controles tactiles.
-- La voz en espanol usa el motor de habla del telefono.
+- La voz en espanol usa el TTS nativo del telefono (funciona dentro del APK).
 - Atras: pausa. Atras otra vez en menos de 2 segundos: sale.
 
 CÓMO JUGAR (Windows 10/11)
@@ -55,6 +55,9 @@ VOZ / COMENTARISTA
   "¡Le pegó en las polainas!", "¡Sácalo, marrano!",
   "¡Feliz Navidad, inmundo animal!", "¡Tócámela a ver, Gabriel!",
   "¡Ven a Mbappé y se hacen popó!" y más.
+- Cuando un jugador queda con poca vida dice "¡Yo ya me chume,
+  yo ya ni sé!", "¡Quedé todo desfrangullao, quedé angarillo!"
+  o "¡[nombre] está todo desfrangullao, entelerido!".
 - La tecla M (o el botón de sonido) apaga también la voz.
 - Si tu equipo no tiene voz en español instalada, el juego sigue igual.
 

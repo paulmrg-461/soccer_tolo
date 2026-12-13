@@ -12,6 +12,12 @@ const POSSESSION_LINES = [
   '¡Ahí va {p}!',
 ];
 
+const LOW_HEALTH_LINES = [
+  '¡Yo ya me chume, yo ya ni sé!',
+  '¡Quedé todo desfrangullao, quedé angarillo!',
+  '¡{p} está todo desfrangullao, entelerido!',
+];
+
 const HIT_LINES = [
   '¡Casi lo mata!',
   '¡Le pegó en las polainas!',
@@ -31,9 +37,13 @@ const HIT_LINES = [
 
 export class Commentator {
   constructor() {
-    this.supported = typeof window !== 'undefined'
+    // En el APK usamos el TTS nativo de Android (WebView no siempre
+    // implementa speechSynthesis). En navegador usamos Web Speech API.
+    this.native = (typeof window !== 'undefined' && window.AndroidTTS) ? window.AndroidTTS : null;
+    this.web = typeof window !== 'undefined'
       && 'speechSynthesis' in window
       && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    this.supported = !!this.native || this.web;
     this.muted = false;
     this.voice = null;
     this.queue = [];
@@ -42,8 +52,9 @@ export class Commentator {
     this.lastPossession = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
+    this.lastLowHealth = -99;
     this._watchdog = null;
-    if (this.supported) {
+    if (this.web) {
       this._loadVoices();
       try {
         window.speechSynthesis.onvoiceschanged = () => this._loadVoices();
@@ -52,7 +63,7 @@ export class Commentator {
   }
 
   _loadVoices() {
-    if (!this.supported) return;
+    if (!this.web) return;
     let voices = [];
     try {
       voices = window.speechSynthesis.getVoices() || [];
@@ -72,7 +83,11 @@ export class Commentator {
 
   // Desbloquea la voz dentro de un gesto del usuario (inicio de partida).
   prime() {
-    if (!this.supported) return;
+    if (this.native) {
+      try { this.native.prime(); } catch (e) { /* noop */ }
+      return;
+    }
+    if (!this.web) return;
     try {
       const u = new window.SpeechSynthesisUtterance(' ');
       u.lang = this.voice?.lang || 'es-MX';
@@ -95,7 +110,11 @@ export class Commentator {
       clearTimeout(this._watchdog);
       this._watchdog = null;
     }
-    if (this.supported) {
+    if (this.native) {
+      try { this.native.stop(); } catch (e) { /* noop */ }
+      return;
+    }
+    if (this.web) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
     }
   }
@@ -104,9 +123,13 @@ export class Commentator {
     this.queue.length = 0;
     // No cortamos el "prime" del gesto de inicio; sí una frase vieja.
     if (this.speaking) this.cancel();
+    if (this.native) {
+      try { this.native.stop(); } catch (e) { /* noop */ }
+    }
     this.lastPossession = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
+    this.lastLowHealth = -99;
   }
 
   _pick(arr) {
@@ -114,10 +137,18 @@ export class Commentator {
   }
 
   say(text, opts = {}) {
-    if (!this.supported || this.muted || !text) return false;
+    if (this.muted || !text) return false;
     const {
       priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
     } = opts;
+    // APK Android: TTS nativo, con cola y flush para los goles.
+    if (this.native) {
+      try {
+        this.native.speak(text, rate, pitch, priority >= 3);
+        return true;
+      } catch (e) { /* si falla, probamos Web Speech */ }
+    }
+    if (!this.web) return false;
     // El gol manda: corta lo que esté diciendo.
     if (priority >= 3 && this.speaking) this.cancel();
     if (this.queue.length >= 3) {
@@ -130,7 +161,7 @@ export class Commentator {
   }
 
   _pump() {
-    if (!this.supported || this.muted || this.speaking || !this.queue.length) return;
+    if (!this.web || this.muted || this.speaking || !this.queue.length) return;
     const item = this.queue.shift();
     const Utter = window.SpeechSynthesisUtterance;
     let u;
@@ -181,6 +212,14 @@ export class Commentator {
     if (now - this.lastHit < 2.0) return false;
     const ok = this.say(this._pick(HIT_LINES), { priority: 2, rate: 1.18, pitch: 0.78 });
     if (ok) this.lastHit = now;
+    return ok;
+  }
+
+  lowHealth(name, now) {
+    if (now - this.lastLowHealth < 6.0) return false;
+    const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
+    const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
+    if (ok) this.lastLowHealth = now;
     return ok;
   }
 

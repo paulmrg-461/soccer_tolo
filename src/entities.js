@@ -52,6 +52,7 @@ export class Player {
     this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.maxHp = 120;
     this.hp = 120;
+    this.lowHealthSaid = false;
     this.dead = false;
     this.cover = false;
     this.coverLock = 0;
@@ -120,6 +121,7 @@ export class Player {
   reset(x, z, face) {
     this.dead = false;
     this.hp = this.maxHp;
+    this.lowHealthSaid = false;
     this.cover = false;
     this.coverLock = 0;
     this.deadMark.visible = false;
@@ -196,6 +198,7 @@ export class Player {
       this.die(source, game);
       return true;
     }
+    if (game) game.checkLowHealth(this);
     return false;
   }
 

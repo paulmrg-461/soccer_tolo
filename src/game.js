@@ -997,6 +997,13 @@ export class Game {
     }
   }
 
+  checkLowHealth(player) {
+    if (!player || player.dead || player.lowHealthSaid) return;
+    if (player.hp / player.maxHp > 0.3) return;
+    player.lowHealthSaid = true;
+    this.audio.commentLowHealth(player.cfg.full, this.time);
+  }
+
   hitPlayer(target, source, itemType, nx, nz, charge = 1) {
     if (target.dead || target.stunTimer > 0) return;
     const def = itemType === 'tackle'
