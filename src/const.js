@@ -132,6 +132,12 @@ export const GOAL_PHRASES = [
   '¡Te comiste ese gol con papas a la francesa y salsa rosada!',
   '¡Sacale la una!',
   '¡Hetor Tolazo...!',
+  '¡Tócámela a ver, Gabriel!',
+  '¡Sácamela a ver, Gabriel!',
+  '¡Pónemela a ver, Gabriel!',
+  '¡Muéstramela a ver, Gabriel!',
+  '¡Métemela a ver, Gabriel!',
+  '¡Ven a Mbappé y se hacen popó!',
 ];
 
 export const ITEMS = {

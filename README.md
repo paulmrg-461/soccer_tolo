@@ -30,7 +30,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
 
-Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!** o **¡Hetor Tolazo...!**.
+Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!** o **¡Ven a Mbappé y se hacen popó!**.
 
 ## Cómo jugar en Windows
 
