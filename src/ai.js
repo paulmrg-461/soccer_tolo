@@ -277,16 +277,16 @@ function decideField(p, game) {
   if (!loose && !weHave) {
     // replegar
     tx -= attack * 4.2;
-    // marcar al rival más cercano de la zona
-    let mark = null, md = 99;
-    for (const o of game.players) {
-      if (o.teamId === p.teamId || o.isGK) continue;
-      const d = dist2(p.pos, o.pos);
-      if (d < md) { md = d; mark = o; }
-    }
+    // Reparto de marcas: el que presiona va por la pelota, el resto
+    // se reparte los rivales más peligrosos para no amontonarse.
+    const carrier = game.carrierOf(1 - p.teamId);
+    const marks = game.players
+      .filter((o) => o.teamId !== p.teamId && !o.isGK && !o.dead && o !== carrier)
+      .sort((a, b) => (-b.pos.x * attack) - (-a.pos.x * attack));
+    const mark = marks.length ? marks[p.index % marks.length] : carrier;
     if (mark) {
-      tz = tz * 0.55 + mark.pos.z * 0.45;
-      tx = tx * 0.75 + (mark.pos.x - attack * 1.8) * 0.25;
+      tz = tz * 0.52 + mark.pos.z * 0.48;
+      tx = tx * 0.68 + (mark.pos.x - attack * 1.6) * 0.32;
     }
   } else if (weHave) {
     // acompañar el ataque

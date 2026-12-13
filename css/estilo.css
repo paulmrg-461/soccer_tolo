@@ -69,6 +69,27 @@ canvas#game {
   z-index: 10;
 }
 
+#radar {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 160px;
+  height: 108px;
+  border-radius: 10px;
+  background: rgba(7, 10, 19, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 11;
+}
+body.touch #radar {
+  top: 86px;
+  left: auto;
+  right: 12px;
+  width: 120px;
+  height: 82px;
+}
+
 #scoreboard {
   position: absolute;
   top: 18px;

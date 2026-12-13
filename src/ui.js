@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, KEYMAPS, ITEMS, SLOT_CSS } from './const.js';
+import { TEAMS, KEYMAPS, ITEMS, SLOT_CSS, COURT } from './const.js';
 import { itemIcon } from './models.js';
 import { formatTime, clamp, rand } from './utils.js';
 
@@ -24,6 +24,9 @@ export class UI {
     this.flashEl = $('flash');
     this.confettiEl = $('confetti');
     this.cardsEl = $('cards');
+    this.radar = $('radar');
+    this.radarCtx = this.radar ? this.radar.getContext('2d') : null;
+    this._radarAt = -1;
     this.powerMeters = $('powerMeters');
     this.powerRows = new Map();
     this.lobbyEl = $('lobbySlots');
@@ -372,8 +375,75 @@ export class UI {
     }
   }
 
+  drawRadar(game) {
+    const ctx = this.radarCtx;
+    if (!ctx) return;
+    const w = this.radar.width;
+    const h = this.radar.height;
+    const pad = 8;
+    const X = (x) => pad + ((x + COURT.halfL) / (COURT.halfL * 2)) * (w - pad * 2);
+    const Y = (z) => pad + ((z + COURT.halfW) / (COURT.halfW * 2)) * (h - pad * 2);
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(7,10,19,0.72)';
+    ctx.fillRect(0, 0, w, h);
+
+    // cancha
+    ctx.strokeStyle = 'rgba(205,220,245,0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, pad);
+    ctx.lineTo(w / 2, h - pad);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.13, 0, Math.PI * 2);
+    ctx.stroke();
+    // arcos
+    const goalH = (COURT.goalW * 2 / (COURT.halfW * 2)) * (h - pad * 2);
+    ctx.strokeStyle = 'rgba(255,210,63,0.55)';
+    ctx.strokeRect(pad, h / 2 - goalH / 2, 3, goalH);
+    ctx.strokeStyle = 'rgba(56,232,255,0.55)';
+    ctx.strokeRect(w - pad - 3, h / 2 - goalH / 2, 3, goalH);
+
+    // jugadores
+    for (const p of game.players) {
+      const x = X(p.pos.x);
+      const y = Y(p.pos.z);
+      ctx.globalAlpha = p.dead ? 0.28 : 1;
+      ctx.fillStyle = p.teamId === 0 ? '#ff4b42' : '#4b8cff';
+      ctx.beginPath();
+      ctx.arc(x, y, p.isGK ? 3.1 : 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (!p.dead && p.humanSlot >= 0) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = SLOT_CSS[p.humanSlot];
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y, 4.6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // pelota
+    const bx = X(game.ball.pos.x);
+    const by = Y(game.ball.pos.z);
+    ctx.fillStyle = '#fff6cf';
+    ctx.strokeStyle = '#0b1020';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
   frame(game) {
     let anyPower = false;
+    if (this._radarAt < 0 || game.time < this._radarAt || game.time - this._radarAt > 0.07) {
+      this._radarAt = game.time;
+      this.drawRadar(game);
+    }
     for (const c of this.cards) {
       const p = c.player;
       const meter = this.powerRows.get(p.humanSlot);
