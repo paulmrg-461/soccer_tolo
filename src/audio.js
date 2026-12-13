@@ -324,8 +324,8 @@ export class GameAudio {
     return this.voice ? this.voice.save(name, now) : false;
   }
 
-  commentGoal(name, own, now) {
-    return this.voice ? this.voice.goal(name, own, now) : false;
+  commentGoal(name, own, now, taunt = null) {
+    return this.voice ? this.voice.goal(name, own, now, taunt) : false;
   }
 
   commentStart() {

@@ -28,6 +28,7 @@ const GOAL_TAUNTS = [
   '¡Manos de mantequilla!',
   '¡Se chumó hasta la pecueca!',
   '¡Le rebota una mortadela en las patas!',
+  '¡Sácalo, marrano!',
 ];
 
 const SAVE_LINES = [
@@ -57,6 +58,8 @@ const HIT_LINES = [
   '¡Muéstramela a ver, Gabriel!',
   '¡Métemela a ver, Gabriel!',
   '¡Ven a Mbappé y se hacen popó!',
+  '¡Manos de mantequilla!',
+  '¡Le rebota una mortadela en las patas!',
 ];
 
 export class Commentator {
@@ -281,11 +284,11 @@ export class Commentator {
     return ok;
   }
 
-  goal(name, own, now) {
+  goal(name, own, now, taunt = null) {
     if (now - this.lastGoal < 3) return false;
     const text = own
       ? `¡Gol en propia de ${name}!`
-      : `¡Gooool de ${name}! ${this._pick(GOAL_TAUNTS)}`;
+      : `¡Gooool de ${name}! ${taunt || this._pick(GOAL_TAUNTS)}`;
     const ok = this.say(text, { priority: 3, rate: 1.05, pitch: 0.8 });
     if (ok) this.lastGoal = now;
     return ok;

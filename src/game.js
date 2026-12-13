@@ -604,7 +604,12 @@ export class Game {
     this.say(text, named, 'goal');
 
     this.audio.goal();
-    this.audio.commentGoal(name, own, this.time);
+    let goalTaunt = null;
+    const beatenGk = this.teams[1 - teamId].find((p) => p.isGK);
+    if (!own && beatenGk && !beatenGk.dead && dist2(beatenGk.pos, this.ball.pos) < 4.5) {
+      goalTaunt = '¡Manos de mantequilla!';
+    }
+    this.audio.commentGoal(name, own, this.time, goalTaunt);
     this.audio.stopMusic();
     for (const e of this.humanEntries) this.input.rumble(e.slot, 0.6, 0.85, 350);
     this.haptic([35, 40, 90]);

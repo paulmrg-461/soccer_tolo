@@ -111,7 +111,8 @@ BANDAS / EXTRAS
 - El arquero IA intenta jugar corto si no lo presionan y suma atajadas.
 - El comentarista canta atajadas, bajas y objetos agarrados.
 - En los goles también puede decir "¡Manos de mantequilla!",
-  "¡Se chumó hasta la pecueca!" o "¡Le rebota una mortadela en las patas!".
+  "¡Se chumó hasta la pecueca!", "¡Le rebota una mortadela en las patas!"
+  o "¡Sácalo, marrano!".
 - Al terminar se muestra la figura del partido (MVP) con sus números.
 - Repetición automática de los goles en cámara lenta (X para saltar).
 - Perro callejero, tribuna, comentarios y mucho descontrol.
