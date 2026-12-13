@@ -24,6 +24,8 @@ export class UI {
     this.flashEl = $('flash');
     this.confettiEl = $('confetti');
     this.cardsEl = $('cards');
+    this.powerMeters = $('powerMeters');
+    this.powerRows = new Map();
     this.lobbyEl = $('lobbySlots');
     this.startBtn = $('startBtn');
     this.scoreA = $('scoreA');
@@ -208,7 +210,12 @@ export class UI {
   }
 
   // ---------------------------------------------------------
+  hidePowerMeters() {
+    if (this.powerMeters) this.powerMeters.classList.add('hidden');
+  }
+
   showMenu() {
+    this.hidePowerMeters();
     this.menu.classList.remove('hidden');
     this.hud.classList.add('hidden');
     this.pause.classList.add('hidden');
@@ -304,8 +311,11 @@ export class UI {
     }, 1200);
   }
 
-  setHumanCards(entries) {    this.cards = [];
+  setHumanCards(entries) {
+    this.cards = [];
     this.cardsEl.innerHTML = '';
+    this.powerMeters.innerHTML = '';
+    this.powerRows = new Map();
     for (const e of entries) {
       const p = e.player;
       const div = document.createElement('div');
@@ -323,6 +333,19 @@ export class UI {
           <span class="stam"><i></i></span>
         </div>`;
       this.cardsEl.appendChild(div);
+      const row = document.createElement('div');
+      row.className = 'pm hidden';
+      row.style.setProperty('--slot-color', SLOT_CSS[e.slot]);
+      row.innerHTML = `
+        <span class="pm-name">P${e.slot + 1}</span>
+        <div class="pm-bar"><i></i></div>
+        <span class="pm-word">SUAVE</span>`;
+      this.powerMeters.appendChild(row);
+      this.powerRows.set(e.slot, {
+        row,
+        bar: row.querySelector('.pm-bar i'),
+        word: row.querySelector('.pm-word'),
+      });
       this.cards.push({
         div, player: p,
         hp: div.querySelector('.hpbar i'),
@@ -338,6 +361,23 @@ export class UI {
   }
 
   frame(game) {
+    let anyPower = false;
+    for (const c of this.cards) {
+      const p = c.player;
+      const meter = this.powerRows.get(p.humanSlot);
+      if (!meter) continue;
+      const charging = !p.dead && p.charging && p.charge > 0.01;
+      meter.row.classList.toggle('hidden', !charging);
+      if (charging) {
+        anyPower = true;
+        const v = clamp(p.charge, 0, 1);
+        meter.bar.style.width = `${v * 100}%`;
+        meter.bar.style.background = v > 0.9 ? '#ff3b3b' : v > 0.62 ? '#ffd23f' : '#7dff6a';
+        meter.word.textContent = v > 0.9 ? 'BOMBAZO' : v > 0.62 ? 'DURO' : v > 0.3 ? 'MEDIO' : 'SUAVE';
+      }
+    }
+    this.powerMeters.classList.toggle('hidden', !anyPower);
+
     this.scoreA.textContent = game.score[0];
     this.scoreB.textContent = game.score[1];
     const timeStr = formatTime(game.matchTime);
@@ -434,6 +474,7 @@ export class UI {
   }
 
   showGoal(name, teamId, own) {
+    this.hidePowerMeters();
     this.goalName.textContent = name;
     this.goalTeam.textContent = `${TEAMS[teamId].name}${own ? ' · EN PROPIA' : ''}`;
     this.goalOverlay.classList.toggle('own', !!own);
@@ -445,6 +486,7 @@ export class UI {
   }
 
   showReplay() {
+    this.hidePowerMeters();
     this.replayTag.classList.remove('hidden');
   }
 
@@ -453,6 +495,7 @@ export class UI {
   }
 
   showPause() {
+    this.hidePowerMeters();
     this.pause.classList.remove('hidden');
     this.setMuted(this.game.audio.muted);
     this.setCameraMode(this.game.rig.mode);
@@ -464,6 +507,7 @@ export class UI {
   }
 
   showEnd(data) {
+    this.hidePowerMeters();
     this.showHud(false);
     this.end.classList.remove('hidden');
     this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';

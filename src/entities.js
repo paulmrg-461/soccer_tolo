@@ -430,7 +430,7 @@ export class Player {
       // X sostenido cerca de la pelota = carga de tiro
       if (intent.shootHeld && nearBall && !this.cover) {
         this.charging = true;
-        this.charge = Math.min(1, this.charge + dt / 0.68);
+        this.charge = Math.min(1, this.charge + dt / 0.9);
       }
       if (!intent.shootHeld && this.charging) {
         this.releaseShot(game);
@@ -530,7 +530,7 @@ export class Player {
       const l = Math.hypot(dir.x, dir.z) || 1;
       dir = { x: dir.x / l, z: dir.z / l };
     }
-    const shotPower = 11.5 + power * 14.5;
+    const shotPower = 11 + power * 16;
     const lift = 1.0 + power * 2.6 + (this.isGK ? 1.6 : 0);
     game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot' });
     this.kickAnim = 0.26;
