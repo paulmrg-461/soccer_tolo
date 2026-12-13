@@ -146,6 +146,9 @@ export const GOAL_PHRASES = [
   '¡Manos de mantequilla!',
   '¡Se chumó hasta la pecueca!',
   '¡Le rebota una mortadela en las patas!',
+  '¡Cristo Lolaver!',
+  '¡Verdad de Cristo!',
+  '¡Un diablo se cayó al agua!',
 ];
 
 export const ITEMS = {

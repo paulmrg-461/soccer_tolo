@@ -113,6 +113,8 @@ BANDAS / EXTRAS
 - Los compañeros IA hacen corridas de apoyo y se abren para el pase.
 - El arquero IA intenta jugar corto si no lo presionan y suma atajadas.
 - El comentarista canta atajadas, bajas y objetos agarrados.
+- También puede decir "¡Cristo Lolaver!", "¡Verdad de Cristo!"
+  o "¡Un diablo se cayó al agua!".
 - En los goles también puede decir "¡Manos de mantequilla!",
   "¡Se chumó hasta la pecueca!", "¡Le rebota una mortadela en las patas!"
   o "¡Sácalo, marrano!".

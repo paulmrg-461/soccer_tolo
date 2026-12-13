@@ -35,6 +35,9 @@ const GOAL_TAUNTS = [
   '¡Se chumó hasta la pecueca!',
   '¡Le rebota una mortadela en las patas!',
   '¡Sácalo, marrano!',
+  '¡Cristo Lolaver!',
+  '¡Verdad de Cristo!',
+  '¡Un diablo se cayó al agua!',
 ];
 
 const SAVE_LINES = [
@@ -66,6 +69,9 @@ const HIT_LINES = [
   '¡Ven a Mbappé y se hacen popó!',
   '¡Manos de mantequilla!',
   '¡Le rebota una mortadela en las patas!',
+  '¡Cristo Lolaver!',
+  '¡Verdad de Cristo!',
+  '¡Un diablo se cayó al agua!',
 ];
 
 export class Commentator {
