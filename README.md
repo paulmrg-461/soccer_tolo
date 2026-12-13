@@ -23,6 +23,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
 - **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
 - **Personajes 3D humanos estilizados**: proporciones, caras, peinados, accesorios y equipaciones con números/nombres.
+- **IA de compañeros**: hacen corridas de apoyo y se abren para recibir el pase; el arquero intenta salir jugando corto si no lo presionan.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara de barrio.
 - **Muerte súbita** si hay empate a los 3 minutos.

@@ -122,8 +122,21 @@ function decideGK(p, game) {
   int.mz = clamp((targetZ - p.pos.z) * 1.9, -1, 1);
   int.sprint = ballDist > 4 || Math.abs(ball.vel.x) > 9;
 
-  // despeje
-  if (ballDist < 2.4 && ball.pos.y < 2.1 && p.aiShootCd <= 0) {
+  // salida limpia: si tiene la pelota y no lo presionan, pasa a un compañero
+  if (ballDist < 1.45 && ball.pos.y < 1.2 && p.aiShootCd <= 0) {
+    const pressure = nearestOpponent(game, p, 2.7);
+    const mate = teammateOpen(game, p);
+    if (!pressure && mate && chance(0.72)) {
+      int.shortPressed = true;
+      int.faceX = mate.pos.x - p.pos.x;
+      int.faceZ = mate.pos.z - p.pos.z;
+      p.aiShootCd = rand(0.9, 1.6);
+    } else if (chance(0.55)) {
+      int.forceClear = true;
+      p.aiShootCd = rand(0.7, 1.2);
+    }
+  } else if (ballDist < 2.4 && ball.pos.y < 2.1 && p.aiShootCd <= 0) {
+    // despeje
     if (chance(0.55)) int.forceClear = true;
   }
   // salir a barrer si queda solo
@@ -278,6 +291,24 @@ function decideField(p, game) {
   } else if (weHave) {
     // acompañar el ataque
     tx += attack * 1.4;
+    const carrier = game.carrierOf(p.teamId);
+    if (carrier && carrier !== p) {
+      const ahead = (p.pos.x - carrier.pos.x) * attack;
+      const open = game.openness(p);
+      // Corrida de apoyo: si está cerca/adelante del portador, ataca el espacio.
+      if (ahead > -4 && ahead < 13) {
+        const run = clamp(5.5 - Math.abs(ahead) * 0.18, 1.5, 5.5);
+        tx += attack * run;
+        if (role === 0) tz -= 1.6;
+        else if (role === 1) tz += 1.6;
+        int.sprint = open > 3.2 && p.stamina > 28;
+      }
+      // No amontonarse sobre el portador: abrirse.
+      if (dist2(p.pos, carrier.pos) < 3.2) {
+        tz += (p.pos.z >= carrier.pos.z ? 1 : -1) * 2.2;
+        tx -= attack * 0.8;
+      }
+    }
   }
 
   tx = clamp(tx, -COURT.halfL + 2, COURT.halfL - 2);
@@ -287,7 +318,7 @@ function decideField(p, game) {
   const distTarget = Math.hypot(tx - p.pos.x, tz - p.pos.z);
   int.mx = sep.x;
   int.mz = sep.z;
-  int.sprint = distTarget > 7 && p.stamina > 30;
+  int.sprint = (int.sprint || distTarget > 7) && p.stamina > 30;
   int.faceX = attack;
   int.faceZ = 0;
 

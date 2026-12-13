@@ -103,6 +103,8 @@ CÁMARA Y SONIDO
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
+- Los compañeros IA hacen corridas de apoyo y se abren para el pase.
+- El arquero IA intenta jugar corto si no lo presionan.
 - Repetición automática de los goles (X para saltar).
 - Perro callejero, tribuna, comentarios y mucho descontrol.
 
