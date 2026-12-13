@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, KEYMAPS, ITEMS } from './const.js';
+import { TEAMS, KEYMAPS, ITEMS, SLOT_CSS } from './const.js';
 import { itemIcon } from './models.js';
 import { formatTime, clamp, rand } from './utils.js';
 
@@ -309,7 +309,8 @@ export class UI {
     for (const e of entries) {
       const p = e.player;
       const div = document.createElement('div');
-      div.className = `card team${e.team}`;
+      div.className = `card team${e.team} slot${e.slot}`;
+      div.style.setProperty('--slot-color', SLOT_CSS[e.slot]);
       div.innerHTML = `
         <div class="card-top">
           <span class="pbadge">P${e.slot + 1}</span>

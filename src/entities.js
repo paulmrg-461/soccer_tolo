@@ -2,7 +2,7 @@
 //  Entidades: jugadores, pelota y objetos recogibles
 // ============================================================
 import * as THREE from 'three';
-import { COURT, ITEMS, TEAMS } from './const.js';
+import { COURT, ITEMS, TEAMS, SLOT_COLORS } from './const.js';
 import { makeCharacter, makeBall, makeItemModel, makeNameTag, mat } from './models.js';
 import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
 
@@ -21,6 +21,32 @@ export class Player {
       tag: humanSlot >= 0 ? `P${humanSlot + 1}` : '',
     });
     scene.add(this.group);
+    // marcador de control: anillo exterior + flecha flotante por slot
+    const slotColor = humanSlot >= 0 ? SLOT_COLORS[humanSlot] : this.team.accent;
+    const selectorRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.84, 0.95, 32),
+      new THREE.MeshBasicMaterial({
+        color: slotColor, transparent: true, opacity: 0, depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    selectorRing.rotation.x = -Math.PI / 2;
+    selectorRing.position.y = 0.022;
+    selectorRing.visible = false;
+    this.group.add(selectorRing);
+    const selectorArrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.23, 0.44, 4),
+      new THREE.MeshBasicMaterial({
+        color: slotColor, transparent: true, opacity: 0, depthWrite: false,
+      })
+    );
+    selectorArrow.rotation.x = Math.PI;
+    selectorArrow.rotation.y = Math.PI / 4;
+    selectorArrow.position.y = 3.14;
+    selectorArrow.visible = false;
+    this.group.add(selectorArrow);
+    this.selectorRing = selectorRing;
+    this.selectorArrow = selectorArrow;
     // material propio para el flash de golpe (no compartir con el resto del equipo)
     this.group.userData.parts.torso.material = this.group.userData.parts.torso.material.clone();
     this.group.userData.parts.torso.material.emissive = new THREE.Color(0xffffff);
@@ -608,6 +634,8 @@ export class Player {
       parts.ring.scale.setScalar(1);
       parts.ring.material.color.setHex(0xff4b42);
       parts.tag.visible = false;
+      this.selectorRing.visible = false;
+      this.selectorArrow.visible = false;
       this.coverShield.visible = false;
       this.deadMark.visible = true;
       this.deadMark.position.y = 1.15 + Math.sin(this.animPhase * 2) * 0.04;
@@ -714,14 +742,29 @@ export class Player {
       parts.stars.visible = false;
     }
 
-    // anillo de jugador humano
+    // anillo de jugador humano + marcador de control bien visible
+    const controlColor = this.humanSlot >= 0 ? SLOT_COLORS[this.humanSlot] : this.team.accent;
+    const isControlled = this.humanSlot >= 0;
     const switchGlow = this.switchFlash > 0 ? Math.min(1, this.switchFlash / 0.45) : 0;
-    parts.ring.material.opacity = this.humanSlot >= 0
-      ? 0.5 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
+    const pulse = Math.sin(this.animPhase * 2.2);
+    parts.ring.material.opacity = isControlled
+      ? 0.55 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
       : 0.0;
     parts.ring.scale.setScalar(1 + switchGlow * 0.6);
-    parts.ring.material.color.setHex(this.team.accent);
-    parts.tag.visible = this.humanSlot >= 0;
+    parts.ring.material.color.setHex(controlColor);
+    parts.tag.visible = isControlled;
+
+    this.selectorRing.visible = isControlled;
+    this.selectorArrow.visible = isControlled;
+    if (isControlled) {
+      this.selectorRing.material.color.setHex(controlColor);
+      this.selectorRing.material.opacity = 0.24 + (pulse * 0.5 + 0.5) * 0.18 + switchGlow * 0.4;
+      this.selectorRing.scale.setScalar(1 + pulse * 0.025 + switchGlow * 0.35);
+      this.selectorArrow.material.color.setHex(controlColor);
+      this.selectorArrow.position.y = 3.14 + Math.sin(this.animPhase * 2.6) * 0.09;
+      this.selectorArrow.rotation.y += dt * 1.5;
+      this.selectorArrow.material.opacity = 0.78 + Math.sin(this.animPhase * 3.2) * 0.18;
+    }
 
     // carga
     const chargeVal = this.charging ? this.charge : this.actionCharge;

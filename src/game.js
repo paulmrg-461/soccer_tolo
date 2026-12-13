@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, ROSTER, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES,
+  BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
@@ -123,6 +123,7 @@ export class Game {
     this.voiceOwner = null;
     this.voiceOwnerTimer = 0;
     this.announcedOwner = null;
+    this.lastAutoControlAt = -10;
     this.attackDir = 1;
     this.lastAttackTeam = 0;
     this.gkRush = [false, false];
@@ -263,24 +264,57 @@ export class Game {
       }
     }
     if (!best) return false;
+    return this._assignControl(slot, best);
+  }
+
+  // Asigna el control de un slot a un jugador concreto.
+  _assignControl(slot, target, quiet = false) {
+    const entry = this.humanEntries.find((e) => e.slot === slot);
+    if (!entry || !entry.player || !target || target.dead || entry.player === target) return false;
+    // No le robamos el jugador a otro humano del mismo equipo.
+    if (this.humanEntries.some((e) => e.slot !== slot && e.player === target)) return false;
+    const current = entry.player;
     this._setTag(current, -1);
     current.humanSlot = -1;
     current.isHuman = false;
     current.aiIntent = NEUTRAL;
     current.aiTimer = 0;
-    best.humanSlot = slot;
-    best.isHuman = true;
-    best.aiIntent = NEUTRAL;
-    best.switchFlash = 0.55;
-    this._setTag(best, slot);
-    entry.player = best;
+    target.humanSlot = slot;
+    target.isHuman = true;
+    target.aiIntent = NEUTRAL;
+    target.switchFlash = 0.55;
+    this._setTag(target, slot);
+    entry.player = target;
     if (this.ui) {
       this.ui.setHumanCards(this.humanEntries);
-      this.ui.toast(`P${slot + 1} → ${best.cfg.full}`);
+      if (!quiet) this.ui.toast(`P${slot + 1} → ${target.cfg.full}`);
     }
-    this.audio.ui();
-    this.input.rumble(slot, 0.22, 0.14, 55);
+    if (!quiet) {
+      this.audio.ui();
+      this.input.rumble(slot, 0.22, 0.14, 55);
+    }
     return true;
+  }
+
+  // Con un solo humano por equipo, al recuperar la pelota el control pasa
+  // automáticamente al compañero que la tiene (si no es el otro humano).
+  maybeAutoControl() {
+    const owner = this.possessionOwner;
+    if (!owner || owner.dead || owner.isGK) return;
+    if (this.possessionHold < 0.3) return;
+    if (this.time - this.lastAutoControlAt < 1.0) return;
+    for (let team = 0; team < 2; team++) {
+      if (owner.teamId !== team) continue;
+      const humans = this.humanEntries.filter((e) => e.team === team);
+      if (humans.length !== 1) continue;
+      const entry = humans[0];
+      if (entry.player === owner || owner.humanSlot >= 0) continue;
+      // Si ya estás al lado de la pelota, no hace falta saltar de jugador.
+      if (dist2(entry.player.pos, owner.pos) < 1.2) continue;
+      if (this._assignControl(entry.slot, owner, true)) {
+        this.lastAutoControlAt = this.time;
+      }
+    }
   }
 
   _setTag(p, slot) {
@@ -290,7 +324,10 @@ export class Game {
       if (parts.tag.material.map) parts.tag.material.map.dispose();
       parts.tag.material.dispose();
     }
-    const tag = makeNameTag(slot >= 0 ? `P${slot + 1}` : '', TEAMS[p.teamId].accent === 0xffd23f ? '#ffd23f' : '#38e8ff');
+    const tagColor = slot >= 0
+      ? SLOT_CSS[slot]
+      : (TEAMS[p.teamId].accent === 0xffd23f ? '#ffd23f' : '#38e8ff');
+    const tag = makeNameTag(slot >= 0 ? `P${slot + 1}` : '', tagColor);
     tag.position.y = 2.36;
     tag.visible = slot >= 0;
     tag.scale.set(1.35, 0.5, 1);
@@ -347,6 +384,7 @@ export class Game {
     this.sudden = false;
     this.input.joinEnabled = false;
     this.time = 0;
+    this.lastAutoControlAt = -10;
     this.audio.commentReset();
     this.record = [];
     this.replayFrames = null;
@@ -843,6 +881,7 @@ export class Game {
       const it = this.input.get(e.slot);
       if (it.switchPressed) this.switchPlayer(e.slot);
     }
+    this.maybeAutoControl();
 
     // intenciones humanas + gk rush (Y sostenido sin pelota)
     this.gkRush[0] = false;
