@@ -59,6 +59,7 @@ export class UI {
     this.endTitle = $('endTitle');
     this.endScore = $('endScore');
     this.endStats = $('endStats');
+    this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
     this.goalName = $('goalName');
     this.goalTeam = $('goalTeam');
@@ -617,11 +618,27 @@ export class UI {
     this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';
     this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
     this.endScore.textContent = `${data.score[0]} - ${data.score[1]}`;
+
+    const value = (s) => s.goals * 6 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
+    const mvp = data.stats.length
+      ? data.stats.slice().sort((a, b) => value(b) - value(a))[0]
+      : null;
+    if (this.endMvp) {
+      this.endMvp.classList.toggle('hidden', !mvp);
+      if (mvp) {
+        const saves = mvp.saves ? ` · <b>${mvp.saves}</b> ATAJADAS` : '';
+        this.endMvp.innerHTML = `
+          <span class="mvp-crown">👑</span>
+          <span class="mvp-label">FIGURA DEL PARTIDO</span>
+          <span class="mvp-name">P${mvp.slot + 1} · ${mvp.name}</span>
+          <span class="mvp-line"><b>${mvp.goals}</b> GOLES · <b>${mvp.hits}</b> GOLPES · <b>${mvp.kills || 0}</b> BAJAS${saves}</span>`;
+      }
+    }
     this.endStats.innerHTML = data.stats.map((s) => `
-      <div class="stat-row team${s.team}${s.dead ? ' dead' : ''}">
+      <div class="stat-row team${s.team}${s.dead ? ' dead' : ''}${s === mvp ? ' mvp' : ''}">
         <span class="sr-team"></span>
-        <span class="sr-name">P${s.slot + 1} · ${s.name}</span>
-        <span class="sr-stat"><b>${s.goals}</b> GOL · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS</span>
+        <span class="sr-name">${s === mvp ? '👑 ' : ''}P${s.slot + 1} · ${s.name}</span>
+        <span class="sr-stat"><b>${s.goals}</b> GOL · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
       </div>`).join('');
     if (!data.stats.length) this.endStats.innerHTML = '';
   }

@@ -739,6 +739,7 @@ export class Game {
         slot: p.humanSlot, name: p.cfg.name, team: p.teamId,
         goals: p.stats.goals, hits: p.stats.hits, items: p.stats.items,
         kills: p.stats.kills || 0, deaths: p.stats.deaths || 0,
+        saves: p.stats.saves || 0, shots: p.stats.shots || 0,
         hp: Math.round(p.hp), dead: p.dead,
       }));
     this.ui?.showEnd({
