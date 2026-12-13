@@ -1237,6 +1237,7 @@ export class Game {
     this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'queda tirado en la cancha', 'death');
     this.audio.hit('chair');
     this.audio.stun();
+    this.audio.commentKill(victim.cfg.full, killer ? killer.cfg.full : 'La calle', this.time);
     for (const e of this.humanEntries) this.input.rumble(e.slot, 0.9, 1, 280);
     this.haptic([50, 30, 100]);
     this.audio.crowdSwell(0.9);
@@ -1296,6 +1297,17 @@ export class Game {
       }
       if (p.stunTimer > 0) continue;
       if (d < 0.78) {
+        const incoming = Math.hypot(ball.vel.x, ball.vel.z);
+        const towardOwn = ball.vel.x * -p.team.attack > 1;
+        if (p.isGK && incoming > 10 && towardOwn && Math.abs(ball.pos.z) < COURT.goalW + 1 && this.time - (p.lastSaveAt || -10) > 1.1) {
+          p.lastSaveAt = this.time;
+          p.stats.saves = (p.stats.saves || 0) + 1;
+          this.audio.save();
+          this.say(fmt(pick(BANNERS.save), { p: p.cfg.name }), '', 'save');
+          this.audio.commentSave(p.cfg.full, this.time);
+          this.camera.addTrauma(0.22);
+          this.excitement = Math.min(1, this.excitement + 0.15);
+        }
         const nx = (ball.pos.x - p.pos.x) / (d || 1);
         const nz = (ball.pos.z - p.pos.z) / (d || 1);
         const push = Math.max(1.4, p.speed2 * 1.1);
@@ -1355,6 +1367,7 @@ export class Game {
             speed: 2.6, up: 2, size: 0.12, life: 0.5,
           });
           this.ui?.toast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
+          this.audio.commentPickup(p.cfg.full, ITEMS[pk.type].name, this.time);
           break;
         }
       }

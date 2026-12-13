@@ -30,7 +30,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Repeticiones** automáticas de los goles con cámara cinematográfica y **cámara lenta** cerca de la definición.
 - **Muerte súbita** si hay empate al final del tiempo reglamentario.
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
-- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe (“¡Casi lo mata!”, “¡Le pegó en las polainas!”, “¡Sácalo, marrano!” y más) y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
+- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Planteles
@@ -171,7 +171,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto.
-- **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Si lo matan, queda el arco abierto.
+- **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.
 - **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
 - **Partido**: 3 minutos; empate → muerte súbita.

@@ -108,7 +108,8 @@ CÁMARA Y SONIDO
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
 - Los compañeros IA hacen corridas de apoyo y se abren para el pase.
-- El arquero IA intenta jugar corto si no lo presionan.
+- El arquero IA intenta jugar corto si no lo presionan y suma atajadas.
+- El comentarista canta atajadas, bajas y objetos agarrados.
 - Al terminar se muestra la figura del partido (MVP) con sus números.
 - Repetición automática de los goles en cámara lenta (X para saltar).
 - Perro callejero, tribuna, comentarios y mucho descontrol.

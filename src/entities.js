@@ -75,6 +75,7 @@ export class Player {
     this.animPhase = rand(0, TAU);
     this.stepTimer = 0;
     this.lastKickAt = -10;
+    this.lastSaveAt = -10;
     this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.maxHp = 120;
     this.hp = 120;
@@ -180,6 +181,7 @@ export class Player {
     this.kickAnim = 0;
     this.stamina = 100;
     this.staminaBlocked = false;
+    this.lastSaveAt = -10;
     this.cover = false;
     this.coverLock = 0;
     this.coverShield.visible = false;

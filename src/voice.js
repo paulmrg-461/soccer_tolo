@@ -12,6 +12,24 @@ const POSSESSION_LINES = [
   '¡Ahí va {p}!',
 ];
 
+const PICKUP_LINES = [
+  '¡{p} agarró {i}!',
+  '¡{i} para {p}!',
+  '¡{p} se arma con {i}!',
+];
+
+const KILL_LINES = [
+  '¡{k} mandó al hospital a {p}!',
+  '¡{p} no se levanta más!',
+  '¡{k} lo borró de la cancha!',
+];
+
+const SAVE_LINES = [
+  '¡Atajadón de {p}!',
+  '¡{p} voló y la sacó!',
+  '¡Manos de titanio, {p}!',
+];
+
 const LOW_HEALTH_LINES = [
   '¡Yo ya me chume, yo ya ni sé!',
   '¡Quedé todo desfrangullao, quedé angarillo!',
@@ -53,6 +71,9 @@ export class Commentator {
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
+    this.lastPickup = -99;
+    this.lastKill = -99;
+    this.lastSave = -99;
     this._watchdog = null;
     if (this.web) {
       this._loadVoices();
@@ -130,6 +151,9 @@ export class Commentator {
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
+    this.lastPickup = -99;
+    this.lastKill = -99;
+    this.lastSave = -99;
   }
 
   _pick(arr) {
@@ -212,6 +236,34 @@ export class Commentator {
     if (now - this.lastHit < 2.0) return false;
     const ok = this.say(this._pick(HIT_LINES), { priority: 2, rate: 1.18, pitch: 0.78 });
     if (ok) this.lastHit = now;
+    return ok;
+  }
+
+  pickup(name, item, now) {
+    if (now - this.lastPickup < 2.5) return false;
+    const line = this._pick(PICKUP_LINES)
+      .replace('{p}', name)
+      .replace('{i}', item);
+    const ok = this.say(line, { priority: 1, rate: 1.12, pitch: 0.86 });
+    if (ok) this.lastPickup = now;
+    return ok;
+  }
+
+  kill(victim, killer, now) {
+    if (now - this.lastKill < 4.0) return false;
+    const line = this._pick(KILL_LINES)
+      .replace('{p}', victim)
+      .replace('{k}', killer || 'La calle');
+    const ok = this.say(line, { priority: 2, rate: 1.15, pitch: 0.8 });
+    if (ok) this.lastKill = now;
+    return ok;
+  }
+
+  save(name, now) {
+    if (now - this.lastSave < 4.0) return false;
+    const line = this._pick(SAVE_LINES).replace('{p}', name);
+    const ok = this.say(line, { priority: 2, rate: 1.18, pitch: 0.9 });
+    if (ok) this.lastSave = now;
     return ok;
   }
 

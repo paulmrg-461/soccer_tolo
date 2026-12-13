@@ -312,6 +312,18 @@ export class GameAudio {
     return this.voice ? this.voice.lowHealth(name, now) : false;
   }
 
+  commentPickup(name, item, now) {
+    return this.voice ? this.voice.pickup(name, item, now) : false;
+  }
+
+  commentKill(victim, killer, now) {
+    return this.voice ? this.voice.kill(victim, killer, now) : false;
+  }
+
+  commentSave(name, now) {
+    return this.voice ? this.voice.save(name, now) : false;
+  }
+
   commentGoal(name, own, now) {
     return this.voice ? this.voice.goal(name, own, now) : false;
   }
