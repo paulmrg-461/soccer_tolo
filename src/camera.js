@@ -89,16 +89,16 @@ export class CameraRig {
     }
 
     if (state === 'replay') {
-      const a = this.orbitTime * 0.7;
+      const a = this.orbitTime * 0.62;
       const towardCenter = ball.x >= 0 ? -1 : 1;
       this.desiredPos.set(
-        ball.x + towardCenter * (12 + Math.sin(a) * 2.5),
-        4.8 + Math.sin(a * 0.9) * 0.9,
-        ball.z + Math.cos(a) * 8
+        ball.x + towardCenter * (9.4 + Math.sin(a) * 1.5),
+        4.1 + Math.sin(a * 0.9) * 0.8,
+        ball.z + Math.cos(a) * 7.2
       );
-      this.desiredTarget.copy(ball).setY(0.85);
-      this._follow(dt, 3.2);
-      this.camera.fov = damp(this.camera.fov, 52, 3, dt);
+      this.desiredTarget.copy(ball).setY(0.8);
+      this._follow(dt, 3.7);
+      this.camera.fov = damp(this.camera.fov, 49, 3, dt);
       this.camera.updateProjectionMatrix();
       this._applyShake(dt);
       return;

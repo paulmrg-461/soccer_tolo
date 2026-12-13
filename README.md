@@ -27,7 +27,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Personajes 3D humanos estilizados**: proporciones, caras, peinados, accesorios y equipaciones con números/nombres.
 - **IA de compañeros**: hacen corridas de apoyo y se abren para recibir el pase; el arquero intenta salir jugando corto si no lo presionan.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
-- **Repeticiones** automáticas de los goles con cámara de barrio.
+- **Repeticiones** automáticas de los goles con cámara cinematográfica y **cámara lenta** cerca de la definición.
 - **Muerte súbita** si hay empate al final del tiempo reglamentario.
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
 - **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe (“¡Casi lo mata!”, “¡Le pegó en las polainas!”, “¡Sácalo, marrano!” y más) y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.

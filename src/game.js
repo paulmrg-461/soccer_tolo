@@ -666,7 +666,9 @@ export class Game {
   }
 
   updateReplay(dt) {
-    this.replayTime += dt;
+    // Arranca normal y frena cerca del gol para que se vea la definición.
+    const before = clamp(this.replayTime / this.replayDuration, 0, 1);
+    this.replayTime += dt * (before < 0.6 ? 1 : 0.55);
     const frames = this.replayFrames;
     const first = frames[0];
     const last = frames[frames.length - 1];
