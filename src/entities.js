@@ -642,6 +642,22 @@ export class Player {
     this.pos.z = clamp(this.pos.z, -limZ, limZ);
   }
 
+  replayPose() {
+    const parts = this.group.userData.parts;
+    return [
+      this.pos.x, this.pos.z, this.group.rotation.y,
+      parts.bodyGroup.rotation.x, parts.bodyGroup.rotation.y, parts.bodyGroup.position.y,
+      parts.leftThigh.rotation.x, parts.rightThigh.rotation.x,
+      parts.leftShin.rotation.x, parts.rightShin.rotation.x,
+      parts.leftUpperArm.rotation.x, parts.rightUpperArm.rotation.x,
+      parts.leftUpperArm.rotation.z, parts.rightUpperArm.rotation.z,
+      parts.leftForearm.rotation.x, parts.rightForearm.rotation.x,
+      parts.head.rotation.x,
+      this.stunTimer > 0 ? 1 : 0,
+      this.dead ? 1 : 0,
+    ];
+  }
+
   _updateVisual(dt, speed) {
     const parts = this.group.userData.parts;
     this.group.position.set(this.pos.x, 0, this.pos.z);

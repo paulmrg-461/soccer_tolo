@@ -647,14 +647,10 @@ export class Game {
     this.record.push({
       t: this.playClock,
       ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
-      p: this.players.map((p) => [
-        p.pos.x, p.pos.z, p.group.rotation.y,
-        p.group.userData.parts.bodyGroup.rotation.x,
-        p.stunTimer > 0 ? 1 : 0,
-      ]),
+      p: this.players.map((p) => p.replayPose()),
     });
     // guardar repetición
-    this.replayFrames = this.record.slice(-Math.floor(4.2 / 0.05));
+    this.replayFrames = this.record.slice(-Math.floor(4.2 / 0.033));
     if (this.replayFrames.length < 8) this.replayFrames = null;
   }
 
@@ -671,9 +667,14 @@ export class Game {
     for (const p of this.players) {
       p.group.userData.parts.tag.visible = false;
       p.group.userData.parts.chargeRing.visible = false;
+      p.group.userData.parts.ring.material.opacity = 0;
       p.deadMark.visible = false;
       p.hpBar.visible = false;
+      p.coverShield.visible = false;
+      p.selectorRing.visible = false;
+      p.selectorArrow.visible = false;
     }
+    if (this.streaker) this.streaker.group.visible = false;
     this.ui?.hideGoal();
     this.ui?.hideBanner();
     this.ui?.showReplay();
@@ -707,14 +708,36 @@ export class Game {
     this.players.forEach((pl, i) => {
       const pa = a.p[i];
       const pb = b.p[i] || pa;
-      pl.group.position.set(
-        pa[0] + (pb[0] - pa[0]) * k,
-        0,
-        pa[1] + (pb[1] - pa[1]) * k
-      );
-      pl.group.rotation.y = pa[2] + (pb[2] - pa[2]) * k;
-      pl.group.userData.parts.bodyGroup.rotation.x = (pa[3] || 0) + ((pb[3] || 0) - (pa[3] || 0)) * k;
-      pl.group.userData.parts.stars.visible = !!pa[4];
+      const parts = pl.group.userData.parts;
+      const val = (j) => {
+        const va = pa[j] ?? 0;
+        const vb = pb[j] ?? va;
+        return va + (vb - va) * k;
+      };
+      pl.group.position.set(val(0), 0, val(1));
+      pl.group.rotation.y = val(2);
+      parts.bodyGroup.rotation.x = val(3);
+      parts.bodyGroup.rotation.y = val(4);
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.y = val(5);
+      parts.leftThigh.rotation.x = val(6);
+      parts.rightThigh.rotation.x = val(7);
+      parts.leftShin.rotation.x = val(8);
+      parts.rightShin.rotation.x = val(9);
+      parts.leftUpperArm.rotation.x = val(10);
+      parts.rightUpperArm.rotation.x = val(11);
+      parts.leftUpperArm.rotation.z = val(12);
+      parts.rightUpperArm.rotation.z = val(13);
+      parts.leftForearm.rotation.x = val(14);
+      parts.rightForearm.rotation.x = val(15);
+      parts.head.rotation.x = val(16);
+      parts.stars.visible = !!val(17);
+      parts.ring.material.opacity = 0;
+      pl.coverShield.visible = false;
+      pl.selectorRing.visible = false;
+      pl.selectorArrow.visible = false;
+      pl.deadMark.visible = false;
+      pl.hpBar.visible = false;
     });
 
     if (this.replayTime >= this.replayDuration) {
@@ -1013,18 +1036,14 @@ export class Game {
 
     // grabación para repetición
     this.recordTimer += dt;
-    if (this.recordTimer >= 0.05) {
+    if (this.recordTimer >= 0.033) {
       this.recordTimer = 0;
       this.record.push({
         t: this.playClock,
         ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
-        p: this.players.map((p) => [
-          p.pos.x, p.pos.z, p.group.rotation.y,
-          p.group.userData.parts.bodyGroup.rotation.x,
-          p.stunTimer > 0 ? 1 : 0,
-        ]),
+        p: this.players.map((p) => p.replayPose()),
       });
-      if (this.record.length > 150) this.record.shift();
+      if (this.record.length > 220) this.record.shift();
     }
 
     this.updatePossession(dt);
