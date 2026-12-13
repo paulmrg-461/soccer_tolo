@@ -24,6 +24,12 @@ const KILL_LINES = [
   '¡{k} lo borró de la cancha!',
 ];
 
+const GOAL_TAUNTS = [
+  '¡Manos de mantequilla!',
+  '¡Se chumó hasta la pecueca!',
+  '¡Le rebota una mortadela en las patas!',
+];
+
 const SAVE_LINES = [
   '¡Atajadón de {p}!',
   '¡{p} voló y la sacó!',
@@ -279,7 +285,7 @@ export class Commentator {
     if (now - this.lastGoal < 3) return false;
     const text = own
       ? `¡Gol en propia de ${name}!`
-      : `¡Gooool de ${name}!`;
+      : `¡Gooool de ${name}! ${this._pick(GOAL_TAUNTS)}`;
     const ok = this.say(text, { priority: 3, rate: 1.05, pitch: 0.8 });
     if (ok) this.lastGoal = now;
     return ok;

@@ -143,6 +143,9 @@ export const GOAL_PHRASES = [
   '¡Muéstramela a ver, Gabriel!',
   '¡Métemela a ver, Gabriel!',
   '¡Ven a Mbappé y se hacen popó!',
+  '¡Manos de mantequilla!',
+  '¡Se chumó hasta la pecueca!',
+  '¡Le rebota una mortadela en las patas!',
 ];
 
 export const ITEMS = {
