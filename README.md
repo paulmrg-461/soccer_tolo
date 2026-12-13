@@ -11,6 +11,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Selección de equipo**: cada jugador puede elegir **Rojos Abericanos** o **Azules SML** desde el lobby con los botones del equipo, o volviendo a pulsar su botón de tiro. Si un equipo está lleno, avisa.
+- **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
@@ -133,6 +134,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 - Cada jugador pulsa **su botón de tiro** para entrar:
   - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
+- Antes de empezar podés elegir **DURACIÓN** y **DIFICULTAD** en el lobby. Se guarda la última elección.
 - `ENTER` o `START` para empezar.
 - Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones **ROJOS/AZULES** del lobby o volviendo a pulsar su botón de tiro.
 

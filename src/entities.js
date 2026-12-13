@@ -377,6 +377,7 @@ export class Player {
     if (this.cover) maxSpeed *= 0.62;
     if (this.crossMode && this.actionCharge > 0.4) maxSpeed *= 0.75;
     if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
+    if (this.humanSlot < 0) maxSpeed *= game.aiSpeed || 1;
 
     // tackle lunge
     if (this.tackleTimer > 0) {

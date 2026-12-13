@@ -28,6 +28,8 @@ JUGADORES
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Antes de JUGAR elegí duración (2, 3 o 5 minutos) y dificultad
+  (Fácil, Normal o Duro). Se guarda para la próxima vez.
 - Enter o START para empezar.
 - Arriba hay un radar con la cancha, la pelota y todos los jugadores;
   los que controlás tienen un aro de color.

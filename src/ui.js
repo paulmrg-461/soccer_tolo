@@ -38,6 +38,16 @@ export class UI {
         this.game.setTeam(parseInt(btn.dataset.slot, 10), parseInt(btn.dataset.team, 10));
       });
     }
+    document.querySelectorAll('[data-setting]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const setting = btn.dataset.setting;
+        const value = btn.dataset.value;
+        if (setting === 'duration') this.game.setDuration(parseInt(value, 10));
+        else if (setting === 'difficulty') this.game.setDifficulty(value);
+        this.refreshSettings();
+        this.game.audio.ui();
+      });
+    });
     this.startBtn = $('startBtn');
     this.scoreA = $('scoreA');
     this.scoreB = $('scoreB');
@@ -225,8 +235,20 @@ export class UI {
     if (this.powerMeters) this.powerMeters.classList.add('hidden');
   }
 
+  refreshSettings() {
+    const duration = this.game.matchDuration;
+    const difficulty = this.game.difficulty;
+    document.querySelectorAll('[data-setting="duration"]').forEach((btn) => {
+      btn.classList.toggle('active', parseInt(btn.dataset.value, 10) === duration);
+    });
+    document.querySelectorAll('[data-setting="difficulty"]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.value === difficulty);
+    });
+  }
+
   showMenu() {
     this.hidePowerMeters();
+    this.refreshSettings();
     this.menu.classList.remove('hidden');
     this.hud.classList.add('hidden');
     this.pause.classList.add('hidden');

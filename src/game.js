@@ -80,7 +80,12 @@ export class Game {
     this.stateTime = 0;
     this.time = 0;
     this.score = [0, 0];
+    this.matchDuration = MATCH_SECONDS;
     this.matchTime = MATCH_SECONDS;
+    this.difficulty = 'normal';
+    this.aiSpeed = 1;
+    this.aiReaction = [0.11, 0.24];
+    this.loadSettings();
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
@@ -169,7 +174,57 @@ export class Game {
     if (this.ui) {
       this.ui.showMenu();
       this.ui.renderLobby(this.lobbyInfo());
+      this.ui.refreshSettings();
+      this.ui.setScore([0, 0], this.matchDuration, false);
     }
+  }
+
+  loadSettings() {
+    try {
+      const raw = localStorage.getItem('tolo-settings');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      this.setDuration(data.duration, false);
+      this.setDifficulty(data.difficulty, false);
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  saveSettings() {
+    try {
+      localStorage.setItem('tolo-settings', JSON.stringify({
+        duration: this.matchDuration,
+        difficulty: this.difficulty,
+      }));
+    } catch (e) { /* sin almacenamiento */ }
+  }
+
+  setDuration(seconds, save = true) {
+    const value = Number(seconds);
+    if (![120, 180, 300].includes(value)) return false;
+    this.matchDuration = value;
+    if (!this.sudden) this.matchTime = value;
+    if (save) this.saveSettings();
+    if (this.state === 'menu') this.ui?.setScore([0, 0], this.matchDuration, false);
+    this.ui?.refreshSettings();
+    return true;
+  }
+
+  setDifficulty(level, save = true) {
+    if (!['easy', 'normal', 'hard'].includes(level)) return false;
+    this.difficulty = level;
+    if (level === 'easy') {
+      this.aiSpeed = 0.92;
+      this.aiReaction = [0.22, 0.4];
+    } else if (level === 'hard') {
+      this.aiSpeed = 1.07;
+      this.aiReaction = [0.065, 0.14];
+    } else {
+      this.aiSpeed = 1;
+      this.aiReaction = [0.11, 0.24];
+    }
+    if (save) this.saveSettings();
+    this.ui?.refreshSettings();
+    return true;
   }
 
   // ---------------------------------------------------------
@@ -462,7 +517,7 @@ export class Game {
     }
     this.assignHumans();
     this.score = [0, 0];
-    this.matchTime = MATCH_SECONDS;
+    this.matchTime = this.matchDuration;
     this.sudden = false;
     this.input.joinEnabled = false;
     this.time = 0;
@@ -712,7 +767,7 @@ export class Game {
     this.ui?.hideReplay();
     this.ui?.showMenu();
     this.ui?.showHud(false);
-    this.ui?.setScore([0, 0], MATCH_SECONDS, false);
+    this.ui?.setScore([0, 0], this.matchDuration, false);
     this.ui?.renderLobby(this.lobbyInfo());
     this.assignHumans();
     for (const p of this.players) p.reset(0, 0, p.face);
@@ -998,7 +1053,7 @@ export class Game {
       p.aiTimer -= dt;
       if (p.aiTimer <= 0 || !p.aiIntent) {
         p.aiIntent = computeAI(p, this);
-        p.aiTimer = rand(0.11, 0.24);
+        p.aiTimer = rand(this.aiReaction[0], this.aiReaction[1]);
       }
     }
 

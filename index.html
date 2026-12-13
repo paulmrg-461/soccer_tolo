@@ -105,6 +105,26 @@
           <section class="panel lobby">
             <h2>JUGADORES</h2>
             <div id="lobbySlots"></div>
+
+            <div class="match-settings">
+              <div class="setting-row">
+                <span class="setting-label">DURACIÓN</span>
+                <div class="seg">
+                  <button type="button" data-setting="duration" data-value="120">2:00</button>
+                  <button type="button" data-setting="duration" data-value="180" class="active">3:00</button>
+                  <button type="button" data-setting="duration" data-value="300">5:00</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">DIFICULTAD</span>
+                <div class="seg">
+                  <button type="button" data-setting="difficulty" data-value="easy">FÁCIL</button>
+                  <button type="button" data-setting="difficulty" data-value="normal" class="active">NORMAL</button>
+                  <button type="button" data-setting="difficulty" data-value="hard">DURO</button>
+                </div>
+              </div>
+            </div>
+
             <div class="lobby-note">
               Pulsá <b>TU BOTÓN DE TIRO</b> para entrar (tecla indicada o cualquier botón del mando Xbox).
               Máximo 2 por equipo; la IA completa el resto. Después podés cambiar de equipo con los botones
