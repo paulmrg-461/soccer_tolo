@@ -31,6 +31,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Muerte súbita** si hay empate al final del tiempo reglamentario.
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
 - **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
+- **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Planteles

@@ -24,6 +24,12 @@ const KILL_LINES = [
   '¡{k} lo borró de la cancha!',
 ];
 
+const STREAKER_LINES = [
+  '¡Se metió un pelado a la cancha!',
+  '¡Un pelado! ¡Agárrenlo!',
+  '¡La hinchada se volvió loca!',
+];
+
 const GOAL_TAUNTS = [
   '¡Manos de mantequilla!',
   '¡Se chumó hasta la pecueca!',
@@ -83,6 +89,7 @@ export class Commentator {
     this.lastPickup = -99;
     this.lastKill = -99;
     this.lastSave = -99;
+    this.lastStreaker = -99;
     this._watchdog = null;
     if (this.web) {
       this._loadVoices();
@@ -163,6 +170,7 @@ export class Commentator {
     this.lastPickup = -99;
     this.lastKill = -99;
     this.lastSave = -99;
+    this.lastStreaker = -99;
   }
 
   _pick(arr) {
@@ -273,6 +281,13 @@ export class Commentator {
     const line = this._pick(SAVE_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.18, pitch: 0.9 });
     if (ok) this.lastSave = now;
+    return ok;
+  }
+
+  streaker(now) {
+    if (now - this.lastStreaker < 5.0) return false;
+    const ok = this.say(this._pick(STREAKER_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
+    if (ok) this.lastStreaker = now;
     return ok;
   }
 

@@ -245,6 +245,7 @@ export const BANNERS = {
   afuera: ['¡A LA LUNA!', '¡SE FUE A BUSCAR EL COLECTIVO!', '¡NI CERCA, HERMANO!'],
   robo: ['¡{p} LE ROBÓ LA PELOTA!', '¡QUÉ ROBITO, {p}!'],
   perro: ['¡SE SOLTÓ CHOCOLATE!', '¡PERRO EN LA CANCHA!', '¡CHOCOLATE OTRA VEZ!'],
+  streaker: ['¡SE METIÓ UN PELADO!', '¡UN PELADO EN LA CANCHA!', '¡AGARREN AL PELADO!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],

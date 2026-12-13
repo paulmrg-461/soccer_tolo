@@ -236,6 +236,21 @@ export class GameAudio {
     this._tone(160, 0.18, { type: 'sine', gain: 0.1, slide: 0.5 });
   }
 
+  crowdChant() {
+    if (!this.ready) return;
+    const n = 3 + Math.floor(Math.random() * 3);
+    const base = 420 + Math.random() * 260;
+    for (let i = 0; i < n; i++) {
+      this._noise(0.12, {
+        gain: 0.045, delay: i * 0.16, filter: 'bandpass',
+        freq: base + Math.random() * 220, q: 2.2, dest: this.crowdBus,
+      });
+      this._tone(150 + Math.random() * 80, 0.09, {
+        type: 'sawtooth', gain: 0.018, delay: i * 0.16, slide: 1.3, dest: this.crowdBus,
+      });
+    }
+  }
+
   crowdSwell(amount = 0.7) {
     this.targetExcitement = clamp(this.targetExcitement + amount, 0, 1);
   }
@@ -322,6 +337,10 @@ export class GameAudio {
 
   commentSave(name, now) {
     return this.voice ? this.voice.save(name, now) : false;
+  }
+
+  commentStreaker(now) {
+    return this.voice ? this.voice.streaker(now) : false;
   }
 
   commentGoal(name, own, now, taunt = null) {

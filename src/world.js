@@ -401,10 +401,14 @@ function makeCrowd(scene) {
   const headMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
   const heads = new THREE.InstancedMesh(headGeo, headMat, count);
+  const armGeo = new THREE.BoxGeometry(0.05, 0.28, 0.05);
+  const arms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), count * 2);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bodies.castShadow = false;
   heads.castShadow = false;
+  arms.castShadow = false;
 
   const palette = [0xff4b42, 0x4b8cff, 0xffd23f, 0x9bff5a, 0xc08bff, 0xff8a3d, 0xe8e8e8, 0x38e8ff];
   const data = [];
@@ -420,6 +424,9 @@ function makeCrowd(scene) {
     data.push({ x, z, s, phase: rr() * TAU, side, row });
     bodies.setColorAt(i, new THREE.Color(palette[(rr() * palette.length) | 0]));
     heads.setColorAt(i, new THREE.Color([0x8c5a3c, 0xc98d63, 0xe0b088, 0x6b4226, 0xd9a077][(rr() * 5) | 0]));
+    const armSkin = [0x8c5a3c, 0xc98d63, 0xe0b088, 0x6b4226, 0xd9a077][(rr() * 5) | 0];
+    arms.setColorAt(i * 2, new THREE.Color(armSkin));
+    arms.setColorAt(i * 2 + 1, new THREE.Color(armSkin));
     dummy.position.set(x, 0.26 * s, z);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
@@ -430,7 +437,8 @@ function makeCrowd(scene) {
   }
   bodies.instanceColor.needsUpdate = true;
   heads.instanceColor.needsUpdate = true;
-  scene.add(bodies, heads);
+  arms.instanceColor.needsUpdate = true;
+  scene.add(bodies, heads, arms);
 
   const dummy2 = new THREE.Object3D();
   let t = 0;
@@ -448,9 +456,20 @@ function makeCrowd(scene) {
       dummy2.position.y = 0.62 * d.s + bob;
       dummy2.updateMatrix();
       heads.setMatrixAt(i, dummy2.matrix);
+      // brazos que se levantan cuando la hinchada se emociona
+      const raise = 0.22 + excitement * 1.75 + Math.sin(t * 7 + d.phase) * 0.12 * excitement;
+      for (let a = 0; a < 2; a++) {
+        const sx = a === 0 ? -1 : 1;
+        dummy2.position.set(d.x + sx * 0.19 * d.s, 0.55 * d.s + bob * 0.5, d.z);
+        dummy2.rotation.set(0, 0, sx * raise);
+        dummy2.scale.set(d.s * 0.9, d.s, d.s * 0.9);
+        dummy2.updateMatrix();
+        arms.setMatrixAt(i * 2 + a, dummy2.matrix);
+      }
     }
     bodies.instanceMatrix.needsUpdate = true;
     heads.instanceMatrix.needsUpdate = true;
+    arms.instanceMatrix.needsUpdate = true;
   }
   return { update };
 }

@@ -449,6 +449,22 @@ export class UI {
     }
     ctx.globalAlpha = 1;
 
+    // el pelado
+    if (game.streaker) {
+      const s = game.streaker;
+      const sx = X(s.pos.x);
+      const sy = Y(s.pos.z);
+      ctx.globalAlpha = s.dead ? 0.3 : 1;
+      ctx.fillStyle = '#d9a077';
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // pelota
     const bx = X(game.ball.pos.x);
     const by = Y(game.ball.pos.z);

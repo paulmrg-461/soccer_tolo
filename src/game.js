@@ -8,6 +8,7 @@ import {
   BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
+import { Streaker } from './streaker.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
@@ -159,6 +160,10 @@ export class Game {
     scene.add(this.dogGroup);
     this.dog = { active: false, x: -28, z: 0, dir: 1, speed: 6, t: 0 };
     this.dogTimer = rand(38, 60);
+    this.streaker = null;
+    this.streakerTimer = rand(28, 48);
+    this.lastStreakerAt = -99;
+    this.crowdChantTimer = rand(4, 9);
 
     this.placeMenuFormation();
     this.ball.reset();
@@ -523,10 +528,14 @@ export class Game {
     this.time = 0;
     this.lastAutoControlAt = -10;
     this.audio.commentReset();
+    this.clearStreaker();
+    this.streakerTimer = rand(28, 48);
     this.record = [];
     this.replayFrames = null;
     this.replay = false;
     this.dogTimer = rand(38, 60);
+    this.crowdChantTimer = rand(4, 9);
+    this.lastStreakerAt = -99;
     this.dog.active = false;
     this.dogGroup.visible = false;
 
@@ -563,6 +572,7 @@ export class Game {
     this.playClock = 0;
     this.replayFrames = null;
     this.replay = false;
+    this.clearStreaker();
 
     for (let t = 0; t < 2; t++) {
       const atk = TEAMS[t].attack;
@@ -617,6 +627,7 @@ export class Game {
     this.camera.addTrauma(1);
     this.rig.punchFov(7);
     this.excitement = 1;
+    if (!this.streaker && chance(0.45)) this.streakerTimer = Math.min(this.streakerTimer, rand(1.5, 3.2));
     this.fx.goalConfetti(
       { x: this.ball.pos.x > 0 ? COURT.halfL - 0.5 : -COURT.halfL + 0.5, y: 1.2, z: clamp(this.ball.pos.z, -2, 2) },
       TEAMS[teamId].color
@@ -769,6 +780,7 @@ export class Game {
     this.stateTime = 0;
     this.input.joinEnabled = true;
     this.audio.commentReset();
+    this.clearStreaker();
     this.audio.startMusic();
     this.ui?.hideEnd();
     this.ui?.hideGoal();
@@ -1073,6 +1085,17 @@ export class Game {
 
     // colisiones jugador-jugador y barridas
     this.resolvePlayerCollisions();
+    this.crowdChantTimer -= dt;
+    if (this.crowdChantTimer <= 0) {
+      this.crowdChantTimer = Math.max(4, rand(8, 15) - this.excitement * 4);
+      this.audio.crowdChant();
+    }
+    this.streakerTimer -= dt;
+    if (!this.streaker && this.streakerTimer <= 0 && this.excitement > 0.5) {
+      this.spawnStreaker();
+      this.streakerTimer = rand(45, 70);
+    }
+    this.updateStreaker(dt);
 
     this.ball.update(dt, this);
     this.resolveBallInteractions(dt);
@@ -1263,7 +1286,7 @@ export class Game {
       this.ball.vel.x = nx * 8 + rand(-2, 2);
       this.ball.vel.z = nz * 8 + rand(-2, 2);
       this.ball.vel.y = Math.max(this.ball.vel.y, 2.4);
-      this.ball.lastTouch = target;
+      if (target.teamId >= 0) this.ball.lastTouch = target;
     }
   }
 
@@ -1323,6 +1346,25 @@ export class Game {
         ball.lastTouch = p;
       }
     }
+    // el pelado también es un obstáculo
+    const st = this.streaker;
+    if (st) {
+      const d = dist2(st.pos, ball.pos);
+      const rad = st.dead ? 0.7 : 0.78;
+      if (d < rad) {
+        const nx = (ball.pos.x - st.pos.x) / (d || 1);
+        const nz = (ball.pos.z - st.pos.z) / (d || 1);
+        ball.pos.x += nx * (rad - d);
+        ball.pos.z += nz * (rad - d);
+        const vn = ball.vel.x * nx + ball.vel.z * nz;
+        if (vn < 0) {
+          ball.vel.x -= 1.4 * vn * nx;
+          ball.vel.z -= 1.4 * vn * nz;
+          this.audio.bounce(0.25);
+        }
+      }
+    }
+
     // control / gambeta
     const owner = this.possessionOwner;
     if (owner && owner.stunTimer <= 0 && ball.pos.y < 1.0) {
@@ -1535,7 +1577,10 @@ export class Game {
     const color = new THREE.Color(def.color).getHex();
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
-    const targets = this.players.filter((o) => {
+    const candidates = this.streaker && !this.streaker.dead
+      ? this.players.concat(this.streaker)
+      : this.players;
+    const targets = candidates.filter((o) => {
       if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) return false;
       const d = dist2(o.pos, player.pos);
       if (d > range + 0.3) return false;
@@ -1653,6 +1698,66 @@ export class Game {
     m.rotation.set(0, 0, 0);
     p._helmetMesh = m;
     parts.head.add(m);
+  }
+
+  spawnStreaker() {
+    if (this.streaker || this.state !== 'play') return false;
+    this.streaker = new Streaker(this.scene);
+    this.streaker.spawn(chance(0.5) ? 1 : -1);
+    this.lastStreakerAt = this.time;
+    this.excitement = 1;
+    this.audio.crowdSwell(1);
+    this.audio.commentStreaker(this.time);
+    this.camera.addTrauma(0.35);
+    this.say(fmt(pick(BANNERS.streaker)), 'La hinchada enloqueció', 'info');
+    return true;
+  }
+
+  clearStreaker() {
+    if (!this.streaker) return;
+    this.streaker.dispose();
+    this.streaker = null;
+  }
+
+  updateStreaker(dt) {
+    const s = this.streaker;
+    if (!s) return;
+    s.update(dt, this);
+    if (s.remove) {
+      this.clearStreaker();
+      return;
+    }
+    // Colisión con jugadores y planchas.
+    for (const p of this.players) {
+      if (p.dead) continue;
+      const dx = s.pos.x - p.pos.x;
+      const dz = s.pos.z - p.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.9 || d < 0.0001) continue;
+      const nx = dx / d, nz = dz / d;
+      const overlap = 0.9 - d;
+      if (s.dead) {
+        s.pos.x += nx * overlap * 0.9;
+        s.pos.z += nz * overlap * 0.9;
+        p.pos.x -= nx * overlap * 0.1;
+        p.pos.z -= nz * overlap * 0.1;
+      } else {
+        s.pos.x += nx * overlap * 0.5;
+        s.pos.z += nz * overlap * 0.5;
+        p.pos.x -= nx * overlap * 0.5;
+        p.pos.z -= nz * overlap * 0.5;
+      }
+      p._clampPos();
+      s.pos.x = clamp(s.pos.x, -COURT.halfL + 0.5, COURT.halfL - 0.5);
+      s.pos.z = clamp(s.pos.z, -COURT.wallZ - 1.5, COURT.wallZ + 1.5);
+      s.group.position.set(s.pos.x, 0, s.pos.z);
+      if (!s.dead && p.tackleTimer > 0 && p.stunTimer <= 0 &&
+          !p.tackleHit.has(s) && s.stunTimer <= 0) {
+        p.tackleHit.add(s);
+        p.tackleHits = (p.tackleHits || 0) + 1;
+        this.hitPlayer(s, p, 'tackle', nx, nz, p.tacklePower || 1);
+      }
+    }
   }
 
   // ---------------------------------------------------------

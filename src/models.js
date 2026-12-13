@@ -555,70 +555,74 @@ export function makeCharacter(cfg, teamId, opts = {}) {
   bodyGroup.add(neck);
 
   // cuello de la camiseta
-  const collar = mesh(new THREE.TorusGeometry(0.105, 0.018, 6, 18), accentMat, 0, 1.415, 0);
-  collar.rotation.x = Math.PI / 2;
-  noShadow(collar);
-  bodyGroup.add(collar);
+  if (!cfg.nude) {
+    const collar = mesh(new THREE.TorusGeometry(0.105, 0.018, 6, 18), accentMat, 0, 1.415, 0);
+    collar.rotation.x = Math.PI / 2;
+    noShadow(collar);
+    bodyGroup.add(collar);
 
-  // franjas laterales
-  for (const sx of [-1, 1]) {
-    const stripe = mesh(new THREE.BoxGeometry(0.022, 0.41, 0.055), accentMat, sx * 0.243 * build, 1.13, 0);
-    noShadow(stripe);
-    bodyGroup.add(stripe);
+    // franjas laterales
+    for (const sx of [-1, 1]) {
+      const stripe = mesh(new THREE.BoxGeometry(0.022, 0.41, 0.055), accentMat, sx * 0.243 * build, 1.13, 0);
+      noShadow(stripe);
+      bodyGroup.add(stripe);
+    }
+
+    // número al frente y atrás
+    const numCol = hexColor(team.accent);
+    const numMat = new THREE.MeshBasicMaterial({
+      map: numberTexture(cfg.number, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.23), numMat);
+    frontNum.position.set(0, 1.13, 0.191);
+    noShadow(frontNum);
+    bodyGroup.add(frontNum);
+    const backNum = frontNum.clone();
+    backNum.position.set(0, 1.10, -0.191);
+    backNum.rotation.y = Math.PI;
+    bodyGroup.add(backNum);
+
+    // nombre en la espalda
+    const backName = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.42, 0.075),
+      new THREE.MeshBasicMaterial({ map: nameTexture(cfg.name, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    );
+    backName.position.set(0, 1.30, -0.191);
+    backName.rotation.y = Math.PI;
+    noShadow(backName);
+    bodyGroup.add(backName);
+
+    // escudo
+    const crest = new THREE.Mesh(
+      new THREE.CircleGeometry(0.038, 16),
+      new THREE.MeshBasicMaterial({ color: team.accent, transparent: true, opacity: 0.95 })
+    );
+    crest.position.set(-0.115 * build, 1.30, 0.193);
+    noShadow(crest);
+    bodyGroup.add(crest);
   }
-
-  // número al frente y atrás
-  const numCol = hexColor(team.accent);
-  const numMat = new THREE.MeshBasicMaterial({
-    map: numberTexture(cfg.number, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.23), numMat);
-  frontNum.position.set(0, 1.13, 0.191);
-  noShadow(frontNum);
-  bodyGroup.add(frontNum);
-  const backNum = frontNum.clone();
-  backNum.position.set(0, 1.10, -0.191);
-  backNum.rotation.y = Math.PI;
-  bodyGroup.add(backNum);
-
-  // nombre en la espalda
-  const backName = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.42, 0.075),
-    new THREE.MeshBasicMaterial({ map: nameTexture(cfg.name, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide })
-  );
-  backName.position.set(0, 1.30, -0.191);
-  backName.rotation.y = Math.PI;
-  noShadow(backName);
-  bodyGroup.add(backName);
-
-  // escudo
-  const crest = new THREE.Mesh(
-    new THREE.CircleGeometry(0.038, 16),
-    new THREE.MeshBasicMaterial({ color: team.accent, transparent: true, opacity: 0.95 })
-  );
-  crest.position.set(-0.115 * build, 1.30, 0.193);
-  noShadow(crest);
-  bodyGroup.add(crest);
 
   // shorts
   const shorts = mesh(new THREE.CylinderGeometry(0.225, 0.245, 0.12, 14), shortsMat, 0, 0.945, 0);
   shorts.scale.z = 0.80;
   shorts.scale.x = build;
   bodyGroup.add(shorts);
-  for (const sx of [-1, 1]) {
-    const s = mesh(new THREE.BoxGeometry(0.017, 0.10, 0.04), accentMat, sx * 0.238 * build, 0.945, 0);
-    noShadow(s);
-    bodyGroup.add(s);
+  if (!cfg.nude) {
+    for (const sx of [-1, 1]) {
+      const s = mesh(new THREE.BoxGeometry(0.017, 0.10, 0.04), accentMat, sx * 0.238 * build, 0.945, 0);
+      noShadow(s);
+      bodyGroup.add(s);
+    }
+
+    // cintura
+    const waist = mesh(new THREE.CylinderGeometry(0.232, 0.232, 0.06, 14), accentMat, 0, 0.975, 0);
+    waist.scale.z = 0.8;
+    noShadow(waist);
+    bodyGroup.add(waist);
   }
 
-  // cintura
-  const waist = mesh(new THREE.CylinderGeometry(0.232, 0.232, 0.06, 14), accentMat, 0, 0.975, 0);
-  waist.scale.z = 0.8;
-  noShadow(waist);
-  bodyGroup.add(waist);
-
   // piernas
-  const sockBandMat = mat(team.accent, { roughness: 0.55 });
+  const sockBandMat = mat(cfg.nude ? cfg.skin : team.accent, { roughness: 0.55 });
   const leftLeg = makeLeg(-1, cfg, sockBandMat);
   const rightLeg = makeLeg(1, cfg, sockBandMat);
   bodyGroup.add(leftLeg.thigh, rightLeg.thigh);
