@@ -153,7 +153,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 ### Comentarista de voz
 
-La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome). Si el sistema no tiene una voz en español instalada, el juego sigue funcionando sin voz. Frases de golpe incluidas: **¡Casi lo mata!**, **¡Le pegó en las polainas!**, **¡Se chumó hasta la pecueca!**, **¡Sácalo, marrano!**, **¡Feliz Navidad, inmundo animal!**, **¡Bienvenido a la Patria Milagro!**, **¡Casi le arranca la pierna!** e **¡Infeliz desgraciado animal!**.
+La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome). Si el sistema no tiene una voz en español instalada, el juego sigue funcionando sin voz. Frases de golpe incluidas: **¡Casi lo mata!**, **¡Le pegó en las polainas!**, **¡Se chumó hasta la pecueca!**, **¡Sácalo, marrano!**, **¡Feliz Navidad, inmundo animal!**, **¡Bienvenido a la Patria Milagro!**, **¡Casi le arranca la pierna!**, **¡Infeliz desgraciado animal!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!** y **¡Ven a Mbappé y se hacen popó!**.
 
 ## Mecánicas
 

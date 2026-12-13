@@ -21,6 +21,12 @@ const HIT_LINES = [
   '¡Bienvenido a la Patria Milagro!',
   '¡Casi le arranca la pierna!',
   '¡Infeliz desgraciado animal!',
+  '¡Tócámela a ver, Gabriel!',
+  '¡Sácamela a ver, Gabriel!',
+  '¡Pónemela a ver, Gabriel!',
+  '¡Muéstramela a ver, Gabriel!',
+  '¡Métemela a ver, Gabriel!',
+  '¡Ven a Mbappé y se hacen popó!',
 ];
 
 export class Commentator {

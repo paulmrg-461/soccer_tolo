@@ -53,7 +53,8 @@ VOZ / COMENTARISTA
 - Cuando un jugador agarra la pelota, dice su nombre.
 - Cuando hay golpes, suelta frases como "¡Casi lo mata!",
   "¡Le pegó en las polainas!", "¡Sácalo, marrano!",
-  "¡Feliz Navidad, inmundo animal!" y más.
+  "¡Feliz Navidad, inmundo animal!", "¡Tócámela a ver, Gabriel!",
+  "¡Ven a Mbappé y se hacen popó!" y más.
 - La tecla M (o el botón de sonido) apaga también la voz.
 - Si tu equipo no tiene voz en español instalada, el juego sigue igual.
 
