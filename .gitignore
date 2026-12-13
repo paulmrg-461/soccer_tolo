@@ -4,3 +4,6 @@ npm-debug.log*
 Thumbs.db
 *.log
 capturas/*.tmp
+
+android/build/
+apk/*.idsig

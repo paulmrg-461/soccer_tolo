@@ -1,7 +1,7 @@
 # TOLO CALLEJERO 3D
 
 **Fútbol callejero sin reglas, en 3D, para 1 a 4 jugadores.**  
-Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador).
+Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 
 ![TOLO CALLEJERO 3D](capturas/tolo.png)
 
@@ -53,6 +53,32 @@ chmod +x JUGAR.sh   # solo la primera vez
 
 O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
 
+### APK para Android (instalación directa)
+
+Hay un APK listo para instalar:
+
+**[`apk/TOLO-CALLEJERO.apk`](apk/TOLO-CALLEJERO.apk)**
+
+1. Pasá el APK al teléfono (cable, WhatsApp, Drive, etc.).
+2. Abrilo desde el administrador de archivos.
+3. Si Android pide permiso para instalar apps desconocidas, aceptalo.
+4. Instalá y abrí **TOLO CALLEJERO**.
+
+- Requiere **Android 7.0 o superior** (API 24).
+- Es un APK firmado con clave de depuración: sirve para instalar directo, no para publicar en Play Store.
+- No necesita internet: el juego, los assets y el bundle van adentro del APK.
+- Arranca en horizontal, pantalla completa y con los controles táctiles activados.
+- La voz en español usa el motor de habla del teléfono.
+- Para volver atrás: **Atrás** pausa; **Atrás** otra vez en menos de 2 segundos sale.
+
+Para reconstruirlo (necesitás Android SDK + JDK):
+
+```bash
+./android/build-apk.sh
+```
+
+El script genera de nuevo `apk/TOLO-CALLEJERO.apk`, sin Android Studio ni Gradle.
+
 ### Android / tablet
 
 El juego también corre en Chrome/Edge de Android. Hay dos formas de abrirlo:
@@ -92,7 +118,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 **Rendimiento:** en táctil se activa automáticamente el modo bajo (sin sombras dinámicas y pixel ratio 1). Se puede forzar con `?low=1` en cualquier equipo o desactivar en táctil con `?low=0`. `?touch=1` fuerza el modo táctil en un navegador de escritorio.
 
-> No es un APK: es una app web. Se puede empaquetar como APK/PWA más adelante con Capacitor, pero el juego actual se juega desde el navegador.
+> La versión de navegador no necesita instalación. Para jugar sin navegador en Android, usá el APK de `apk/TOLO-CALLEJERO.apk`.
 
 ### Menú
 

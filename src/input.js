@@ -27,6 +27,9 @@ export function detectTouch() {
     const params = new URLSearchParams(location.search);
     if (params.get('touch') === '1') return true;
     if (params.get('touch') === '0') return false;
+    // La app Android fuerza el modo táctil (WebView no siempre reporta pointer:coarse).
+    if (window.__TOLO_FORCE_TOUCH__ === true) return true;
+    if (/Android/i.test(navigator.userAgent || '')) return true;
     return window.matchMedia('(pointer: coarse)').matches && (navigator.maxTouchPoints || 0) > 0;
   } catch (e) {
     return false;
