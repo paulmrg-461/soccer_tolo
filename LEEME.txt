@@ -29,6 +29,8 @@ JUGADORES
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
 - Enter o START para empezar.
+- Defendiendo, el anillo de tu color marca al compañero que
+  tomarías al pulsar LT. Con pelota marca al receptor del pase.
 - El jugador que controlás tiene una flecha flotante y un anillo de color:
   P1 amarillo, P2 cyan, P3 rosa, P4 verde.
 - Con un solo humano por equipo, al recuperar la pelota el control pasa

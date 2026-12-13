@@ -98,7 +98,7 @@ export class Game {
 
     this.ball = new Ball(scene);
     this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
-    this.passRings = SLOT_COLORS.map((color) => {
+    this.targetRings = SLOT_COLORS.map((color) => {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.55, 0.63, 24),
         new THREE.MeshBasicMaterial({
@@ -279,12 +279,10 @@ export class Game {
 
   // Cambio de jugador en defensa (LT/LB): pasa al compañero de campo
   // más cercano a la pelota, sin quitarle el control al otro humano.
-  switchPlayer(slot, force = false) {
+  findSwitchTarget(slot) {
     const entry = this.humanEntries.find((e) => e.slot === slot);
-    if (!entry || !entry.player) return false;
+    if (!entry || !entry.player) return null;
     const current = entry.player;
-    // Solo se cambia cuando el equipo NO tiene la pelota (o el jugador está caído/aturdido).
-    if (!force && this.possessionTeam === current.teamId && current.stunTimer <= 0 && !current.dead) return false;
     const controlled = new Set(this.humanEntries.map((e) => e.player));
     let best = null;
     let bestDist = Infinity;
@@ -307,6 +305,16 @@ export class Game {
         }
       }
     }
+    return best;
+  }
+
+  switchPlayer(slot, force = false) {
+    const entry = this.humanEntries.find((e) => e.slot === slot);
+    if (!entry || !entry.player) return false;
+    const current = entry.player;
+    // Solo se cambia cuando el equipo NO tiene la pelota (o el jugador está caído/aturdido).
+    if (!force && this.possessionTeam === current.teamId && current.stunTimer <= 0 && !current.dead) return false;
+    const best = this.findSwitchTarget(slot);
     if (!best) return false;
     return this._assignControl(slot, best);
   }
@@ -361,26 +369,34 @@ export class Game {
     }
   }
 
-  updatePassIndicators() {
-    for (const ring of this.passRings) ring.visible = false;
+  updateTargetIndicators() {
+    for (const ring of this.targetRings) ring.visible = false;
     if (this.state !== 'play') return;
     for (const e of this.humanEntries) {
       const p = e.player;
-      if (!p || p.dead || p.stunTimer > 0 || p.charging) continue;
-      if (!this.ballNear(p, 1.95)) continue;
-      const target = this.findPassTarget(p, p.aiIntent);
+      if (!p || p.dead) continue;
+      let target = null;
+      if (this.possessionTeam === p.teamId) {
+        // Con pelota: el receptor del pase.
+        if (!p.charging && this.ballNear(p, 1.95)) {
+          target = this.findPassTarget(p, p.aiIntent);
+        }
+      } else {
+        // Defendiendo o pelota suelta: a quién pasaría el control con LT.
+        target = this.findSwitchTarget(e.slot);
+      }
       if (!target) continue;
-      const ring = this.passRings[e.slot];
+      const ring = this.targetRings[e.slot];
       ring.position.set(target.pos.x, 0.035, target.pos.z);
       ring.visible = true;
       const pulse = Math.sin(this.time * 5 + e.slot);
-      ring.material.opacity = 0.32 + pulse * 0.1;
-      ring.scale.setScalar(1 + pulse * 0.04);
+      ring.material.opacity = 0.28 + pulse * 0.09;
+      ring.scale.setScalar(1 + pulse * 0.035);
     }
   }
 
-  hidePassIndicators() {
-    for (const ring of this.passRings) ring.visible = false;
+  hideTargetIndicators() {
+    for (const ring of this.targetRings) ring.visible = false;
   }
 
   _setTag(p, slot) {
@@ -752,7 +768,7 @@ export class Game {
   update(dt) {
     dt = Math.min(dt, 0.05);
     this.time += dt;
-    if (this.state !== 'play') this.hidePassIndicators();
+    if (this.state !== 'play') this.hideTargetIndicators();
 
     if (this.state === 'paused') {
       this.updateCamera(dt);
@@ -990,7 +1006,7 @@ export class Game {
       p.update(dt, this, p.aiIntent || NEUTRAL);
       this.updateHelmet(p);
     }
-    this.updatePassIndicators();
+    this.updateTargetIndicators();
 
     // colisiones jugador-jugador y barridas
     this.resolvePlayerCollisions();
