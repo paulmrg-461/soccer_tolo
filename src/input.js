@@ -54,7 +54,7 @@ export class InputManager {
     this.touchDevice = detectTouch();
     this.touch = {
       mx: 0, mz: 0,
-      shoot: false, long: false, cross: false, sprint: false,
+      shoot: false, long: false, cross: false, sprint: false, switch: false,
     };
     this.touchJust = new Set();
     this.teamToggleSlots = new Set();
@@ -228,6 +228,7 @@ export class InputManager {
     this.touch.long = false;
     this.touch.cross = false;
     this.touch.sprint = false;
+    this.touch.switch = false;
     this.touchJust.clear();
   }
 
@@ -239,7 +240,7 @@ export class InputManager {
       shootHeld: false, shootPressed: false,
       shortPressed: false, longPressed: false, longHeld: false,
       crossPressed: false, crossHeld: false,
-      itemPressed: false, sprint: false, switchPressed: false,
+      itemPressed: false, sprint: false, switchPressed: false, switchHeld: false,
       isPad: false,
     };
     if (!s) return out;
@@ -265,6 +266,7 @@ export class InputManager {
       out.crossHeld = this.held.has(km.cross);
       out.sprint = this.held.has(km.sprint);
       out.switchPressed = this.just.has(km.switch);
+      out.switchHeld = this.held.has(km.switch);
     } else if (s.type === 'touch') {
       const t = this.touch;
       out.mx = t.mx;
@@ -279,6 +281,7 @@ export class InputManager {
       out.crossHeld = t.cross;
       out.sprint = t.sprint;
       out.switchPressed = this.touchJust.has('switch');
+      out.switchHeld = !!t.switch;
       out.isTouch = true;
     } else {
       const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];
@@ -301,6 +304,7 @@ export class InputManager {
       out.sprint = pr(7) || pr(5);
       // LT (o LB) cambia al jugador más cercano cuando se defiende
       out.switchPressed = !!(rec && rec.just && (rec.just[6] || rec.just[4]));
+      out.switchHeld = pr(6) || pr(4);
       // Botón de pánico: start también pausa
       if (rec && rec.just && rec.just[9]) out.pause = true;
     }

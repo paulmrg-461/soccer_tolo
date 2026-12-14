@@ -210,6 +210,7 @@ export class UI {
         } else if (action === 'short') {
           input.pressTouch('short');
         } else if (action === 'switch') {
+          input.setTouchHeld('switch', true);
           input.pressTouch('switch');
         } else if (action === 'start') {
           input.pressTouch('start');
@@ -223,7 +224,7 @@ export class UI {
       };
       const up = () => {
         btn.classList.remove('active');
-        if (action === 'shoot' || action === 'sprint' || action === 'long' || action === 'cross') {
+        if (action === 'shoot' || action === 'sprint' || action === 'long' || action === 'cross' || action === 'switch') {
           input.setTouchHeld(action, false);
         }
       };
@@ -717,6 +718,10 @@ export class UI {
   _tipFor(p, game) {
     if (p.dead) return { text: 'CAÍDO · TE EMPUJAN', warn: true };
     if (p.stunTimer > 0) return { text: 'ATURDIDO...', warn: true };
+    if (p.fartCharge > 0.02) {
+      const pct = Math.min(99, Math.round((p.fartCharge / 0.85) * 100));
+      return { text: `CARGANDO PEDO · ${pct}%`, warn: false };
+    }
     if (p.charging) {
       const word = p.charge > 0.9 ? 'BOMBAZO' : p.charge > 0.62 ? 'DURO' : p.charge > 0.3 ? 'MEDIO' : 'SUAVE';
       return { text: `SOLTÁ X · ${word}`, warn: p.charge > 0.9 };

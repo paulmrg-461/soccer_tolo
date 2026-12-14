@@ -291,7 +291,7 @@ export class FX {
     });
   }
 
-  smoke(pos, dir, count = 16) {
+  smoke(pos, dir, count = 16, color = 0xdfe4ec) {
     let used = 0;
     for (const s of this.smokes) {
       if (used >= count) break;
@@ -308,8 +308,19 @@ export class FX {
       s.grow = rand(2.2, 4.2);
       s.sprite.scale.setScalar(rand(0.6, 1.1));
       s.sprite.material.opacity = rand(0.35, 0.6);
-      s.sprite.material.color.setHex(0xdfe4ec);
+      s.sprite.material.color.setHex(color);
     }
+  }
+
+  fart(pos, dir) {
+    this.smoke(pos, dir, 28, 0x9bff5a);
+    this.burst({ x: pos.x, y: 0.55, z: pos.z }, 0x9bff5a, 34, {
+      speed: 3.2, up: 1.5, size: 0.18, life: 1.15, gravity: -1.0, drag: 0.6, dir,
+    });
+    this.burst({ x: pos.x, y: 0.42, z: pos.z }, 0xc8ff73, 16, {
+      speed: 2.2, up: 0.8, size: 0.12, life: 0.8, gravity: -0.5, drag: 0.8, dir,
+    });
+    this.wave(pos, 0x9bff5a, 4.2, 0.03);
   }
 
   wave(pos, color = 0xffffff, speed = 4, y = 0.04) {

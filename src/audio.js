@@ -21,6 +21,7 @@ export class GameAudio {
     this._nextNote = 0;
     this._noiseBuf = null;
     this.lastHitAt = 0;
+    this.lastFartAt = 0;
     this.voice = new Commentator();
   }
 
@@ -333,6 +334,26 @@ export class GameAudio {
   stun() {
     this._tone(420, 0.35, { type: 'triangle', gain: 0.06, slide: 0.3 });
     this._noise(0.2, { gain: 0.05, freq: 900, q: 1, filter: 'bandpass', sweep: 0.5 });
+  }
+
+  fart() {
+    if (!this.ready) return;
+    const now = performance.now();
+    if (now - this.lastFartAt < 280) return;
+    this.lastFartAt = now;
+    this._tone(92, 0.8, { type: 'sawtooth', gain: 0.09, slide: 0.42 });
+    this._tone(64, 0.65, { type: 'square', gain: 0.06, slide: 0.55, delay: 0.08 });
+    this._noise(0.72, { gain: 0.07, freq: 170, q: 0.8, filter: 'lowpass', sweep: 0.42 });
+    for (let i = 0; i < 5; i++) {
+      this._noise(0.07, {
+        gain: 0.045, freq: 110 + rand(0, 90), q: 1.4, filter: 'bandpass',
+        delay: 0.04 + i * 0.13, sweep: 0.7,
+      });
+    }
+  }
+
+  commentFart(line) {
+    return this.voice ? this.voice.fart(line) : false;
   }
 
   dog() {

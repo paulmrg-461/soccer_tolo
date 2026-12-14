@@ -89,6 +89,9 @@ CONTROLES XBOX (MODO FIFA)
   RT ......... Sprint.
   LT ......... Defendiendo: cambiar al compañero más cercano a la pelota.
                Con pelota: amague rápido hacia donde apuntás (gasta stamina).
+  LT + RT .... Mantener un ratico: pedo con humo verde que aleja y
+               frena a los rivales. Recarga de 6 segundos y frases
+               como "Salve el alma, porque el cuerpo ya esta podrido".
   START ...... Pausa.
 
 TECLADO (4 jugadores)

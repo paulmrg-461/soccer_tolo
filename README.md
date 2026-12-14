@@ -21,6 +21,9 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
 - **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
 - **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador.
+- **Pedo con LT + RT**: mantené los dos un ratico y el jugador suelta una nube verde de humo que empuja y frena a los rivales. Tiene recarga de 6 segundos y frases como **“Salve el alma, porque el cuerpo ya está podrido”**, **“Cochino hijueputa”** o **“Me hizo llorar ese pedo”**.
+
+![Pedo con humo verde](capturas/pedo.png)
 - **Primer toque**: si estás parado y llega una pelota de tu equipo, la domás en vez de que rebote.
 - **Objetos apuntados**: con el stick elegís hacia dónde barés, pegás o tirás el objeto.
 - **Pase dirigido**: con la pelota, **A** pasa al compañero hacia donde apuntás con el stick; un anillo de tu color marca al receptor. Sin stick, elige el pase más adelantado.
@@ -180,6 +183,7 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 | **B** | Centro | **Objeto** o **planchazo**; mantener = **guascazo/planchazo brutal** |
 | **RT** | Sprint | Sprint |
 | **LT** | **Amague** rápido con pelota | Cambia al compañero de campo más cercano a la pelota |
+| **LT + RT** | **Pedo**: humo verde que aleja y frena rivales | Mantener un ratico |
 | **START** | Pausa | Pausa |
 
 ### Teclado (hasta 4)

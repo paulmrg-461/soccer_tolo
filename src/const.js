@@ -19,6 +19,19 @@ export const MAX_HUMANS = 4;
 export const MAX_PER_TEAM = 2;
 export const RULES_TEXT = 'SE VALE TODO EN ESTE SÁNDWICH DE SALCHICHA';
 
+export const FART_PHRASES = [
+  '¡Salve el alma, porque el cuerpo ya está podrido!',
+  '¡Cochino hijueputa!',
+  '¡Me hizo llorar ese pedo!',
+  '¡Sin cagarse, eso no es leal!',
+  '¡Se cagaron y no fue de la risa!',
+  '¡Hacete coger puntos!',
+  '¡Se derrando, mano!',
+  '¡Anda limpiate!',
+  '¡El joyeye está llorando!',
+  '¡Si el gato ronrronea es porque quiere leche!',
+];
+
 // Sponsors que se anuncian al empezar el partido.
 export const SPONSORS = [
   { name: 'MECHAS EL OTRO', sub: 'CON EL PATROCINIO DE', line: 'Con el patrocinio de Mechas el Otro.' },

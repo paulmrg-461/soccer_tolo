@@ -8,7 +8,7 @@ import { clamp, dist2, norm2, rand, chance, TAU } from './utils.js';
 const neutral = () => ({
   mx: 0, mz: 0, shootHeld: false, shortPressed: false, longPressed: false,
   crossPressed: false, itemPressed: false,
-  sprint: false, switchPressed: false, forceShot: 0, forceClear: false, faceX: 0, faceZ: 0, aimGoal: false,
+  sprint: false, switchPressed: false, switchHeld: false, forceShot: 0, forceClear: false, faceX: 0, faceZ: 0, aimGoal: false,
 });
 
 function ownGoalX(p) { return -p.team.attack * COURT.halfL; }

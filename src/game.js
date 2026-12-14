@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
+  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
@@ -27,7 +27,7 @@ const NEUTRAL = {
   mx: 0, mz: 0, shootHeld: false, shootPressed: false,
   shortPressed: false, longPressed: false, longHeld: false,
   crossPressed: false, crossHeld: false,
-  itemPressed: false, sprint: false, switchPressed: false, forceShot: 0, forceClear: false,
+  itemPressed: false, sprint: false, switchPressed: false, switchHeld: false, forceShot: 0, forceClear: false,
   faceX: 0, faceZ: 0, aimGoal: false,
 };
 
@@ -93,6 +93,7 @@ export class Game {
     this.lastCount = 99;
     this.sponsorAd = null;
     this.sponsorTimer = 0;
+    this.fartZones = [];
     this.hitStop = 0;
     this.excitement = 0;
     this.cameraMode = 0;
@@ -593,6 +594,7 @@ export class Game {
     this.lastAutoControlAt = -10;
     this.sponsorAd = pick(SPONSORS);
     this.sponsorTimer = 0;
+    this.fartZones.length = 0;
     this.audio.commentReset();
     this.fx.clearBlood?.();
     this.fx.clearDamage?.();
@@ -1136,6 +1138,7 @@ export class Game {
     }
 
     this.updatePossession(dt);
+    this.updateFartZones(dt);
 
     // cambio de jugador en defensa con LT (Xbox) o tecla de cambio
     for (const e of this.humanEntries.slice()) {
@@ -1145,7 +1148,7 @@ export class Game {
         continue;
       }
       const it = this.input.get(e.slot);
-      if (it.switchPressed) this.switchPlayer(e.slot);
+      if (it.switchPressed && !(it.switchHeld && it.sprint)) this.switchPlayer(e.slot);
     }
     this.maybeAutoControl();
 
@@ -1624,6 +1627,53 @@ export class Game {
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
     this.fx.wave(sp, new THREE.Color(ITEMS[type].color).getHex(), 2.5);
+  }
+
+  fart(player) {
+    if (this.state !== 'play' || player.dead) return;
+    this.audio.fart();
+    const back = { x: -player.forward.x, z: -player.forward.z };
+    this.fx.fart({ x: player.pos.x, y: 0.55, z: player.pos.z }, back);
+    this.camera.addTrauma(0.24);
+    const line = pick(FART_PHRASES);
+    this.say('¡PEDO!', line, 'info');
+    this.audio.commentFart(line);
+    if (this.fartZones.length > 4) this.fartZones.shift();
+    this.fartZones.push({ x: player.pos.x, z: player.pos.z, teamId: player.teamId, time: 3.4 });
+    for (const o of this.players) {
+      if (o === player || o.teamId === player.teamId || o.dead) continue;
+      const dx = o.pos.x - player.pos.x;
+      const dz = o.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 4.4 || d < 0.0001) continue;
+      const nx = dx / d, nz = dz / d;
+      o.stun(0.35, nx, nz, 6.2, this);
+      o.slowTimer = Math.max(o.slowTimer, 1.4);
+      this.dropBallFrom(o, nx, nz);
+      this.fx.hit({ x: o.pos.x, y: 1.05, z: o.pos.z }, 0x9bff5a, false);
+    }
+    this.input.rumble(player.humanSlot, 0.5, 0.4, 160);
+    this.haptic([25, 30, 55]);
+  }
+
+  updateFartZones(dt) {
+    for (let i = this.fartZones.length - 1; i >= 0; i--) {
+      const z = this.fartZones[i];
+      z.time -= dt;
+      if (z.time <= 0) { this.fartZones.splice(i, 1); continue; }
+      for (const p of this.players) {
+        if (p.dead || p.teamId === z.teamId || p.stunTimer > 0) continue;
+        const dx = p.pos.x - z.x;
+        const dz = p.pos.z - z.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 2.8) continue;
+        p.slowTimer = Math.max(p.slowTimer, 0.3);
+        if (d > 0.01) {
+          p.vel.x += (dx / d) * 5.5 * dt;
+          p.vel.z += (dz / d) * 5.5 * dt;
+        }
+      }
+    }
   }
 
   // ---------------------------------------------------------

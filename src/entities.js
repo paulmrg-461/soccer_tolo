@@ -99,6 +99,8 @@ export class Player {
     this.itemAnim = 0;
     this.tackleTimer = 0;
     this.tackleCd = 0;
+    this.fartCharge = 0;
+    this.fartCd = 0;
     this.dashTimer = 0;
     this.dashCd = 0;
     this.dashX = 0;
@@ -229,6 +231,8 @@ export class Player {
     this.charging = false;
     this.tackleTimer = 0;
     this.tackleCd = 0;
+    this.fartCharge = 0;
+    this.fartCd = 0;
     this.dashTimer = 0;
     this.dashCd = 0;
     this.dashX = 0;
@@ -377,6 +381,7 @@ export class Player {
     this.kickAnim = Math.max(0, this.kickAnim - dt);
     this.itemAnim = Math.max(0, this.itemAnim - dt);
     this.tackleCd = Math.max(0, this.tackleCd - dt);
+    this.fartCd = Math.max(0, this.fartCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
@@ -435,9 +440,23 @@ export class Player {
     // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
     this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
 
+    // LT + RT sostenidos: cargar un pedo que espanta rivales
+    const fartCombo = !locked && this.humanSlot >= 0 && !!intent.switchHeld && !!intent.sprint &&
+      !this.charging && !this.cover && this.tackleTimer <= 0 && !intent.shootHeld;
+    if (fartCombo && this.fartCd <= 0) {
+      this.fartCharge += dt;
+      if (this.fartCharge >= 0.85) {
+        this.fartCharge = 0;
+        this.fartCd = 6;
+        game.fart(this);
+      }
+    } else {
+      this.fartCharge = Math.max(0, this.fartCharge - dt * 3);
+    }
+
     // LT/LB con pelota: amague rápido hacia donde apuntás
     const hasBall = nearBall && game.possessionTeam === this.teamId && !locked && !this.cover;
-    if (hasBall && intent.switchPressed && this.dashCd <= 0 && this.tackleTimer <= 0 && this.stamina > 12) {
+    if (hasBall && intent.switchPressed && !intent.sprint && this.dashCd <= 0 && this.tackleTimer <= 0 && this.stamina > 12) {
       let dx = mx, dz = mz;
       const dl = Math.hypot(dx, dz);
       if (dl < 0.2) { dx = this.forward.x; dz = this.forward.z; }
