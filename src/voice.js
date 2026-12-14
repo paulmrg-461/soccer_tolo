@@ -5,15 +5,15 @@
 // ============================================================
 
 const POSSESSION_LINES = [
-  '¡{p} tiene la pelota!',
-  '¡Atención, {p}!',
+  '¡{p} tiene las bolas!',
+  'Veris, {p}!',
   '¡La tiene {p}!',
   '¡{p} la pide!',
   '¡Ahí va {p}!',
 ];
 
 const PICKUP_LINES = [
-  '¡{p} agarró {i}!',
+  '¡{p} agarramela ver Gabriel {i}!',
   '¡{i} para {p}!',
   '¡{p} se arma con {i}!',
 ];
@@ -21,13 +21,20 @@ const PICKUP_LINES = [
 const KILL_LINES = [
   '¡{k} mandó al hospital a {p}!',
   '¡{p} no se levanta más!',
-  '¡{k} lo borró de la cancha!',
+  '¡{k} Le rompieron el anuel doble a!',
+];
+
+const BIRD_LINES = [
+  '¡Se metió el Pájaro Quema Maíz!',
+  '¡Se metió el pájaro que mea garras!',
+  '¡Se metió el pájaro que mea brasas!',
+  '¡Se metió el pájaro con suelas!',
 ];
 
 const STREAKER_LINES = [
-  '¡Se metió un pelado a la cancha!',
-  '¡Un pelado! ¡Agárrenlo!',
-  '¡La hinchada se volvió loca!',
+  '¡Se metió un cristiano a la cancha!',
+  '¡Un care caballo! ¡Agárrenlo!',
+  '¡La hinchada se volvió loca loca, medio GAY!',
 ];
 
 const GOAL_TAUNTS = [
@@ -41,31 +48,33 @@ const GOAL_TAUNTS = [
 ];
 
 const SAVE_LINES = [
-  '¡Atajadón de {p}!',
+  'Salvadota del {p}!',
   '¡{p} voló y la sacó!',
-  '¡Manos de titanio, {p}!',
+  '¡Manos de pajuelo, {p}!',
 ];
 
 const LOW_HEALTH_LINES = [
   '¡Yo ya me chume, yo ya ni sé!',
   '¡Quedé todo desfrangullao, quedé angarillo!',
   '¡{p} está todo desfrangullao, entelerido!',
+  '¡{p} está todo desfrangullao!',
 ];
 
 const HIT_LINES = [
-  '¡Casi lo mata!',
+  '¡Casi lo deshueva!',
+  '¡Chupame la tortola!',
   '¡Le pegó en las polainas!',
   '¡Se chumó hasta la pecueca!',
   '¡Sácalo, marrano!',
   '¡Feliz Navidad, inmundo animal!',
   '¡Bienvenido a la Patria Milagro!',
-  '¡Casi le arranca la pierna!',
+  '¡Casi le arranca el tres narices!',
   '¡Infeliz desgraciado animal!',
-  '¡Tócámela a ver, Gabriel!',
-  '¡Sácamela a ver, Gabriel!',
-  '¡Pónemela a ver, Gabriel!',
-  '¡Muéstramela a ver, Gabriel!',
-  '¡Métemela a ver, Gabriel!',
+  '¡Tócámela ver Gabriel!',
+  '¡Sácamela ver Gabriel!',
+  '¡Pónemela ver Gabriel!',
+  '¡Mostramela ver Gabriel!',
+  '¡Métemela ver Gabriel!',
   '¡Ven a Mbappé y se hacen popó!',
   '¡Manos de mantequilla!',
   '¡Le rebota una mortadela en las patas!',
@@ -75,6 +84,7 @@ const HIT_LINES = [
   '¡En la cabeza no, caballo!',
   '¡Veseputa!',
   '¡Le rompieron el sin esquinas!',
+  '¡Le rompieron el ortencio!',
   '¡Le quebraron el rasca y huele!',
   '¡Le dieron por atrás!',
 ];
@@ -101,6 +111,7 @@ export class Commentator {
     this.lastKill = -99;
     this.lastSave = -99;
     this.lastStreaker = -99;
+    this.lastBird = -99;
     this._watchdog = null;
     if (this.web) {
       this._loadVoices();
@@ -182,6 +193,7 @@ export class Commentator {
     this.lastKill = -99;
     this.lastSave = -99;
     this.lastStreaker = -99;
+    this.lastBird = -99;
   }
 
   _pick(arr) {
@@ -292,6 +304,13 @@ export class Commentator {
     const line = this._pick(SAVE_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.18, pitch: 0.9 });
     if (ok) this.lastSave = now;
+    return ok;
+  }
+
+  bird(now) {
+    if (now - this.lastBird < 6.0) return false;
+    const ok = this.say(this._pick(BIRD_LINES), { priority: 2, rate: 1.12, pitch: 0.92 });
+    if (ok) this.lastBird = now;
     return ok;
   }
 

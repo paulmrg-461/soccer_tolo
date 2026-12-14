@@ -343,6 +343,10 @@ export class GameAudio {
     return this.voice ? this.voice.streaker(now) : false;
   }
 
+  commentBird(now) {
+    return this.voice ? this.voice.bird(now) : false;
+  }
+
   commentGoal(name, own, now, taunt = null) {
     return this.voice ? this.voice.goal(name, own, now, taunt) : false;
   }

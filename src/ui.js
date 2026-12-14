@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, KEYMAPS, ITEMS, SLOT_CSS, COURT } from './const.js';
+import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT } from './const.js';
 import { itemIcon } from './models.js';
 import { formatTime, clamp, rand } from './utils.js';
 
@@ -59,6 +59,18 @@ export class UI {
     this.endTitle = $('endTitle');
     this.endScore = $('endScore');
     this.endStats = $('endStats');
+    this.sbTeamA = $('sbTeamA');
+    this.sbTeamB = $('sbTeamB');
+    this.sbNameA = $('sbNameA');
+    this.sbNameB = $('sbNameB');
+    this.teamSelects = [$('teamSelect0'), $('teamSelect1')];
+    this.teamSelects.forEach((sel, side) => {
+      if (!sel) return;
+      sel.innerHTML = TEAM_PRESETS.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+      sel.addEventListener('change', () => {
+        this.game.setSideTeam(side, parseInt(sel.value, 10));
+      });
+    });
     this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
     this.goalName = $('goalName');
@@ -76,7 +88,7 @@ export class UI {
       document.body.classList.add('touch');
       const note = document.querySelector('.lobby-note');
       if (note) {
-        note.innerHTML = 'Modo táctil: <b>P1 ya está listo</b>. Cambiá de equipo con los botones <b>ROJOS/AZULES</b> y tocá JUGAR. También podés conectar un mando Xbox para sumar P2–P4.';
+        note.innerHTML = 'Modo táctil: <b>P1 ya está listo</b>. Cambiá de equipo con los <b>botones de cada equipo</b> y tocá JUGAR. También podés conectar un mando Xbox para sumar P2–P4.';
       }
     }
     this._setupTouch();
@@ -236,6 +248,19 @@ export class UI {
     if (this.powerMeters) this.powerMeters.classList.add('hidden');
   }
 
+  refreshTeamSelects() {
+    this.teamSelects.forEach((sel, side) => {
+      if (sel) sel.value = String(this.game.sideTeamIds[side]);
+    });
+  }
+
+  setTeamNames() {
+    if (this.sbNameA) this.sbNameA.textContent = TEAMS[0].name;
+    if (this.sbNameB) this.sbNameB.textContent = TEAMS[1].name;
+    if (this.sbTeamA) this.sbTeamA.style.setProperty('--team-color', TEAMS[0].css);
+    if (this.sbTeamB) this.sbTeamB.style.setProperty('--team-color', TEAMS[1].css);
+  }
+
   refreshSettings() {
     const duration = this.game.matchDuration;
     const difficulty = this.game.difficulty;
@@ -250,6 +275,8 @@ export class UI {
   showMenu() {
     this.hidePowerMeters();
     this.refreshSettings();
+    this.refreshTeamSelects();
+    this.setTeamNames();
     this.menu.classList.remove('hidden');
     this.hud.classList.add('hidden');
     this.pause.classList.add('hidden');
@@ -316,14 +343,14 @@ export class UI {
       }
       const teamName = TEAMS[info.team].name;
       return `
-        <div class="slot joined team${info.team}">
+        <div class="slot joined team${info.team}" style="--team-color:${TEAMS[info.team].css}">
           <div class="slot-num">P${info.slot + 1}</div>
           <div class="slot-main">
             <div class="slot-title">${teamName}</div>
             <div class="slot-sub">${info.label} · LISTO</div>
             <div class="team-pick">
-              <button type="button" class="team-btn team0 ${info.team === 0 ? 'active' : ''}" data-slot="${info.slot}" data-team="0">ROJOS</button>
-              <button type="button" class="team-btn team1 ${info.team === 1 ? 'active' : ''}" data-slot="${info.slot}" data-team="1">AZULES</button>
+              <button type="button" class="team-btn team0 ${info.team === 0 ? 'active' : ''}" style="--team-color:${TEAMS[0].css}" data-slot="${info.slot}" data-team="0">${TEAMS[0].short}</button>
+              <button type="button" class="team-btn team1 ${info.team === 1 ? 'active' : ''}" style="--team-color:${TEAMS[1].css}" data-slot="${info.slot}" data-team="1">${TEAMS[1].short}</button>
             </div>
           </div>
           <div class="slot-key">✓</div>
@@ -434,7 +461,7 @@ export class UI {
       const x = X(p.pos.x);
       const y = Y(p.pos.z);
       ctx.globalAlpha = p.dead ? 0.28 : 1;
-      ctx.fillStyle = p.teamId === 0 ? '#ff4b42' : '#4b8cff';
+      ctx.fillStyle = TEAMS[p.teamId].css;
       ctx.beginPath();
       ctx.arc(x, y, p.isGK ? 3.1 : 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -666,6 +693,7 @@ export class UI {
   }
 
   setScore(score, time, sudden) {
+    this.setTeamNames();
     this.scoreA.textContent = score[0];
     this.scoreB.textContent = score[1];
     this.clock.textContent = formatTime(time);

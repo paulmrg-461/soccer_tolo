@@ -21,18 +21,18 @@
       <canvas id="radar" width="180" height="122"></canvas>
 
       <div id="scoreboard">
-        <div class="sb-team rojo">
+        <div id="sbTeamA" class="sb-team rojo" style="--team-color:#ff4b42">
           <span class="sb-dot"></span>
-          <span class="sb-name">ROJOS ABERICANOS</span>
+          <span id="sbNameA" class="sb-name">ROJOS ABERICANOS</span>
           <span id="scoreA" class="sb-score">0</span>
         </div>
         <div class="sb-center">
           <div id="clock">3:00</div>
           <div id="rulesTag">SIN REGLAS</div>
         </div>
-        <div class="sb-team azul">
+        <div id="sbTeamB" class="sb-team azul" style="--team-color:#4b8cff">
           <span id="scoreB" class="sb-score">0</span>
-          <span class="sb-name">AZULES SML</span>
+          <span id="sbNameB" class="sb-name">AZULES SML</span>
           <span class="sb-dot"></span>
         </div>
       </div>
@@ -106,6 +106,11 @@
             <h2>JUGADORES</h2>
             <div id="lobbySlots"></div>
 
+            <div class="team-selects">
+              <label>EQUIPO A <select id="teamSelect0"></select></label>
+              <label>EQUIPO B <select id="teamSelect1"></select></label>
+            </div>
+
             <div class="match-settings">
               <div class="setting-row">
                 <span class="setting-label">DURACIÓN</span>
@@ -127,8 +132,8 @@
 
             <div class="lobby-note">
               Pulsá <b>TU BOTÓN DE TIRO</b> para entrar (tecla indicada o cualquier botón del mando Xbox).
-              Máximo 2 por equipo; la IA completa el resto. Después podés cambiar de equipo con los botones
-              <b>ROJOS/AZULES</b> o volviendo a pulsar tu botón de tiro.
+              Máximo 2 por equipo; la IA completa el resto. Después podés cambiar de equipo con
+              <b>los botones de cada equipo</b> o volviendo a pulsar tu botón de tiro.
             </div>
             <button id="startBtn" class="big-btn">JUGAR</button>
             <div class="start-hint">o apretá <kbd>ENTER</kbd> / <kbd>START</kbd></div>

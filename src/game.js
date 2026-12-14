@@ -4,11 +4,12 @@
 // ============================================================
 import * as THREE from 'three';
 import {
-  COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, ROSTER, ITEMS, ITEM_POOL,
+  COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
 import { Streaker } from './streaker.js';
+import { BirdFlock } from './birds.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
@@ -119,19 +120,11 @@ export class Game {
       return ring;
     });
 
+    this.sideTeamIds = [1, 0];
+    this.applyActiveTeams();
     this.players = [];
     this.teams = [[], []];
-    for (let t = 0; t < 2; t++) {
-      for (let i = 0; i < 5; i++) {
-        const cfg = ROSTER[t][i];
-        const p = new Player({
-          cfg, teamId: t, index: i, humanSlot: -1, scene,
-        });
-        p.aiIntent = NEUTRAL;
-        this.players.push(p);
-        this.teams[t].push(p);
-      }
-    }
+    this.buildPlayers();
 
     this.lobbyTeams = [null, null, null, null];
     this.humanEntries = [];
@@ -165,6 +158,8 @@ export class Game {
     this.streakerTimer = rand(28, 48);
     this.lastStreakerAt = -99;
     this.crowdChantTimer = rand(4, 9);
+    this.birdFlocks = [];
+    this.birdTimer = rand(10, 22);
 
     this.placeMenuFormation();
     this.ball.reset();
@@ -181,8 +176,74 @@ export class Game {
       this.ui.showMenu();
       this.ui.renderLobby(this.lobbyInfo());
       this.ui.refreshSettings();
+      this.ui.refreshTeamSelects();
+      this.ui.setTeamNames();
       this.ui.setScore([0, 0], this.matchDuration, false);
     }
+  }
+
+  applyActiveTeams() {
+    const a = TEAM_PRESETS[this.sideTeamIds[0]];
+    const b = TEAM_PRESETS[this.sideTeamIds[1]];
+    TEAMS[0] = { ...a, id: 0, attack: 1 };
+    TEAMS[1] = { ...b, id: 1, attack: -1 };
+    this.arena?.updateTeamColors?.();
+  }
+
+  buildPlayers() {
+    for (const p of this.players) this.scene.remove(p.group);
+    this.players = [];
+    this.teams = [[], []];
+    this.humanEntries = [];
+    for (let t = 0; t < 2; t++) {
+      const roster = TEAMS[t].roster;
+      for (let i = 0; i < 5; i++) {
+        const p = new Player({
+          cfg: roster[i], teamId: t, index: i, humanSlot: -1, scene: this.scene,
+        });
+        p.aiIntent = NEUTRAL;
+        this.players.push(p);
+        this.teams[t].push(p);
+      }
+    }
+  }
+
+  setSideTeam(side, presetId) {
+    if (this.state !== 'menu') return false;
+    if (side !== 0 && side !== 1) return false;
+    if (!Number.isInteger(presetId) || !TEAM_PRESETS[presetId]) return false;
+    if (this.sideTeamIds[1 - side] === presetId) {
+      this.ui?.toast('Ese equipo ya está en la cancha');
+      this.audio.ui();
+      this.ui?.refreshTeamSelects();
+      return false;
+    }
+    this.sideTeamIds[side] = presetId;
+    this.applyActiveTeams();
+    this.buildPlayers();
+    this.assignHumans();
+    this.clearPickups();
+    this.spawnInitialItems();
+    this.clearStreaker();
+    this.clearProjectiles();
+    this.clearBirds();
+    this.ball.reset();
+    this.ball.lastTouch = null;
+    this.possessionTeam = null;
+    this.possessionOwner = null;
+    this.possessionHold = 0;
+    this.voiceOwner = null;
+    this.announcedOwner = null;
+    this.record = [];
+    this.replayFrames = null;
+    this.lastAutoControlAt = -10;
+    this.placeMenuFormation();
+    this.ui?.renderLobby(this.lobbyInfo());
+    this.ui?.refreshTeamSelects();
+    this.ui?.setTeamNames();
+    this.ui?.toast(`EQUIPO ${side === 0 ? 'A' : 'B'}: ${TEAMS[side].name}`);
+    this.audio.ui();
+    return true;
   }
 
   loadSettings() {
@@ -531,6 +592,8 @@ export class Game {
     this.audio.commentReset();
     this.clearStreaker();
     this.clearProjectiles();
+    this.clearBirds();
+    this.birdTimer = rand(10, 22);
     this.streakerTimer = rand(28, 48);
     this.record = [];
     this.replayFrames = null;
@@ -576,6 +639,7 @@ export class Game {
     this.replay = false;
     this.clearStreaker();
     this.clearProjectiles();
+    this.clearBirds();
 
     for (let t = 0; t < 2; t++) {
       const atk = TEAMS[t].attack;
@@ -808,6 +872,7 @@ export class Game {
     this.audio.commentReset();
     this.clearStreaker();
     this.clearProjectiles();
+    this.clearBirds();
     this.audio.startMusic();
     this.ui?.hideEnd();
     this.ui?.hideGoal();
@@ -816,6 +881,8 @@ export class Game {
     this.ui?.showHud(false);
     this.ui?.setScore([0, 0], this.matchDuration, false);
     this.ui?.renderLobby(this.lobbyInfo());
+    this.ui?.refreshTeamSelects();
+    this.ui?.setTeamNames();
     this.assignHumans();
     for (const p of this.players) p.reset(0, 0, p.face);
     this.clearPickups();
@@ -1120,6 +1187,7 @@ export class Game {
     }
     this.updateStreaker(dt);
     this.updateProjectiles(dt);
+    this.updateBirds(dt);
 
     this.ball.update(dt, this);
     this.resolveBallInteractions(dt);
@@ -1802,6 +1870,36 @@ export class Game {
       });
     }
     this.projectiles = [];
+  }
+
+  spawnBirds() {
+    const flock = new BirdFlock(this.scene);
+    this.birdFlocks.push(flock);
+    this.say(fmt(pick(BANNERS.bird)), 'Ave en el barrio', 'info');
+    this.audio.commentBird(this.time);
+    this.audio.crowdSwell(0.25);
+    return true;
+  }
+
+  updateBirds(dt) {
+    this.birdTimer -= dt;
+    if (this.birdTimer <= 0 && this.state === 'play') {
+      this.spawnBirds();
+      this.birdTimer = rand(18, 35);
+    }
+    for (let i = this.birdFlocks.length - 1; i >= 0; i--) {
+      const flock = this.birdFlocks[i];
+      flock.update(dt);
+      if (flock.remove) {
+        flock.dispose();
+        this.birdFlocks.splice(i, 1);
+      }
+    }
+  }
+
+  clearBirds() {
+    for (const flock of this.birdFlocks) flock.dispose();
+    this.birdFlocks = [];
   }
 
   spawnStreaker() {

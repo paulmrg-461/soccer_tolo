@@ -23,8 +23,10 @@ JUGADORES
 - Máximo 2 humanos por equipo. La IA completa los 5 de cada equipo
   (4 jugadores de campo + 1 arquero).
 - En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar.
-  Después puede cambiar de equipo con los botones ROJOS/AZULES
+  Después puede cambiar de lado con los botones de cada equipo
   o volviendo a pulsar su botón de tiro.
+- Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
+  Amarillos Bucarachester y Rosadas Paisa Fe.
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
@@ -114,6 +116,8 @@ CÁMARA Y SONIDO
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
 - La hinchada grita y levanta los brazos desde afuera.
+- Pasan pájaros por el cielo; uno lleva zapatillas. El comentarista
+  avisa con frases como "¡Se metió el Pájaro Quema Maíz!".
 - En momentos picantes se mete un pelado a la cancha: se le puede pegar
   y queda tirado estorbando.
 - Los compañeros IA hacen corridas de apoyo y se abren para el pase.

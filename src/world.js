@@ -383,11 +383,14 @@ function makeGoal(scene, side) {
 
   // cinta de color en los postes
   const tapeColor = side === 0 ? TEAMS[0].accent : TEAMS[1].accent;
+  const tapeMeshes = [];
   for (const sz of [-1, 1]) {
     const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10), mat(tapeColor, { roughness: 0.6 }));
     tape.position.set(x, 0.35, sz * zH);
     group.add(tape);
+    tapeMeshes.push(tape);
   }
+  group.userData.tapeMeshes = tapeMeshes;
 
   scene.add(group);
   return group;
@@ -721,8 +724,7 @@ export function makeArena(scene, renderer) {
   });
 
   // arcos
-  makeGoal(scene, 0);
-  makeGoal(scene, 1);
+  const goals = [makeGoal(scene, 0), makeGoal(scene, 1)];
 
   // tablones bajos a los costados de cada arco (la cancha está cerrada)
   const boardMat = mat(0x2b303a, { roughness: 0.85 });
@@ -896,5 +898,14 @@ export function makeArena(scene, renderer) {
     crowd.update(dt, excitement);
   }
 
-  return { update, updateScore, crowd, dir, hemi, scoreMesh };
+  function updateTeamColors() {
+    goals.forEach((goal, side) => {
+      const color = TEAMS[side].accent;
+      for (const tape of goal.userData.tapeMeshes || []) {
+        tape.material.color.setHex(color);
+      }
+    });
+  }
+
+  return { update, updateScore, updateTeamColors, crowd, dir, hemi, scoreMesh };
 }

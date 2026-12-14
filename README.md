@@ -10,7 +10,7 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
-- **Selección de equipo**: cada jugador puede elegir **Rojos Abericanos** o **Azules SML** desde el lobby con los botones del equipo, o volviendo a pulsar su botón de tiro. Si un equipo está lleno, avisa.
+- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe. En el lobby elegís el equipo de cada lado y cada jugador elige su lado con los botones o volviendo a pulsar su botón de tiro. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
@@ -33,12 +33,16 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
 - **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
 - **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
+- **Pájaros del barrio**: bandadas que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Planteles
 
-- **Rojos Abericanos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
 - **Azules SML:** Cilia Pretel Gallo, Davincho Chito, Elsa Polindo, Aquiles Castro y Rosa Mesa (arquera).
+- **Rojos Abericanos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
+- **Verdes Panaderas:** Hetor Toleado Rico, Juan Erexion, Larry Capija, Larry Canonga y Mari Conazo (arquera).
+- **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
+- **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Tito Cumbia y La Changa.
 
 La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
 
@@ -139,7 +143,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
 - Antes de empezar podés elegir **DURACIÓN** y **DIFICULTAD** en el lobby. Se guarda la última elección.
 - `ENTER` o `START` para empezar.
-- Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones **ROJOS/AZULES** del lobby o volviendo a pulsar su botón de tiro.
+- Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones de cada equipo del lobby o volviendo a pulsar su botón de tiro.
 
 ### Controles Xbox (modo FIFA)
 

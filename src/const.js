@@ -129,6 +129,74 @@ export const ROSTER = [
   ],
 ];
 
+// ============================================================
+//  Equipos seleccionables
+// ============================================================
+const STYLE_VERDE = {
+  name: 'VERDES PANADERAS', short: 'VERDES',
+  color: 0x2fa84f, dark: 0x145c2a, light: 0x7dff9a,
+  accent: 0xffd23f, css: '#3fbf63', cssDark: '#145c2a',
+};
+const STYLE_AMARILLO = {
+  name: 'AMARILLOS BUCARACHESTER', short: 'AMARILLOS',
+  color: 0xffd23f, dark: 0x8a6a00, light: 0xffe98a,
+  accent: 0x2f6df6, css: '#ffd23f', cssDark: '#8a6a00',
+};
+const STYLE_ROSA = {
+  name: 'ROSADAS PAISA FE', short: 'PAISA FE',
+  color: 0xff5b8d, dark: 0x8f1d47, light: 0xff9fbd,
+  accent: 0x38e8ff, css: '#ff5b8d', cssDark: '#8f1d47',
+};
+
+const NEW_SKINS = [0xc98d63, 0xb98a63, 0xe0b088, 0xd9a077, 0xb57a52, 0x9c6b45, 0xd7a27a, 0xd9a066];
+const NEW_HAIRS = [0x24170f, 0x2a1a12, 0x3a2416, 0x17110c, 0x141414, 0x8a2f3d, 0xd8dce2];
+let newPlayerSeq = 0;
+function makeNewPlayer(name, team, opts = {}) {
+  const i = newPlayerSeq++;
+  return {
+    name: name.toUpperCase(), full: name, kind: 'callejero',
+    skin: opts.skin ?? NEW_SKINS[i % NEW_SKINS.length],
+    hair: opts.hair ?? NEW_HAIRS[i % NEW_HAIRS.length],
+    eyeColor: 0x2a1a12,
+    acc: opts.acc || 'ninguno', accColor: opts.accColor || team.accent,
+    hairStyle: opts.hairStyle || 'short', build: opts.build || 1,
+    shirt: team.color, shorts: team.dark, socks: 0xf4f4f4,
+    shoe: opts.shoe || 0x2a2f38, shoeAccent: opts.shoeAccent || team.accent,
+    glasses: !!opts.glasses, beard: !!opts.beard, mustache: !!opts.mustache,
+    number: opts.number ?? ((i % 11) + 2), gk: !!opts.gk,
+  };
+}
+
+const VERDE_ROSTER = [
+  makeNewPlayer('Hetor Toleado Rico', STYLE_VERDE, { number: 7, mustache: true, build: 1.04 }),
+  makeNewPlayer('Juan Erexion', STYLE_VERDE, { number: 10, glasses: true, hairStyle: 'curly' }),
+  makeNewPlayer('Larry Capija', STYLE_VERDE, { number: 5, beard: true }),
+  makeNewPlayer('Larry Canonga', STYLE_VERDE, { number: 9, build: 1.06 }),
+  makeNewPlayer('Mari Conazo', STYLE_VERDE, { number: 1, gk: true, hairStyle: 'bun', build: 0.95 }),
+];
+const AMARILLO_ROSTER = [
+  makeNewPlayer('Elver Gadura', STYLE_AMARILLO, { number: 7, mustache: true }),
+  makeNewPlayer('Steven Oso', STYLE_AMARILLO, { number: 3, glasses: true, hairStyle: 'short' }),
+  makeNewPlayer('Luchin Bolanos', STYLE_AMARILLO, { number: 11, build: 1.02 }),
+  makeNewPlayer('Gabriel Cholillo', STYLE_AMARILLO, { number: 9, beard: true }),
+  makeNewPlayer('Yola Rayo', STYLE_AMARILLO, { number: 1, gk: true, hairStyle: 'bun', build: 0.96 }),
+];
+const ROSA_ROSTER = [
+  makeNewPlayer('Davincho Chotas', STYLE_ROSA, { number: 9, glasses: true, beard: true }),
+  makeNewPlayer('Rosa Melano', STYLE_ROSA, { number: 10, hairStyle: 'curly', build: 0.96 }),
+  makeNewPlayer('Elba Laso', STYLE_ROSA, { number: 1, gk: true, hairStyle: 'bun', build: 0.95 }),
+  makeNewPlayer('Tito Cumbia', STYLE_ROSA, { number: 5, mustache: true }),
+  makeNewPlayer('La Changa', STYLE_ROSA, { number: 3, hairStyle: 'short' }),
+];
+
+export const TEAM_PRESETS = [
+  { ...TEAMS[1], roster: ROSTER[1] },              // Azules SML
+  { ...TEAMS[0], roster: ROSTER[0] },              // Rojos Abericanos
+  { ...STYLE_VERDE, roster: VERDE_ROSTER },        // Verdes Panaderas
+  { ...STYLE_AMARILLO, roster: AMARILLO_ROSTER },  // Amarillos Bucarachester
+  { ...STYLE_ROSA, roster: ROSA_ROSTER },          // Rosadas Paisa Fe
+];
+
 export const GOAL_PHRASES = [
   '¡Sacalo marrano!',
   '¡Yo ya me chume!',
@@ -255,6 +323,7 @@ export const BANNERS = {
   robo: ['¡{p} LE ROBÓ LA PELOTA!', '¡QUÉ ROBITO, {p}!'],
   perro: ['¡SE SOLTÓ CHOCOLATE!', '¡PERRO EN LA CANCHA!', '¡CHOCOLATE OTRA VEZ!'],
   streaker: ['¡SE METIÓ UN PELADO!', '¡UN PELADO EN LA CANCHA!', '¡AGARREN AL PELADO!'],
+  bird: ['¡SE METIÓ EL PÁJARO QUEMA MAÍZ!', '¡SE METIÓ EL PÁJARO QUE MEA GARRAS!', '¡SE METIÓ EL PÁJARO QUE MEA BRASAS!', '¡SE METIÓ EL PÁJARO CON SUELAS!'],
   mortadela: ['¡MORTADELAZO DE {p}!', '¡{p} LE TIRÓ LA MORTADELA!', '¡LE REBOTÓ EN LAS PATAS!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
