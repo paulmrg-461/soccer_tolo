@@ -74,6 +74,9 @@ const HIT_LINES = [
   '¡Un diablo se cayó al agua!',
   '¡En la cabeza no, caballo!',
   '¡Veseputa!',
+  '¡Le rompieron el sin esquinas!',
+  '¡Le quebraron el rasca y huele!',
+  '¡Le dieron por atrás!',
 ];
 
 export class Commentator {
