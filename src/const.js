@@ -139,7 +139,7 @@ export const ROSTER = [
       glasses: true, beard: true, number: 10,
     },
     {
-      name: 'LOLA MERA', full: 'Lola Mera', kind: 'lola', gk: true, size: 'small',
+      name: 'LOLA MERA', full: 'Lola Mera', kind: 'lola', gk: true, size: 'small', gender: 'female',
       skin: 0xb57a52, hair: 0x2a1a12, eyeColor: 0x2b3b70,
       acc: 'dreads', accColor: 0x38e8ff, hairStyle: 'dreads', build: 1.0,
       shirt: 0xe8352f, shorts: 0x2b1a4a, socks: 0xf4f4f4, shoe: 0x38e8ff, shoeAccent: 0xffffff,
@@ -148,7 +148,7 @@ export const ROSTER = [
   ],
   [
     {
-      name: 'CILIA PRETEL GALLO', full: 'Cilia Pretel Gallo', kind: 'cilia', size: 'small',
+      name: 'CILIA PRETEL GALLO', full: 'Cilia Pretel Gallo', kind: 'cilia', size: 'small', gender: 'female',
       skin: 0xd7a27a, hair: 0x8a2f3d, eyeColor: 0x4a2b20,
       acc: 'ruleros', accColor: 0xff77c8, hairStyle: 'curly', build: 0.94,
       shirt: 0x2f6df6, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0xff77c8, shoeAccent: 0xffffff,
@@ -162,7 +162,7 @@ export const ROSTER = [
       glasses: true, beard: true, number: 9,
     },
     {
-      name: 'ELSA POLINDO', full: 'Elsa Polindo', kind: 'elsa', size: 'small',
+      name: 'ELSA POLINDO', full: 'Elsa Polindo', kind: 'elsa', size: 'small', gender: 'female',
       skin: 0xd9a077, hair: 0xd8dce2, eyeColor: 0x5a3b2a,
       acc: 'rodete', accColor: 0x9aa0a8, hairStyle: 'bun', build: 0.95,
       shirt: 0x2f6df6, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0x8a5a2b, shoeAccent: 0xf4f4f4,
@@ -176,7 +176,7 @@ export const ROSTER = [
       mask: true, number: 5,
     },
     {
-      name: 'ROSA MESA', full: 'Rosa Mesa', kind: 'rosa', gk: true, size: 'big',
+      name: 'ROSA MESA', full: 'Rosa Mesa', kind: 'rosa', gk: true, size: 'big', gender: 'female',
       skin: 0xd9a066, hair: 0x2a1b12, eyeColor: 0x2f5d2a,
       acc: 'orejas', accColor: 0x38e8ff, hairStyle: 'short', build: 1.0,
       shirt: 0x2f6df6, shorts: 0x1b2440, socks: 0xf4f4f4, shoe: 0x38e8ff, shoeAccent: 0xffffff,
@@ -225,7 +225,7 @@ function makeNewPlayer(name, team, opts = {}) {
     shirt: team.color, shorts: team.dark, socks: 0xf4f4f4,
     shoe: opts.shoe || 0x2a2f38, shoeAccent: opts.shoeAccent || team.accent,
     glasses: !!opts.glasses, beard: !!opts.beard, mustache: !!opts.mustache,
-    number: opts.number ?? ((i % 11) + 2), gk: !!opts.gk,
+    number: opts.number ?? ((i % 11) + 2), gk: !!opts.gk, gender: opts.gender || 'male',
   };
 }
 
@@ -234,28 +234,28 @@ const VERDE_ROSTER = [
   makeNewPlayer('Juan Erexion', STYLE_VERDE, { number: 10, glasses: true, hairStyle: 'curly', size: 'small' }),
   makeNewPlayer('Larry Capija', STYLE_VERDE, { number: 5, beard: true, size: 'normal' }),
   makeNewPlayer('Larry Canonga', STYLE_VERDE, { number: 9, build: 1.06, size: 'big' }),
-  makeNewPlayer('Mari Conazo', STYLE_VERDE, { number: 1, gk: true, hairStyle: 'bun', build: 0.95, size: 'small' }),
+  makeNewPlayer('Mari Conazo', STYLE_VERDE, { number: 1, gk: true, hairStyle: 'bun', build: 0.95, size: 'small' , gender: 'female'}),
 ];
 const AMARILLO_ROSTER = [
   makeNewPlayer('Elver Gadura', STYLE_AMARILLO, { number: 7, mustache: true, size: 'big' }),
   makeNewPlayer('Steven Oso', STYLE_AMARILLO, { number: 3, glasses: true, hairStyle: 'short', size: 'big' }),
   makeNewPlayer('Luchin Bolanos', STYLE_AMARILLO, { number: 11, build: 1.02, size: 'small' }),
   makeNewPlayer('Gabriel Cholillo', STYLE_AMARILLO, { number: 9, beard: true, size: 'normal' }),
-  makeNewPlayer('Yola Rayo', STYLE_AMARILLO, { number: 1, gk: true, hairStyle: 'bun', build: 0.96, size: 'small' }),
+  makeNewPlayer('Yola Rayo', STYLE_AMARILLO, { number: 1, gk: true, hairStyle: 'bun', build: 0.96, size: 'small' , gender: 'female'}),
 ];
 const ROSA_ROSTER = [
   makeNewPlayer('Davincho Chotas', STYLE_ROSA, { number: 9, glasses: true, beard: true, size: 'small' }),
-  makeNewPlayer('Rosa Melano', STYLE_ROSA, { number: 10, hairStyle: 'curly', build: 0.96, size: 'small' }),
-  makeNewPlayer('Elba Laso', STYLE_ROSA, { number: 1, gk: true, hairStyle: 'bun', build: 0.95, size: 'big' }),
+  makeNewPlayer('Rosa Melano', STYLE_ROSA, { number: 10, hairStyle: 'curly', build: 0.96, size: 'small' , gender: 'female'}),
+  makeNewPlayer('Elba Laso', STYLE_ROSA, { number: 1, gk: true, hairStyle: 'bun', build: 0.95, size: 'big' , gender: 'female'}),
   makeNewPlayer('Pinto Pintolas', STYLE_ROSA, { number: 5, mustache: true, size: 'big' }),
-  makeNewPlayer('La Changa', STYLE_ROSA, { number: 3, hairStyle: 'short', size: 'normal' }),
+  makeNewPlayer('La Changa', STYLE_ROSA, { number: 3, hairStyle: 'short', size: 'normal' , gender: 'female'}),
 ];
 const NARANJA_ROSTER = [
   makeNewPlayer('Tono Tolete', STYLE_NARANJA, { number: 7, mustache: true, size: 'big' }),
-  makeNewPlayer('Mona Lisa', STYLE_NARANJA, { number: 10, hairStyle: 'curly', size: 'small' }),
+  makeNewPlayer('Mona Lisa', STYLE_NARANJA, { number: 10, hairStyle: 'curly', size: 'small' , gender: 'female'}),
   makeNewPlayer('Cachaco Rojas', STYLE_NARANJA, { number: 5, beard: true, size: 'normal' }),
   makeNewPlayer('La Chispa', STYLE_NARANJA, { number: 9, hairStyle: 'short', size: 'small' }),
-  makeNewPlayer('Dona Berta', STYLE_NARANJA, { number: 1, gk: true, hairStyle: 'bun', size: 'big' }),
+  makeNewPlayer('Dona Berta', STYLE_NARANJA, { number: 1, gk: true, hairStyle: 'bun', size: 'big' , gender: 'female'}),
 ];
 
 export const TEAM_PRESETS = [

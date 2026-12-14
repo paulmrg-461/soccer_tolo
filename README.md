@@ -5,6 +5,8 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 
 ![TOLO CALLEJERO 3D](capturas/tolo.png)
 
+![Personajes 3D con animaciones](capturas/personajes.png)
+
 ## Qué es
 
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
@@ -43,7 +45,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Auto-control al recuperar**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
 - **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
-- **Personajes 3D humanos estilizados**: proporciones, caras, peinados, accesorios y equipaciones con números/nombres.
+- **Personajes 3D humanoides con esqueleto y animaciones reales**: modelos CC0 de Quaternius con caras, piel variada, peinados, barba, camisetas, pantalones, medias, botines, números, nombres y escudos. Corren, trotan, esprintan, se cubren, patean, hacen plancha, caen al suelo y se recuperan con animaciones de mezcla suave (`Idle`, `Walk`, `Jog`, `Sprint`, `Crouch`, `Hit`, `Death`, `Punch`, `Roll`).
 - **IA de compañeros**: hacen corridas de apoyo y se abren para recibir el pase; el arquero intenta salir jugando corto si no lo presionan.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara cinematográfica, **cámara lenta** cerca de la definición y las animaciones completas de brazos y piernas.
@@ -93,7 +95,7 @@ Cuando alguien hace un gol, además del nombre del goleador suena uno de los let
 3. Se abre Edge/Chrome en modo aplicación y pantalla completa.
 4. Si el `.bat` no funciona, abrí **`index.html`** con Edge o Chrome.
 
-No requiere instalación, conexión a internet ni assets externos: todo (modelos, texturas, sonido) se genera por código.
+No requiere instalación ni conexión a internet: los modelos 3D, texturas, animaciones, sonido y voz interna van incluidos en `game.bundle.js` y funcionan también abriendo `index.html` con `file://`.
 
 ### Linux
 
@@ -280,7 +282,8 @@ soccer_tolo/
 │   ├── game.js            # estados, reglas, goles, repeticiones, daño
 │   ├── entities.js        # jugador, pelota, pickups, vida/muerte
 │   ├── ai.js              # arqueros y jugadores IA
-│   ├── models.js          # personajes, objetos, pelota, iconos SVG
+│   ├── models.js          # personajes (GLB con respaldo procedural), objetos, pelota, iconos SVG
+│   ├── rigged.js          # carga de GLB, esqueleto, ropa, animaciones y peinados
 │   ├── world.js           # cancha, rejas, arcos, tribuna, ciudad, luces
 │   ├── camera.js          # cámara CALLE / FIFA STREET / TV
 │   ├── fx.js              # partículas, humo, rayos, ondas, estelas
@@ -289,7 +292,9 @@ soccer_tolo/
 │   ├── ui.js              # menú, HUD, pausa, fin, confeti
 │   ├── const.js           # constantes, roster, objetos, teclas
 │   └── utils.js           # matemática y helpers
-├── game.bundle.js         # build listo para jugar (Three.js incluido)
+├── assets/models/         # personajes y animaciones GLB (Quaternius, CC0)
+├── build.mjs              # build de esbuild que embebe los GLB en el bundle
+├── game.bundle.js         # build listo para jugar (Three.js + modelos incluidos)
 ├── JUGAR.bat              # lanzador Windows
 ├── JUGAR.sh               # lanzador Linux
 ├── LEEME.txt              # instrucciones para jugadores
@@ -309,6 +314,8 @@ npm run serve        # http://127.0.0.1:8099
 
 - Three.js r170 + esbuild. Sin frameworks de UI.
 - El bundle es un IIFE clásico para que funcione también abriendo `index.html` con `file://`.
+- `build.mjs` embebe `assets/models/*.glb` con el loader `binary` de esbuild: no hace falta servidor ni red para cargar los personajes 3D.
+- Si los modelos 3D no estuvieran disponibles, el juego cae automáticamente a los personajes procedurales anteriores.
 - `?auto=1..4` arranca una partida de prueba con esa cantidad de jugadores.
 - `?touch=1` fuerza controles táctiles; `?low=1`/`?low=0` fuerza calidad baja/alta.
 - `window.__TOLO__` expone el estado para depuración, incluido `step(segundos)` para pruebas deterministas.
@@ -331,6 +338,8 @@ Este proyecto se construyó usando las skills de `awesome-gamedev-agent-skills` 
 
 Hecho por **DevPaul** con Three.js, WebAudio y ganas de romper todo.  
 Inspirado en el fútbol callejero y en FIFA Street.
+
+**Personajes 3D y animaciones:** [Quaternius](https://quaternius.com) — *Universal Base Characters* y *Universal Animation Library*, licencia **CC0 1.0**. Ver `THIRD_PARTY_NOTICES.md` y `assets/models/LICENSE.txt`.
 
 
 ## Voz interna

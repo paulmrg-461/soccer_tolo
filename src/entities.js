@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { COURT, ITEMS, TEAMS, SLOT_COLORS, SIZE_PROFILES } from './const.js';
 import { makeCharacter, makeBall, makeItemModel, makeNameTag, mat } from './models.js';
+import { applyRigKick } from './rigged.js';
 import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
 
 const P_RADIUS = 0.46;
@@ -39,6 +40,7 @@ export class Player {
       showTag: humanSlot >= 0,
       tag: humanSlot >= 0 ? `P${humanSlot + 1}` : '',
     });
+    this.rig = this.group.userData.rig || null;
     scene.add(this.group);
     // cuerpo más grande o más chico; los marcadores acompañan la escala
     const parts = this.group.userData.parts;
@@ -199,6 +201,7 @@ export class Player {
   reset(x, z, face) {
     this.dead = false;
     this.hp = this.maxHp;
+    if (this.rig) this.rig.reset();
     this.lowHealthSaid = false;
     this.cover = false;
     this.coverLock = 0;
@@ -778,7 +781,7 @@ export class Player {
 
   replayPose() {
     const parts = this.group.userData.parts;
-    return [
+    const pose = [
       this.pos.x, this.pos.z, this.group.rotation.y,
       parts.bodyGroup.rotation.x, parts.bodyGroup.rotation.y, parts.bodyGroup.position.y,
       parts.leftThigh.rotation.x, parts.rightThigh.rotation.x,
@@ -790,9 +793,232 @@ export class Player {
       this.stunTimer > 0 ? 1 : 0,
       this.dead ? 1 : 0,
     ];
+    if (this.rig) {
+      const rig = this.rig;
+      const clipIndex = Math.max(0, rig.clipNames.indexOf(rig.currentName || 'Idle_Loop'));
+      const clipTime = rig.currentAction ? rig.currentAction.time : 0;
+      pose.push(clipIndex, clipTime, this.kickAnim, this.cover ? 1 : 0);
+    }
+    return pose;
+  }
+
+  applyReplayRig(pa, pb, k) {
+    const rig = this.rig;
+    if (!rig) return;
+    const idx = pa[19] | 0;
+    const name = rig.clipNames[idx] || 'Idle_Loop';
+    const act = rig.actions[name];
+    if (!act) return;
+    if (rig.replayAction !== act) {
+      rig.mixer.stopAllAction();
+      act.reset();
+      act.setLoop(THREE.LoopRepeat, Infinity);
+      act.clampWhenFinished = false;
+      act.setEffectiveWeight(1);
+      act.paused = false;
+      act.play();
+      rig.replayAction = act;
+      rig.currentAction = act;
+      rig.currentName = name;
+    }
+    const dur = act.getClip().duration;
+    const tA = pa[20] ?? 0;
+    const tB = pb[20] ?? tA;
+    const idxB = pb[19] ?? idx;
+    const t = idxB === idx ? tA + (tB - tA) * k : tA;
+    act.paused = false;
+    act.time = clamp(t, 0, dur);
+    rig.mixer.update(0);
+    const kickA = pa[21] ?? 0;
+    const kickB = pb[21] ?? kickA;
+    applyRigKick(rig, kickA + (kickB - kickA) * k);
   }
 
   _updateVisual(dt, speed) {
+    if (this.rig) return this._updateRiggedVisual(dt, speed);
+    return this._updateVisualProcedural(dt, speed);
+  }
+
+  _updateRiggedVisual(dt, speed) {
+    const parts = this.group.userData.parts;
+    const rig = this.rig;
+    this.group.position.set(this.pos.x, 0, this.pos.z);
+    this.group.rotation.y = this.face;
+
+    if (speed > 0.4 && this.stunTimer <= 0) {
+      this.animPhase += dt * (6.2 + speed * 1.15);
+    } else {
+      this.animPhase += dt * 1.5;
+    }
+
+    if (rig.replayAction) {
+      rig.mixer.stopAllAction();
+      rig.replayAction = null;
+      rig.currentAction = null;
+      rig.currentName = null;
+    }
+
+    // caído: Death01 queda en el piso estorbando
+    if (this.dead) {
+      if (!rig.deadPlayed) {
+        rig.deadPlayed = true;
+        rig.playOnce('Death01', 0.08, 0.9);
+      }
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
+      rig.mixer.update(dt);
+      parts.stars.visible = false;
+      parts.chargeRing.visible = false;
+      parts.shadow.material.opacity = 0.28;
+      parts.ring.material.opacity = 0.22;
+      parts.ring.scale.setScalar(this.bodyScale);
+      parts.ring.material.color.setHex(0xff4b42);
+      parts.tag.visible = false;
+      this.selectorRing.visible = false;
+      this.selectorArrow.visible = false;
+      this.coverShield.visible = false;
+      this.deadMark.visible = true;
+      this.deadMark.position.y = 1.15 * this.bodyScale + Math.sin(this.animPhase * 2) * 0.04;
+      this.animPhase += dt * 2;
+      this.hpBar.visible = false;
+      this.stamBar.visible = false;
+      parts.torso.material.emissiveIntensity = 0;
+      return;
+    }
+
+    // aturdimiento: cae con Death01 y se recupera al terminar
+    if (this.stunTimer > 0) {
+      if (!rig.stunPlayed) {
+        rig.stunPlayed = true;
+        rig.playOnce('Death01', 0.08, 1.55);
+      }
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
+      rig.mixer.update(dt);
+      applyRigKick(rig, this.kickAnim);
+      parts.stars.visible = true;
+      parts.stars.rotation.y += dt * 5;
+      parts.stars.children.forEach((s, i) => {
+        const a = (i / 3) * TAU + this.animPhase;
+        s.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
+      });
+    } else {
+      if (rig.stunPlayed) {
+        rig.stunPlayed = false;
+        rig.oneShotTimer = 0;
+        rig.oneShotName = null;
+      }
+      parts.stars.visible = false;
+
+      // reacción a golpes
+      const hitNow = this.hitFlash > 0.15;
+      if (hitNow && !rig.hitActive) {
+        rig.hitActive = true;
+        rig.playOnce('Hit_Chest', 0.06, 1.5);
+      } else if (!hitNow) {
+        rig.hitActive = false;
+      }
+
+      // swing de objeto
+      const swingNow = this.itemAnim > 0.26;
+      if (swingNow && !rig.swingActive) {
+        rig.swingActive = true;
+        rig.playOnce('Punch_Cross', 0.06, 2.4);
+      } else if (!swingNow) {
+        rig.swingActive = false;
+      }
+
+      if (rig.oneShotTimer > 0) rig.oneShotTimer = Math.max(0, rig.oneShotTimer - dt);
+      const busy = rig.oneShotTimer > 0;
+
+      let desired = 'Idle_Loop';
+      let ts = 1;
+      if (this.cover) {
+        desired = 'Crouch_Idle_Loop';
+        ts = 1.35;
+      } else if (this.tackleTimer > 0) {
+        desired = 'Crouch_Idle_Loop';
+        ts = 1.5;
+      } else if (speed > 0.35) {
+        if (speed > (this.baseSpeed || 5.4) * 1.08) {
+          desired = 'Sprint_Loop';
+          ts = clamp(speed / 6.6, 0.75, 1.55);
+        } else if (speed > 2.1) {
+          desired = 'Jog_Fwd_Loop';
+          ts = clamp(speed / 4.3, 0.65, 1.5);
+        } else {
+          desired = 'Walk_Loop';
+          ts = clamp(speed / 2.0, 0.7, 1.5);
+        }
+      }
+      if (!busy) {
+        rig.oneShotName = null;
+        rig.playLoop(desired, 0.16, ts);
+      }
+
+      const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0);
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0), 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 12, dt);
+      rig.mixer.update(dt);
+      applyRigKick(rig, this.kickAnim);
+    }
+
+    // cubrirse con X
+    this.coverShield.visible = this.cover;
+    if (this.cover) {
+      this.coverShield.material.opacity = 0.1 + Math.sin(this.animPhase * 4) * 0.04;
+      this.coverShield.scale.setScalar(1 + Math.sin(this.animPhase * 3) * 0.04);
+    } else {
+      this.coverShield.scale.setScalar(1);
+    }
+
+    // anillo de jugador humano + marcador de control
+    const controlColor = this.humanSlot >= 0 ? SLOT_COLORS[this.humanSlot] : this.team.accent;
+    const isControlled = this.humanSlot >= 0;
+    const switchGlow = this.switchFlash > 0 ? Math.min(1, this.switchFlash / 0.45) : 0;
+    const pulse = Math.sin(this.animPhase * 2.2);
+    parts.ring.material.opacity = isControlled
+      ? 0.55 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
+      : 0.0;
+    parts.ring.scale.setScalar(this.bodyScale * (1 + switchGlow * 0.6));
+    parts.ring.material.color.setHex(controlColor);
+    parts.tag.visible = isControlled;
+
+    this.selectorRing.visible = isControlled;
+    this.selectorArrow.visible = isControlled;
+    if (isControlled) {
+      this.selectorRing.material.color.setHex(controlColor);
+      this.selectorRing.material.opacity = 0.24 + (pulse * 0.5 + 0.5) * 0.18 + switchGlow * 0.4;
+      this.selectorRing.scale.setScalar(this.bodyScale * (1 + pulse * 0.025 + switchGlow * 0.35));
+      this.selectorArrow.material.color.setHex(controlColor);
+      this.selectorArrow.position.y = 3.14 * this.bodyScale + Math.sin(this.animPhase * 2.6) * 0.09;
+      this.selectorArrow.rotation.y += dt * 1.5;
+      this.selectorArrow.material.opacity = 0.78 + Math.sin(this.animPhase * 3.2) * 0.18;
+    }
+
+    // carga
+    const chargeVal = this.charging ? this.charge : this.actionCharge;
+    const showCharge = (this.charging && this.charge > 0.02) || (this.crossMode && this.actionCharge > 0.02);
+    parts.chargeRing.visible = showCharge;
+    if (parts.chargeRing.visible) {
+      const s = (0.55 + chargeVal * 0.7) * this.bodyScale;
+      parts.chargeRing.scale.setScalar(s);
+      parts.chargeRing.material.opacity = 0.35 + chargeVal * 0.6;
+      parts.chargeRing.material.color.setHex(
+        this.crossMode
+          ? (chargeVal > 0.62 ? 0xff2b2b : 0xff8a3d)
+          : (chargeVal > 0.92 ? 0xff3b3b : this.team.accent)
+      );
+      parts.chargeRing.rotation.z += dt * 2.5;
+    }
+
+    parts.torso.material.emissiveIntensity = this.hitFlash > 0 ? this.hitFlash * 3 : 0;
+    parts.shadow.material.opacity = 0.34;
+  }
+
+  _updateVisualProcedural(dt, speed) {
     const parts = this.group.userData.parts;
     this.group.position.set(this.pos.x, 0, this.pos.z);
     this.group.rotation.y = this.face;

@@ -14,6 +14,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { loadRiggedAssets } from './rigged.js';
 
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -33,6 +34,14 @@ window.addEventListener('error', (e) => {
 window.addEventListener('unhandledrejection', (e) => {
   console.error(e.reason);
 });
+
+async function boot() {
+  // Cargar los personajes 3D embebidos antes de crear la partida.
+  try {
+    await loadRiggedAssets();
+  } catch (e) {
+    console.warn('No se pudieron cargar los personajes 3D; se usan los procedurales:', e);
+  }
 
 let renderer;
 try {
@@ -170,6 +179,12 @@ window.__TOLO__ = {
     }
   },
 };
-console.log('%c TOLO CALLEJERO 3D %c por DevPaul ',
-  'background:#ffd23f;color:#070a13;font-weight:900;padding:4px 8px;border-radius:4px 0 0 4px',
-  'background:#38e8ff;color:#070a13;font-weight:900;padding:4px 8px;border-radius:0 4px 4px 0');
+  console.log('%c TOLO CALLEJERO 3D %c por DevPaul ',
+    'background:#ffd23f;color:#070a13;font-weight:900;padding:4px 8px;border-radius:4px 0 0 4px',
+    'background:#38e8ff;color:#070a13;font-weight:900;padding:4px 8px;border-radius:0 4px 4px 0');
+}
+
+boot().catch((err) => {
+  console.error(err);
+  fail('No se pudo iniciar el juego:\n\n' + err);
+});

@@ -28,6 +28,9 @@ JUGADORES
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Los jugadores son personajes 3D con animaciones reales (correr, esprintar,
+  cubrirse, patear, caer y levantarse), peinados, barba y ropa de equipo.
+  Los modelos y animaciones son CC0 de Quaternius incluidos en el juego.
 - Se vale todo en este sándwich de salchicha: no hay faltas,
   no hay outs y la pelota nunca sale.
 - Al empezar el partido suena un patrocinador: Mechas el Otro,

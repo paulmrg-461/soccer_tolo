@@ -11,3 +11,22 @@ The internal fallback voice included in `game.bundle.js` uses **meSpeak** (based
 Source files used: `mespeak/src/ESpeak.js`, `mespeak/src/index.js`, `mespeak/src/mespeak_config.json`, `mespeak/voices/es-la.json`.
 
 The rest of TOLO CALLEJERO 3D remains under the MIT license in `LICENSE`.
+
+
+## Personajes 3D y animaciones — Quaternius
+
+Los personajes humanoides y las animaciones incluidos en `game.bundle.js` provienen de:
+
+- **Universal Base Characters (Standard)** — https://quaternius.com/packs/universalbasecharacters.html
+- **Universal Animation Library (Standard)** — https://quaternius.com/packs/universalanimationlibrary.html
+
+Autor: **Quaternius** (https://quaternius.com)
+
+Licencia: **CC0 1.0 Universal (Public Domain Dedication)**  
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Archivos fuente optimizados incluidos en `assets/models/`:
+`player_male.glb`, `player_female.glb`, `player_anims.glb`.
+Las licencias originales están en `assets/models/LICENSE_Universal_Base_Characters.txt` y `assets/models/LICENSE_Universal_Animation_Library.txt`.
+
+Cambios realizados para el juego: texturas reducidas y convertidas, mapas normales/roughness eliminados, animaciones recortadas a las usadas en partida, y ropa de equipo, peinados, números, nombres y escudos agregados por código sobre el esqueleto original.

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { TAU, rand, clamp } from './utils.js';
 import { TEAMS, ITEMS } from './const.js';
+import { makeRiggedCharacter } from './rigged.js';
 
 const matCache = new Map();
 
@@ -521,6 +522,9 @@ function makeArm(sx, cfg, team, isGK) {
 }
 
 export function makeCharacter(cfg, teamId, opts = {}) {
+  // Personajes 3D realistas con esqueleto, ropa y animaciones (si los assets cargaron)
+  const rigged = makeRiggedCharacter(cfg, teamId, opts);
+  if (rigged) return rigged;
   const team = TEAMS[teamId];
   const isGK = !!cfg.gk;
   const group = new THREE.Group();

@@ -1039,18 +1039,23 @@ export class Game {
       parts.bodyGroup.rotation.y = val(4);
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.y = val(5);
-      parts.leftThigh.rotation.x = val(6);
-      parts.rightThigh.rotation.x = val(7);
-      parts.leftShin.rotation.x = val(8);
-      parts.rightShin.rotation.x = val(9);
-      parts.leftUpperArm.rotation.x = val(10);
-      parts.rightUpperArm.rotation.x = val(11);
-      parts.leftUpperArm.rotation.z = val(12);
-      parts.rightUpperArm.rotation.z = val(13);
-      parts.leftForearm.rotation.x = val(14);
-      parts.rightForearm.rotation.x = val(15);
-      parts.head.rotation.x = val(16);
-      parts.stars.visible = !!val(17);
+      if (pl.rig) {
+        pl.applyReplayRig(pa, pb, k);
+        parts.stars.visible = false;
+      } else {
+        parts.leftThigh.rotation.x = val(6);
+        parts.rightThigh.rotation.x = val(7);
+        parts.leftShin.rotation.x = val(8);
+        parts.rightShin.rotation.x = val(9);
+        parts.leftUpperArm.rotation.x = val(10);
+        parts.rightUpperArm.rotation.x = val(11);
+        parts.leftUpperArm.rotation.z = val(12);
+        parts.rightUpperArm.rotation.z = val(13);
+        parts.leftForearm.rotation.x = val(14);
+        parts.rightForearm.rotation.x = val(15);
+        parts.head.rotation.x = val(16);
+        parts.stars.visible = !!val(17);
+      }
       parts.ring.material.opacity = 0;
       pl.coverShield.visible = false;
       pl.selectorRing.visible = false;
