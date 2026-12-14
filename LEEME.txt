@@ -211,7 +211,8 @@ OBJETOS (se recogen caminando)
 
 VIDA Y CAÍDOS
 - Los golpes acumulan daño. Cuando la vida llega a 0, el jugador
-  queda CAÍDO en la cancha.
+  queda CAÍDO en la cancha, tirado en el piso en una pose rara y
+  distinta para cada uno, incluso después de las repeticiones.
 - Los caídos NO desaparecen: estorban, bloquean la pelota y solo
   los puede mover un jugador vivo empujándolos con el cuerpo.
 - No hay respawn durante el partido. En la revancha vuelven todos.

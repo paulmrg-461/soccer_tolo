@@ -198,6 +198,7 @@ export class Player {
     this.pendingFace = null;
     this.footstep = 0;
     this.reaction = rand(0.12, 0.28);
+    this.deathTwist = 0;
   }
 
   get pos2() { return { x: this.pos.x, z: this.pos.z }; }
@@ -208,6 +209,7 @@ export class Player {
     this.dead = false;
     this.hp = this.maxHp;
     this.shockTimer = 0;
+    this.deathTwist = 0;
     if (this.rig) this.rig.reset();
     this.lowHealthSaid = false;
     this.cover = false;
@@ -336,6 +338,8 @@ export class Player {
     this.setItem(null);
     this.itemUses = 0;
     this.stats.deaths++;
+    // pose tirada distinta para cada caído (giro sobre el piso)
+    this.deathTwist = rand(-0.62, 0.62);
     if (game) {
       this.group.userData.parts.stars.visible = false;
     }
@@ -864,11 +868,12 @@ export class Player {
     const name = rig.clipNames[idx] || 'Idle_Loop';
     const act = rig.actions[name];
     if (!act) return;
+    const loop = /_Loop$/.test(name);
     if (rig.replayAction !== act) {
       rig.mixer.stopAllAction();
       act.reset();
-      act.setLoop(THREE.LoopRepeat, Infinity);
-      act.clampWhenFinished = false;
+      act.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      act.clampWhenFinished = !loop;
       act.setEffectiveWeight(1);
       act.paused = false;
       act.play();
@@ -882,7 +887,7 @@ export class Player {
     const idxB = pb[19] ?? idx;
     const t = idxB === idx ? tA + (tB - tA) * k : tA;
     act.paused = false;
-    act.time = clamp(t, 0, dur);
+    act.time = loop ? clamp(t, 0, dur) : clamp(t, 0, Math.max(0, dur - 0.001));
     rig.mixer.update(0);
     const kickA = pa[21] ?? 0;
     const kickB = pb[21] ?? kickA;
@@ -911,16 +916,22 @@ export class Player {
       rig.replayAction = null;
       rig.currentAction = null;
       rig.currentName = null;
+      rig.oneShotTimer = 0;
+      rig.oneShotName = null;
+      rig.hitActive = false;
+      rig.swingActive = false;
     }
 
-    // caído: Death01 queda en el piso estorbando
+    // caído: Death01 queda tirado en el piso estorbando (también tras una repetición)
     if (this.dead) {
       if (!rig.deadPlayed) {
         rig.deadPlayed = true;
-        rig.playOnce('Death01', 0.08, 0.9);
+        rig.playDead(false, rand(0.82, 1.02));
+      } else if (rig.currentName !== 'Death01' || rig.currentAction !== rig.actions['Death01']) {
+        rig.playDead(true, 0.9);
       }
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
-      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, this.deathTwist || 0, 10, dt);
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.x = 0;
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
@@ -946,7 +957,7 @@ export class Player {
 
     // aturdimiento: cae con Death01 y se recupera al terminar
     if (this.stunTimer > 0) {
-      if (!rig.stunPlayed) {
+      if (!rig.stunPlayed || rig.currentName !== 'Death01' || !rig.currentAction) {
         rig.stunPlayed = true;
         rig.playOnce('Death01', 0.08, 1.55);
       }
@@ -1100,6 +1111,7 @@ export class Player {
     // caído: queda en el piso estorbando, no desaparece
     if (this.dead) {
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.52, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, this.deathTwist || 0, 10, dt);
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.x = 0;
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.24, 10, dt);

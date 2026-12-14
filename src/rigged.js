@@ -637,6 +637,20 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
         this.oneShotTimer = actions[name].getClip().duration / Math.max(0.1, timeScale);
         return true;
       },
+      playDead(immediate = false, timeScale = 0.9) {
+        const act = actions['Death01'];
+        if (!act) return false;
+        if (this.currentName === 'Death01' && this.currentAction === act) return true;
+        rigPlay(this, 'Death01', { loop: false, fade: immediate ? 0 : 0.08, timeScale, force: true });
+        this.oneShotName = 'Death01';
+        this.oneShotTimer = act.getClip().duration / Math.max(0.1, timeScale);
+        if (immediate) {
+          act.time = act.getClip().duration;
+          act.paused = true;
+          this.mixer.update(0);
+        }
+        return true;
+      },
       reset() {
         this.mixer.stopAllAction();
         this.currentAction = null;

@@ -34,7 +34,9 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Objetos 3D detallados**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto.
 
 ![Objetos 3D del juego](capturas/objetos.png)
-- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
+- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio.
+
+![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
