@@ -22,6 +22,7 @@ export class GameAudio {
     this._noiseBuf = null;
     this.lastHitAt = 0;
     this.lastFartAt = 0;
+    this.lastDogYelpAt = 0;
     this.volMusic = 0.7;
     this.volSfx = 0.85;
     this.volVoice = 0.95;
@@ -399,6 +400,30 @@ export class GameAudio {
   dog() {
     this._tone(340, 0.08, { type: 'square', gain: 0.06, slide: 0.7 });
     this._tone(280, 0.1, { type: 'square', gain: 0.05, slide: 0.6, delay: 0.12 });
+  }
+
+  // Chillido de perro estilo remix (100% sintetizado con WebAudio,
+  // sin archivos externos): chillido agudo, stutter y cola de quejido.
+  dogYelp(power = 1) {
+    if (!this.ready) return;
+    const now = performance.now();
+    if (now - this.lastDogYelpAt < 110) return;
+    this.lastDogYelpAt = now;
+    const p = clamp(power, 0.6, 1.4);
+    const base = 900 + rand(-70, 70);
+    this._tone(base, 0.13, { type: 'sawtooth', gain: 0.11 * p, slide: 1.8, attack: 0.012 });
+    this._tone(base * 1.5, 0.12, { type: 'triangle', gain: 0.09 * p, slide: 1.5, delay: 0.018, attack: 0.008 });
+    this._tone(base * 2.05, 0.15, { type: 'sine', gain: 0.075 * p, slide: 0.5, delay: 0.075 });
+    this._tone(base * 1.15, 0.17, { type: 'sawtooth', gain: 0.085 * p, slide: 0.48, delay: 0.34 });
+    this._tone(base * 1.7, 0.12, { type: 'triangle', gain: 0.06 * p, slide: 0.65, delay: 0.39 });
+    for (let i = 0; i < 3; i++) {
+      this._tone(base * (1.55 - i * 0.13), 0.055, {
+        type: 'square', gain: 0.05 * p, slide: 0.55, delay: 0.16 + i * 0.072,
+      });
+    }
+    this._noise(0.11, { gain: 0.07 * p, freq: 2300, q: 2.2, filter: 'bandpass', delay: 0.015, sweep: 0.5 });
+    this._noise(0.2, { gain: 0.055 * p, freq: 1300, q: 1.5, filter: 'bandpass', delay: 0.05, sweep: 0.35 });
+    this._noise(0.18, { gain: 0.04 * p, freq: 1800, q: 1.8, filter: 'bandpass', delay: 0.35, sweep: 0.45 });
   }
 
   // ---------------------------------------------------------

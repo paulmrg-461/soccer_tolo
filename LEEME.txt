@@ -157,6 +157,15 @@ CONTROLES XBOX (MODO FIFA)
                como "Salve el alma, porque el cuerpo ya esta podrido".
   START ...... Pausa.
 
+AYUDAS EN PANTALLA
+- Al cargar X aparece una mira en el arco rival: mové el stick para
+  elegir el palo y soltá para patear.
+- Al cargar B aparece un cono en el piso con el alcance y direccion
+  del objeto que tenés o de la plancha.
+- Si apretás pase o plancha justo antes de salir de un aturdimiento,
+  el juego lo guarda 0.18s y lo ejecuta al recuperarte.
+- Si pasás a un rival con el amague, recuperás 8 de aire.
+
 TECLADO (4 jugadores)
   P1: WASD + ESPACIO(X) + E(A) + R(Y) + Q(B) + SHIFT + F(cambiar)
   P2: FLECHAS + .(X) + ,(A) + RSHIFT(Y) + /(B) + RCTRL + \(cambiar)
@@ -249,8 +258,10 @@ BANDAS / EXTRAS
 - Al terminar se muestra la figura del partido (MVP) con sus números.
 - Repetición automática de los goles en cámara lenta (X para saltar).
 - Trosky el perro (modelo 3D animado) entra a robar la pelota. Los
-  pájaros que cruzan el cielo también son modelos 3D. Tiene vida y barra:
-  se le puede pegar con objetos, planchas o taser hasta matarlo.
+  pájaros que cruzan el cielo también son modelos 3D. Ahora es más
+  fácil de matar (32 de vida), corre hacia afuera y suelta la pelota
+  al escapar o al ser golpeado, así no se queda trabada. Al golpearlo
+  suena un chillido de perro estilo remix sintetizado con WebAudio.
   Dice "¡Cojan al Trosky!", "¡Perro desgraciado!", "¡Perro infeliz!",
   "¡Sueltala perro care caballo!" y "¡Tragatela toda perra!".
   La IA se aparta del humo del pedo y el perro se espanta con el pedo.

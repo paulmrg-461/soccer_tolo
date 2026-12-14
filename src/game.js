@@ -11,11 +11,32 @@ import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
 import { BirdFlock } from './birds.js';
 import { makeDogRig } from './creatures.js';
-import { makeNameTag, makeItemModel, mat } from './models.js';
+import { makeNameTag, makeItemModel, mat, canvasTexture } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
   clamp, damp, dist2, fmt, pick, rand, randInt, chance, choice, TAU, formatTime,
 } from './utils.js';
+
+const CONE_SEGS = 18;
+function updateConeMesh(mesh, range, arc) {
+  const cache = mesh.userData;
+  if (cache.arc === arc && Math.abs((cache.range || 0) - range) < 0.05) return;
+  cache.arc = arc;
+  cache.range = range;
+  const pos = [];
+  for (let i = 0; i < CONE_SEGS; i++) {
+    const a0 = -arc / 2 + (arc * i) / CONE_SEGS;
+    const a1 = -arc / 2 + (arc * (i + 1)) / CONE_SEGS;
+    pos.push(
+      0, 0, 0,
+      Math.sin(a0) * range, 0, Math.cos(a0) * range,
+      Math.sin(a1) * range, 0, Math.cos(a1) * range
+    );
+  }
+  const geo = mesh.geometry;
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeBoundingSphere();
+}
 
 const SPAWNS = [
   { x: -6.5, z: -8.2 }, { x: 6.5, z: 8.2 }, { x: -11.5, z: 0 },
@@ -135,6 +156,51 @@ export class Game {
       return ring;
     });
 
+    // Mira de tiro (en la boca del arco) y cono de barrido/objeto para los humanos
+    const aimTex = canvasTexture(128, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 34, 0, TAU);
+      ctx.stroke();
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, 6); ctx.lineTo(w / 2, 30);
+      ctx.moveTo(w / 2, 98); ctx.lineTo(w / 2, 122);
+      ctx.moveTo(6, h / 2); ctx.lineTo(30, h / 2);
+      ctx.moveTo(98, h / 2); ctx.lineTo(122, h / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 7, 0, TAU);
+      ctx.fill();
+    });
+    this.aimMarks = SLOT_COLORS.map((color) => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: aimTex, color, transparent: true, opacity: 0.85,
+        depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      sprite.scale.set(0.85, 0.85, 1);
+      sprite.visible = false;
+      sprite.renderOrder = 5;
+      scene.add(sprite);
+      return sprite;
+    });
+    this.aimCones = SLOT_COLORS.map((color) => {
+      const geo = new THREE.BufferGeometry();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide,
+      }));
+      mesh.position.y = 0.04;
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 1;
+      updateConeMesh(mesh, 2.6, 1.2);
+      scene.add(mesh);
+      return mesh;
+    });
+
     this.fartRings = [];
     this._fartRingIdx = 0;
     const fartRingGeo = new THREE.RingGeometry(2.45, 2.8, 36);
@@ -206,7 +272,7 @@ export class Game {
     this.dogGroup.add(this.dogHpBar);
     this.dog = {
       active: false, dead: false, x: -28, z: 0, dir: 1, speed: 6, t: 0,
-      hp: 70, maxHp: 70, stunTimer: 0, hitFlash: 0,
+      hp: 32, maxHp: 32, stunTimer: 0, hitFlash: 0,
       carrying: false, carryTime: 0, exitX: 0, exitZ: 0,
       fx: 1, fz: 0, lineCd: 0, deadTimer: 0, isDog: true,
       pos: new THREE.Vector3(-28, 0, 0),
@@ -819,8 +885,38 @@ export class Game {
     }
   }
 
+  _shotAimTarget(p) {
+    const goalX = p.team.attack * COURT.halfL;
+    const centerZ = clamp(
+      -this.ball.pos.z * 0.7,
+      -COURT.goalW + 0.55,
+      COURT.goalW - 0.55
+    );
+    let targetZ = centerZ;
+    const it = p.aiIntent;
+    if (p.humanSlot >= 0 && it) {
+      const al = Math.hypot(it.mx || 0, it.mz || 0);
+      if (al > 0.25) {
+        const cgx = goalX - this.ball.pos.x;
+        const cgz = centerZ - this.ball.pos.z;
+        const cl = Math.hypot(cgx, cgz) || 1;
+        const cNx = cgx / cl, cNz = cgz / cl;
+        const latX = -cNz, latZ = cNx;
+        const side = (it.mx / al) * latX + (it.mz / al) * latZ;
+        targetZ = clamp(
+          centerZ + side * (COURT.goalW - 0.7),
+          -COURT.goalW + 0.55,
+          COURT.goalW - 0.55
+        );
+      }
+    }
+    return { x: goalX - p.team.attack * 0.12, y: 1.18, z: targetZ };
+  }
+
   updateTargetIndicators() {
     for (const ring of this.targetRings) ring.visible = false;
+    for (const mark of this.aimMarks) mark.visible = false;
+    for (const cone of this.aimCones) cone.visible = false;
     if (this.state !== 'play') return;
     for (const e of this.humanEntries) {
       const p = e.player;
@@ -835,18 +931,64 @@ export class Game {
         // Defendiendo o pelota suelta: a quién pasaría el control con LT.
         target = this.findSwitchTarget(e.slot);
       }
-      if (!target) continue;
-      const ring = this.targetRings[e.slot];
-      ring.position.set(target.pos.x, 0.035, target.pos.z);
-      ring.visible = true;
-      const pulse = Math.sin(this.time * 5 + e.slot);
-      ring.material.opacity = 0.28 + pulse * 0.09;
-      ring.scale.setScalar(1 + pulse * 0.035);
+      if (target) {
+        const ring = this.targetRings[e.slot];
+        ring.position.set(target.pos.x, 0.035, target.pos.z);
+        ring.visible = true;
+        const pulse = Math.sin(this.time * 5 + e.slot);
+        ring.material.opacity = 0.28 + pulse * 0.09;
+        ring.scale.setScalar(1 + pulse * 0.035);
+      }
+
+      // Mira de tiro mientras cargás X con la pelota.
+      if (p.charging && p.charge > 0.02 && this.ballNear(p, 1.95)) {
+        const mark = this.aimMarks[e.slot];
+        if (mark) {
+          const aim = this._shotAimTarget(p);
+          mark.position.set(aim.x, aim.y, aim.z);
+          const pulse = 1 + Math.sin(this.time * 9 + e.slot) * 0.06;
+          const s = (0.62 + p.charge * 0.42) * pulse;
+          mark.scale.set(s, s, 1);
+          mark.material.opacity = 0.55 + p.charge * 0.4;
+          mark.visible = true;
+        }
+      }
+
+      // Cono de alcance para objeto o plancha mientras cargás B.
+      if (p.crossMode) {
+        const cone = this.aimCones[e.slot];
+        if (!cone) continue;
+        let range, arc, color;
+        if (p.crossMode === 'item' && p.item && ITEMS[p.item]) {
+          const def = ITEMS[p.item];
+          range = def.range * (1 + Math.max(0, p.actionCharge - 0.4) * 0.22);
+          arc = def.arc;
+          color = new THREE.Color(def.color).getHex();
+        } else if (p.crossMode === 'tackle') {
+          const ch = clamp(p.actionCharge, 0, 1);
+          range = (13.5 + ch * 1.15 * 4.5) * (0.24 + ch * 0.26);
+          arc = 0.55;
+          color = SLOT_COLORS[e.slot];
+        } else {
+          continue;
+        }
+        const al = Math.hypot(p.aimX || 0, p.aimZ || 0);
+        const dx = al > 0.25 ? p.aimX / al : Math.sin(p.face);
+        const dz = al > 0.25 ? p.aimZ / al : Math.cos(p.face);
+        updateConeMesh(cone, range, arc);
+        cone.position.set(p.pos.x, 0.04, p.pos.z);
+        cone.rotation.y = Math.atan2(dx, dz);
+        cone.material.color.setHex(color);
+        cone.material.opacity = 0.17 + p.actionCharge * 0.12;
+        cone.visible = true;
+      }
     }
   }
 
   hideTargetIndicators() {
     for (const ring of this.targetRings) ring.visible = false;
+    for (const mark of this.aimMarks) mark.visible = false;
+    for (const cone of this.aimCones) cone.visible = false;
   }
 
   _setTag(p, slot) {
@@ -1365,6 +1507,7 @@ export class Game {
     const small = victim && victim.size === 'small';
     const line = small ? '¡Olee Meloyito!' : '¡Oleee Meloyo!';
     this.say(line, `${dribbler.cfg.name} se la pintó a ${victim ? victim.cfg.name : 'la defensa'}`, 'info');
+    if (dribbler && !dribbler.dead) dribbler.stamina = Math.min(100, dribbler.stamina + 8);
     this.audio.commentDribble(small, this.time);
     this.audio.crowdSwell(small ? 0.3 : 0.45);
     this.haptic(20);
@@ -2691,12 +2834,14 @@ export class Game {
     if (d.carrying || d.dead) return;
     d.carrying = true;
     d.carryTime = 0;
+    // El perro corre hacia afuera de la cancha (no se clava en el borde):
+    // al cruzar el límite escapa y suelta la pelota.
     if (chance(0.5)) {
-      d.exitX = clamp(d.x + rand(-7, 7), -COURT.halfL + 2, COURT.halfL - 2);
-      d.exitZ = (chance(0.5) ? 1 : -1) * (COURT.halfW - 1.2);
+      d.exitX = (chance(0.5) ? 1 : -1) * (COURT.halfL + 1.8);
+      d.exitZ = clamp(d.z + rand(-5, 5), -COURT.halfW + 2, COURT.halfW - 2);
     } else {
-      d.exitZ = clamp(d.z + rand(-6, 6), -COURT.halfW + 2, COURT.halfW - 2);
-      d.exitX = (chance(0.5) ? 1 : -1) * (COURT.halfL - 1.2);
+      d.exitZ = (chance(0.5) ? 1 : -1) * (COURT.halfW + 1.8);
+      d.exitX = clamp(d.x + rand(-7, 7), -COURT.halfL + 2, COURT.halfL - 2);
     }
     this.ball.vel.set(0, 0, 0);
     this.ball.lastTouch = null;
@@ -2716,13 +2861,15 @@ export class Game {
     const bx = clamp(d.x + d.fx * 0.65, -COURT.halfL + 0.7, COURT.halfL - 0.7);
     const bz = clamp(d.z + d.fz * 0.65, -COURT.halfW + 0.7, COURT.halfW - 0.7);
     this.ball.pos.set(bx, 0.55, bz);
+    this.ball.prev.copy(this.ball.pos);
+    this.ball.group.position.copy(this.ball.pos);
     const px = inward ? -d.fx : nx;
     const pz = inward ? -d.fz : nz;
-    this.ball.vel.x = px * 6 + rand(-2, 2);
-    this.ball.vel.z = pz * 6 + rand(-2, 2);
-    this.ball.vel.y = 2.6;
+    this.ball.vel.set(px * 6 + rand(-2, 2), 2.6, pz * 6 + rand(-2, 2));
     this.ball.lastTouch = null;
+    this.ball.lastKick = null;
     this.ball.looseTimer = 0.55;
+    this.ball.goalCooldown = Math.max(this.ball.goalCooldown, 0.25);
   }
 
   dogEscape() {
@@ -2752,7 +2899,7 @@ export class Game {
     this.fx.blood({ x: dog.x, y: 0.6, z: dog.z }, { x: nx, z: nz }, Math.min(14, 5 + dmg * 0.2), dmg >= 30);
     this.fx.damage({ x: dog.x, y: 1.05, z: dog.z }, dmg, dmg >= 30 ? '#ff3b3b' : '#ffd23f', dmg >= 30);
     this.audio.hit(itemType === 'tackle' ? 'hit' : (def.sound || 'hit'));
-    this.audio.dog();
+    if (dog.hp > 0) this.audio.dogYelp(clamp(dmg / 22, 0.72, 1.25));
     if (source && source.humanSlot >= 0) this.input.rumble(source.humanSlot, 0.35, 0.25, 90);
     if (this.dogRig) this.dogRig.once(chance(0.5) ? 'Idle_HitReact_Left' : 'Idle_HitReact_Right', 0.06, 1.5);
     if (dog.lineCd <= 0) {
@@ -2782,7 +2929,7 @@ export class Game {
     this.fx.blood({ x: dog.x, y: 0.7, z: dog.z }, { x: dog.fx, z: dog.fz }, 24, true);
     this.fx.damage({ x: dog.x, y: 1.05, z: dog.z }, dog.maxHp, '#ff3b3b', true);
     this._sayDog('kill');
-    this.audio.dog();
+    this.audio.dogYelp(1.35);
     this.camera.addTrauma(0.22);
     if (source && source.stats) source.stats.hits++;
   }
@@ -2845,7 +2992,7 @@ export class Game {
           this.ball.vel.set(0, 0, 0);
           this.ball.group.position.copy(this.ball.pos);
           this.ball.lastTouch = null;
-          if (d.carryTime > 8 || Math.abs(d.x) > COURT.halfL - 0.6 || Math.abs(d.z) > COURT.halfW - 0.6) {
+          if (d.carryTime > 5 || Math.abs(d.x) > COURT.halfL - 0.6 || Math.abs(d.z) > COURT.halfW - 0.6 || dist < 0.45) {
             this.dogEscape();
             return;
           }

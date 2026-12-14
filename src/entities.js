@@ -184,6 +184,9 @@ export class Player {
     this._prevItem = false;
     this._prevLong = false;
     this._prevCross = false;
+    this.bufShort = 0;
+    this.bufLong = 0;
+    this.bufCross = 0;
     this.actionCharge = 0;
     this.crossMode = null;
     this._tackleActive = false;
@@ -263,6 +266,13 @@ export class Player {
     this.coverShield.visible = false;
     this.actionCharge = 0;
     this.crossMode = null;
+    this.bufShort = 0;
+    this.bufLong = 0;
+    this.bufCross = 0;
+    this._prevShort = false;
+    this._prevLong = false;
+    this._prevCross = false;
+    this._prevItem = false;
     this._tackleActive = false;
     this.aiTimer = 0;
     this.aiState = null;
@@ -440,6 +450,31 @@ export class Player {
     const playing = game.state === 'play';
     const locked = !playing || this.stunTimer > 0;
 
+    // Buffer corto de acciones: si apretás pase/plancha durante un aturdimiento,
+    // se ejecuta apenas te recuperás en vez de perderse.
+    const wasShort = !!this._prevShort;
+    const wasLong = !!this._prevLong;
+    const wasCrossHeld = !!this._prevCross;
+    const shortNow = !!intent.shortPressed && !wasShort;
+    const longNow = !!intent.longPressed && !wasLong;
+    const crossNow = !!intent.crossPressed && !wasCrossHeld;
+    const crossReleaseNow = !intent.crossHeld && wasCrossHeld;
+    this._prevShort = !!intent.shortPressed;
+    this._prevLong = !!intent.longPressed;
+    this._prevCross = !!intent.crossHeld;
+    this.bufShort = Math.max(0, this.bufShort - dt);
+    this.bufLong = Math.max(0, this.bufLong - dt);
+    this.bufCross = Math.max(0, this.bufCross - dt);
+    if (playing) {
+      if (shortNow) this.bufShort = 0.18;
+      if (longNow) this.bufLong = 0.18;
+      if (crossNow) this.bufCross = 0.18;
+    } else {
+      this.bufShort = 0;
+      this.bufLong = 0;
+      this.bufCross = 0;
+    }
+
     // fin de plancha: si fue brutal y no acertó, queda pagando
     if (wasTackling && this.tackleTimer <= 0 && this._tackleActive) {
       this._tackleActive = false;
@@ -589,15 +624,12 @@ export class Player {
     }
 
     // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
-    const shortEdge = !!intent.shortPressed && !this._prevShort;
-    const longEdge = !!intent.longPressed && !this._prevLong;
+    const shortEdge = this.bufShort > 0;
+    const longEdge = this.bufLong > 0;
     const itemEdge = !!intent.itemPressed && !this._prevItem;
-    const crossEdge = !!intent.crossPressed && !this._prevCross;
-    const crossRelease = !intent.crossHeld && this._prevCross;
-    this._prevShort = !!intent.shortPressed;
-    this._prevLong = !!intent.longPressed;
+    const crossEdge = this.bufCross > 0;
+    const crossRelease = crossReleaseNow;
     this._prevItem = !!intent.itemPressed;
-    this._prevCross = !!intent.crossHeld;
 
     if (!locked) {
       // X sostenido cerca de la pelota = carga de tiro
@@ -609,13 +641,20 @@ export class Player {
         this.releaseShot(game, intent);
       }
 
-      if (shortEdge) this.doPass(game, intent);
-      if (longEdge && nearBall) this.doLongPass(game, intent);
+      if (shortEdge && nearBall) {
+        this.bufShort = 0;
+        this.doPass(game, intent);
+      }
+      if (longEdge && nearBall) {
+        this.bufLong = 0;
+        this.doLongPass(game, intent);
+      }
       if (itemEdge) this.useAction(game, 0.3);
 
       // B: centro si tiene la pelota; si no, objeto o plancha (sostenido = guascazo/planchazo brutal)
       const canCross = nearBall && !enemyPossession;
       if (crossEdge) {
+        this.bufCross = 0;
         if (canCross) {
           this.doCross(game);
           this.crossMode = null;
