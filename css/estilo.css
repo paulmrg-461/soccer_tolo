@@ -948,9 +948,25 @@ body.touch #toast { bottom: 175px; }
   cursor: pointer;
 }
 .settings-toggles input { accent-color: var(--verde); }
+.test-sound-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.voice-status {
+  margin: 0 auto 8px;
+  max-width: 520px;
+  font-size: 8px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: #9fb0c8;
+  text-transform: uppercase;
+}
+.voice-status.warn { color: #ffb03a; }
 .test-sound-btn {
   display: block;
-  margin: 0 auto 8px;
+  margin: 0;
   padding: 6px 14px;
   border-radius: 7px;
   border: 1px solid rgba(56, 232, 255, 0.4);

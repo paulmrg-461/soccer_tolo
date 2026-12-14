@@ -91,6 +91,8 @@ export class UI {
     this.settingsClose = $('settingsClose');
     this.settingsDone = $('settingsDone');
     this.testSound = $('testSound');
+    this.testVoice = $('testVoice');
+    this.voiceStatus = $('voiceStatus');
     this.settingsOpen = false;
     this.volMusic = $('volMusic');
     this.volSfx = $('volSfx');
@@ -146,6 +148,17 @@ export class UI {
       this.game.audio.unlock();
       this.game.audio.kick(1);
       this.toast('SONIDO DE PRUEBA');
+    });
+    if (this.testVoice) this.testVoice.addEventListener('click', () => {
+      const voice = this.game.audio.voice;
+      this.game.audio.unlock();
+      const info = voice.getVoiceInfo();
+      if (info.native || (info.web && info.system > 0)) {
+        voice.say('Probando la voz del comentarista.', { priority: 3, rate: 1.05, pitch: 0.82 });
+        this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.voice || 'SISTEMA'}`);
+      } else {
+        this.toast('SIN VOCES DEL SISTEMA · INSTALÁ SPEECH-DISPATCHER Y ESPEAK-NG');
+      }
     });
     if (this.settingsModal) {
       this.settingsModal.addEventListener('click', (e) => { if (e.target === this.settingsModal) this.closeSettings(); });
@@ -457,6 +470,19 @@ export class UI {
     if (this.optBlood) this.optBlood.checked = s.blood !== false;
     if (this.optParticles) this.optParticles.checked = s.particles !== false;
     if (this.optShake) this.optShake.checked = s.shake !== false;
+    if (this.voiceStatus) {
+      const info = this.game.audio.voice.getVoiceInfo();
+      if (info.native) {
+        this.voiceStatus.textContent = 'VOZ: TTS NATIVO DE ANDROID';
+        this.voiceStatus.classList.remove('warn');
+      } else if (info.web && info.system > 0) {
+        this.voiceStatus.textContent = `VOZ: ${info.voice || 'SISTEMA'} · ${info.system} VOCES`;
+        this.voiceStatus.classList.remove('warn');
+      } else {
+        this.voiceStatus.textContent = 'SIN VOCES DEL SISTEMA · EN LINUX INSTALÁ: sudo apt install speech-dispatcher espeak-ng';
+        this.voiceStatus.classList.add('warn');
+      }
+    }
   }
 
   openSettings() {

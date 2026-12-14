@@ -103,6 +103,14 @@ O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
 
 `JUGAR.sh` lanza Chromium con audio habilitado aunque no haya gesto previo, y el juego reanuda el `AudioContext` en cada clic o tecla. Si no suena, abrí **AJUSTES → PROBAR SONIDO**, revisá el volumen de Linux/PipeWire y probá con Chrome o Chromium actualizado.
 
+Para las narraciones por voz en Linux, Chrome necesita voces de `speech-dispatcher`. Si en **AJUSTES** aparece **SIN VOCES DEL SISTEMA**, instalá:
+
+```bash
+sudo apt install speech-dispatcher espeak-ng
+```
+
+Después recargá el juego y probá **AJUSTES → PROBAR VOZ**.
+
 ### APK para Android (instalación directa)
 
 Hay un APK listo para instalar:

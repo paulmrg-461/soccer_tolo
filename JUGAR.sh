@@ -8,7 +8,7 @@ URL="file://$(pwd)/index.html"
 
 for BIN in google-chrome google-chrome-stable chromium chromium-browser; do
   if command -v "$BIN" >/dev/null 2>&1; then
-    exec "$BIN" --app="$URL" --start-fullscreen --disable-features=Translate --autoplay-policy=no-user-gesture-required "$@"
+    exec "$BIN" --app="$URL" --start-fullscreen --disable-features=Translate --autoplay-policy=no-user-gesture-required --enable-speech-dispatcher "$@"
   fi
 done
 

@@ -170,11 +170,25 @@ export class Commentator {
     this.lastStreaker = -99;
     this.lastBird = -99;
     this._watchdog = null;
+    this._voiceRetry = null;
+    this._voicePolls = 0;
+    this.voiceCount = 0;
     if (this.web) {
       this._loadVoices();
       try {
         window.speechSynthesis.onvoiceschanged = () => this._loadVoices();
+        if (window.speechSynthesis.addEventListener) {
+          window.speechSynthesis.addEventListener('voiceschanged', () => this._loadVoices());
+        }
       } catch (e) { /* algunos navegadores no lo permiten */ }
+      this._voiceRetry = setInterval(() => {
+        this._voicePolls++;
+        this._loadVoices();
+        if (this.voiceCount > 0 || this._voicePolls > 12) {
+          clearInterval(this._voiceRetry);
+          this._voiceRetry = null;
+        }
+      }, 500);
     }
   }
 
@@ -186,15 +200,33 @@ export class Commentator {
     } catch (e) {
       return;
     }
-    const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang || ''));
-    if (!spanish.length) {
+    this.voiceCount = voices.length;
+    if (!voices.length) {
       this.voice = null;
       return;
     }
-    // Preferimos una voz latina y, si se puede, masculina de narrador.
-    const latin = spanish.find((v) => /(mex|méx|latam|us|419|ar|co|cl|pe)/i.test(`${v.lang} ${v.name}`));
-    const male = spanish.find((v) => /(jorge|diego|raúl|raul|pablo|miguel|carlos|enrique|hombre|male)/i.test(v.name || ''));
-    this.voice = latin || male || spanish[0];
+    const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang || ''));
+    if (spanish.length) {
+      // Preferimos una voz latina y, si se puede, masculina de narrador.
+      const latin = spanish.find((v) => /(mex|méx|latam|us|419|ar|co|cl|pe)/i.test(`${v.lang} ${v.name}`));
+      const male = spanish.find((v) => /(jorge|diego|raúl|raul|pablo|miguel|carlos|enrique|hombre|male)/i.test(v.name || ''));
+      this.voice = latin || male || spanish[0];
+    } else {
+      // Si el sistema solo tiene voces en otro idioma, usarlas igual antes que quedarse mudo.
+      this.voice = voices[0];
+    }
+  }
+
+  getVoiceInfo() {
+    let system = this.voiceCount;
+    try { system = this.web ? (window.speechSynthesis.getVoices() || []).length : 0; } catch (e) { /* noop */ }
+    return {
+      native: !!this.native,
+      web: !!this.web,
+      system,
+      voice: this.voice ? this.voice.name : null,
+      lang: this.voice ? this.voice.lang : null,
+    };
   }
 
   // Desbloquea la voz dentro de un gesto del usuario (inicio de partida).
@@ -205,6 +237,7 @@ export class Commentator {
     }
     if (!this.web) return;
     try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       const u = new window.SpeechSynthesisUtterance(' ');
       u.lang = this.voice?.lang || 'es-MX';
       u.volume = 0.01;
@@ -288,6 +321,7 @@ export class Commentator {
 
   _pump() {
     if (!this.web || this.muted || this.speaking || !this.queue.length) return;
+    if (!this.voice) this._loadVoices();
     const item = this.queue.shift();
     const Utter = window.SpeechSynthesisUtterance;
     let u;
@@ -297,7 +331,8 @@ export class Commentator {
       return;
     }
     if (this.voice) u.voice = this.voice;
-    u.lang = this.voice?.lang || 'es-MX';
+    u.lang = this.voice?.lang || (typeof navigator !== 'undefined' && navigator.language) || 'es-MX';
+    try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) { /* noop */ }
     u.rate = item.rate;
     u.pitch = item.pitch;
     u.volume = item.volume;
@@ -315,7 +350,11 @@ export class Commentator {
       this._pump();
     };
     u.onend = done;
-    u.onerror = done;
+    u.onerror = () => {
+      // Si falla la primera vez, reintentar cargando voces nuevas.
+      if (this._voicePolls <= 12) this._loadVoices();
+      done();
+    };
     // Por si el navegador nunca dispara onend.
     const ms = Math.max(1600, item.text.length * 135 + 1200);
     this._watchdog = setTimeout(done, ms);
