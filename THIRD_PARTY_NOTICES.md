@@ -22,7 +22,7 @@ Los personajes humanoides y las animaciones incluidos en `game.bundle.js` provie
 
 Autor: **Quaternius** (https://quaternius.com)
 
-Licencia: **CC0 1.0 Universal (Public Domain Dedication)**  
+Licencia: **CC0 1.0 Universal (Public Domain Dedication)**
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Archivos fuente optimizados incluidos en `assets/models/`:
