@@ -340,6 +340,10 @@ export class GameAudio {
   // ---------------------------------------------------------
   // Comentarista en español
   // ---------------------------------------------------------
+  commentSponsor(line) {
+    return this.voice ? this.voice.sponsor(line) : false;
+  }
+
   commentPossession(name, now) {
     return this.voice ? this.voice.possession(name, now) : false;
   }

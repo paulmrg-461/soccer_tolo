@@ -30,6 +30,8 @@ JUGADORES
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
 - Se vale todo en este sándwich de salchicha: no hay faltas,
   no hay outs y la pelota nunca sale.
+- Al empezar el partido suena un patrocinador: Mechas el Otro,
+  Lácteos Barmelas, Masmelos Jalo, Arepa Nochas o Panadería la Ocho.
 - Cada equipo mezcla GRANDES (más vida, fuerza y aguante, más lentos)
   y HÁBILES (más rápidos, mejor control, stamina y carga de tiro).
   En la grilla de equipos cada uno tiene su etiqueta.

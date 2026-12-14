@@ -19,6 +19,15 @@ export const MAX_HUMANS = 4;
 export const MAX_PER_TEAM = 2;
 export const RULES_TEXT = 'SE VALE TODO EN ESTE SÁNDWICH DE SALCHICHA';
 
+// Sponsors que se anuncian al empezar el partido.
+export const SPONSORS = [
+  'Con el patrocinio de Mechas el Otro.',
+  'Lácteos Barmelas: prueba el mejor queso Barmelas.',
+  'Masmelos Jalo.',
+  'Arepa Nochas.',
+  'Panadería la Ocho: los mejores pan ochos de la ciudad.',
+];
+
 // Perfiles de cuerpo: los grandes aguantan y pegan más; los hábiles corren y controlan mejor.
 export const SIZE_PROFILES = {
   big: {

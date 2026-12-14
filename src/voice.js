@@ -276,6 +276,10 @@ export class Commentator {
     }
   }
 
+  sponsor(line) {
+    return this.say(line, { priority: 1, rate: 1.02, pitch: 0.84 });
+  }
+
   possession(name, now) {
     if (now - this.lastPossession < 2.6) return false;
     const line = this._pick(POSSESSION_LINES).replace('{p}', name);

@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import {
-  COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
+  COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
@@ -91,6 +91,8 @@ export class Game {
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
+    this.sponsorLine = null;
+    this.sponsorTimer = 0;
     this.hitStop = 0;
     this.excitement = 0;
     this.cameraMode = 0;
@@ -589,6 +591,8 @@ export class Game {
     this.input.joinEnabled = false;
     this.time = 0;
     this.lastAutoControlAt = -10;
+    this.sponsorLine = pick(SPONSORS);
+    this.sponsorTimer = 0;
     this.audio.commentReset();
     this.fx.clearBlood?.();
     this.clearStreaker();
@@ -1052,6 +1056,7 @@ export class Game {
         this.audio.startMusic();
         this.say('¡A JUGAR!', 'Se vale todo. Con objetos.', 'go');
         this.audio.commentStart();
+        this.sponsorTimer = 1.6;
         this.audio.crowdSwell(0.5);
       }
       return;
@@ -1080,6 +1085,17 @@ export class Game {
     }
 
     if (this.state !== 'play') return;
+
+    // aviso de patrocinador al arrancar
+    if (this.sponsorTimer > 0) {
+      this.sponsorTimer -= dt;
+      if (this.sponsorTimer <= 0 && this.sponsorLine) {
+        const line = this.sponsorLine;
+        this.sponsorLine = null;
+        this.say('PATROCINADOR OFICIAL', line, 'info');
+        this.audio.commentSponsor(line);
+      }
+    }
 
     // si no quedó nadie vivo, se termina el partido (no hay nadie que mueva la pelota)
     if (this.players.every((p) => p.dead)) {

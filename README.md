@@ -41,6 +41,18 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Pájaros del barrio**: bandadas que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
+## Patrocinadores
+
+Al empezar cada partido, el comentarista anuncia uno de los patrocinadores:
+
+- **Mechas el Otro**.
+- **Lácteos Barmelas**: prueba el mejor queso Barmelas.
+- **Masmelos Jalo**.
+- **Arepa Nochas**.
+- **Panadería la Ocho**: los mejores pan ochos de la ciudad.
+
+![Patrocinador oficial](capturas/patrocinador.png)
+
 ## Planteles
 
 - **Azules SML:** Cilia Pretel Gallo, Davincho Chito, Elsa Polindo, Aquiles Castro y Rosa Mesa (arquera).
