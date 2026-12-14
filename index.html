@@ -182,6 +182,7 @@
     <!-- ================= EQUIPOS / ALINEACIONES ================= -->
     <div id="teamsModal" class="overlay hidden">
       <div class="panel teams-panel">
+        <button type="button" id="teamsClose" class="modal-close" aria-label="Cerrar">✕</button>
         <div class="panel-kicker">EQUIPOS Y ALINEACIONES</div>
         <h2>ELEGÍ LOS EQUIPOS</h2>
         <div class="teams-board">
@@ -198,7 +199,7 @@
         <div class="teams-actions">
           <button type="button" id="teamsDone" class="big-btn">LISTO</button>
         </div>
-        <div class="start-hint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar</div>
+        <div class="start-hint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar<br><small>Teclado: <kbd>←↑→↓</kbd> mover · <kbd>ENTER</kbd> elegir · <kbd>ESC</kbd> volver</small></div>
       </div>
     </div>
 
@@ -206,6 +207,20 @@
     <div id="pause" class="overlay hidden">
       <div class="panel pause-panel">
         <div class="panel-kicker">PARTIDO EN PAUSA</div>
+        <div class="pause-score">
+          <div class="ps-team" id="pauseSideA">
+            <span id="pauseCrestA"></span>
+            <b id="pauseNameA">ROJOS ABERICANOS</b>
+          </div>
+          <div class="ps-mid">
+            <span id="pauseScore">0 - 0</span>
+            <small id="pauseClock">3:00</small>
+          </div>
+          <div class="ps-team right" id="pauseSideB">
+            <b id="pauseNameB">AZULES SML</b>
+            <span id="pauseCrestB"></span>
+          </div>
+        </div>
         <h2>PAUSA</h2>
         <button id="resumeBtn" class="big-btn">SEGUIR JUGANDO</button>
         <div class="pause-row">
@@ -215,8 +230,17 @@
           <button id="camBtn">CÁMARA: CALLE</button>
           <button id="fullBtn">PANTALLA COMPLETA</button>
         </div>
+        <div id="pauseStats" class="pause-stats"></div>
+        <div class="pause-help-title">AYUDA RÁPIDA</div>
         <div class="pause-controls">
-          <b>X</b> tiro/cubrirse · <b>A</b> pase corto · <b>Y</b> pase largo/arquero · <b>B</b> centro/objeto/plancha · <b>RT</b> sprint · <b>LT</b> cambiar / amague
+          <span><kbd>X</kbd> tiro / cubrirse</span>
+          <span><kbd>A</kbd> pase corto</span>
+          <span><kbd>Y</kbd> pase largo / arquero</span>
+          <span><kbd>B</kbd> centro / objeto / plancha</span>
+          <span><kbd>RT</kbd> sprint</span>
+          <span><kbd>LT</kbd> cambiar / amague</span>
+          <span><kbd>START</kbd> seguir</span>
+          <span><kbd>ESC</kbd> pausa</span>
         </div>
       </div>
     </div>

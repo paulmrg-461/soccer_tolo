@@ -1416,6 +1416,18 @@ export class Game {
         continue;
       }
       if (p.stunTimer > 0) continue;
+      // plancha: además de barrer rivales, pica la pelota suelta una vez
+      if (p.tackleTimer > 0 && !p._tackleBallHit && d < 1.3 && ball.pos.y < 0.9) {
+        p._tackleBallHit = true;
+        const power = 9 + (p.tacklePower || 1) * 3.2;
+        const f = p.forward;
+        ball.vel.x = f.x * power + p.vel.x * 0.25;
+        ball.vel.z = f.z * power + p.vel.z * 0.25;
+        ball.vel.y = Math.max(ball.vel.y, 1.1);
+        ball.lastTouch = p;
+        this.audio.bounce(0.4);
+        this.fx.dust(ball.pos, { x: f.x, z: f.z }, 0xbfae94);
+      }
       if (d < 0.78) {
         const incoming = Math.hypot(ball.vel.x, ball.vel.z);
         const towardOwn = ball.vel.x * -p.team.attack > 1;
@@ -1585,6 +1597,8 @@ export class Game {
       let score;
       if (aim) {
         const dot = (dx / d) * aim.x + (dz / d) * aim.z;
+        // si apuntás claramente a otro lado, el pase va al espacio, no al más cercano.
+        if (dot < (long ? 0.12 : 0.22)) continue;
         score = dot * (long ? 10 : 12)
           + forward * (long ? 0.3 : 0.25)
           + open * (long ? 0.8 : 0.9)
@@ -1604,7 +1618,12 @@ export class Game {
     const aim = this._aimDir(player, intent);
     let dir;
     if (best) {
-      dir = { x: best.pos.x - player.pos.x, z: best.pos.z - player.pos.z };
+      const bd = Math.hypot(best.pos.x - player.pos.x, best.pos.z - player.pos.z);
+      const lead = clamp(bd / 60, 0.08, 0.3);
+      dir = {
+        x: best.pos.x + best.vel.x * lead - player.pos.x,
+        z: best.pos.z + best.vel.z * lead - player.pos.z,
+      };
     } else if (aim) {
       dir = { x: aim.x * 10, z: aim.z * 10 };
     } else {
@@ -1624,7 +1643,10 @@ export class Game {
     const aim = this._aimDir(player, intent);
     let dir;
     if (best) {
-      dir = { x: best.pos.x - player.pos.x + player.team.attack * 2.5, z: best.pos.z - player.pos.z };
+      dir = {
+        x: best.pos.x + best.vel.x * 0.28 - player.pos.x + player.team.attack * 2.5,
+        z: best.pos.z + best.vel.z * 0.28 - player.pos.z,
+      };
     } else if (aim) {
       dir = { x: aim.x * 10, z: aim.z * 10 };
     } else {

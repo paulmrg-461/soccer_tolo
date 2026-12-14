@@ -709,6 +709,7 @@ export class Player {
     this.tackleHits = 0;
     this.tackleHit = new Set();
     this._tackleActive = true;
+    this._tackleBallHit = false;
     this.charging = false;
     this.charge = 0;
     this.stats.tackles++;

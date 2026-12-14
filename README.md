@@ -10,7 +10,7 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
-- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. No se puede repetir el mismo equipo en ambos lados.
+- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
@@ -179,13 +179,21 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 
 ## Mecánicas
 
+![HUD con ayuda contextual](capturas/hud.png)
+
+- **Ayuda contextual**: la tarjeta de cada jugador te dice qué puede hacer en ese momento (tirar, pasar, centro, plancha, cubrirse, usar objeto o soltar el sprint si se quedó sin aire). Cambia sola según la situación.
+- **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, las estadísticas de tus jugadores y un recordatorio de todos los controles.
 - **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.
+- **Pase al espacio**: si apuntás claramente hacia otro lado, el pase sale hacia esa dirección en vez de buscar al compañero más cercano. Los pases cortos y largos calculan una pequeña ventaja para el receptor que viene corriendo.
+- **Plancha**: además de barrer rivales, si pasa cerca de una pelota suelta la pica hacia adelante una vez. Sirve para robar sin depender del choque.
 - **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
 - **Partido**: 3 minutos; empate → muerte súbita.
+
+![Pausa con marcador y ayuda rápida](capturas/pausa.png)
 
 ## Estructura
 

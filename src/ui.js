@@ -56,6 +56,15 @@ export class UI {
     this.cameraTag = $('cameraTag');
     this.muteBtn = $('muteBtn');
     this.camBtn = $('camBtn');
+    this.pauseScore = $('pauseScore');
+    this.pauseClock = $('pauseClock');
+    this.pauseSideA = $('pauseSideA');
+    this.pauseSideB = $('pauseSideB');
+    this.pauseCrestA = $('pauseCrestA');
+    this.pauseCrestB = $('pauseCrestB');
+    this.pauseNameA = $('pauseNameA');
+    this.pauseNameB = $('pauseNameB');
+    this.pauseStats = $('pauseStats');
     this.endTitle = $('endTitle');
     this.endScore = $('endScore');
     this.endStats = $('endStats');
@@ -66,6 +75,7 @@ export class UI {
     this.teamsModal = $('teamsModal');
     this.teamsBtn = $('teamsBtn');
     this.teamsDone = $('teamsDone');
+    this.teamsClose = $('teamsClose');
     this.teamsGrids = [$('teamsGrid0'), $('teamsGrid1')];
     this.lineupsPreview = $('lineupsPreview');
     this.matchSideA = $('matchSideA');
@@ -82,6 +92,7 @@ export class UI {
     this._navLastY = 0;
     if (this.teamsBtn) this.teamsBtn.addEventListener('click', () => this.openTeams());
     if (this.teamsDone) this.teamsDone.addEventListener('click', () => this.closeTeams());
+    if (this.teamsClose) this.teamsClose.addEventListener('click', () => this.closeTeams());
     if (this.teamsModal) {
       this.teamsModal.addEventListener('click', (e) => {
         if (e.target === this.teamsModal) this.closeTeams();
@@ -100,6 +111,9 @@ export class UI {
         this.renderTeamBoard();
       });
     });
+    this._onTeamsKey = (e) => this.handleTeamsKey(e);
+    window.addEventListener('keydown', this._onTeamsKey, true);
+
     this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
     this.goalName = $('goalName');
@@ -372,6 +386,24 @@ export class UI {
     this.game.audio.ui();
   }
 
+  handleTeamsKey(e) {
+    if (!this.teamsOpen) return;
+    let handled = true;
+    switch (e.code) {
+      case 'ArrowLeft': case 'KeyA': this.navMove(-1, 0); break;
+      case 'ArrowRight': case 'KeyD': this.navMove(1, 0); break;
+      case 'ArrowUp': case 'KeyW': this.navMove(0, -1); break;
+      case 'ArrowDown': case 'KeyS': this.navMove(0, 1); break;
+      case 'Enter': case 'NumpadEnter': case 'Space': this.navSelect(); break;
+      case 'Escape': case 'Backspace': this.closeTeams(); break;
+      default: handled = false;
+    }
+    if (handled) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+
   navMove(dx, dy) {
     if (!this.teamsOpen) return;
     if (dx) this.navTeam = (this.navTeam + dx + TEAM_PRESETS.length) % TEAM_PRESETS.length;
@@ -569,7 +601,8 @@ export class UI {
         <div class="card-bottom">
           <span class="item-slot none">SIN OBJETO</span>
           <span class="stam"><i></i></span>
-        </div>`;
+        </div>
+        <div class="card-tip"></div>`;
       this.cardsEl.appendChild(div);
       const row = document.createElement('div');
       row.className = 'pm hidden';
@@ -590,10 +623,13 @@ export class UI {
         hpnum: div.querySelector('.hpnum'),
         item: div.querySelector('.item-slot'),
         stam: div.querySelector('.stam i'),
+        tip: div.querySelector('.card-tip'),
         lastItem: null,
         lastHp: -1,
         lastStam: -1,
         lastDead: null,
+        lastTip: null,
+        lastTipWarn: null,
       });
     }
   }
@@ -677,6 +713,34 @@ export class UI {
     ctx.stroke();
   }
 
+  _tipFor(p, game) {
+    if (p.dead) return { text: 'CAÍDO · TE EMPUJAN', warn: true };
+    if (p.stunTimer > 0) return { text: 'ATURDIDO...', warn: true };
+    if (p.charging) {
+      const word = p.charge > 0.9 ? 'BOMBAZO' : p.charge > 0.62 ? 'DURO' : p.charge > 0.3 ? 'MEDIO' : 'SUAVE';
+      return { text: `SOLTÁ X · ${word}`, warn: p.charge > 0.9 };
+    }
+    if (p.crossMode === 'item') return { text: 'SOLTÁ B · GOLPE FUERTE', warn: true };
+    if (p.crossMode === 'tackle') return { text: 'SOLTÁ B · PLANCHA', warn: true };
+    if (p.staminaBlocked) return { text: 'SIN AIRE · RECUPERÁ', warn: true };
+    const hasBall = game.possessionOwner === p || game.ballNear(p, 1.9);
+    if (p.item && p.itemCooldown <= 0 && !hasBall) {
+      const uses = p.itemUses > 1 ? ` x${p.itemUses}` : '';
+      return { text: `B USAR ${ITEMS[p.item].name.toUpperCase()}${uses}`, warn: false };
+    }
+    if (hasBall) {
+      if (p.isGK) {
+        return { text: this.touchDevice ? 'A PASAR · Y LARGO' : 'A PASAR · Y LARGO · X DESPEJAR', warn: false };
+      }
+      return {
+        text: this.touchDevice ? 'X TIRAR · A PASAR · B CENTRO' : 'X TIRAR · A PASAR · Y LARGO · B CENTRO',
+        warn: false,
+      };
+    }
+    if (game.possessionTeam === p.teamId) return { text: 'APOYÁ · RT SPRINT · LT CAMBIA', warn: false };
+    return { text: 'B PLANCHA · X CUBRIRTE · LT CAMBIA', warn: false };
+  }
+
   frame(game) {
     let anyPower = false;
     if (this._radarAt < 0 || game.time < this._radarAt || game.time - this._radarAt > 0.07) {
@@ -749,6 +813,18 @@ export class UI {
       }
     }
 
+    // ayuda contextual por jugador: qué puede hacer ahora mismo
+    for (const c of this.cards) {
+      const tip = this._tipFor(c.player, game);
+      const warn = !!tip.warn;
+      if (tip.text !== c.lastTip || warn !== c.lastTipWarn) {
+        c.tip.textContent = tip.text;
+        c.tip.classList.toggle('warn', warn);
+        c.lastTip = tip.text;
+        c.lastTipWarn = warn;
+      }
+    }
+
     // charge visual en la tarjeta
     for (const c of this.cards) {
       const p = c.player;
@@ -817,9 +893,28 @@ export class UI {
 
   showPause() {
     this.hidePowerMeters();
-    this.pause.classList.remove('hidden');
     this.setMuted(this.game.audio.muted);
     this.setCameraMode(this.game.rig.mode);
+
+    const game = this.game;
+    if (this.pauseScore) this.pauseScore.textContent = `${game.score[0]} - ${game.score[1]}`;
+    if (this.pauseClock) this.pauseClock.textContent = formatTime(game.matchTime);
+    if (this.pauseNameA) this.pauseNameA.textContent = TEAMS[0].name;
+    if (this.pauseNameB) this.pauseNameB.textContent = TEAMS[1].name;
+    if (this.pauseSideA) this.pauseSideA.style.setProperty('--team-color', TEAMS[0].css);
+    if (this.pauseSideB) this.pauseSideB.style.setProperty('--team-color', TEAMS[1].css);
+    if (this.pauseCrestA) this.pauseCrestA.innerHTML = this.teamCrest(TEAMS[0], 26);
+    if (this.pauseCrestB) this.pauseCrestB.innerHTML = this.teamCrest(TEAMS[1], 26);
+    if (this.pauseStats) {
+      this.pauseStats.innerHTML = game.humanEntries.map((e) => {
+        const st = e.player.stats;
+        return `<span class="pause-stat" style="--slot-color:${SLOT_CSS[e.slot]}">
+          <b>P${e.slot + 1}</b> ${st.goals} G · ${st.hits} GOLPES${st.kills ? ` · ${st.kills} BAJAS` : ''}
+        </span>`;
+      }).join('');
+    }
+
+    this.pause.classList.remove('hidden');
   }
 
   hidePause() {

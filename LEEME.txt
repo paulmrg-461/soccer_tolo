@@ -32,6 +32,7 @@ JUGADORES
   Amarillos Bucarachester y Rosadas Paisa Fe.
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
+  Teclado: flechas mueven, ENTER elige y ESC vuelve.
 - Antes de JUGAR elegí duración (2, 3 o 5 minutos) y dificultad
   (Fácil, Normal o Duro). Se guarda para la próxima vez.
 - Enter o START para empezar.
@@ -40,10 +41,18 @@ JUGADORES
 - Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
 - Sobre tu jugador aparece una barra de stamina cuando sprintás;
   si se vacía, no puede esprintar hasta recuperarse.
+- La tarjeta de cada jugador muestra una ayuda corta: qué botón usar
+  para tirar, pasar, cubrirse, hacer plancha o usar el objeto.
+- Pausá con ESC o START: ves marcador, reloj, escudos, tus estadísticas
+  y todos los controles.
 - Arriba hay un radar con la cancha, la pelota y todos los jugadores;
   los que controlás tienen un aro de color.
 - Defendiendo, el anillo de tu color marca al compañero que
   tomarías al pulsar LT. Con pelota marca al receptor del pase.
+- Si apuntás a un lado con el stick, el pase sale para ese lado
+  aunque no haya compañero: es un pase al espacio. Los pases
+  calculan la carrera del receptor.
+- La plancha también pica una pelota suelta si pasa cerca.
 - El jugador que controlás tiene una flecha flotante y un anillo de color:
   P1 amarillo, P2 cyan, P3 rosa, P4 verde.
 - Con un solo humano por equipo, al recuperar la pelota el control pasa
