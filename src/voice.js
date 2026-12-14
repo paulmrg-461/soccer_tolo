@@ -103,6 +103,11 @@ const HIT_LINES = [
   '¡Me descalabraste el cerebelo!',
   '¡Quedé caminando con las BasHue!',
   '¡Me dejaste viringo!',
+  '¡Le quebraron el tres narices!',
+  '¡Casi le quiebran la venavarice!',
+  '¡Ese muchacho patea con las 2 patas!',
+  '¡A {p} le gusta de res y de cerdo!',
+  '¡A {p} se le entra el aguita por el patio!',
   '¡Casi lo deshueva!',
   '¡Le pegaron por atras!',
   '¡Le dieron por atras!',
@@ -336,9 +341,10 @@ export class Commentator {
     return ok;
   }
 
-  hit(now, itemType = null) {
+  hit(now, itemType = null, name = null) {
     if (now - this.lastHit < 2.0) return false;
-    const line = itemType === 'chancla' ? this._pick(CHANCLA_LINES) : this._pick(HIT_LINES);
+    const line = (itemType === 'chancla' ? this._pick(CHANCLA_LINES) : this._pick(HIT_LINES))
+      .replace('{p}', name || 'ALGUIEN');
     const ok = this.say(line, { priority: 2, rate: 1.18, pitch: 0.78 });
     if (ok) this.lastHit = now;
     return ok;

@@ -112,7 +112,10 @@ VOZ / COMENTARISTA
   "¡Ay bruta, me pegaste muy duro!", "¡Bruusco animal!",
   "¡Estúpida, me pegaste duro!", "¡Chooo niño, así tan brusco no!",
   "¡Me descalabraste el cerebelo!", "¡Quedé caminando con las BasHue!",
-  "¡Me dejaste viringo!",
+  "¡Me dejaste viringo!", "¡Le quebraron el tres narices!",
+  "¡Casi le quiebran la venavarice!", "¡Ese muchacho patea con las 2 patas!",
+  "¡A [jugador] le gusta de res y de cerdo!",
+  "¡A [jugador] se le entra el aguita por el patio!",
   "¡Tócámela a ver, Gabriel!",
   "¡Ven a Mbappé y se hacen popó!" y más.
 - Cuando un jugador queda con poca vida dice "¡Yo ya me chume,
