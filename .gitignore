@@ -7,3 +7,5 @@ capturas/*.tmp
 
 android/build/
 apk/*.idsig
+windows/.stage/
+windows/.cache/

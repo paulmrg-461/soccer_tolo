@@ -1,7 +1,7 @@
 # TOLO CALLEJERO 3D
 
 **Fútbol callejero sin reglas, en 3D, para 1 a 4 jugadores.**  
-Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
+Creado por **DevPaul**. Corre en **Windows (app nativa instalable), Linux y Android** (APK).
 
 ![TOLO CALLEJERO 3D](capturas/tolo.png)
 
@@ -91,14 +91,26 @@ La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT*
 
 Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!**, **¡Ven a Mbappé y se hacen popó!**, **¡Manos de mantequilla!**, **¡Se chumó hasta la pecueca!**, **¡Le rebota una mortadela en las patas!**, **¡Cristo Lolaver!**, **¡Verdad de Cristo!**, **¡Un diablo se cayó al agua!**, **¡Messi Medio sin Chumar!**, **¡Messi Medio sin Campurrear!** o **¡Boris el Animal!**.
 
-## Cómo jugar en Windows
+## Cómo jugar en Windows (app nativa instalable)
 
-1. Descomprimí la carpeta.
-2. Doble clic en **`JUGAR.bat`**.
-3. Se abre Edge/Chrome en modo aplicación y pantalla completa.
-4. Si el `.bat` no funciona, abrí **`index.html`** con Edge o Chrome.
+Hay un instalador nativo listo para Windows 10/11 de 64 bits:
 
-No requiere instalación ni conexión a internet: los modelos 3D, texturas, animaciones, sonido y voz interna van incluidos en `game.bundle.js` y funcionan también abriendo `index.html` con `file://`.
+**[`windows/TOLO-CALLEJERO-3D-Setup.exe`](windows/TOLO-CALLEJERO-3D-Setup.exe)** (~74 MB)
+
+1. Descargá el instalador y hacé doble clic.
+2. Seguí los pasos del instalador (se instala por usuario en `%LOCALAPPDATA%\Programs\TOLO CALLEJERO 3D`).
+3. Se crean accesos directos en el **Escritorio** y el **menú Inicio**.
+4. Abrilo y jugá: es una **ventana nativa propia** con su propio motor incluido, **sin navegador, sin barra de direcciones y sin pestañas**. No necesita internet ni Edge/Chrome instalados.
+5. Se desinstala desde **Inicio → Desinstalar TOLO CALLEJERO 3D** o desde **Configuración → Aplicaciones**.
+
+- **F11** alterna entre pantalla completa y ventana.
+- **Alt + F4** cierra el juego.
+- Incluye los modelos 3D, texturas, animaciones, sonido y voz interna; todo funciona **offline**.
+- La app pesa ~74 MB porque incluye su runtime gráfico propio.
+
+### Alternativa sin instalar (navegador)
+
+La carpeta también se puede abrir sin instalar nada: doble clic en **`JUGAR.bat`** (abre Edge/Chrome en modo aplicación) o abrí **`index.html`** con Chrome/Edge. Los modelos 3D, texturas, animaciones, sonido y voz interna van incluidos en `game.bundle.js` y funcionan también con `file://`.
 
 ### Linux
 
@@ -183,7 +195,7 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 
 **Rendimiento:** en táctil se activa automáticamente el modo bajo (sin sombras dinámicas y pixel ratio 1). Se puede forzar con `?low=1` en cualquier equipo o desactivar en táctil con `?low=0`. `?touch=1` fuerza el modo táctil en un navegador de escritorio.
 
-> La versión de navegador no necesita instalación. Para jugar sin navegador en Android, usá el APK de `apk/TOLO-CALLEJERO.apk`.
+> Para Windows hay instalador nativo en `windows/TOLO-CALLEJERO-3D-Setup.exe`. Para Android, usá el APK de `apk/TOLO-CALLEJERO.apk`.
 
 ### Menú
 
@@ -303,7 +315,13 @@ soccer_tolo/
 ├── JUGAR.sh               # lanzador Linux
 ├── LEEME.txt              # instrucciones para jugadores
 ├── capturas/              # capturas del juego
-├── package.json           # build reproducible con esbuild
+├── windows/               # app nativa Windows (Electron + instalador NSIS)
+│   ├── main.cjs           # proceso principal de Electron
+│   ├── installer.nsi      # script del instalador NSIS
+│   ├── build-windows.mjs  # build del instalador sin necesitar Windows/Wine
+│   ├── icon.ico           # icono de la app e instalador
+│   └── TOLO-CALLEJERO-3D-Setup.exe  # instalador listo
+├── package.json           # build reproducible con esbuild y Electron Packager
 └── LICENSE
 ```
 
@@ -311,14 +329,18 @@ soccer_tolo/
 
 ```bash
 npm install
-npm run build        # bundle minificado
-npm run build:debug  # bundle legible
-npm run serve        # http://127.0.0.1:8099
+npm run build          # bundle minificado
+npm run build:debug    # bundle legible
+npm run build:windows  # instalador nativo de Windows (descarga Electron + NSIS)
+npm run build:apk      # APK de Android (requiere SDK)
+npm run serve          # http://127.0.0.1:8099
 ```
+
+El build de Windows usa **Electron 32 (win32-x64)** y **NSIS 3.13**; se puede generar directamente desde Linux sin Wine ni Windows. Si falta `node_modules`, ejecutá `npm install` antes.
 
 - Three.js r170 + esbuild. Sin frameworks de UI.
 - El bundle es un IIFE clásico para que funcione también abriendo `index.html` con `file://`.
-- `build.mjs` embebe `assets/models/*.glb` con el loader `binary` de esbuild: no hace falta servidor ni red para cargar los personajes 3D.
+- `build.mjs` embebe `assets/models/*.glb` como data URL base64 (decodificada con `atob`, compatible con navegadores, WebView de Android y Electron): no hace falta servidor ni red para cargar los modelos 3D.
 - Si los modelos 3D no estuvieran disponibles, el juego cae automáticamente a los personajes procedurales anteriores.
 - `?auto=1..4` arranca una partida de prueba con esa cantidad de jugadores.
 - `?touch=1` fuerza controles táctiles; `?low=1`/`?low=0` fuerza calidad baja/alta.
@@ -344,6 +366,8 @@ Hecho por **DevPaul** con Three.js, WebAudio y ganas de romper todo.
 Inspirado en el fútbol callejero y en FIFA Street.
 
 **Personajes, perro, pájaro y animaciones:** [Quaternius](https://quaternius.com) — *Universal Base Characters*, *Universal Animation Library*, *Ultimate Animated Animal Pack* y *Bird*, licencia **CC0 1.0**. Ver `THIRD_PARTY_NOTICES.md` y `assets/models/LICENSE.txt`.
+
+**App nativa de Windows:** empaquetada con [Electron](https://www.electronjs.org/) (MIT) e instalador generado con NSIS (zlib/libpng).
 
 
 ## Voz interna

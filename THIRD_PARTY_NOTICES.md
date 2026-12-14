@@ -32,3 +32,9 @@ Archivos fuente optimizados incluidos en `assets/models/`:
 Las licencias originales están en `assets/models/LICENSE_Universal_Base_Characters.txt`, `assets/models/LICENSE_Universal_Animation_Library.txt`, `assets/models/LICENSE_Quaternius_Ultimate_Animated_Animals.txt` y `assets/models/LICENSE_Quaternius_Bird.txt`.
 
 Cambios realizados para el juego: texturas reducidas y convertidas, mapas normales/roughness eliminados, animaciones recortadas a las usadas en partida, y ropa de equipo, peinados, números, nombres y escudos agregados por código sobre el esqueleto original.
+
+
+## Electron (app nativa de Windows)
+
+La aplicación instalable de Windows empaqueta **Electron 32.3.3** (MIT) con su runtime de Chromium.
+El instalador se genera con **NSIS 3.13** (zlib/libpng). Las licencias de Electron/Chromium quedan incluidas dentro de la app instalada (`LICENSES.chromium.html`).

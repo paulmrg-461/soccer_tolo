@@ -39,8 +39,18 @@ let loadPromise = null;
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const _q = new THREE.Quaternion();
 
-function toArrayBuffer(u8) {
-  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+function toArrayBuffer(src) {
+  // Compatible con navegadores viejos, WebView de Android y Electron:
+  // decodificamos la data URL base64 sin depender de Uint8Array.fromBase64.
+  if (typeof src === 'string') {
+    const comma = src.indexOf(',');
+    const b64 = comma >= 0 ? src.slice(comma + 1) : src;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+  return src.buffer.slice(src.byteOffset, src.byteOffset + src.byteLength);
 }
 
 function parseGlb(u8) {
