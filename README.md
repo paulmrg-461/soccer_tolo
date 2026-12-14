@@ -51,6 +51,8 @@ Al empezar cada partido, el comentarista anuncia uno de los patrocinadores:
 - **Arepa Nochas**.
 - **Panadería la Ocho**: los mejores pan ochos de la ciudad.
 
+Los cinco carteles también aparecen en la reja del fondo de la cancha.
+
 ![Patrocinador oficial](capturas/patrocinador.png)
 
 ## Planteles

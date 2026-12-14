@@ -21,11 +21,11 @@ export const RULES_TEXT = 'SE VALE TODO EN ESTE SÁNDWICH DE SALCHICHA';
 
 // Sponsors que se anuncian al empezar el partido.
 export const SPONSORS = [
-  'Con el patrocinio de Mechas el Otro.',
-  'Lácteos Barmelas: prueba el mejor queso Barmelas.',
-  'Masmelos Jalo.',
-  'Arepa Nochas.',
-  'Panadería la Ocho: los mejores pan ochos de la ciudad.',
+  { name: 'MECHAS EL OTRO', sub: 'CON EL PATROCINIO DE', line: 'Con el patrocinio de Mechas el Otro.' },
+  { name: 'LÁCTEOS BARMELAS', sub: 'PRUEBA EL MEJOR QUESO BARMELAS', line: 'Lácteos Barmelas: prueba el mejor queso Barmelas.' },
+  { name: 'MASMELOS JALO', sub: 'DULCE COMO EL BARRIO', line: 'Masmelos Jalo.' },
+  { name: 'AREPA NOCHAS', sub: 'AREPAS PARA TODA LA CANCHA', line: 'Arepa Nochas.' },
+  { name: 'PANADERÍA LA OCHO', sub: 'LOS MEJORES PAN OCHOS DE LA CIUDAD', line: 'Panadería la Ocho: los mejores pan ochos de la ciudad.' },
 ];
 
 // Perfiles de cuerpo: los grandes aguantan y pegan más; los hábiles corren y controlan mejor.

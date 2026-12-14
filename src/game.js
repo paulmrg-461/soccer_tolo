@@ -91,7 +91,7 @@ export class Game {
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
-    this.sponsorLine = null;
+    this.sponsorAd = null;
     this.sponsorTimer = 0;
     this.hitStop = 0;
     this.excitement = 0;
@@ -591,7 +591,7 @@ export class Game {
     this.input.joinEnabled = false;
     this.time = 0;
     this.lastAutoControlAt = -10;
-    this.sponsorLine = pick(SPONSORS);
+    this.sponsorAd = pick(SPONSORS);
     this.sponsorTimer = 0;
     this.audio.commentReset();
     this.fx.clearBlood?.();
@@ -1089,11 +1089,11 @@ export class Game {
     // aviso de patrocinador al arrancar
     if (this.sponsorTimer > 0) {
       this.sponsorTimer -= dt;
-      if (this.sponsorTimer <= 0 && this.sponsorLine) {
-        const line = this.sponsorLine;
-        this.sponsorLine = null;
-        this.say('PATROCINADOR OFICIAL', line, 'info');
-        this.audio.commentSponsor(line);
+      if (this.sponsorTimer <= 0 && this.sponsorAd) {
+        const ad = this.sponsorAd;
+        this.sponsorAd = null;
+        this.say(ad.name, ad.sub, 'info');
+        this.audio.commentSponsor(ad.line);
       }
     }
 

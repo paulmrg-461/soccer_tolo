@@ -2,7 +2,7 @@
 //  Mundo: cancha de asfalto, rejas, arcos, tribuna, ciudad y luces
 // ============================================================
 import * as THREE from 'three';
-import { COURT, TEAMS } from './const.js';
+import { COURT, TEAMS, SPONSORS } from './const.js';
 import { canvasTexture, mat, basicMat } from './models.js';
 import { rand, seeded, TAU, clamp } from './utils.js';
 
@@ -688,6 +688,32 @@ export function makeArena(scene, renderer) {
     );
     banner.position.set(-10.2 + i * 6.8, 2.55, -COURT.wallZ + 0.10);
     arena.add(banner);
+  });
+
+  // fila de patrocinadores arriba de la reja del fondo
+  const sponsorColors = ['#ffd23f', '#ff8a9b', '#ff5b8d', '#9bff5a', '#ffb347'];
+  SPONSORS.forEach((sponsor, i) => {
+    const fg = sponsorColors[i % sponsorColors.length];
+    const tex = canvasTexture(512, 96, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#07101a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(3, 3, w - 6, h - 6);
+      ctx.fillStyle = fg;
+      const size = Math.min(48, Math.floor(780 / Math.max(5, sponsor.name.length)));
+      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sponsor.name, w / 2, h / 2 + 2);
+    });
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 0.55),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+    );
+    board.position.set(-13.2 + i * 6.6, 3.36, -COURT.wallZ + 0.11);
+    arena.add(board);
   });
 
   // segunda fila de letreros
