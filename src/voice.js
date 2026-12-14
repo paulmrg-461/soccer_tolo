@@ -72,6 +72,8 @@ const HIT_LINES = [
   '¡Cristo Lolaver!',
   '¡Verdad de Cristo!',
   '¡Un diablo se cayó al agua!',
+  '¡En la cabeza no, caballo!',
+  '¡Veseputa!',
 ];
 
 export class Commentator {
