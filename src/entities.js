@@ -2,7 +2,7 @@
 //  Entidades: jugadores, pelota y objetos recogibles
 // ============================================================
 import * as THREE from 'three';
-import { COURT, ITEMS, TEAMS, SLOT_COLORS } from './const.js';
+import { COURT, ITEMS, TEAMS, SLOT_COLORS, SIZE_PROFILES } from './const.js';
 import { makeCharacter, makeBall, makeItemModel, makeNameTag, mat } from './models.js';
 import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
 
@@ -16,11 +16,38 @@ export class Player {
     this.index = index;
     this.humanSlot = humanSlot; // 0..3 o -1 para IA
     this.isGK = !!cfg.gk;
+    const profile = SIZE_PROFILES[cfg.size] || SIZE_PROFILES.normal;
+    this.size = cfg.size || 'normal';
+    this.profile = profile;
+    this.bodyScale = profile.scale;
+    this.damageMult = profile.damage;
+    this.damageTaken = profile.damageTaken;
+    this.knockResist = profile.knockResist;
+    this.stunResist = profile.stunResist;
+    this.accel = profile.accel;
+    this.turnRate = profile.turn;
+    this.staminaDrain = profile.staminaDrain;
+    this.staminaRegen = profile.staminaRegen;
+    this.chargeRate = profile.chargeRate;
+    this.shotPower = profile.shotPower;
+    this.control = profile.control;
+    this.tackleCdMult = profile.tackleCd;
+    this.baseSpeed = profile.baseSpeed;
+    this.sprintSpeed = profile.sprintSpeed;
+    this.radius = P_RADIUS * this.bodyScale;
     this.group = makeCharacter(cfg, teamId, {
       showTag: humanSlot >= 0,
       tag: humanSlot >= 0 ? `P${humanSlot + 1}` : '',
     });
     scene.add(this.group);
+    // cuerpo más grande o más chico; los marcadores acompañan la escala
+    const parts = this.group.userData.parts;
+    parts.bodyGroup.scale.setScalar(this.bodyScale);
+    parts.tag.position.y = 2.36 * this.bodyScale;
+    parts.stars.position.y = 1.96 * this.bodyScale;
+    parts.shadow.scale.setScalar(this.bodyScale);
+    parts.ring.scale.setScalar(this.bodyScale);
+    parts.chargeRing.scale.setScalar(this.bodyScale);
     // marcador de control: anillo exterior + flecha flotante por slot
     const slotColor = humanSlot >= 0 ? SLOT_COLORS[humanSlot] : this.team.accent;
     const selectorRing = new THREE.Mesh(
@@ -32,6 +59,7 @@ export class Player {
     );
     selectorRing.rotation.x = -Math.PI / 2;
     selectorRing.position.y = 0.022;
+    selectorRing.scale.setScalar(this.bodyScale);
     selectorRing.visible = false;
     this.group.add(selectorRing);
     const selectorArrow = new THREE.Mesh(
@@ -42,7 +70,7 @@ export class Player {
     );
     selectorArrow.rotation.x = Math.PI;
     selectorArrow.rotation.y = Math.PI / 4;
-    selectorArrow.position.y = 3.14;
+    selectorArrow.position.y = 3.14 * this.bodyScale;
     selectorArrow.visible = false;
     this.group.add(selectorArrow);
     this.selectorRing = selectorRing;
@@ -56,8 +84,6 @@ export class Player {
     this.face = this.teamId === 0 ? Math.PI / 2 : -Math.PI / 2;
     this.aimX = 0;
     this.aimZ = 0;
-    this.baseSpeed = 6.15;
-    this.sprintSpeed = 8.55;
     this.stamina = 100;
     this.staminaBlocked = false;
     this.stunTimer = 0;
@@ -83,8 +109,8 @@ export class Player {
     this.lastKickAt = -10;
     this.lastSaveAt = -10;
     this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
-    this.maxHp = 120;
-    this.hp = 120;
+    this.maxHp = profile.hp;
+    this.hp = this.maxHp;
     this.lowHealthSaid = false;
     this.dead = false;
     this.cover = false;
@@ -96,7 +122,8 @@ export class Player {
         side: THREE.DoubleSide,
       })
     );
-    this.coverShield.position.y = 1.0;
+    this.coverShield.position.y = 1.0 * this.bodyScale;
+    this.coverShield.scale.setScalar(this.bodyScale);
     this.coverShield.visible = false;
     this.group.add(this.coverShield);
 
@@ -109,7 +136,7 @@ export class Player {
     this.hpBar = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this.hpTex, transparent: true, depthWrite: false, depthTest: false,
     }));
-    this.hpBar.position.y = 2.10;
+    this.hpBar.position.y = 2.10 * this.bodyScale;
     this.hpBar.scale.set(1.25, 0.21, 1);
     this.hpBar.visible = false;
     this.group.add(this.hpBar);
@@ -124,7 +151,7 @@ export class Player {
     this.stamBar = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this.stamTex, transparent: true, depthWrite: false, depthTest: false,
     }));
-    this.stamBar.position.y = 1.94;
+    this.stamBar.position.y = 1.94 * this.bodyScale;
     this.stamBar.scale.set(1.08, 0.12, 1);
     this.stamBar.visible = false;
     this.group.add(this.stamBar);
@@ -134,7 +161,7 @@ export class Player {
     // marca de caído
     this.deadMark = makeNameTag('CAÍDO', '#ff4b42');
     this.deadMark.scale.set(1.1, 0.42, 1);
-    this.deadMark.position.y = 1.25;
+    this.deadMark.position.y = 1.25 * this.bodyScale;
     this.deadMark.visible = false;
     this.group.add(this.deadMark);
 
@@ -261,7 +288,7 @@ export class Player {
 
   takeDamage(amount, source, game) {
     if (this.dead) return false;
-    let dmg = amount;
+    let dmg = amount * (this.damageTaken || 1);
     if (this.cover) dmg *= 0.35;
     if (this.helmet > 0) dmg = 0;
     this.hp = Math.max(0, this.hp - dmg);
@@ -334,8 +361,8 @@ export class Player {
       force *= 0.4;
       this.coverLock = 0.8;
     }
-    this.stunTimer = Math.max(this.stunTimer, dur);
-    this.vel.set(kx * force, 0, kz * force);
+    this.stunTimer = Math.max(this.stunTimer, dur * (this.stunResist || 1));
+    this.vel.set(kx * force * (this.knockResist || 1), 0, kz * force * (this.knockResist || 1));
     this.charging = false;
     this.charge = 0;
     this.actionCharge = 0;
@@ -438,10 +465,10 @@ export class Player {
     const moving = Math.hypot(mx, mz) > 0.08;
     if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) {
       maxSpeed = this.sprintSpeed;
-      this.stamina = Math.max(0, this.stamina - 25 * dt);
+      this.stamina = Math.max(0, this.stamina - (this.staminaDrain || 25) * dt);
       if (this.stamina <= 0.5) this.staminaBlocked = true;
     } else {
-      this.stamina = Math.min(100, this.stamina + 19 * dt);
+      this.stamina = Math.min(100, this.stamina + (this.staminaRegen || 19) * dt);
     }
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
@@ -471,7 +498,7 @@ export class Player {
       const boost = 13.5 + (this.tacklePower - 1) * 4.5;
       this.vel.set(this.forward.x * boost, 0, this.forward.z * boost);
     } else {
-      const t = 1 - Math.exp(-11 * dt);
+      const t = 1 - Math.exp(-(this.accel || 11) * dt);
       this.vel.x += (mx * maxSpeed - this.vel.x) * t;
       this.vel.z += (mz * maxSpeed - this.vel.z) * t;
     }
@@ -501,7 +528,7 @@ export class Player {
     if (this.dashTimer > 0) { fx = this.dashX; fz = this.dashZ; }
     if (fx || fz) {
       const target = Math.atan2(fx, fz);
-      this.face = dampAngle(this.face, target, locked ? 5 : 14, dt);
+      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14), dt);
     }
 
     // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
@@ -519,7 +546,7 @@ export class Player {
       // X sostenido cerca de la pelota = carga de tiro
       if (intent.shootHeld && nearBall && !this.cover) {
         this.charging = true;
-        this.charge = Math.min(1, this.charge + dt / 0.9);
+        this.charge = Math.min(1, this.charge + (dt / 0.9) * (this.chargeRate || 1));
       }
       if (!intent.shootHeld && this.charging) {
         this.releaseShot(game, intent);
@@ -648,7 +675,7 @@ export class Player {
         dir = { x: dir.x / l, z: dir.z / l };
       }
     }
-    const shotPower = 11 + power * 16;
+    const shotPower = (11 + power * 16) * (this.shotPower || 1);
     const lift = 1.0 + power * 2.6 + (this.isGK ? 1.6 : 0);
     game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot' });
     this.kickAnim = 0.26;
@@ -705,7 +732,7 @@ export class Player {
     if (this.tackleCd > 0 || this.stunTimer > 0 || this.dead) return;
     const ch = clamp(charge, 0.1, 1);
     this.tackleTimer = 0.24 + ch * 0.26;
-    this.tackleCd = 1.1 + ch * 0.6;
+    this.tackleCd = (1.1 + ch * 0.6) * (this.tackleCdMult || 1);
     this.tackleBrutal = ch >= 0.45;
     this.tacklePower = 1 + ch * 1.15;
     this.tackleHits = 0;
@@ -766,14 +793,14 @@ export class Player {
       parts.chargeRing.visible = false;
       parts.shadow.material.opacity = 0.28;
       parts.ring.material.opacity = 0.22;
-      parts.ring.scale.setScalar(1);
+      parts.ring.scale.setScalar(this.bodyScale);
       parts.ring.material.color.setHex(0xff4b42);
       parts.tag.visible = false;
       this.selectorRing.visible = false;
       this.selectorArrow.visible = false;
       this.coverShield.visible = false;
       this.deadMark.visible = true;
-      this.deadMark.position.y = 1.15 + Math.sin(this.animPhase * 2) * 0.04;
+      this.deadMark.position.y = 1.15 * this.bodyScale + Math.sin(this.animPhase * 2) * 0.04;
       this.animPhase += dt * 2;
       this.hpBar.visible = false;
       this.stamBar.visible = false;
@@ -886,7 +913,7 @@ export class Player {
     parts.ring.material.opacity = isControlled
       ? 0.55 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
       : 0.0;
-    parts.ring.scale.setScalar(1 + switchGlow * 0.6);
+    parts.ring.scale.setScalar(this.bodyScale * (1 + switchGlow * 0.6));
     parts.ring.material.color.setHex(controlColor);
     parts.tag.visible = isControlled;
 
@@ -895,9 +922,9 @@ export class Player {
     if (isControlled) {
       this.selectorRing.material.color.setHex(controlColor);
       this.selectorRing.material.opacity = 0.24 + (pulse * 0.5 + 0.5) * 0.18 + switchGlow * 0.4;
-      this.selectorRing.scale.setScalar(1 + pulse * 0.025 + switchGlow * 0.35);
+      this.selectorRing.scale.setScalar(this.bodyScale * (1 + pulse * 0.025 + switchGlow * 0.35));
       this.selectorArrow.material.color.setHex(controlColor);
-      this.selectorArrow.position.y = 3.14 + Math.sin(this.animPhase * 2.6) * 0.09;
+      this.selectorArrow.position.y = 3.14 * this.bodyScale + Math.sin(this.animPhase * 2.6) * 0.09;
       this.selectorArrow.rotation.y += dt * 1.5;
       this.selectorArrow.material.opacity = 0.78 + Math.sin(this.animPhase * 3.2) * 0.18;
     }
@@ -907,7 +934,7 @@ export class Player {
     const showCharge = (this.charging && this.charge > 0.02) || (this.crossMode && this.actionCharge > 0.02);
     parts.chargeRing.visible = showCharge;
     if (parts.chargeRing.visible) {
-      const s = 0.55 + chargeVal * 0.7;
+      const s = (0.55 + chargeVal * 0.7) * this.bodyScale;
       parts.chargeRing.scale.setScalar(s);
       parts.chargeRing.material.opacity = 0.35 + chargeVal * 0.6;
       parts.chargeRing.material.color.setHex(

@@ -7,7 +7,7 @@ import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
-import { Ball, Player, Pickup } from './entities.js';
+import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
 import { BirdFlock } from './birds.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
@@ -1261,7 +1261,7 @@ export class Game {
         const dx = b.pos.x - a.pos.x;
         const dz = b.pos.z - a.pos.z;
         const d = Math.hypot(dx, dz);
-        const min = 0.9;
+        const min = ((a.radius || P_RADIUS) + (b.radius || P_RADIUS)) * 0.978;
         if (d > min || d < 0.0001) continue;
         const nx = dx / d, nz = dz / d;
         const overlap = min - d;
@@ -1321,7 +1321,8 @@ export class Game {
       : ITEMS[itemType];
     const hadHelmet = target.helmet > 0;
     const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
-    target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult, this);
+    const attackerPower = source ? (source.damageMult || 1) : 1;
+    target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult * attackerPower, this);
     this.audio.commentHit(this.time);
     if (hadHelmet) {
       target.hitFlash = 0.3;
@@ -1343,7 +1344,7 @@ export class Game {
     if (source) source.stats.hits++;
 
     // daño y muerte
-    const dmg = (def.damage || 14) * charge;
+    const dmg = (def.damage || 14) * charge * attackerPower;
     const killed = target.takeDamage(dmg, source, this);
     if (killed) {
       this.onKill(target, source);
@@ -1523,7 +1524,7 @@ export class Game {
         const f = owner.forward;
         const sp = owner.speed2;
         // más rápido = pelota un poco más adelante, pero siempre al alcance.
-        const targetDist = owner.charging ? 0.6 : 0.58 + Math.min(0.5, sp * 0.055);
+        const targetDist = (owner.charging ? 0.6 : 0.58 + Math.min(0.5, sp * 0.055)) * (owner.control || 1);
         const tx = owner.pos.x + f.x * targetDist;
         const tz = owner.pos.z + f.z * targetDist;
         const k = owner.charging ? 24 : (sp > 6 ? 14 : 18);
@@ -1793,8 +1794,8 @@ export class Game {
       for (const t of targets) this.hitPlayer(t, player, 'extintor', f.x, f.z, mult);
       if (!targets.length) this.audio.hit('spray');
       if (dist2(player.pos, this.ball.pos) < range + 0.8) {
-        this.ball.vel.x += f.x * 9 * mult + rand(-2, 2);
-        this.ball.vel.z += f.z * 9 * mult + rand(-2, 2);
+        this.ball.vel.x += f.x * 9 * mult * (player.damageMult || 1) + rand(-2, 2);
+        this.ball.vel.z += f.z * 9 * mult * (player.damageMult || 1) + rand(-2, 2);
         this.ball.vel.y = Math.max(this.ball.vel.y, 3.2);
         this.ball.lastTouch = player;
       }
@@ -1811,7 +1812,7 @@ export class Game {
         const dx = this.ball.pos.x - player.pos.x;
         const dz = this.ball.pos.z - player.pos.z;
         const n = Math.hypot(dx, dz) || 1;
-        const bp = (type === 'silla' ? 24 : type === 'martillo' ? 21 : 16) * mult;
+        const bp = (type === 'silla' ? 24 : type === 'martillo' ? 21 : 16) * mult * (player.damageMult || 1);
         this.ball.vel.x = (dx / n) * bp;
         this.ball.vel.z = (dz / n) * bp;
         this.ball.vel.y = type === 'martillo' ? 6 : 3.5;
@@ -1822,8 +1823,8 @@ export class Game {
         const dx = player.pos.x - this.ball.pos.x;
         const dz = player.pos.z - this.ball.pos.z;
         const n = Math.hypot(dx, dz) || 1;
-        this.ball.vel.x = (dx / n) * 7.5;
-        this.ball.vel.z = (dz / n) * 7.5;
+        this.ball.vel.x = (dx / n) * 7.5 * (player.damageMult || 1);
+        this.ball.vel.z = (dz / n) * 7.5 * (player.damageMult || 1);
         this.ball.lastTouch = player;
       }
       this.fx.hit({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, color, type === 'silla' || type === 'martillo' || charge > 0.6);
@@ -1854,7 +1855,7 @@ export class Game {
         if (!hadHelmet) {
           this.dropItemFrom(t);
           player.stats.hits++;
-          if (t.takeDamage(def.damage * mult, player, this)) this.onKill(t, player);
+          if (t.takeDamage(def.damage * mult * (player.damageMult || 1), player, this)) this.onKill(t, player);
         } else {
           t.hitFlash = 0.3;
           this.fx.hit({ x: t.pos.x, y: 1.4, z: t.pos.z }, 0x9be564, false);

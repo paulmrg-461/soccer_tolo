@@ -349,6 +349,7 @@ export class UI {
           <div class="lineup-player">
             <span class="lp-num">${p.number || ''}</span>
             <span>${p.full}</span>
+            ${p.size === 'big' ? '<span class="lp-size big">GRANDE</span>' : p.size === 'small' ? '<span class="lp-size small">HÁBIL</span>' : ''}
             ${p.gk ? '<span class="lp-gk">ARQ</span>' : ''}
           </div>`).join('')}</div>
       </div>`;

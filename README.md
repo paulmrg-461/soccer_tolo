@@ -10,6 +10,7 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
+- **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
@@ -47,6 +48,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Verdes Panaderas:** Hetor Toleado Rico, Juan Erexion, Larry Capija, Larry Canonga y Mari Conazo (arquera).
 - **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
 - **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Tito Cumbia y La Changa.
+
+**Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 
 La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
 

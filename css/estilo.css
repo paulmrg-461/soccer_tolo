@@ -982,6 +982,15 @@ body.touch #toast { bottom: 175px; }
 .lineup-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
 .lineup-player { display: flex; align-items: center; gap: 6px; font-size: 9px; color: #c7d4ea; }
 .lp-num { width: 18px; color: var(--team-color, var(--amarillo)); font-weight: 900; }
+.lp-size {
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 6.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.lp-size.big { color: #ffb03a; background: rgba(255, 176, 58, 0.14); }
+.lp-size.small { color: #38e8ff; background: rgba(56, 232, 255, 0.12); }
 .lp-gk { margin-left: auto; color: var(--amarillo); font-size: 8px; font-weight: 900; }
 .teams-actions {
   position: sticky;
@@ -1528,8 +1537,9 @@ kbd {
   .lineup-head .team-crest svg { width: 22px; height: auto; }
   .lineup-head-name { font-size: 10px; }
   .lineup-list { gap: 0; margin-top: 3px; }
-  .lineup-player { font-size: 7.5px; }
+  .lineup-player { font-size: 7.5px; gap: 4px; }
   .lp-num { width: 14px; }
+  .lp-size { font-size: 5.5px; padding: 1px 2px; }
   .teams-actions { padding-top: 5px; }
   .teams-actions .big-btn { padding: 5px 10px; font-size: 14px; }
   .teams-panel .start-hint { font-size: 7px; }

@@ -30,6 +30,9 @@ JUGADORES
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
 - Se vale todo en este sándwich de salchicha: no hay faltas,
   no hay outs y la pelota nunca sale.
+- Cada equipo mezcla GRANDES (más vida, fuerza y aguante, más lentos)
+  y HÁBILES (más rápidos, mejor control, stamina y carga de tiro).
+  En la grilla de equipos cada uno tiene su etiqueta.
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
   Amarillos Bucarachester y Rosadas Paisa Fe.
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
