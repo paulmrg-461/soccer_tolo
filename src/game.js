@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS,
+  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS, VENUES,
 } from './const.js';
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
@@ -94,10 +94,12 @@ export class Game {
     this.audioSettings = { music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true };
     this.weatherMode = 'noche';
     this.resolvedWeather = 'noche';
+    this.venue = VENUES[0].id;
     this.lightningTimer = rand(4, 8);
     this.gameMode = 'friendly';
     this.tournament = null;
     this.loadSettings();
+    this.arena?.setVenue?.(this.venue);
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
@@ -321,6 +323,7 @@ export class Game {
       if (data.settings) Object.assign(this.audioSettings, data.settings);
       if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
       if (data.mode === 'copa' || data.mode === 'friendly') this.gameMode = data.mode;
+      if (VENUES.some((v) => v.id === data.venue)) this.venue = data.venue;
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -330,6 +333,7 @@ export class Game {
         duration: this.matchDuration,
         difficulty: this.difficulty,
         weather: this.weatherMode,
+        venue: this.venue,
         mode: this.gameMode,
         settings: this.audioSettings,
       }));
@@ -372,6 +376,34 @@ export class Game {
     }
     if (save) this.saveSettings();
     this.ui?.refreshSettings();
+    return true;
+  }
+
+  venueInfo() {
+    return VENUES.find((v) => v.id === this.venue) || VENUES[0];
+  }
+
+  venueLabel() {
+    return this.venueInfo().full;
+  }
+
+  setVenue(id, save = true) {
+    const venue = VENUES.find((v) => v.id === id);
+    if (!venue) return false;
+    this.venue = venue.id;
+    this.arena?.setVenue?.(venue.id);
+    this.arena?.updateTeamColors?.();
+    this.arena?.updateScore?.(
+      this.score[0], this.score[1], formatTime(this.matchTime),
+      this.sudden ? 'sudden' : (this.state === 'play' ? 'play' : 'stop')
+    );
+    this.applyWeather(false);
+    if (save) {
+      this.saveSettings();
+      this.ui?.toast(`ESTADIO: ${venue.full} · ${venue.sub.toUpperCase()}`);
+    }
+    this.ui?.refreshSettings?.();
+    this.ui?.setVenueName?.(venue);
     return true;
   }
 
@@ -928,7 +960,7 @@ export class Game {
     this.ui?.showHud(true);
 
     this.kickoff(true);
-    this.ui?.toast(`${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
+    this.ui?.toast(`${this.venueLabel()} · ${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
   }
 
   kickoff(first = false) {

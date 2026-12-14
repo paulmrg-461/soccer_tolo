@@ -9,12 +9,13 @@ Creado por **DevPaul**. Corre en **Windows (instalador nativo), Linux (app nativ
 
 ## Qué es
 
-Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
+Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en canchas cerradas con rejas, tribuna, un fondo distinto en cada estadio y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: modo **Amistoso** o **Copa del Barrio**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
+- **7 estadios de barrio**: elegí en el menú **ESTADIO** entre **MercaYork** (rascacielos, taxis y deli 24h), **PopaYork** (ciudad blanca, iglesia y pan de bono), **Caucanistan** (montañas y casas de colores), **Guatarilla** (fiestas de mi pueblo), **Tuquerres** (tierra de volcanes y nevado), **Pichinguillo** (casas de madera junto al río, palmas y pescao frito) y **El Chochal** (finca, guadua, vacas y colinas verdes). Cada lugar tiene su propia cancha, mural, carteles, fondo 3D y nombre en el marcador; el estadio elegido se guarda para la próxima vez y aparece en el HUD.
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
 - **Tormenta eléctrica**: cuando llueve caen **rayos y truenos**. El rayo le pega a un jugador al azar, lo deja **electrocutado** con arcos eléctricos, chispas y tembleque, le baja vida (**18 a 28 de daño**) y puede mandarlo al piso. El comentarista suelta **“¡Ay, mira ese rempalago!”**, **“¡Le cayó un rempalago a [jugador] y lo dejó achichorronado!”**, **“¡Pobre [jugador], le cayó un rayo en las polainas!”** o **“¡Al [jugador] le cayó un rempalago en el ortencio!”**.
@@ -27,6 +28,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 ![Partido bajo la lluvia](capturas/clima.png)
 
 ![Rayo electrocutando a un jugador](capturas/rayo.png)
+
+![Los 7 estadios de barrio](capturas/lugares.jpg)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos 3D detallados**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto.
 
@@ -89,7 +92,7 @@ Los cinco carteles también aparecen en la reja del fondo de la cancha.
 
 **Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 
-La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
+Cada estadio tiene sus propios letreros en la reja y en las paredes: **SML**, **Se vale todo**, **DevPaul**, **Tolo Callejero** y frases típicas del lugar como **La capital del rebusque**, **Deli 24H**, **Pan de bono**, **La ciudad blanca**, **Tierra del Cauca**, **Fiestas de mi pueblo**, **Tierra de volcanes**, **Pescado frito**, **Finca y gol** o **Guadua**.
 
 Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!**, **¡Ven a Mbappé y se hacen popó!**, **¡Manos de mantequilla!**, **¡Se chumó hasta la pecueca!**, **¡Le rebota una mortadela en las patas!**, **¡Cristo Lolaver!**, **¡Verdad de Cristo!**, **¡Un diablo se cayó al agua!**, **¡Messi Medio sin Chumar!**, **¡Messi Medio sin Campurrear!** o **¡Boris el Animal!**.
 
@@ -216,7 +219,7 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 - Cada jugador pulsa **su botón de tiro** para entrar:
   - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
-- Antes de empezar podés elegir equipos y ver las **alineaciones** desde el botón **ELEGIR EQUIPOS Y ALINEACIONES**. También podés ajustar **DURACIÓN** y **DIFICULTAD**. Se guarda la última elección.
+- Antes de empezar podés elegir equipos y ver las **alineaciones** desde el botón **ELEGIR EQUIPOS Y ALINEACIONES**. También podés ajustar **MODO**, **ESTADIO** (7 lugares de barrio), **CLIMA**, **DURACIÓN** y **DIFICULTAD**. Se guarda la última elección.
 - `ENTER` o `START` para empezar.
 - Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones de cada equipo del lobby, con **LB/LT** en el mando o volviendo a pulsar su botón de tiro en teclado.
 
@@ -312,7 +315,8 @@ soccer_tolo/
 │   ├── models.js          # personajes (GLB con respaldo procedural), objetos, pelota, iconos SVG
 │   ├── rigged.js          # carga de GLB, esqueleto, ropa, animaciones y peinados
 │   ├── creatures.js       # perro Shiba Inu animado y pájaro 3D con sus animaciones
-│   ├── world.js           # cancha, rejas, arcos, tribuna, ciudad, luces
+│   ├── world.js           # cancha, rejas, arcos, tribuna, luces y cambio de estadio
+│   ├── venues.js          # 7 estadios: texturas de cancha/muros, carteles y fondos 3D
 │   ├── camera.js          # cámara CALLE / FIFA STREET / TV
 │   ├── fx.js              # partículas, humo, rayos, ondas, estelas
 │   ├── audio.js           # WebAudio procedural (SFX, música, tribuna)

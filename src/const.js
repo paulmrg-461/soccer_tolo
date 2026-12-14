@@ -267,6 +267,16 @@ export const TEAM_PRESETS = [
   { ...STYLE_NARANJA, roster: NARANJA_ROSTER },    // Naranjas Callejeras
 ];
 
+export const VENUES = [
+  { id: 'mercayork', name: 'MercaYork', full: 'MERCA YORK', sub: 'La capital del rebusque' },
+  { id: 'popayork', name: 'PopaYork', full: 'POPA YORK', sub: 'La ciudad blanca' },
+  { id: 'caucanistan', name: 'Caucanistan', full: 'CAUCANISTAN', sub: 'Corazón de montaña' },
+  { id: 'guatarilla', name: 'Guatarilla', full: 'GUATARILLA', sub: 'Fiestas de mi pueblo' },
+  { id: 'tuquerres', name: 'Tuquerres', full: 'TUQUERRES', sub: 'Tierra de volcanes' },
+  { id: 'pichinguillo', name: 'Pichinguillo', full: 'PICHINGUILLO', sub: 'Calor de pueblo' },
+  { id: 'elchochal', name: 'El Chochal', full: 'EL CHOCHAL', sub: 'Finca, guadua y fútbol' },
+];
+
 export const GOAL_PHRASES = [
   '¡Sacalo marrano!',
   '¡Yo ya me chume!',

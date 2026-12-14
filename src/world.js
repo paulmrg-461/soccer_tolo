@@ -2,7 +2,10 @@
 //  Mundo: cancha de asfalto, rejas, arcos, tribuna, ciudad y luces
 // ============================================================
 import * as THREE from 'three';
-import { COURT, TEAMS, SPONSORS } from './const.js';
+import { COURT, TEAMS, SPONSORS, VENUES } from './const.js';
+import {
+  makeVenueCourtTexture, makeVenueWallTexture, buildVenueDecor, venueBanners, getVenue,
+} from './venues.js';
 import { canvasTexture, mat, basicMat } from './models.js';
 import { rand, seeded, TAU, clamp } from './utils.js';
 
@@ -324,7 +327,7 @@ export function makeSky(scene) {
   return { moon, moonMat: moon.material, stars, skyMat, city };
 }
 
-function makeGoal(scene, side) {
+function makeGoal(parent, side) {
   const sx = side === 0 ? -1 : 1;
   const x = sx * COURT.halfL;
   const zH = COURT.goalW;
@@ -392,11 +395,11 @@ function makeGoal(scene, side) {
   }
   group.userData.tapeMeshes = tapeMeshes;
 
-  scene.add(group);
+  parent.add(group);
   return group;
 }
 
-function makeCrowd(scene) {
+function makeCrowd(parent) {
   const count = 120;
   const bodyGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.52, 6);
   const headGeo = new THREE.SphereGeometry(0.135, 7, 6);
@@ -441,7 +444,7 @@ function makeCrowd(scene) {
   bodies.instanceColor.needsUpdate = true;
   heads.instanceColor.needsUpdate = true;
   arms.instanceColor.needsUpdate = true;
-  scene.add(bodies, heads, arms);
+  parent.add(bodies, heads, arms);
 
   const dummy2 = new THREE.Object3D();
   let t = 0;
@@ -477,7 +480,7 @@ function makeCrowd(scene) {
   return { update };
 }
 
-function makeProps(scene) {
+function makeProps(parent) {
   const props = new THREE.Group();
   const rr = seeded(4242);
   const darkMetal = mat(0x2c313a, { metalness: 0.5, roughness: 0.5 });
@@ -560,7 +563,7 @@ function makeProps(scene) {
 
   }
   props.add(lampGroup);
-  scene.add(props);
+  parent.add(props);
 }
 
 let _glowTex = null;
@@ -577,367 +580,440 @@ function glowTexture() {
   return _glowTex;
 }
 
-export function makeArena(scene, renderer) {
-  const arena = new THREE.Group();
-  scene.add(arena);
+export function makeArena(scene, renderer, sky = null) {
+  const root = new THREE.Group();
+  root.name = 'arenaRoot';
+  scene.add(root);
+  let current = null;
+  let venueId = null;
 
-  // piso exterior
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 70),
-    new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.98 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.04;
-  ground.receiveShadow = true;
-  arena.add(ground);
-
-  // cancha
-  const courtTex = makeCourtTexture();
-  const court = new THREE.Mesh(
-    new THREE.PlaneGeometry(COURT.halfL * 2, COURT.halfW * 2),
-    new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.88, metalness: 0.02 })
-  );
-  court.rotation.x = -Math.PI / 2;
-  court.position.y = 0;
-  court.receiveShadow = true;
-  arena.add(court);
-
-  // marco de la cancha (cordón)
-  const curbMat = mat(0x5a5f69, { roughness: 0.9 });
-  for (const sz of [-1, 1]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(COURT.halfL * 2 + 0.6, 0.12, 0.2), curbMat);
-    curb.position.set(0, 0.06, sz * (COURT.halfW + 0.1));
-    arena.add(curb);
-  }
-  for (const sx of [-1, 1]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, COURT.halfW * 2 + 0.6), curbMat);
-    curb.position.set(sx * (COURT.halfL + 0.1), 0.06, 0);
-    arena.add(curb);
-  }
-
-  // muros de los extremos
-  const wallTex = makeWallTexture();
-  for (const sx of [-1, 1]) {
-    const wall = new THREE.Mesh(
-      new THREE.BoxGeometry(0.5, 5.2, 27),
-      new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.95 })
-    );
-    wall.position.set(sx * COURT.wallX, 2.6, 0);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
-    arena.add(wall);
-    const mural = new THREE.Mesh(
-      new THREE.PlaneGeometry(26.6, 5.1),
-      new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 })
-    );
-    mural.position.set(sx * (COURT.wallX - 0.27), 2.55, 0);
-    mural.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
-    arena.add(mural);
-  }
-
-  // rejas laterales
-  const chainTex = makeChainTexture();
-  const chainMat = new THREE.MeshStandardMaterial({
-    map: chainTex, transparent: true, alphaTest: 0.18, opacity: 0.48,
-    side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false,
-  });
-  const fences = {};
-  for (const sz of [-1, 1]) {
-    const fence = new THREE.Mesh(new THREE.PlaneGeometry(38, 3.7), chainMat);
-    fence.position.set(0, 1.85, sz * COURT.wallZ);
-    arena.add(fence);
-    fences[sz > 0 ? 'south' : 'north'] = fence;
-    const railMat = mat(0x39404b, { metalness: 0.6, roughness: 0.4 });
-    const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 38, 8), railMat);
-    topRail.rotation.z = Math.PI / 2;
-    topRail.position.set(0, 3.72, sz * COURT.wallZ);
-    arena.add(topRail);
-    for (let x = -18; x <= 18; x += 6) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.9, 7), railMat);
-      post.position.set(x, 1.95, sz * COURT.wallZ);
-      post.castShadow = false;
-      arena.add(post);
-    }
-  }
-
-  // banderas / carteles callejeros en la reja del fondo
-  const bannerData = [
-    ['TOLO CALLEJERO', '#ffd23f', '#1a1200'],
-    ['DEVPAUL', '#ff4b8a', '#16040b'],
-    ['BARRIO', '#38e8ff', '#00161a'],
-    ['SE VALE TODO', '#9bff5a', '#071600'],
-  ];
-  bannerData.forEach(([text, fg, bg], i) => {
-    const tex = canvasTexture(512, 128, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = 7;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-      ctx.fillStyle = fg;
-      const size = Math.min(62, Math.floor(900 / Math.max(5, text.length)));
-      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, h / 2 + 3);
-    });
-    const banner = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 0.78),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
-    );
-    banner.position.set(-10.2 + i * 6.8, 2.55, -COURT.wallZ + 0.10);
-    arena.add(banner);
-  });
-
-  // fila de patrocinadores arriba de la reja del fondo
-  const sponsorColors = ['#ffd23f', '#ff8a9b', '#ff5b8d', '#9bff5a', '#ffb347'];
-  SPONSORS.forEach((sponsor, i) => {
-    const fg = sponsorColors[i % sponsorColors.length];
-    const tex = canvasTexture(512, 96, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#07101a';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = 5;
-      ctx.strokeRect(3, 3, w - 6, h - 6);
-      ctx.fillStyle = fg;
-      const size = Math.min(48, Math.floor(780 / Math.max(5, sponsor.name.length)));
-      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(sponsor.name, w / 2, h / 2 + 2);
-    });
-    const board = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.8, 0.55),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
-    );
-    board.position.set(-13.2 + i * 6.6, 3.36, -COURT.wallZ + 0.11);
-    arena.add(board);
-  });
-
-  // segunda fila de letreros
-  const extraBanners = [
-    ['CHLT', '#ffd23f', '#1a1200', -7.2, 1.82, 2.2, 0.65],
-    ['MAESTRO EL BURRO', '#9bff5a', '#071600', 0, 1.82, 3.0, 0.65],
-    ['LA COMBI COMPLETA (CHO, CU, TE)', '#c08bff', '#160b1a', 7.4, 1.82, 4.7, 0.68],
-    ['CON TODO Y POLAINAS', '#38e8ff', '#00161a', -13.2, 1.82, 3.5, 0.62],
-    ['EL QUE HAGA GOL SE GANA UN TRABUCO', '#9bff5a', '#071600', 13.4, 1.82, 5.7, 0.62],
-    ['SML SOLO MILLOS LOCAS', '#38e8ff', '#00161a', -14.0, 2.45, 4.6, 0.52],
-    ['VERDI LAISAS', '#9bff5a', '#071600', 14.0, 2.45, 3.2, 0.52],
-  ];
-  extraBanners.forEach(([text, fg, bg, x, y, pw, ph]) => {
-    const tex = canvasTexture(512, 128, (ctx, w, h) => {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-      ctx.fillStyle = fg;
-      const size = Math.min(58, Math.floor(900 / Math.max(5, text.length)));
-      ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, w / 2, h / 2 + 3);
-    });
-    const banner = new THREE.Mesh(
-      new THREE.PlaneGeometry(pw, ph),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
-    );
-    banner.position.set(x, y, -COURT.wallZ + 0.10);
-    arena.add(banner);
-  });
-
-  // arcos
-  const goals = [makeGoal(scene, 0), makeGoal(scene, 1)];
-
-  // tablones bajos a los costados de cada arco (la cancha está cerrada)
-  const boardMat = mat(0x2b303a, { roughness: 0.85 });
-  const boardLen = COURT.halfW - COURT.goalW;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const board = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 1.35, boardLen - 0.1),
-        boardMat
-      );
-      board.position.set(sx * COURT.halfL, 0.675, sz * (COURT.goalW + boardLen / 2));
-      board.castShadow = true;
-      board.receiveShadow = true;
-      arena.add(board);
-      const tape = new THREE.Mesh(
-        new THREE.BoxGeometry(0.26, 0.09, boardLen - 0.1),
-        mat(sx === 1 ? TEAMS[1].accent : TEAMS[0].accent, { roughness: 0.6 })
-      );
-      tape.position.set(sx * COURT.halfL, 1.34, sz * (COURT.goalW + boardLen / 2));
-      arena.add(tape);
-    }
-  }
-
-  // tribuna
-  const crowd = makeCrowd(scene);
-  // gradas simples
-  for (const sz of [-1, 1]) {
-    for (let row = 0; row < 3; row++) {
-      const step = new THREE.Mesh(
-        new THREE.BoxGeometry(40, 0.4 + row * 0.28, 1.1),
-        mat(0x2b2f38, { roughness: 0.95 })
-      );
-      step.position.set(0, 0.2 + row * 0.14, sz * (13.2 + row * 1.15));
-      step.receiveShadow = true;
-      arena.add(step);
-    }
-  }
-
-  // cartel TOLO
-  const signTex = canvasTexture(1024, 256, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.font = '900 150px Impact, Arial Black, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 10;
-    ctx.strokeStyle = '#0a0d14';
-    ctx.strokeText('TOLO CALLEJERO', w / 2, 104);
-    const g = ctx.createLinearGradient(0, 40, 0, 180);
-    g.addColorStop(0, '#fff3b0');
-    g.addColorStop(0.5, '#ffd23f');
-    g.addColorStop(1, '#ff7a3d');
-    ctx.fillStyle = g;
-    ctx.fillText('TOLO CALLEJERO', w / 2, 104);
-    ctx.font = '900 34px Impact, Arial Black, sans-serif';
-    ctx.fillStyle = '#38e8ff';
-    ctx.fillText('3D  ·  SE VALE TODO  ·  DEVPAUL', w / 2, 205);
-  });
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(13, 3.25),
-    new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false })
-  );
-  sign.position.set(0, 7.4, -COURT.wallZ - 1.1);
-  arena.add(sign);
-
-  // luces
-  const hemi = new THREE.HemisphereLight(0x7f95ff, 0x3a2a22, 1.12);
-  scene.add(hemi);
-  const ambient = new THREE.AmbientLight(0x5a6a88, 0.35);
-  scene.add(ambient);
-  const dir = new THREE.DirectionalLight(0xd6e4ff, 2.7);
-  dir.position.set(9, 20, 10);  dir.castShadow = true;
-  dir.shadow.mapSize.set(1024, 1024);
-  dir.shadow.camera.left = -26;
-  dir.shadow.camera.right = 26;
-  dir.shadow.camera.top = 22;
-  dir.shadow.camera.bottom = -22;
-  dir.shadow.camera.near = 1;
-  dir.shadow.camera.far = 60;
-  dir.shadow.bias = -0.0006;
-  dir.shadow.normalBias = 0.025;
-  scene.add(dir);
-
-  const fill = new THREE.DirectionalLight(0x8fb4ff, 0.88);
-  fill.position.set(-8, 9, 20);
-  scene.add(fill);
-
-  const rim = new THREE.DirectionalLight(0x9cc0ff, 0.85);
-  rim.position.set(-10, 11, -19);
-  scene.add(rim);
-
-  const warmA = new THREE.PointLight(0xffb46b, 95, 34, 2);
-  warmA.position.set(-12, 8.5, 8);
-  scene.add(warmA);
-  const warmB = new THREE.PointLight(0x8fb4ff, 80, 34, 2);
-  warmB.position.set(12, 8.5, -7);
-  scene.add(warmB);
-  const redLight = new THREE.PointLight(0xff3b3b, 18, 14, 2);
-  redLight.position.set(-COURT.halfL - 0.8, 2.2, 0);
-  scene.add(redLight);
-  const blueLight = new THREE.PointLight(0x3b8bff, 18, 14, 2);
-  blueLight.position.set(COURT.halfL + 0.8, 2.2, 0);
-  scene.add(blueLight);
-
-  // polvo flotante
-  const dustGeo = new THREE.BufferGeometry();
-  const dustPos = [];
-  for (let i = 0; i < 160; i++) {
-    dustPos.push(rand(-22, 22), rand(0.5, 8), rand(-14, 14));
-  }
-  dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-    color: 0xffe9c9, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false,
-  }));
-  arena.add(dust);
-
-  makeProps(scene);
-
-  // marcador 3D
-  const scoreTex = makeScoreTexture();
-  const scoreCanvas = scoreTex.image;
-  const scoreTex2 = new THREE.CanvasTexture(scoreCanvas);
-  scoreTex2.colorSpace = THREE.SRGBColorSpace;
-  const scoreMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.2, 2.7),
-    new THREE.MeshBasicMaterial({ map: scoreTex2 })
-  );
-  scoreMesh.position.set(0, 6.1, -COURT.wallZ - 0.7);
-  arena.add(scoreMesh);
-  const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(9.7, 3.1, 0.18),
-    mat(0x0b0f18, { roughness: 0.6, metalness: 0.3 })
-  );
-  frame.position.set(0, 6.1, -COURT.wallZ - 0.85);
-  arena.add(frame);
-
-  function updateScore(scoreA, scoreB, time, state) {
-    const ctx = scoreCanvas.getContext('2d');
-    const w = scoreCanvas.width, h = scoreCanvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#0b0f1a';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#24344f';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(5, 5, w - 10, h - 10);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 50px Impact, Arial Black, sans-serif';
-    ctx.fillStyle = TEAMS[0].css;
-    ctx.fillText(TEAMS[0].short, w * 0.24, 62);
-    ctx.fillStyle = TEAMS[1].css;
-    ctx.fillText(TEAMS[1].short, w * 0.76, 62);
-    ctx.font = '900 130px Arial Black, Arial, sans-serif';
-    ctx.fillStyle = '#f4f7ff';
-    ctx.fillText(`${scoreA}`, w * 0.32, 160);
-    ctx.fillStyle = '#7d8798';
-    ctx.fillText('-', w * 0.5, 160);
-    ctx.fillStyle = '#f4f7ff';
-    ctx.fillText(`${scoreB}`, w * 0.68, 160);
-    ctx.font = '900 62px "Courier New", monospace';
-    ctx.fillStyle = state === 'sudden' ? '#ffd23f' : '#9bff5a';
-    ctx.fillText(state === 'sudden' ? 'MUERTE SÚBITA' : time, w * 0.5, 248);
-    scoreTex2.needsUpdate = true;
-  }
-
-  let dustT = 0;
-  function update(dt, excitement, cameraZ = 0) {
-    dustT += dt;
-    dust.rotation.y = dustT * 0.01;
-    dust.position.y = Math.sin(dustT * 0.2) * 0.15;
-    if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
-    if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
-    crowd.update(dt, excitement);
-  }
-
-  function updateTeamColors() {
-    goals.forEach((goal, side) => {
-      const color = TEAMS[side].accent;
-      for (const tape of goal.userData.tapeMeshes || []) {
-        tape.material.color.setHex(color);
+  function disposeGroup(group) {
+    group.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      for (const m of mats) {
+        if (!m) continue;
+        for (const key of ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'bumpMap']) {
+          const tex = m[key];
+          if (tex && tex !== _glowTex) tex.dispose?.();
+        }
+        m.dispose?.();
       }
     });
   }
 
-  return {
-    update, updateScore, updateTeamColors, crowd, dir, hemi, ambient, fill, rim,
-    warmA, warmB, redLight, blueLight, scoreMesh, court, ground, dust,
+  function build(id) {
+    const arena = new THREE.Group();
+    arena.name = `venue-${id}`;
+    root.add(arena);
+    const venue = getVenue(id);
+
+    // piso exterior
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 70),
+      new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.98 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.04;
+    ground.receiveShadow = true;
+    arena.add(ground);
+
+    // cancha con el estilo del lugar
+    const courtTex = makeVenueCourtTexture(id);
+    const court = new THREE.Mesh(
+      new THREE.PlaneGeometry(COURT.halfL * 2, COURT.halfW * 2),
+      new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.88, metalness: 0.02 })
+    );
+    court.rotation.x = -Math.PI / 2;
+    court.position.y = 0;
+    court.receiveShadow = true;
+    arena.add(court);
+
+    // marco de la cancha (cordón)
+    const curbMat = mat(0x5a5f69, { roughness: 0.9 });
+    for (const sz of [-1, 1]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(COURT.halfL * 2 + 0.6, 0.12, 0.2), curbMat);
+      curb.position.set(0, 0.06, sz * (COURT.halfW + 0.1));
+      arena.add(curb);
+    }
+    for (const sx of [-1, 1]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, COURT.halfW * 2 + 0.6), curbMat);
+      curb.position.set(sx * (COURT.halfL + 0.1), 0.06, 0);
+      arena.add(curb);
+    }
+
+    // muros de los extremos con el mural del lugar
+    const wallTex = makeVenueWallTexture(id);
+    for (const sx of [-1, 1]) {
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 5.2, 27),
+        new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.95 })
+      );
+      wall.position.set(sx * COURT.wallX, 2.6, 0);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      arena.add(wall);
+      const mural = new THREE.Mesh(
+        new THREE.PlaneGeometry(26.6, 5.1),
+        new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.95 })
+      );
+      mural.material.map.needsUpdate = true;
+      mural.position.set(sx * (COURT.wallX - 0.27), 2.55, 0);
+      mural.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
+      arena.add(mural);
+    }
+    wallTex.dispose();
+
+    // rejas laterales
+    const chainTex = makeChainTexture();
+    const chainMat = new THREE.MeshStandardMaterial({
+      map: chainTex, transparent: true, alphaTest: 0.18, opacity: 0.48,
+      side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4, depthWrite: false,
+    });
+    const fences = {};
+    for (const sz of [-1, 1]) {
+      const fenceGroup = new THREE.Group();
+      const fence = new THREE.Mesh(new THREE.PlaneGeometry(38, 3.7), chainMat);
+      fence.position.set(0, 1.85, sz * COURT.wallZ);
+      fenceGroup.add(fence);
+      const railMat = mat(0x39404b, { metalness: 0.6, roughness: 0.4 });
+      const topRail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 38, 8), railMat);
+      topRail.rotation.z = Math.PI / 2;
+      topRail.position.set(0, 3.72, sz * COURT.wallZ);
+      fenceGroup.add(topRail);
+      for (let x = -18; x <= 18; x += 6) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.9, 7), railMat);
+        post.position.set(x, 1.95, sz * COURT.wallZ);
+        post.castShadow = false;
+        fenceGroup.add(post);
+      }
+      arena.add(fenceGroup);
+      fences[sz > 0 ? 'south' : 'north'] = fenceGroup;
+    }
+
+    // banderas / carteles callejeros del lugar en la reja del fondo
+    const { banners, extras } = venueBanners(id);
+    banners.forEach(([text, fg, bg], i) => {
+      const tex = canvasTexture(512, 128, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 7;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = fg;
+        const size = Math.min(62, Math.floor(900 / Math.max(5, text.length)));
+        ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, w / 2, h / 2 + 3);
+      });
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 0.78),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+      );
+      banner.position.set(-10.2 + i * 6.8, 2.55, -COURT.wallZ + 0.10);
+      arena.add(banner);
+    });
+
+    // fila de patrocinadores arriba de la reja del fondo
+    const sponsorColors = ['#ffd23f', '#ff8a9b', '#ff5b8d', '#9bff5a', '#ffb347'];
+    SPONSORS.forEach((sponsor, i) => {
+      const fg = sponsorColors[i % sponsorColors.length];
+      const tex = canvasTexture(512, 96, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#07101a';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(3, 3, w - 6, h - 6);
+        ctx.fillStyle = fg;
+        const size = Math.min(48, Math.floor(780 / Math.max(5, sponsor.name.length)));
+        ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sponsor.name, w / 2, h / 2 + 2);
+      });
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.8, 0.55),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+      );
+      board.position.set(-13.2 + i * 6.6, 3.36, -COURT.wallZ + 0.11);
+      arena.add(board);
+    });
+
+    // segunda fila de letreros propios del lugar
+    const extraSpots = [
+      [-7.2, 1.82, 2.2, 0.65],
+      [0, 1.82, 3.0, 0.65],
+      [7.4, 1.82, 4.7, 0.68],
+      [-13.2, 1.82, 3.5, 0.62],
+      [13.4, 1.82, 5.7, 0.62],
+      [-14.0, 2.45, 4.6, 0.52],
+      [14.0, 2.45, 3.2, 0.52],
+    ];
+    extras.forEach(([text, fg, bg], i) => {
+      const [x, y, pw, ph] = extraSpots[i % extraSpots.length];
+      const tex = canvasTexture(512, 128, (ctx, w, h) => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = fg;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = fg;
+        const size = Math.min(58, Math.floor(900 / Math.max(5, text.length)));
+        ctx.font = `900 ${size}px Impact, Arial Black, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, w / 2, h / 2 + 3);
+      });
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(pw, ph),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+      );
+      banner.position.set(x, y, -COURT.wallZ + 0.10);
+      arena.add(banner);
+    });
+
+    // fondo temático del lugar (edificios, montañas, casas, río, finca...)
+    buildVenueDecor(arena, id);
+
+    // arcos
+    const goals = [makeGoal(arena, 0), makeGoal(arena, 1)];
+
+    // tablones bajos a los costados de cada arco (la cancha está cerrada)
+    const boardMat = mat(0x2b303a, { roughness: 0.85 });
+    const boardLen = COURT.halfW - COURT.goalW;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 1.35, boardLen - 0.1),
+          boardMat
+        );
+        board.position.set(sx * COURT.halfL, 0.675, sz * (COURT.goalW + boardLen / 2));
+        board.castShadow = true;
+        board.receiveShadow = true;
+        arena.add(board);
+        const tape = new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.09, boardLen - 0.1),
+          mat(sx === 1 ? TEAMS[1].accent : TEAMS[0].accent, { roughness: 0.6 })
+        );
+        tape.position.set(sx * COURT.halfL, 1.34, sz * (COURT.goalW + boardLen / 2));
+        arena.add(tape);
+      }
+    }
+
+    // tribuna
+    const crowd = makeCrowd(arena);
+    // gradas simples
+    for (const sz of [-1, 1]) {
+      for (let row = 0; row < 3; row++) {
+        const step = new THREE.Mesh(
+          new THREE.BoxGeometry(40, 0.4 + row * 0.28, 1.1),
+          mat(0x2b2f38, { roughness: 0.95 })
+        );
+        step.position.set(0, 0.2 + row * 0.14, sz * (13.2 + row * 1.15));
+        step.receiveShadow = true;
+        arena.add(step);
+      }
+    }
+
+    // cartel TOLO con el nombre del lugar
+    const signTex = canvasTexture(1024, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const title = 'TOLO CALLEJERO';
+      const baseSize = 150;
+      ctx.font = `900 ${baseSize}px Impact, Arial Black, sans-serif`;
+      const measured = ctx.measureText(title).width;
+      const fitSize = measured > 930 ? Math.floor(baseSize * 930 / measured) : baseSize;
+      ctx.font = `900 ${fitSize}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#0a0d14';
+      ctx.strokeText(title, w / 2, 104);
+      const g = ctx.createLinearGradient(0, 40, 0, 180);
+      g.addColorStop(0, '#fff3b0');
+      g.addColorStop(0.5, '#ffd23f');
+      g.addColorStop(1, '#ff7a3d');
+      ctx.fillStyle = g;
+      ctx.fillText(title, w / 2, 104);
+      ctx.font = '900 34px Impact, Arial Black, sans-serif';
+      ctx.fillStyle = '#38e8ff';
+      ctx.fillText(`3D  ·  ${venue.full}  ·  DEVPAUL`, w / 2, 205);
+    });
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.5, 2.9),
+      new THREE.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false })
+    );
+    sign.position.set(0, 9.2, -COURT.wallZ - 1.1);
+    arena.add(sign);
+
+    // luces
+    const hemi = new THREE.HemisphereLight(0x7f95ff, 0x3a2a22, 1.12);
+    arena.add(hemi);
+    const ambient = new THREE.AmbientLight(0x5a6a88, 0.35);
+    arena.add(ambient);
+    const dir = new THREE.DirectionalLight(0xd6e4ff, 2.7);
+    dir.position.set(9, 20, 10);  dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);
+    dir.shadow.camera.left = -26;
+    dir.shadow.camera.right = 26;
+    dir.shadow.camera.top = 22;
+    dir.shadow.camera.bottom = -22;
+    dir.shadow.camera.near = 1;
+    dir.shadow.camera.far = 60;
+    dir.shadow.bias = -0.0006;
+    dir.shadow.normalBias = 0.025;
+    arena.add(dir);
+
+    const fill = new THREE.DirectionalLight(0x8fb4ff, 0.88);
+    fill.position.set(-8, 9, 20);
+    arena.add(fill);
+
+    const rim = new THREE.DirectionalLight(0x9cc0ff, 0.85);
+    rim.position.set(-10, 11, -19);
+    arena.add(rim);
+
+    const warmA = new THREE.PointLight(0xffb46b, 95, 34, 2);
+    warmA.position.set(-12, 8.5, 8);
+    arena.add(warmA);
+    const warmB = new THREE.PointLight(0x8fb4ff, 80, 34, 2);
+    warmB.position.set(12, 8.5, -7);
+    arena.add(warmB);
+    const redLight = new THREE.PointLight(0xff3b3b, 18, 14, 2);
+    redLight.position.set(-COURT.halfL - 0.8, 2.2, 0);
+    arena.add(redLight);
+    const blueLight = new THREE.PointLight(0x3b8bff, 18, 14, 2);
+    blueLight.position.set(COURT.halfL + 0.8, 2.2, 0);
+    arena.add(blueLight);
+
+    // polvo flotante
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = [];
+    for (let i = 0; i < 160; i++) {
+      dustPos.push(rand(-22, 22), rand(0.5, 8), rand(-14, 14));
+    }
+    dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
+    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+      color: 0xffe9c9, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false,
+    }));
+    arena.add(dust);
+
+    makeProps(arena);
+
+    // marcador 3D
+    const scoreTex = makeScoreTexture();
+    const scoreCanvas = scoreTex.image;
+    const scoreTex2 = new THREE.CanvasTexture(scoreCanvas);
+    scoreTex2.colorSpace = THREE.SRGBColorSpace;
+    const scoreMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.2, 2.7),
+      new THREE.MeshBasicMaterial({ map: scoreTex2 })
+    );
+    scoreMesh.position.set(0, 6.1, -COURT.wallZ - 0.7);
+    arena.add(scoreMesh);
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(9.7, 3.1, 0.18),
+      mat(0x0b0f18, { roughness: 0.6, metalness: 0.3 })
+    );
+    frame.position.set(0, 6.1, -COURT.wallZ - 0.85);
+    arena.add(frame);
+
+    function updateScore(scoreA, scoreB, time, state) {
+      const ctx = scoreCanvas.getContext('2d');
+      const w = scoreCanvas.width, h = scoreCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0b0f1a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#24344f';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 50px Impact, Arial Black, sans-serif';
+      ctx.fillStyle = TEAMS[0].css;
+      ctx.fillText(TEAMS[0].short, w * 0.24, 62);
+      ctx.fillStyle = TEAMS[1].css;
+      ctx.fillText(TEAMS[1].short, w * 0.76, 62);
+      ctx.font = '900 130px Arial Black, Arial, sans-serif';
+      ctx.fillStyle = '#f4f7ff';
+      ctx.fillText(`${scoreA}`, w * 0.32, 160);
+      ctx.fillStyle = '#7d8798';
+      ctx.fillText('-', w * 0.5, 160);
+      ctx.fillStyle = '#f4f7ff';
+      ctx.fillText(`${scoreB}`, w * 0.68, 160);
+      ctx.font = '900 62px "Courier New", monospace';
+      ctx.fillStyle = state === 'sudden' ? '#ffd23f' : '#9bff5a';
+      ctx.fillText(state === 'sudden' ? 'MUERTE SÚBITA' : time, w * 0.5, 248);
+      scoreTex2.needsUpdate = true;
+    }
+
+    let dustT = 0;
+    function update(dt, excitement, cameraZ = 0) {
+      dustT += dt;
+      dust.rotation.y = dustT * 0.01;
+      dust.position.y = Math.sin(dustT * 0.2) * 0.15;
+      if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
+      if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
+      crowd.update(dt, excitement);
+    }
+
+    function updateTeamColors() {
+      goals.forEach((goal, side) => {
+        const color = TEAMS[side].accent;
+        for (const tape of goal.userData.tapeMeshes || []) {
+          tape.material.color.setHex(color);
+        }
+      });
+    }
+
+    return {
+      group: arena, update, updateScore, updateTeamColors, crowd, dir, hemi, ambient, fill, rim,
+      warmA, warmB, redLight, blueLight, scoreMesh, court, ground, dust,
+    };
+  }
+
+  function setVenue(id) {
+    const next = VENUES.some((v) => v.id === id) ? id : VENUES[0].id;
+    if (next === venueId && current) return false;
+    if (current) {
+      root.remove(current.group);
+      disposeGroup(current.group);
+      current = null;
+    }
+    current = build(next);
+    venueId = next;
+    if (sky?.city) sky.city.visible = next === 'mercayork';
+    return true;
+  }
+
+  const api = {
+    scene, renderer, setVenue,
+    get venue() { return venueId; },
+    get group() { return current?.group; },
+    get crowd() { return current?.crowd; },
+    get dir() { return current?.dir; },
+    get hemi() { return current?.hemi; },
+    get ambient() { return current?.ambient; },
+    get fill() { return current?.fill; },
+    get rim() { return current?.rim; },
+    get warmA() { return current?.warmA; },
+    get warmB() { return current?.warmB; },
+    get redLight() { return current?.redLight; },
+    get blueLight() { return current?.blueLight; },
+    get scoreMesh() { return current?.scoreMesh; },
+    get court() { return current?.court; },
+    get ground() { return current?.ground; },
+    get dust() { return current?.dust; },
+    update(...args) { current?.update(...args); },
+    updateScore(...args) { current?.updateScore(...args); },
+    updateTeamColors() { current?.updateTeamColors(); },
   };
+
+  setVenue('mercayork');
+  return api;
 }
 
 // ============================================================

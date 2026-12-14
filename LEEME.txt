@@ -76,9 +76,19 @@ JUGADORES
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
-- Antes de JUGAR elegí modo (AMISTOSO o COPA), clima (NOCHE, LLUVIA,
-  ATARDECER o AUTO), duración (2, 3 o 5 minutos) y dificultad
+- Antes de JUGAR elegí modo (AMISTOSO o COPA), estadio, clima (NOCHE,
+  LLUVIA, ATARDECER o AUTO), duración (2, 3 o 5 minutos) y dificultad
   (Fácil, Normal o Duro). Se guarda para la próxima vez.
+- Hay 7 estadios de barrio para elegir en ESTADIO:
+    MercaYork    rascacielos, taxis y deli 24h
+    PopaYork     ciudad blanca, iglesia y pan de bono
+    Caucanistan  montañas y casas de colores
+    Guatarilla   fiestas de mi pueblo
+    Tuquerres    tierra de volcanes y nevado
+    Pichinguillo casas de madera junto al río, palmas y pescao frito
+    El Chochal   finca, guadua, vacas y colinas verdes
+  Cada uno tiene su propia cancha, mural, carteles, fondo 3D y nombre
+  en el marcador. El estadio elegido se guarda y se ve en el HUD.
 - COPA DEL BARRIO: torneo de 4 equipos con semifinal y final.
   El rival de cada ronda se sortea y se muestra en el menú; si ganás
   pasás a la siguiente ronda y al final podés jugar una copa nueva.

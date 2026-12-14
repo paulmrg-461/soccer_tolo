@@ -45,6 +45,7 @@ export class UI {
         if (setting === 'duration') this.game.setDuration(parseInt(value, 10));
         else if (setting === 'difficulty') this.game.setDifficulty(value);
         else if (setting === 'weather') this.game.setWeather(value);
+        else if (setting === 'venue') this.game.setVenue(value);
         else if (setting === 'mode') this.game.setGameMode(value);
         this.refreshSettings();
         this.game.audio.ui();
@@ -56,6 +57,7 @@ export class UI {
     this.clock = $('clock');
     this.rulesTag = $('rulesTag');
     this.cameraTag = $('cameraTag');
+    this.venueTag = $('venueTag');
     this.muteBtn = $('muteBtn');
     this.camBtn = $('camBtn');
     this.pauseScore = $('pauseScore');
@@ -591,6 +593,7 @@ export class UI {
     const difficulty = this.game.difficulty;
     const weather = this.game.weatherMode;
     const mode = this.game.gameMode;
+    const venue = this.game.venue;
     document.querySelectorAll('[data-setting="duration"]').forEach((btn) => {
       btn.classList.toggle('active', parseInt(btn.dataset.value, 10) === duration);
     });
@@ -603,6 +606,15 @@ export class UI {
     document.querySelectorAll('[data-setting="mode"]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.value === mode);
     });
+    document.querySelectorAll('[data-setting="venue"]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.value === venue);
+    });
+    if (this.game.venueInfo) this.setVenueName(this.game.venueInfo());
+  }
+
+  setVenueName(venue) {
+    if (!venue) return;
+    if (this.venueTag) this.venueTag.textContent = `ESTADIO: ${venue.full}`;
   }
 
   refreshCup() {
