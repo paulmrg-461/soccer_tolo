@@ -694,8 +694,9 @@ export class Player {
         dir = { x: dir.x / l, z: dir.z / l };
       }
     }
-    const shotPower = (11 + power * 16) * (this.shotPower || 1);
-    const lift = 1.0 + power * 2.6 + (this.isGK ? 1.6 : 0);
+    const volley = !this.isGK && game.ball.pos.y > 0.55;
+    const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1);
+    const lift = (1.0 + power * 2.6) * (volley ? 1.12 : 1) + (this.isGK ? 1.6 : 0);
     game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot' });
     this.kickAnim = 0.26;
     this.lastKickAt = game.time;

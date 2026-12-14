@@ -22,6 +22,9 @@ export class GameAudio {
     this._noiseBuf = null;
     this.lastHitAt = 0;
     this.lastFartAt = 0;
+    this.volMusic = 0.7;
+    this.volSfx = 0.85;
+    this.volVoice = 0.95;
     this.voice = new Commentator();
   }
 
@@ -43,11 +46,11 @@ export class GameAudio {
     this.master.connect(ctx.destination);
 
     this.sfxBus = ctx.createGain();
-    this.sfxBus.gain.value = 0.9;
+    this.sfxBus.gain.value = 0.9 * this.volSfx;
     this.sfxBus.connect(this.master);
 
     this.musicBus = ctx.createGain();
-    this.musicBus.gain.value = 0.32;
+    this.musicBus.gain.value = 0.32 * this.volMusic;
     this.musicBus.connect(this.master);
 
     this.crowdBus = ctx.createGain();
@@ -64,6 +67,15 @@ export class GameAudio {
     this.voice.prime();
     this._startCrowd();
     this.startMusic();
+  }
+
+  setVolumes(music, sfx, voice) {
+    this.volMusic = clamp(Number(music) || 0, 0, 1);
+    this.volSfx = clamp(Number(sfx) || 0, 0, 1);
+    this.volVoice = clamp(Number(voice) || 0, 0, 1);
+    if (this.sfxBus) this.sfxBus.gain.value = 0.9 * this.volSfx;
+    if (this.musicBus) this.musicBus.gain.value = 0.32 * this.volMusic;
+    if (this.voice && this.voice.setVolume) this.voice.setVolume(this.volVoice);
   }
 
   setMuted(m) {

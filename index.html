@@ -118,7 +118,10 @@
                 <span class="tm-name" id="matchNameB">AZULES SML</span>
               </div>
             </div>
-            <button type="button" id="teamsBtn" class="mini-btn">ELEGIR EQUIPOS Y ALINEACIONES</button>
+            <div class="mini-row">
+              <button type="button" id="teamsBtn" class="mini-btn">EQUIPOS Y ALINEACIONES</button>
+              <button type="button" id="settingsBtn" class="mini-btn">AJUSTES</button>
+            </div>
 
             <div class="match-settings">
               <div class="setting-row">
@@ -205,6 +208,28 @@
       </div>
     </div>
 
+    <!-- ================= AJUSTES ================= -->
+    <div id="settingsModal" class="overlay hidden">
+      <div class="panel settings-panel">
+        <button type="button" id="settingsClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">AUDIO Y ACCESIBILIDAD</div>
+        <h2>AJUSTES</h2>
+        <div class="settings-rows">
+          <label class="setting-slider"><span>MÚSICA</span><input type="range" id="volMusic" min="0" max="100" value="70"><b id="volMusicVal">70%</b></label>
+          <label class="setting-slider"><span>EFECTOS</span><input type="range" id="volSfx" min="0" max="100" value="85"><b id="volSfxVal">85%</b></label>
+          <label class="setting-slider"><span>VOZ</span><input type="range" id="volVoice" min="0" max="100" value="95"><b id="volVoiceVal">95%</b></label>
+        </div>
+        <div class="settings-toggles">
+          <label><input type="checkbox" id="optBlood" checked><span>SANGRE</span></label>
+          <label><input type="checkbox" id="optParticles" checked><span>PARTÍCULAS Y HUMO</span></label>
+          <label><input type="checkbox" id="optShake" checked><span>SACUDIDA DE CÁMARA</span></label>
+        </div>
+        <div class="teams-actions">
+          <button type="button" id="settingsDone" class="big-btn">LISTO</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= PAUSA ================= -->
     <div id="pause" class="overlay hidden">
       <div class="panel pause-panel">
@@ -228,6 +253,7 @@
         <div class="pause-row">
           <button id="restartBtn">REINICIAR</button>
           <button id="pauseMenuBtn">MENÚ</button>
+          <button id="pauseSettingsBtn">AJUSTES</button>
           <button id="muteBtn">SONIDO: ON</button>
           <button id="camBtn">CÁMARA: CALLE</button>
           <button id="fullBtn">PANTALLA COMPLETA</button>

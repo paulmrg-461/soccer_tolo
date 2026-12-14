@@ -36,7 +36,7 @@ JUGADORES
   y HÁBILES (más rápidos, mejor control, stamina y carga de tiro).
   En la grilla de equipos cada uno tiene su etiqueta.
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
-  Amarillos Bucarachester y Rosadas Paisa Fe.
+  Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras.
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
@@ -157,6 +157,8 @@ CÁMARA Y SONIDO
 - C: cambia entre CALLE / FIFA STREET / TV.
 - M: silencia o prende el sonido.
 - ESC o START: pausa.
+- En AJUSTES (menú o pausa) regulás música, efectos y voz,
+  y activás o apagás sangre, partículas/humo y sacudida de cámara.
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
@@ -179,6 +181,7 @@ BANDAS / EXTRAS
   se le puede pegar con objetos, planchas o taser hasta matarlo.
   Dice "¡Cojan al Trosky!", "¡Perro desgraciado!", "¡Perro infeliz!",
   "¡Sueltala perro care caballo!" y "¡Tragatela toda perra!".
+  La IA se aparta del humo del pedo y el perro se espanta con el pedo.
 - Perro callejero, tribuna, comentarios y mucho descontrol.
 
 PROBLEMAS COMUNES

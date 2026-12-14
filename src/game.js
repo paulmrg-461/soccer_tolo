@@ -87,6 +87,7 @@ export class Game {
     this.difficulty = 'normal';
     this.aiSpeed = 1;
     this.aiReaction = [0.11, 0.24];
+    this.audioSettings = { music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true };
     this.loadSettings();
     this.sudden = false;
     this.countdown = 0;
@@ -205,6 +206,7 @@ export class Game {
     this.birdFlocks = [];
     this.birdTimer = rand(10, 22);
 
+    this.applySettings();
     this.placeMenuFormation();
     this.ball.reset();
     this.spawnInitialItems();
@@ -297,6 +299,7 @@ export class Game {
       const data = JSON.parse(raw);
       this.setDuration(data.duration, false);
       this.setDifficulty(data.difficulty, false);
+      if (data.settings) Object.assign(this.audioSettings, data.settings);
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -305,8 +308,27 @@ export class Game {
       localStorage.setItem('tolo-settings', JSON.stringify({
         duration: this.matchDuration,
         difficulty: this.difficulty,
+        settings: this.audioSettings,
       }));
     } catch (e) { /* sin almacenamiento */ }
+  }
+
+  applySettings() {
+    const s = this.audioSettings;
+    this.audio?.setVolumes?.(s.music, s.sfx, s.voice);
+    if (this.fx) {
+      this.fx.bloodEnabled = !!s.blood;
+      this.fx.particlesEnabled = !!s.particles;
+    }
+    if (this.rig) this.rig.shakeEnabled = !!s.shake;
+  }
+
+  setSetting(key, value) {
+    if (!(key in this.audioSettings)) return;
+    this.audioSettings[key] = value;
+    if (key === 'blood' && !value) this.fx?.clearBlood?.();
+    this.applySettings();
+    this.saveSettings();
   }
 
   setDuration(seconds, save = true) {
@@ -689,6 +711,7 @@ export class Game {
     this.clearStreaker();
     this.clearProjectiles();
     this.clearBirds();
+    this.resetDog();
 
     for (let t = 0; t < 2; t++) {
       const atk = TEAMS[t].attack;
@@ -764,6 +787,7 @@ export class Game {
       t: this.playClock,
       ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
       p: this.players.map((p) => p.replayPose()),
+      dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
     });
     // guardar repetición
     this.replayFrames = this.record.slice(-Math.floor(4.2 / 0.033));
@@ -791,6 +815,9 @@ export class Game {
       p.selectorArrow.visible = false;
     }
     if (this.streaker) this.streaker.group.visible = false;
+    this.dogTag.visible = false;
+    this.dogHpBar.visible = false;
+    if (this.dog.active) this.dogGroup.visible = true;
     this.ui?.hideGoal();
     this.ui?.hideBanner();
     this.ui?.showReplay();
@@ -855,6 +882,24 @@ export class Game {
       pl.deadMark.visible = false;
       pl.hpBar.visible = false;
     });
+
+    const da = a.dog;
+    const db = b.dog || da;
+    if (da) {
+      const dval = (j) => (da[j] ?? 0) + (((db[j] ?? da[j] ?? 0) - (da[j] ?? 0)) * k);
+      const dog = this.dog;
+      dog.x = dval(0); dog.z = dval(1);
+      dog.fx = dval(2); dog.fz = dval(3);
+      dog.pos.set(dog.x, 0, dog.z);
+      dog.dead = dval(4) > 0.5;
+      dog.active = true;
+      this.dogGroup.visible = true;
+      this.dogGroup.position.set(dog.x, dog.dead ? 0.12 : 0, dog.z);
+      this.dogGroup.rotation.z = dog.dead ? Math.PI / 2 : 0;
+      this.dogGroup.rotation.y = Math.atan2(-dog.fz, dog.fx);
+    } else {
+      this.dogGroup.visible = false;
+    }
 
     if (this.replayTime >= this.replayDuration) {
       this.replay = false;
@@ -1173,6 +1218,7 @@ export class Game {
         t: this.playClock,
         ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
         p: this.players.map((p) => p.replayPose()),
+        dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
       });
       if (this.record.length > 220) this.record.shift();
     }
@@ -2400,32 +2446,48 @@ export class Game {
     if (d.stunTimer > 0) {
       d.stunTimer -= dt;
     } else {
-      const tx = d.carrying ? d.exitX : this.ball.pos.x;
-      const tz = d.carrying ? d.exitZ : this.ball.pos.z;
-      const dx = tx - d.x;
-      const dz = tz - d.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 0.01) {
-        d.fx = dx / dist;
-        d.fz = dz / dist;
-        d.dir = d.fx >= 0 ? 1 : -1;
-        const speed = d.carrying ? d.speed * 1.15 : d.speed;
-        d.x += d.fx * speed * dt;
-        d.z += d.fz * speed * dt;
+      let fled = false;
+      for (const z of this.fartZones || []) {
+        const fdx = d.x - z.x;
+        const fdz = d.z - z.z;
+        const fd = Math.hypot(fdx, fdz);
+        if (fd >= 4.4) continue;
+        d.fx = fd > 0.01 ? fdx / fd : 1;
+        d.fz = fd > 0.01 ? fdz / fd : 0;
+        d.x += d.fx * d.speed * 1.5 * dt;
+        d.z += d.fz * d.speed * 1.5 * dt;
+        if (d.carrying) this.dropDogBall(d.fx, d.fz);
+        fled = true;
+        break;
       }
-      if (d.carrying) {
-        d.carryTime += dt;
-        this.ball.pos.set(d.x + d.fx * 0.7, 0.52 + Math.sin(d.t * 14) * 0.03, d.z + d.fz * 0.7);
-        this.ball.vel.set(0, 0, 0);
-        this.ball.group.position.copy(this.ball.pos);
-        this.ball.lastTouch = null;
-        if (d.carryTime > 8 || Math.abs(d.x) > COURT.halfL - 0.6 || Math.abs(d.z) > COURT.halfW - 0.6) {
-          this.dogEscape();
-          return;
+      if (!fled) {
+        const tx = d.carrying ? d.exitX : this.ball.pos.x;
+        const tz = d.carrying ? d.exitZ : this.ball.pos.z;
+        const dx = tx - d.x;
+        const dz = tz - d.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.01) {
+          d.fx = dx / dist;
+          d.fz = dz / dist;
+          d.dir = d.fx >= 0 ? 1 : -1;
+          const speed = d.carrying ? d.speed * 1.15 : d.speed;
+          d.x += d.fx * speed * dt;
+          d.z += d.fz * speed * dt;
         }
-      } else {
-        const db = Math.hypot(this.ball.pos.x - d.x, this.ball.pos.z - d.z);
-        if (db < 1.0 && this.ball.pos.y < 1.2 && !this.ball.inNet) this.dogGrab();
+        if (d.carrying) {
+          d.carryTime += dt;
+          this.ball.pos.set(d.x + d.fx * 0.7, 0.52 + Math.sin(d.t * 14) * 0.03, d.z + d.fz * 0.7);
+          this.ball.vel.set(0, 0, 0);
+          this.ball.group.position.copy(this.ball.pos);
+          this.ball.lastTouch = null;
+          if (d.carryTime > 8 || Math.abs(d.x) > COURT.halfL - 0.6 || Math.abs(d.z) > COURT.halfW - 0.6) {
+            this.dogEscape();
+            return;
+          }
+        } else {
+          const db = Math.hypot(this.ball.pos.x - d.x, this.ball.pos.z - d.z);
+          if (db < 1.0 && this.ball.pos.y < 1.2 && !this.ball.inNet) this.dogGrab();
+        }
       }
     }
     d.pos.set(d.x, 0, d.z);
@@ -2496,6 +2558,10 @@ export class Game {
   }
 
   handleStart() {
+    if (this.state === 'menu' && this.ui?.settingsOpen) {
+      this.ui.closeSettings();
+      return;
+    }
     if (this.state === 'menu' && this.ui?.teamsOpen) {
       this.ui.closeTeams();
       return;
@@ -2507,6 +2573,12 @@ export class Game {
 
   // Lee los bordes de input del frame (pausa, start, saltar repetición).
   processInput() {
+    if (this.ui?.settingsOpen) {
+      if (this.input.startPressed || this.input.pausePressed) {
+        this.ui.closeSettings();
+        return;
+      }
+    }
     if (this.state === 'menu') {
       // Con la grilla de equipos abierta, LB/LT no cambia el lado del jugador.
       const teamsOpen = !!this.ui?.teamsOpen;

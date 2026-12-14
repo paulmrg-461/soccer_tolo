@@ -85,6 +85,21 @@ export class UI {
     this.matchNameA = $('matchNameA');
     this.matchNameB = $('matchNameB');
     this.teamsOpen = false;
+    this.settingsModal = $('settingsModal');
+    this.settingsBtn = $('settingsBtn');
+    this.pauseSettingsBtn = $('pauseSettingsBtn');
+    this.settingsClose = $('settingsClose');
+    this.settingsDone = $('settingsDone');
+    this.settingsOpen = false;
+    this.volMusic = $('volMusic');
+    this.volSfx = $('volSfx');
+    this.volVoice = $('volVoice');
+    this.volMusicVal = $('volMusicVal');
+    this.volSfxVal = $('volSfxVal');
+    this.volVoiceVal = $('volVoiceVal');
+    this.optBlood = $('optBlood');
+    this.optParticles = $('optParticles');
+    this.optShake = $('optShake');
     this.navSide = 0;
     this.navTeam = 0;
     this._navTimer = 0;
@@ -113,6 +128,40 @@ export class UI {
     });
     this._onTeamsKey = (e) => this.handleTeamsKey(e);
     window.addEventListener('keydown', this._onTeamsKey, true);
+    this._onSettingsKey = (e) => {
+      if (!this.settingsOpen) return;
+      if (e.code === 'Escape' || e.code === 'Backspace') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.closeSettings();
+      }
+    };
+    window.addEventListener('keydown', this._onSettingsKey, true);
+    if (this.settingsBtn) this.settingsBtn.addEventListener('click', () => this.openSettings());
+    if (this.pauseSettingsBtn) this.pauseSettingsBtn.addEventListener('click', () => this.openSettings());
+    if (this.settingsClose) this.settingsClose.addEventListener('click', () => this.closeSettings());
+    if (this.settingsDone) this.settingsDone.addEventListener('click', () => this.closeSettings());
+    if (this.settingsModal) {
+      this.settingsModal.addEventListener('click', (e) => { if (e.target === this.settingsModal) this.closeSettings(); });
+    }
+    const bindSlider = (el, label, key) => {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const val = clamp(parseInt(el.value, 10) / 100, 0, 1);
+        this.game.setSetting(key, val);
+        if (label) label.textContent = `${Math.round(val * 100)}%`;
+      });
+    };
+    bindSlider(this.volMusic, this.volMusicVal, 'music');
+    bindSlider(this.volSfx, this.volSfxVal, 'sfx');
+    bindSlider(this.volVoice, this.volVoiceVal, 'voice');
+    const bindToggle = (el, key) => {
+      if (!el) return;
+      el.addEventListener('change', () => this.game.setSetting(key, !!el.checked));
+    };
+    bindToggle(this.optBlood, 'blood');
+    bindToggle(this.optParticles, 'particles');
+    bindToggle(this.optShake, 'shake');
 
     this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
@@ -304,6 +353,8 @@ export class UI {
       icon = `<ellipse cx="32" cy="49" rx="15" ry="8" fill="#fff"/><path d="M20 48q6-9 12 0t12 0" fill="none" stroke="#2fa84f" stroke-width="2"/><path d="M24 44l2-5M32 43v-6M40 44l-2-5" stroke="#2fa84f" stroke-width="2" stroke-linecap="round"/>`;
     } else if (String(team.short).includes('AMARI')) {
       icon = `<ellipse cx="32" cy="48" rx="9" ry="6" fill="#fff"/><path d="M27 44h10M27 50h10" stroke="#2a2f38" stroke-width="2"/><path d="M22 43l-6-5M42 43l6-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (String(team.short).includes('NARANJA')) {
+      icon = `<circle cx="32" cy="46" r="8" fill="#fff"/><path d="M32 32v7M32 53v7M18 46h7M39 46h7M22 36l5 5M42 36l-5 5M22 56l5-5M42 56l-5-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
     } else {
       icon = `<path d="M32 58C20 48 14 42 14 35a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 7-6 13-18 23z" fill="#fff"/>`;
     }
@@ -385,6 +436,35 @@ export class UI {
     if (!this.teamsOpen) return;
     this.teamsOpen = false;
     if (this.teamsModal) this.teamsModal.classList.add('hidden');
+    this.game.audio.ui();
+  }
+
+  refreshSettingsPanel() {
+    const s = this.game.audioSettings || {};
+    const setSlider = (el, label, key) => {
+      if (el) el.value = String(Math.round((s[key] ?? 0) * 100));
+      if (label) label.textContent = `${Math.round((s[key] ?? 0) * 100)}%`;
+    };
+    setSlider(this.volMusic, this.volMusicVal, 'music');
+    setSlider(this.volSfx, this.volSfxVal, 'sfx');
+    setSlider(this.volVoice, this.volVoiceVal, 'voice');
+    if (this.optBlood) this.optBlood.checked = s.blood !== false;
+    if (this.optParticles) this.optParticles.checked = s.particles !== false;
+    if (this.optShake) this.optShake.checked = s.shake !== false;
+  }
+
+  openSettings() {
+    if (!this.settingsModal) return;
+    this.settingsOpen = true;
+    this.refreshSettingsPanel();
+    this.settingsModal.classList.remove('hidden');
+    this.game.audio.ui();
+  }
+
+  closeSettings() {
+    if (!this.settingsOpen) return;
+    this.settingsOpen = false;
+    if (this.settingsModal) this.settingsModal.classList.add('hidden');
     this.game.audio.ui();
   }
 
@@ -481,6 +561,7 @@ export class UI {
   showMenu() {
     this.hidePowerMeters();
     this.refreshSettings();
+    this.refreshSettingsPanel();
     this.refreshTeamSelects();
     this.setTeamNames();
     this.menu.classList.remove('hidden');
@@ -501,6 +582,7 @@ export class UI {
 
   hideMenu() {
     this.closeTeams();
+    this.closeSettings();
     this.menu.classList.add('hidden');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -857,6 +939,7 @@ export class UI {
       const p = c.player;
       const charging = p.charging || (p.crossMode && p.actionCharge > 0.1);
       c.item.style.boxShadow = charging ? `0 0 12px ${p.crossMode ? '#ff8a3d' : '#ffffff'}88` : '';
+      c.item.style.opacity = p.itemCooldown > 0.15 ? '0.5' : '1';
     }
   }
 
@@ -945,6 +1028,7 @@ export class UI {
   }
 
   hidePause() {
+    this.closeSettings();
     this.pause.classList.add('hidden');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }

@@ -135,7 +135,6 @@ const HIT_LINES = [
   '¡Care caballo infeliz desgraciado animal!',
   '¡Veseputa!',
   '¡Le rompieron el sin esquinas!',
-  '¡Veseputa!',
   '¡Le rompieron el ortencio!',
   '¡Le rompieron el ortega!',
   '¡Le quebraron el rasca y huele!',
@@ -156,6 +155,7 @@ export class Commentator {
       && typeof window.SpeechSynthesisUtterance !== 'undefined';
     this.supported = !!this.native || this.web;
     this.muted = false;
+    this.volume = 1;
     this.voice = null;
     this.queue = [];
     this.speaking = false;
@@ -213,6 +213,10 @@ export class Commentator {
     } catch (e) { /* sin voz, no pasa nada */ }
   }
 
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, Number(v) || 0));
+  }
+
   setMuted(muted) {
     this.muted = !!muted;
     if (this.muted) this.cancel();
@@ -262,6 +266,7 @@ export class Commentator {
     const {
       priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
     } = opts;
+    const finalVolume = Math.max(0, Math.min(1, volume * this.volume));
     // APK Android: TTS nativo, con cola y flush para los goles.
     if (this.native) {
       try {
@@ -276,7 +281,7 @@ export class Commentator {
       this.queue.sort((a, b) => a.priority - b.priority);
       this.queue.shift();
     }
-    this.queue.push({ text, priority, rate, pitch, volume });
+    this.queue.push({ text, priority, rate, pitch, volume: finalVolume });
     this._pump();
     return true;
   }

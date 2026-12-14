@@ -203,6 +203,11 @@ const STYLE_ROSA = {
   color: 0xff5b8d, dark: 0x8f1d47, light: 0xff9fbd,
   accent: 0x38e8ff, css: '#ff5b8d', cssDark: '#8f1d47',
 };
+const STYLE_NARANJA = {
+  name: 'NARANJAS CALLEJERAS', short: 'NARANJAS',
+  color: 0xff8a2a, dark: 0x8a3d00, light: 0xffc46b,
+  accent: 0xffffff, css: '#ff8a2a', cssDark: '#8a3d00',
+};
 
 const NEW_SKINS = [0xc98d63, 0xb98a63, 0xe0b088, 0xd9a077, 0xb57a52, 0x9c6b45, 0xd7a27a, 0xd9a066];
 const NEW_HAIRS = [0x24170f, 0x2a1a12, 0x3a2416, 0x17110c, 0x141414, 0x8a2f3d, 0xd8dce2];
@@ -245,6 +250,13 @@ const ROSA_ROSTER = [
   makeNewPlayer('Pinto Pintolas', STYLE_ROSA, { number: 5, mustache: true, size: 'big' }),
   makeNewPlayer('La Changa', STYLE_ROSA, { number: 3, hairStyle: 'short', size: 'normal' }),
 ];
+const NARANJA_ROSTER = [
+  makeNewPlayer('Tono Tolete', STYLE_NARANJA, { number: 7, mustache: true, size: 'big' }),
+  makeNewPlayer('Mona Lisa', STYLE_NARANJA, { number: 10, hairStyle: 'curly', size: 'small' }),
+  makeNewPlayer('Cachaco Rojas', STYLE_NARANJA, { number: 5, beard: true, size: 'normal' }),
+  makeNewPlayer('La Chispa', STYLE_NARANJA, { number: 9, hairStyle: 'short', size: 'small' }),
+  makeNewPlayer('Dona Berta', STYLE_NARANJA, { number: 1, gk: true, hairStyle: 'bun', size: 'big' }),
+];
 
 export const TEAM_PRESETS = [
   { ...TEAMS[1], roster: ROSTER[1] },              // Azules SML
@@ -252,6 +264,7 @@ export const TEAM_PRESETS = [
   { ...STYLE_VERDE, roster: VERDE_ROSTER },        // Verdes Panaderas
   { ...STYLE_AMARILLO, roster: AMARILLO_ROSTER },  // Amarillos Bucarachester
   { ...STYLE_ROSA, roster: ROSA_ROSTER },          // Rosadas Paisa Fe
+  { ...STYLE_NARANJA, roster: NARANJA_ROSTER },    // Naranjas Callejeras
 ];
 
 export const GOAL_PHRASES = [

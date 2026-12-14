@@ -13,6 +13,7 @@ export class CameraRig {
     this.desiredPos = new THREE.Vector3();
     this.desiredTarget = new THREE.Vector3();
     this.trauma = 0;
+    this.shakeEnabled = true;
     this.time = 0;
     this.fovKick = 0;
     this.roll = 0;
@@ -41,10 +42,12 @@ export class CameraRig {
   }
 
   addTrauma(amount) {
+    if (!this.shakeEnabled) return;
     this.trauma = clamp(this.trauma + amount, 0, 1);
   }
 
   punchFov(amount) {
+    if (!this.shakeEnabled) return;
     this.fovKick = clamp(this.fovKick + amount, -8, 10);
   }
 

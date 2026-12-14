@@ -896,6 +896,58 @@ body.touch #toast { bottom: 175px; }
   cursor: pointer;
 }
 .mini-btn:hover { filter: brightness(1.2); }
+.mini-row { display: flex; gap: 6px; margin-bottom: 7px; }
+.mini-row .mini-btn { margin: 0; flex: 1; }
+.mini-row #settingsBtn { flex: 0 0 92px; }
+#settingsModal { z-index: 60; }
+.settings-panel {
+  width: min(620px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  text-align: center;
+  position: relative;
+}
+.settings-panel h2 { font-size: clamp(34px, 5vw, 54px); }
+.settings-rows { display: flex; flex-direction: column; gap: 9px; margin: 14px auto 12px; max-width: 520px; text-align: left; }
+.setting-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #dfe8fa;
+}
+.setting-slider span { width: 74px; }
+.setting-slider input { flex: 1; accent-color: var(--cyan); }
+.setting-slider b { width: 40px; text-align: right; color: var(--amarillo); font-size: 10px; }
+.settings-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 0 auto 12px;
+  max-width: 520px;
+}
+.settings-toggles label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #dbe5f7;
+  cursor: pointer;
+}
+.settings-toggles input { accent-color: var(--verde); }
 
 .teams-panel {
   width: min(980px, 96vw);
@@ -935,7 +987,7 @@ body.touch #toast { bottom: 175px; }
 .teams-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 .team-card {
@@ -1551,6 +1603,16 @@ kbd {
   .teams-actions { padding-top: 5px; }
   .teams-actions .big-btn { padding: 5px 10px; font-size: 14px; }
   .teams-panel .start-hint { font-size: 7px; }
+  .mini-row { margin-bottom: 4px; gap: 4px; }
+  .mini-row #settingsBtn { flex: 0 0 62px; }
+  .settings-panel { max-height: 96vh; padding: 10px; }
+  .settings-panel h2 { font-size: 28px; margin: 2px 0; }
+  .settings-rows { gap: 5px; margin: 6px auto; max-width: 460px; }
+  .setting-slider { padding: 4px 7px; font-size: 8px; }
+  .setting-slider span { width: 58px; }
+  .setting-slider b { width: 32px; font-size: 8px; }
+  .settings-toggles { gap: 4px; margin-bottom: 6px; max-width: 460px; }
+  .settings-toggles label { padding: 4px 3px; font-size: 6.5px; }
   .match-settings {
     flex-direction: row;
     justify-content: space-between;

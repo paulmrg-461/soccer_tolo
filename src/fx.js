@@ -98,6 +98,8 @@ export class FX {
     scene.add(this.points);
     this.geo = geo;
     this._free = this.max - 1;
+    this.bloodEnabled = true;
+    this.particlesEnabled = true;
 
     // humo
     this.smokeTex = softTexture();
@@ -170,6 +172,7 @@ export class FX {
   }
 
   spawn(count, pos, color, opts = {}) {
+    if (!this.particlesEnabled) return;
     const {
       speed = 4, spread = TAU, up = 2, size = 0.15, life = 0.6,
       gravity = -10, drag = 1.2, dir = null, jitter = 0.2,
@@ -206,6 +209,7 @@ export class FX {
   }
 
   blood(pos, dir = null, amount = 10, big = false) {
+    if (!this.bloodEnabled) return;
     const count = Math.max(6, Math.min(28, Math.round(amount)));
     const d = dir ? { x: dir.x, z: dir.z } : null;
     this.spawn(count, { x: pos.x, y: pos.y || 1.15, z: pos.z }, 0xa50d0d, {
@@ -292,6 +296,7 @@ export class FX {
   }
 
   smoke(pos, dir, count = 16, color = 0xdfe4ec) {
+    if (!this.particlesEnabled) return;
     let used = 0;
     for (const s of this.smokes) {
       if (used >= count) break;

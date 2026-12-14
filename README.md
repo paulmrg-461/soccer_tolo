@@ -11,14 +11,18 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
-- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
+- **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
+- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo y sacudida de cámara. Se guardan y también se abren desde la pausa.
+
+![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo y **bolillo de tombo**. Cada uno pega distinto.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
+- **Volea**: si la pelota viene en el aire, el disparo sale más fuerte y con más comba.
 - **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
 - **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador.
 - **Pedo con LT + RT**: mantené los dos un ratico y el jugador suelta una nube verde de humo y un aro apestoso que empuja y frena a los rivales. Tiene recarga de 6 segundos y frases como **“Salve el alma, porque el cuerpo ya está podrido”**, **“Cochino hijueputa”** o **“Me hizo llorar ese pedo”**.
@@ -68,6 +72,7 @@ Los cinco carteles también aparecen en la reja del fondo de la cancha.
 - **Verdes Panaderas:** Hetor Toleado Rico, Juan Erexion, Larry Capija, Larry Canonga y Mari Conazo (arquera).
 - **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
 - **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Pinto Pintolas y La Changa.
+- **Naranjas Callejeras:** Tono Tolete, Mona Lisa, Cachaco Rojas, La Chispa y Dona Berta (arquera).
 
 **Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 
@@ -221,6 +226,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Pase al espacio**: si apuntás claramente hacia otro lado, el pase sale hacia esa dirección en vez de buscar al compañero más cercano. Los pases cortos y largos calculan una pequeña ventaja para el receptor que viene corriendo.
 - **Plancha**: además de barrer rivales, si pasa cerca de una pelota suelta la pica hacia adelante una vez. Sirve para robar sin depender del choque.
 - **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
+- **Repetición más completa**: el replay muestra también al perro Trosky y conserva la sangre y los aros del pedo en la cancha.
+- **IA reactiva**: los rivales se apartan de las zonas apestosas, atacan al perro si les roba la pelota y se alejan si anda cerca; el perro también se espanta con el pedo.
 - **Partido**: 3 minutos; empate → muerte súbita.
 
 ### Objetos y daño

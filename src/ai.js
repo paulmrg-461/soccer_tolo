@@ -331,8 +331,49 @@ function decideField(p, game) {
 
 export function computeAI(player, game) {
   player.aiShootCd = Math.max(0, (player.aiShootCd || 0) - 0); // se descuenta en game
-  if (player.isGK) return decideGK(player, game);
-  return decideField(player, game);
+  const int = player.isGK ? decideGK(player, game) : decideField(player, game);
+
+  // Evitar las zonas apestosas del pedo rival.
+  for (const z of game.fartZones || []) {
+    if (z.teamId === player.teamId) continue;
+    const dx = player.pos.x - z.x;
+    const dz = player.pos.z - z.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= 4.4) continue;
+    const f = (4.4 - d) / 4.4;
+    int.mx += (dx / (d || 1)) * f * 1.9;
+    int.mz += (dz / (d || 1)) * f * 1.9;
+    int.sprint = true;
+    int.faceX = dx;
+    int.faceZ = dz;
+  }
+
+  // Perro: si roba la pelota, los que tienen objeto lo atacan; si no, se apartan.
+  const dog = game.dog;
+  if (dog && dog.active && !dog.dead) {
+    const dx = dog.x - player.pos.x;
+    const dz = dog.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (player.item && dog.carrying && d < 2.8 && player.itemCooldown <= 0 && chance(game.difficulty === 'easy' ? 0.18 : 0.6)) {
+      int.itemPressed = true;
+      int.faceX = dx;
+      int.faceZ = dz;
+      int.mx = 0;
+      int.mz = 0;
+      return int;
+    }
+    if (d < 2.6 && d > 0.01) {
+      const f = (2.6 - d) / 2.6;
+      int.mx -= (dx / d) * f * 1.5;
+      int.mz -= (dz / d) * f * 1.5;
+      int.faceX = dx;
+      int.faceZ = dz;
+    }
+  }
+
+  const len = Math.hypot(int.mx, int.mz);
+  if (len > 1) { int.mx /= len; int.mz /= len; }
+  return int;
 }
 
 export function updateAITimers(player, dt) {
