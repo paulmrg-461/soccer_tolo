@@ -67,7 +67,7 @@ Los cinco carteles también aparecen en la reja del fondo de la cancha.
 - **Rojos Abericanos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
 - **Verdes Panaderas:** Hetor Toleado Rico, Juan Erexion, Larry Capija, Larry Canonga y Mari Conazo (arquera).
 - **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
-- **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Tito Cumbia y La Changa.
+- **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Pinto Pintolas y La Changa.
 
 **Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 

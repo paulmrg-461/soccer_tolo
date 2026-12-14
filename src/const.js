@@ -242,7 +242,7 @@ const ROSA_ROSTER = [
   makeNewPlayer('Davincho Chotas', STYLE_ROSA, { number: 9, glasses: true, beard: true, size: 'small' }),
   makeNewPlayer('Rosa Melano', STYLE_ROSA, { number: 10, hairStyle: 'curly', build: 0.96, size: 'small' }),
   makeNewPlayer('Elba Laso', STYLE_ROSA, { number: 1, gk: true, hairStyle: 'bun', build: 0.95, size: 'big' }),
-  makeNewPlayer('Tito Cumbia', STYLE_ROSA, { number: 5, mustache: true, size: 'big' }),
+  makeNewPlayer('Pinto Pintolas', STYLE_ROSA, { number: 5, mustache: true, size: 'big' }),
   makeNewPlayer('La Changa', STYLE_ROSA, { number: 3, hairStyle: 'short', size: 'normal' }),
 ];
 
