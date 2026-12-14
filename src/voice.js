@@ -6,28 +6,42 @@
 
 const POSSESSION_LINES = [
   '¡{p} tiene las bolas!',
+  '¡{p} tiene la bola atras!',
   'Veris, {p}!',
   '¡La tiene {p}!',
   '¡{p} la pide!',
+  '¡{p} quiere que se la metan!',
+  '¡{p} quiere que se la metan adelante!',
+  '¡{p} la quiere por atras!',
   '¡Ahí va {p}!',
+  '¡Ahí va la ultima hembra!',
 ];
 
 const PICKUP_LINES = [
   '¡{p} agarramela ver Gabriel {i}!',
+  '¡{p} tocamela ver Gabriel {i}!',
+  '¡{p} metemela ver Gabriel {i}!',
   '¡{i} para {p}!',
+  '¡{i} pal pendejo de {p}!',
   '¡{p} se arma con {i}!',
+  '¡{p} pilas que tiene {i}!',
+  '¡{p} listo para matar cristianos con {i}!',
 ];
 
 const KILL_LINES = [
   '¡{k} mandó al hospital a {p}!',
   '¡{p} no se levanta más!',
   '¡{k} Le rompieron el anuel doble a!',
+  '¡{k} Le quebraron el Ortencio!',
+  '¡{k} Le quebraron el sin esquinas!',
+  '¡{k} Le quebraron el anormal!',
 ];
 
 const BIRD_LINES = [
   '¡Se metió el Pájaro Quema Maíz!',
   '¡Se metió el pájaro que mea garras!',
   '¡Se metió el pájaro que mea brasas!',
+  '¡Se metió el pájaro que mea corrales!',
   '¡Se metió el pájaro con suelas!',
 ];
 
@@ -35,6 +49,9 @@ const STREAKER_LINES = [
   '¡Se metió un cristiano a la cancha!',
   '¡Un care caballo! ¡Agárrenlo!',
   '¡La hinchada se volvió loca loca, medio GAY!',
+  '¡Se metio un man viringo y se le ve el ortencio!',
+  '¡Se metio un pendejo en tanga!',
+  '¡Un hombre desnudo en la cancha, metanle el bolillo por el ortega!',
 ];
 
 const GOAL_TAUNTS = [
@@ -48,12 +65,16 @@ const GOAL_TAUNTS = [
   '¡Messi Medio sin Chumar!',
   '¡Messi Medio sin Campurrear!',
   '¡Boris el Animal!',
+  '¡Abelardo frente panela!',
+  '¡Abelardo gonorrea, el pueblo no copea!',
+  '¡Si Dios fuera negro mi compai!',
 ];
 
 const CHANCLA_LINES = [
   '¡Es que uste le pega muy duro con esa chancla!',
   '¡Es que uste le pega muy duro con esa chancla!',
   '¡Uste le pega muy duro con esa chancla!',
+  '¡Friifriii!',
 ];
 
 const SAVE_LINES = [
@@ -67,10 +88,18 @@ const LOW_HEALTH_LINES = [
   '¡Quedé todo desfrangullao, quedé angarillo!',
   '¡{p} está todo desfrangullao, entelerido!',
   '¡{p} está todo desfrangullao!',
+  '¡{p} pobre animal!',
+  '¡{p} le rompieron el ortencio!',
+  '¡{p} le rompieron el rasca y huele!',
+  '¡{p} le rompieron el sin esquinas!',
+  '¡{p} le rompieron el anuel doble a!',
 ];
 
 const HIT_LINES = [
   '¡Casi lo deshueva!',
+  '¡Le pegaron por atras!',
+  '¡Le dieron por atras!',
+  '¡Abelardo gonorrea!',
   '¡Chupame la tortola!',
   '¡Le pegó en las polainas!',
   '¡Se chumó hasta la pecueca!',
@@ -91,14 +120,18 @@ const HIT_LINES = [
   '¡Verdad de Cristo!',
   '¡Un diablo se cayó al agua!',
   '¡En la cabeza no, caballo!',
+  '¡Care caballo infeliz desgraciado animal!',
   '¡Veseputa!',
   '¡Le rompieron el sin esquinas!',
+  '¡Veseputa!',
   '¡Le rompieron el ortencio!',
+  '¡Le rompieron el ortega!',
   '¡Le quebraron el rasca y huele!',
   '¡Le dieron por atrás!',
   '¡Messi Medio sin Chumar!',
   '¡Messi Medio sin Campurrear!',
   '¡Boris el Animal!',
+  '¡Me voa matar, wiiii!',
 ];
 
 export class Commentator {
