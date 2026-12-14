@@ -854,6 +854,22 @@ export function makeItemModel(type, scale = 1) {
     g.add(band);
     const cap = mesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x27303d), 0, 0.50, 0);
     g.add(cap);
+  } else if (type === 'pepino') {
+    const green = mat(0x3f9e4d, { roughness: 0.5 });
+    const darkGreen = mat(0x2b7a36, { roughness: 0.6 });
+    const body = mesh(new THREE.CapsuleGeometry(0.16, 0.68, 8, 14), green, 0, 0, 0);
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    for (let i = 0; i < 8; i++) {
+      const a = i * 1.7;
+      const bump = mesh(new THREE.SphereGeometry(0.035, 6, 4), darkGreen, -0.30 + i * 0.09, Math.sin(a) * 0.155, Math.cos(a) * 0.15);
+      g.add(bump);
+    }
+    const stem = mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.14, 6), darkGreen, 0.48, 0, 0);
+    stem.rotation.z = Math.PI / 2;
+    g.add(stem);
+    const tip = mesh(new THREE.SphereGeometry(0.055, 6, 5), darkGreen, -0.48, 0, 0);
+    g.add(tip);
   } else if (type === 'mortadela') {
     const meat = mat(0xff8fa3, { roughness: 0.55 });
     const pale = mat(0xffd6de, { roughness: 0.5 });
@@ -963,6 +979,7 @@ export function itemIcon(type, size = 26) {
     manguera: `<path d="M4 16c2-8 8-8 10 0s8 8 10 0" fill="none" stroke="${c}" stroke-width="3"/><rect x="21" y="7" width="3" height="6" rx="1" fill="#ffd23f"/>`,
     rastrillo: `<path d="M12 3v12" stroke="#b07a4a" stroke-width="3"/><path d="M4 15h16v4H4z" fill="${c}"/><path d="M5 19v4M9 19v4M13 19v4M17 19v4M21 19v4" stroke="${c}" stroke-width="1.6"/>`,
     bolillo: `<path d="M6 22L18 2l3 2L9 24z" fill="${c}"/><path d="M15 5l4 2" stroke="#2f6df6" stroke-width="2"/><path d="M5 20l3 2-1 2-3-2z" fill="#27303d"/>`,
+    pepino: `<rect x="3" y="9" width="18" height="8" rx="4" fill="${c}"/><path d="M21 13l3-2v4z" fill="#2b7a36"/><circle cx="8" cy="11" r="1" fill="#2b7a36"/><circle cx="13" cy="15" r="1" fill="#2b7a36"/><circle cx="17" cy="11" r="1" fill="#2b7a36"/>`,
   }[type] || '';
   return `<svg viewBox="0 0 26 26" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }

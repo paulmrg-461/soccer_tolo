@@ -17,7 +17,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo y **bolillo de tombo**. Cada uno pega distinto.
+- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada uno pega distinto.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
@@ -243,6 +243,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Sartén | 36 | 2 | Hierro con ruido y empuje |
 | Martillo | 34 | 2 | Mazazo y onda de choque |
 | Bolillo de Tombo | 32 | 3 | Macana policial de alcance medio |
+| Pepino Cohombro Grande | 28 | 2 | Cohombro gigante, pega e incomoda |
 | Pescado | 24 | 3 | Pega y deja lento al rival |
 | Palo | 22 | 3 | Alcance largo |
 | Taser | 20 | 3 | Aturde y electrocuta |
@@ -255,6 +256,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Casco | 0 | 1 | Escudo y cabezazo |
 
 Con la **chancla**, el comentarista suelta: **«Es que uste le pega muy duro con esa chancla»**.
+
+Al agarrar el **Pepino Cohombro Grande**, el comentarista avisa: **«¡Cuidado con ese pepino porque peligra el ortencio!»**, **«¡Cuidado con ese pepino porque peligra el ortega!»**, **«¡Cuidado con ese pepino porque peligra el Anuel doble A!»** o **«¡Ese pepino se lo van a poner en el ortencio!»**.
 
 ![Sangre de cartoon en la cancha](capturas/sangre.png)
 

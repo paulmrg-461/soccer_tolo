@@ -31,6 +31,13 @@ const PICKUP_LINES = [
   '¡{p} listo para matar cristianos con {i}!',
 ];
 
+const PEPINO_PICKUP_LINES = [
+  '¡Cuidado con ese pepino porque peligra el ortencio!',
+  '¡Cuidado con ese pepino porque peligra el ortega!',
+  '¡Cuidado con ese pepino porque peligra el Anuel doble A!',
+  '¡Ese pepino se lo van a poner en el ortencio!',
+];
+
 const KILL_LINES = [
   '¡{k} mandó al hospital a {p}!',
   '¡{p} no se levanta más!',
@@ -470,12 +477,13 @@ export class Commentator {
     return ok;
   }
 
-  pickup(name, item, now) {
-    if (now - this.lastPickup < 2.5) return false;
-    const line = this._pick(PICKUP_LINES)
+  pickup(name, item, now, type = null) {
+    const special = type === 'pepino';
+    if (!special && now - this.lastPickup < 2.5) return false;
+    const line = this._pick(special ? PEPINO_PICKUP_LINES : PICKUP_LINES)
       .replace('{p}', name)
       .replace('{i}', item);
-    const ok = this.say(line, { priority: 1, rate: 1.12, pitch: 0.86 });
+    const ok = this.say(line, { priority: special ? 2 : 1, rate: 1.12, pitch: special ? 0.78 : 0.86 });
     if (ok) this.lastPickup = now;
     return ok;
   }

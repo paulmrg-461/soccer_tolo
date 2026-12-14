@@ -345,6 +345,10 @@ export class GameAudio {
         this._tone(180, 0.18, { type: 'triangle', gain: 0.1, slide: 0.5 });
         this._noise(0.14, { gain: 0.14, freq: 900, q: 1.1, filter: 'bandpass', sweep: 0.6 });
         break;
+      case 'pepino':
+        this._noise(0.16, { gain: 0.13, freq: 700, q: 1.0, filter: 'lowpass', sweep: 0.5 });
+        this._tone(140, 0.2, { type: 'triangle', gain: 0.08, slide: 0.6 });
+        break;
       default:
         this._noise(0.12, { gain: 0.12, freq: 600, q: 0.8, filter: 'lowpass' });
     }
@@ -404,8 +408,8 @@ export class GameAudio {
     return this.voice ? this.voice.lowHealth(name, now) : false;
   }
 
-  commentPickup(name, item, now) {
-    return this.voice ? this.voice.pickup(name, item, now) : false;
+  commentPickup(name, item, now, type = null) {
+    return this.voice ? this.voice.pickup(name, item, now, type) : false;
   }
 
   commentKill(victim, killer, now) {

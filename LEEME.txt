@@ -131,8 +131,8 @@ REGLAS
 
 OBJETOS (se recogen caminando)
   Martillo, cadena, extintor, silla, casco, palo, taser, mortadela,
-  chancla, ladrillo, pescado, sartén, manguera, rastrillo y
-  bolillo de tombo (macana).
+  chancla, ladrillo, pescado, sartén, manguera, rastrillo,
+  bolillo de tombo (macana) y pepino cohombro grande.
   Cada objeto pega distinto: silla, ladrillo y sartén son los más
   brutos; chancla y manguera son rápidos y suaves. La mortadela
   se tira a distancia y rebota en las patas. Con la chancla el

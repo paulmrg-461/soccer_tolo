@@ -1703,7 +1703,7 @@ export class Game {
             speed: 2.6, up: 2, size: 0.12, life: 0.5,
           });
           this.ui?.toast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
-          this.audio.commentPickup(p.cfg.full, ITEMS[pk.type].name, this.time);
+          this.audio.commentPickup(p.cfg.full, ITEMS[pk.type].name, this.time, pk.type);
           break;
         }
       }
@@ -1998,7 +1998,7 @@ export class Game {
       return;
     }
 
-    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo'];
+    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino'];
     if (meleeTypes.includes(type)) {
       for (const t of targets) {
         this.hitPlayer(t, player, type, f.x, f.z, mult);
