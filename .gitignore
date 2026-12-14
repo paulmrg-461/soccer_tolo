@@ -9,3 +9,4 @@ android/build/
 apk/*.idsig
 windows/.stage/
 windows/.cache/
+linux/.stage/

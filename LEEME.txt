@@ -17,6 +17,20 @@ WINDOWS (APP NATIVA INSTALABLE)
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
   Configuración > Aplicaciones.
 
+LINUX (APP NATIVA INSTALABLE, SIN NAVEGADOR)
+- Hay un paquete nativo listo en:
+  linux/TOLO-CALLEJERO-3D-linux-x64.tar.xz
+- Abrilo en una terminal:
+      tar -xJf TOLO-CALLEJERO-3D-linux-x64.tar.xz
+      cd TOLO-CALLEJERO-3D-linux-x64
+      ./install.sh
+- Instala para tu usuario SIN root en ~/.local/share/tolo-callejero-3d,
+  crea el acceso en el menu de aplicaciones y el comando tolo-callejero-3d.
+- Corre en una ventana nativa propia con Electron, sin abrir Chrome/Chromium.
+- Tambien podes probarla sin instalar con: ./app/tolo-callejero-3d
+- F11 alterna pantalla completa/ventana.
+- Desinstalar: bash ~/.local/share/tolo-callejero-3d/uninstall.sh
+
 ANDROID (APK)
 - Hay un APK listo en: apk/TOLO-CALLEJERO.apk
 - Pasalo al telefono, abrilo y permití instalar apps desconocidas.
@@ -43,8 +57,13 @@ JUGADORES
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
 - Los jugadores son personajes 3D con animaciones reales (correr, esprintar,
-  cubrirse, patear, caer y levantarse), peinados, barba y ropa de equipo.
-  Los modelos y animaciones son CC0 de Quaternius incluidos en el juego.
+  cubrirse, patear, caer y levantarse), con tez negra, morena y blanca,
+  afros, pelo liso, pelo largo, calvos y con entradas, y cuerpos flacos,
+  normales y gordos. Los modelos y animaciones son CC0 de Quaternius.
+- Los objetos tambien son modelos 3D detallados (martillo, extintor, silla,
+  sarten con huevo frito, pepino, manguera, rastrillo, etc.).
+- Si dejás atrás a un rival con la pelota, el comentarista grita
+  "Oleee Meloyo"; si el rival es chico, "Olee Meloyito".
 - Se vale todo en este sándwich de salchicha: no hay faltas,
   no hay outs y la pelota nunca sale.
 - Al empezar el partido suena un patrocinador: Mechas el Otro,
@@ -228,8 +247,8 @@ CRÉDITOS
   Hecho con Three.js, WebAudio y muchas ganas de romper todo.
   Inspirado en el fútbol callejero y en FIFA Street.
 
-LINUX
-- Abrí una terminal en esta carpeta y ejecutá:
+LINUX (ALTERNATIVA CON NAVEGADOR)
+- Si preferís no instalar la app nativa, abrí una terminal en esta carpeta:
       chmod +x JUGAR.sh   (solo la primera vez)
       ./JUGAR.sh
 - También podés abrir index.html con Chrome/Chromium o con:

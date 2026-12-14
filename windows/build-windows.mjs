@@ -65,6 +65,7 @@ async function main() {
   fs.mkdirSync(path.join(APP_STAGE, 'www', 'css'), { recursive: true });
   copyFile(path.join(WIN, 'main.cjs'), path.join(APP_STAGE, 'main.cjs'));
   copyFile(path.join(WIN, 'icon.ico'), path.join(APP_STAGE, 'icon.ico'));
+  copyFile(path.join(WIN, 'icon.png'), path.join(APP_STAGE, 'icon.png'));
   copyFile(path.join(ROOT, 'index.html'), path.join(APP_STAGE, 'www', 'index.html'));
   copyFile(path.join(ROOT, 'game.bundle.js'), path.join(APP_STAGE, 'www', 'game.bundle.js'));
   copyFile(path.join(ROOT, 'css', 'estilo.css'), path.join(APP_STAGE, 'www', 'css', 'estilo.css'));

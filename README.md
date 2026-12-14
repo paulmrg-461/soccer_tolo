@@ -1,7 +1,7 @@
 # TOLO CALLEJERO 3D
 
 **Fútbol callejero sin reglas, en 3D, para 1 a 4 jugadores.**  
-Creado por **DevPaul**. Corre en **Windows (app nativa instalable), Linux y Android** (APK).
+Creado por **DevPaul**. Corre en **Windows (instalador nativo), Linux (app nativa instalable) y Android** (APK).
 
 ![TOLO CALLEJERO 3D](capturas/tolo.png)
 
@@ -28,14 +28,16 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Rayo electrocutando a un jugador](capturas/rayo.png)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada uno pega distinto.
+- **Objetos 3D detallados**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto.
+
+![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
 - **Volea**: si la pelota viene en el aire, el disparo sale más fuerte y con más comba.
 - **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
-- **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador.
+- **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador. Si dejás atrás a un rival, el comentarista grita **“¡Oleee Meloyo!”**; si el rival es chico, grita **“¡Olee Meloyito!”**.
 - **Pedo con LT + RT**: mantené los dos un ratico y el jugador suelta una nube verde de humo y un aro apestoso que empuja y frena a los rivales. Tiene recarga de 6 segundos y frases como **“Salve el alma, porque el cuerpo ya está podrido”**, **“Cochino hijueputa”** o **“Me hizo llorar ese pedo”**.
 
 ![Pedo con humo verde](capturas/pedo.png)
@@ -48,7 +50,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Auto-control al recuperar**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
 - **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
-- **Personajes 3D humanoides con esqueleto y animaciones reales**: modelos CC0 de Quaternius con caras, piel variada, peinados, barba, camisetas, pantalones, medias, botines, números, nombres y escudos. Corren, trotan, esprintan, se cubren, patean, hacen plancha, caen al suelo y se recuperan con animaciones de mezcla suave (`Idle`, `Walk`, `Jog`, `Sprint`, `Crouch`, `Hit`, `Death`, `Punch`, `Roll`).
+- **Personajes 3D humanoides con esqueleto y animaciones reales**: modelos CC0 de Quaternius con caras, **tez negra, morena y blanca**, **afros, pelo liso, pelo largo, calvos y con entradas**, barba, y **cuerpos flacos, normales y gordos** (geometría adaptada con panza incluida). Camisetas, pantalones, medias, botines, números, nombres y escudos. Corren, trotan, esprintan, se cubren, patean, hacen plancha, caen al suelo y se recuperan con animaciones de mezcla suave (`Idle`, `Walk`, `Jog`, `Sprint`, `Crouch`, `Hit`, `Death`, `Punch`, `Roll`).
 - **IA de compañeros**: hacen corridas de apoyo y se abren para recibir el pase; el arquero intenta salir jugando corto si no lo presionan.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara cinematográfica, **cámara lenta** cerca de la definición y las animaciones completas de brazos y piernas.
@@ -112,19 +114,29 @@ Hay un instalador nativo listo para Windows 10/11 de 64 bits:
 
 La carpeta también se puede abrir sin instalar nada: doble clic en **`JUGAR.bat`** (abre Edge/Chrome en modo aplicación) o abrí **`index.html`** con Chrome/Edge. Los modelos 3D, texturas, animaciones, sonido y voz interna van incluidos en `game.bundle.js` y funcionan también con `file://`.
 
-### Linux
+### Linux (app nativa instalable, sin navegador)
 
-También corre en Linux con Chrome/Chromium:
+Hay un paquete nativo listo para Linux x64:
+
+**[`linux/TOLO-CALLEJERO-3D-linux-x64.tar.xz`](linux/TOLO-CALLEJERO-3D-linux-x64.tar.xz)** (~71 MB)
 
 ```bash
-cd soccer_tolo
-chmod +x JUGAR.sh   # solo la primera vez
-./JUGAR.sh
+tar -xJf TOLO-CALLEJERO-3D-linux-x64.tar.xz
+cd TOLO-CALLEJERO-3D-linux-x64
+./install.sh
 ```
 
-O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
+- Instala **para tu usuario sin root** en `~/.local/share/tolo-callejero-3d`.
+- Crea el acceso en el menú de aplicaciones como **TOLO CALLEJERO 3D**.
+- Crea el comando `tolo-callejero-3d` en `~/.local/bin` (si no está en tu `PATH`, ejecutá `~/.local/bin/tolo-callejero-3d`).
+- Corre en una **ventana nativa propia** con su propio motor Electron, **sin abrir Chrome/Chromium**. Funciona offline.
+- **F11** alterna pantalla completa/ventana.
+- También se puede probar sin instalar ejecutando `./app/tolo-callejero-3d`.
+- Desinstalar: `bash ~/.local/share/tolo-callejero-3d/uninstall.sh`.
 
-`JUGAR.sh` lanza Chromium con audio habilitado aunque no haya gesto previo, y el juego reanuda el `AudioContext` en cada clic o tecla. Si no suena, abrí **AJUSTES → PROBAR SONIDO**, revisá el volumen de Linux/PipeWire y probá con Chrome o Chromium actualizado.
+### Alternativa en Linux con navegador
+
+También sigue disponible `./JUGAR.sh` (abre Chrome/Chromium en modo aplicación) o abrí `index.html` con `google-chrome`, `chromium` o `xdg-open`.
 
 Para las narraciones en Linux, el juego usa las voces del sistema si existen y, si no hay ninguna, activa automáticamente una **voz interna en español (meSpeak/eSpeak)** que funciona sin instalar nada. En **AJUSTES** se ve qué voz está activa y está el botón **PROBAR VOZ**.
 
@@ -320,7 +332,13 @@ soccer_tolo/
 │   ├── installer.nsi      # script del instalador NSIS
 │   ├── build-windows.mjs  # build del instalador sin necesitar Windows/Wine
 │   ├── icon.ico           # icono de la app e instalador
+│   ├── icon.png           # icono para Linux
 │   └── TOLO-CALLEJERO-3D-Setup.exe  # instalador listo
+├── linux/                 # app nativa Linux (Electron + instalador para usuario)
+│   ├── build-linux.mjs    # build del paquete tar.xz
+│   ├── install.sh         # instalador sin root
+│   ├── uninstall.sh       # desinstalador
+│   └── TOLO-CALLEJERO-3D-linux-x64.tar.xz  # paquete listo
 ├── package.json           # build reproducible con esbuild y Electron Packager
 └── LICENSE
 ```
@@ -332,11 +350,12 @@ npm install
 npm run build          # bundle minificado
 npm run build:debug    # bundle legible
 npm run build:windows  # instalador nativo de Windows (descarga Electron + NSIS)
+npm run build:linux    # paquete nativo Linux x64 (.tar.xz con instalador)
 npm run build:apk      # APK de Android (requiere SDK)
 npm run serve          # http://127.0.0.1:8099
 ```
 
-El build de Windows usa **Electron 32 (win32-x64)** y **NSIS 3.13**; se puede generar directamente desde Linux sin Wine ni Windows. Si falta `node_modules`, ejecutá `npm install` antes.
+Los builds nativos usan **Electron 32** (Windows x64 con NSIS 3.13; Linux x64 con tar.xz e instalador para usuario) y se generan sin Wine ni Windows. Si falta `node_modules`, ejecutá `npm install` antes.
 
 - Three.js r170 + esbuild. Sin frameworks de UI.
 - El bundle es un IIFE clásico para que funcione también abriendo `index.html` con `file://`.
@@ -367,7 +386,7 @@ Inspirado en el fútbol callejero y en FIFA Street.
 
 **Personajes, perro, pájaro y animaciones:** [Quaternius](https://quaternius.com) — *Universal Base Characters*, *Universal Animation Library*, *Ultimate Animated Animal Pack* y *Bird*, licencia **CC0 1.0**. Ver `THIRD_PARTY_NOTICES.md` y `assets/models/LICENSE.txt`.
 
-**App nativa de Windows:** empaquetada con [Electron](https://www.electronjs.org/) (MIT) e instalador generado con NSIS (zlib/libpng).
+**Apps nativas de Windows y Linux:** empaquetadas con [Electron](https://www.electronjs.org/) (MIT); el instalador de Windows se genera con NSIS (zlib/libpng).
 
 
 ## Voz interna

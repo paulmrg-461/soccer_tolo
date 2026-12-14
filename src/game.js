@@ -1322,6 +1322,17 @@ export class Game {
     this.lastBannerAt = this.time;
   }
 
+  onDribblePast(dribbler, victim) {
+    if (this.time - (this.lastDribbleAt ?? -99) < 0.8) return;
+    this.lastDribbleAt = this.time;
+    const small = victim && victim.size === 'small';
+    const line = small ? '¡Olee Meloyito!' : '¡Oleee Meloyo!';
+    this.say(line, `${dribbler.cfg.name} se la pintó a ${victim ? victim.cfg.name : 'la defensa'}`, 'info');
+    this.audio.commentDribble(small, this.time);
+    this.audio.crowdSwell(small ? 0.3 : 0.45);
+    this.haptic(20);
+  }
+
   haptic(pattern) {
     if (!this.input.touchDevice) return;
     try {

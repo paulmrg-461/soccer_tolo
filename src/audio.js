@@ -425,6 +425,10 @@ export class GameAudio {
     return this.voice ? this.voice.lightning(name, now) : false;
   }
 
+  commentDribble(small, now) {
+    return this.voice ? this.voice.dribble(small, now) : false;
+  }
+
   commentPickup(name, item, now, type = null) {
     return this.voice ? this.voice.pickup(name, item, now, type) : false;
   }

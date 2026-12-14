@@ -11,7 +11,8 @@
     "build:debug": "node build.mjs --debug",
     "serve": "python3 -m http.server 8099 --bind 127.0.0.1",
     "build:apk": "bash android/build-apk.sh",
-    "build:windows": "node windows/build-windows.mjs"
+    "build:windows": "node windows/build-windows.mjs",
+    "build:linux": "node linux/build-linux.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",

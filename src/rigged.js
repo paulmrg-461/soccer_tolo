@@ -20,10 +20,10 @@ const ONCE_CLIPS = [
   'Roll', 'Jump_Start', 'Jump_Loop', 'Jump_Land',
 ];
 
-const HAIR_BY_GENDER = {
-  male: ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Beard'],
-  female: ['Hair_Long', 'Hair_Buns', 'Hair_BuzzedFemale'],
-};
+const ALL_HAIR = [
+  'Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Beard', 'Hair_Long',
+  'Hair_Buns', 'Hair_BuzzedFemale',
+];
 
 const KIT_REGIONS = {
   jersey: (x, y, z) => y >= 1.02 && y <= 1.54 && (Math.abs(x) <= 0.27 || (y >= 1.28 && Math.abs(x) <= 0.50)),
@@ -116,6 +116,124 @@ function chestBounds(jerseyGeo) {
   return { front: maxZ + 0.008, back: minZ - 0.008 };
 }
 
+function smoothRange(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+function morphPoint(x, y, z, f) {
+  if (!f) return [x, y, z];
+  let nx = x, ny = y, nz = z;
+  const ax = Math.abs(x);
+  // torso / cintura / panza / brazos
+  if (y >= 0.78 && y <= 1.58) {
+    if (y > 1.24 && ax > 0.27) {
+      const e = smoothRange(0.27, 0.36, ax) * (1 - smoothRange(0.78, 0.92, ax));
+      const k = 1 + f * 0.14 * e;
+      ny = 1.4 + (y - 1.4) * k;
+      nz = z * k;
+    } else {
+      const env = smoothRange(0.78, 0.92, y) * (1 - smoothRange(1.46, 1.58, y));
+      const k = 1 + f * 0.18 * env;
+      nx = x * k;
+      nz = z * k;
+      if (f > 0 && z > -0.04) {
+        const bulge = Math.exp(-Math.pow((y - 1.08) / 0.24, 2)) * smoothRange(-0.04, 0.07, z);
+        nz += f * 0.085 * bulge;
+      }
+    }
+  }
+  // piernas (pantalón corto, muslos, pantorrillas y botines)
+  if (y < 0.78) {
+    const legEnv = 1 - smoothRange(0.66, 0.78, y);
+    if (legEnv > 0) {
+      const cx = x >= 0 ? 0.102 : -0.102;
+      const k = 1 + f * 0.14 * legEnv;
+      nx = cx + (x - cx) * k;
+      nz = z * k;
+    }
+  }
+  return [nx, ny, nz];
+}
+
+function morphedGeometry(src, f) {
+  if (!f) return src;
+  const geo = src.clone();
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = morphPoint(pos.getX(i), pos.getY(i), pos.getZ(i), f);
+    pos.setXYZ(i, x, y, z);
+  }
+  pos.needsUpdate = true;
+  if (geo.index) geo.computeVertexNormals();
+  else geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+  return geo;
+}
+
+function buildCustomHair(body, style, material) {
+  const headIdx = body.skeleton.bones.findIndex((b) => b.name === 'Head');
+  if (headIdx < 0) return null;
+  let blobs;
+  if (style === 'receding') {
+    // entradas: pelo a los costados y atrás, frente y corona despejadas
+    blobs = [
+      [-0.102, 1.745, -0.01, 0.055, 0.078, 0.082],
+      [0.102, 1.745, -0.01, 0.055, 0.078, 0.082],
+      [0, 1.725, -0.075, 0.105, 0.082, 0.062],
+      [-0.062, 1.755, -0.05, 0.06, 0.062, 0.055],
+      [0.062, 1.755, -0.05, 0.06, 0.062, 0.055],
+    ];
+  } else {
+    // afro grande y redondo
+    blobs = [
+      [0, 1.845, -0.015, 0.15, 0.145, 0.135],
+      [-0.108, 1.78, -0.005, 0.092, 0.102, 0.096],
+      [0.108, 1.78, -0.005, 0.092, 0.102, 0.096],
+      [-0.063, 1.905, 0.005, 0.086, 0.08, 0.08],
+      [0.063, 1.905, 0.005, 0.086, 0.08, 0.08],
+      [0, 1.77, -0.088, 0.125, 0.11, 0.08],
+      [0, 1.9, 0.062, 0.095, 0.058, 0.052],
+      [-0.088, 1.695, -0.025, 0.078, 0.075, 0.075],
+      [0.088, 1.695, -0.025, 0.078, 0.075, 0.075],
+      [0, 1.895, -0.06, 0.095, 0.08, 0.08],
+    ];
+  }
+  const P = [], N = [], SI = [], SW = [];
+  const base = new THREE.IcosahedronGeometry(1, 2);
+  const bp = base.attributes.position, bn = base.attributes.normal;
+  for (const [cx, cy, cz, sx, sy, sz] of blobs) {
+    for (let i = 0; i < bp.count; i++) {
+      const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
+      P.push(cx + x * sx, cy + y * sy, cz + z * sz);
+      const nx = bn.getX(i) / sx, ny = bn.getY(i) / sy, nz = bn.getZ(i) / sz;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      N.push(nx / l, ny / l, nz / l);
+      SI.push(headIdx, 0, 0, 0);
+      SW.push(1, 0, 0, 0);
+    }
+  }
+  base.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  geo.computeBoundingSphere();
+  const mesh = new THREE.SkinnedMesh(geo, material);
+  mesh.name = `CustomHair_${style}`;
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.bind(body.skeleton, body.bindMatrix);
+  mesh.bindMode = body.bindMode || 'attached';
+  mesh.position.copy(body.position);
+  mesh.quaternion.copy(body.quaternion);
+  mesh.scale.copy(body.scale);
+  body.parent.add(mesh);
+  return mesh;
+}
+
 export async function loadRiggedAssets() {
   if (ASSETS) return ASSETS;
   if (loadPromise) return loadPromise;
@@ -126,8 +244,7 @@ export async function loadRiggedAssets() {
     const clips = {};
     for (const clip of anim.animations) clips[clip.name] = clip;
     const templates = { male: male.scene, female: female.scene };
-    const kitGeos = {};
-    const bounds = {};
+    const morphs = {};
     for (const gender of ['male', 'female']) {
       const root = templates[gender];
       let body = null;
@@ -135,14 +252,23 @@ export async function loadRiggedAssets() {
         if (o.isSkinnedMesh && o.material && /Superhero/i.test(o.material.name || '')) body = o;
       });
       if (!body) throw new Error(`No se encontró el cuerpo ${gender} en los modelos 3D`);
-      const geos = {};
+      const baseKits = {};
       for (const key of Object.keys(KIT_REGIONS)) {
-        geos[key] = buildKitGeometry(body, KIT_REGIONS[key], KIT_OFFSETS[key]);
+        baseKits[key] = buildKitGeometry(body, KIT_REGIONS[key], KIT_OFFSETS[key]);
       }
-      kitGeos[gender] = geos;
-      bounds[gender] = chestBounds(geos.jersey);
+      const variants = {};
+      for (const [bodyType, f] of [['normal', 0], ['thin', -1], ['fat', 1]]) {
+        const kitGeos = {};
+        for (const key of Object.keys(baseKits)) kitGeos[key] = morphedGeometry(baseKits[key], f);
+        variants[bodyType] = {
+          bodyGeo: morphedGeometry(body.geometry, f),
+          kitGeos,
+          bounds: chestBounds(kitGeos.jersey),
+        };
+      }
+      morphs[gender] = variants;
     }
-    ASSETS = { templates, clips, kitGeos, bounds };
+    ASSETS = { templates, clips, morphs };
     return ASSETS;
   })();
   try {
@@ -167,9 +293,9 @@ function skinTint(skin) {
   const g = ((skin >> 8) & 255) / 255;
   const b = (skin & 255) / 255;
   return new THREE.Color(
-    Math.min(1.25, Math.max(0.55, r / 0.78)),
-    Math.min(1.25, Math.max(0.55, g / 0.58)),
-    Math.min(1.25, Math.max(0.55, b / 0.43)),
+    Math.min(1.5, Math.max(0.28, r / 0.78)),
+    Math.min(1.5, Math.max(0.28, g / 0.58)),
+    Math.min(1.5, Math.max(0.28, b / 0.43)),
   );
 }
 
@@ -261,10 +387,10 @@ function skinnedPlaneGeometry(cx, cy, w, h, z, front, spineIdx) {
   return geo;
 }
 
-function addDecals(root, body, gender, cfg, team) {
+function addDecals(root, body, gender, bodyType, cfg, team) {
   const spineIdx = body.skeleton.bones.findIndex((b) => b.name === 'spine_03');
   if (spineIdx < 0) return;
-  const b = ASSETS.bounds[gender] || { front: 0.15, back: -0.16 };
+  const b = ASSETS.morphs[gender]?.[bodyType]?.bounds || { front: 0.15, back: -0.16 };
   const accentCss = hexCss(team.accent);
   const whiteCss = '#ffffff';
   const numColor = accentCss;
@@ -359,6 +485,7 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     const team = TEAMS[teamId];
     const isGK = !!cfg.gk;
     const gender = (cfg.gender === 'female' || cfg.female === true) ? 'female' : 'male';
+    const bodyType = ['thin', 'fat'].includes(cfg.bodyType) ? cfg.bodyType : 'normal';
     const group = new THREE.Group();
     const bodyGroup = new THREE.Group();
     group.add(bodyGroup);
@@ -404,23 +531,44 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     });
     if (!body) return null;
 
+    // complexión: flaco, normal o gordo (geometría adaptada)
+    const morph = ASSETS.morphs[gender]?.[bodyType] || ASSETS.morphs[gender].normal;
+    body.geometry = morph.bodyGeo;
+
     // peinado y barba según el jugador
-    let chosenHair;
-    if (gender === 'female') {
-      const style = cfg.hairStyle || 'long';
-      chosenHair = style === 'bun' ? 'Hair_Buns' : (style === 'short' ? 'Hair_BuzzedFemale' : 'Hair_Long');
+    const style = cfg.hairStyle || (gender === 'female' ? 'long' : 'short');
+    const customHairStyle = (style === 'afro' || style === 'curly' || style === 'dreads')
+      ? 'afro'
+      : (style === 'receding' ? 'receding' : null);
+    let chosenHair = null;
+    if (style === 'bald' || customHairStyle) {
+      chosenHair = null;
+    } else if (style === 'long') {
+      chosenHair = 'Hair_Long';
+    } else if (style === 'straight') {
+      chosenHair = gender === 'female' ? 'Hair_Long' : 'Hair_SimpleParted';
+    } else if (style === 'bun') {
+      chosenHair = 'Hair_Buns';
+    } else if (style === 'short') {
+      chosenHair = gender === 'female' ? 'Hair_BuzzedFemale' : (cfg.number % 2 === 1 ? 'Hair_Buzzed' : 'Hair_SimpleParted');
     } else {
-      const style = cfg.hairStyle || 'short';
-      chosenHair = style === 'short' && (cfg.number % 2 === 1) ? 'Hair_Buzzed' : 'Hair_SimpleParted';
+      chosenHair = gender === 'female' ? 'Hair_Long' : 'Hair_SimpleParted';
     }
     const showBeard = gender === 'male' && (!!cfg.beard || !!cfg.mustache);
     root.traverse((o) => {
       if (!o.isMesh || !/^Hair_/.test(o.name)) return;
-      o.visible = o.name === chosenHair || (showBeard && o.name === 'Hair_Beard');
+      if (o.name === 'Hair_Beard') o.visible = showBeard;
+      else o.visible = o.name === chosenHair;
     });
+    if (customHairStyle) {
+      const customMat = new THREE.MeshStandardMaterial({
+        color: cfg.hair ?? 0x1b1410, roughness: 0.9, metalness: 0,
+      });
+      buildCustomHair(body, customHairStyle, customMat);
+    }
 
     // ropa de fútbol: camiseta, pantalón, medias y botines
-    const kitGeos = ASSETS.kitGeos[gender];
+    const kitGeos = morph.kitGeos;
     const kitMats = {
       jersey: new THREE.MeshStandardMaterial({ color: cfg.shirt, roughness: 0.72, metalness: 0.02 }),
       shorts: new THREE.MeshStandardMaterial({ color: cfg.shorts, roughness: 0.82, metalness: 0.01 }),
@@ -444,7 +592,7 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     }
 
     // números, nombre y escudo pegados al torso
-    addDecals(root, body, gender, cfg, team);
+    addDecals(root, body, gender, bodyType, cfg, team);
 
     // animaciones
     const mixer = new THREE.AnimationMixer(root);

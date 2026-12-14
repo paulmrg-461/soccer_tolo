@@ -110,6 +110,8 @@ export class Player {
     this.dashCd = 0;
     this.dashX = 0;
     this.dashZ = 0;
+    this.dribbleWindow = 0;
+    this.dribbleCd = 0;
     this.tackleHit = null;
     this.animPhase = rand(0, TAU);
     this.stepTimer = 0;
@@ -246,6 +248,8 @@ export class Player {
     this.dashCd = 0;
     this.dashX = 0;
     this.dashZ = 0;
+    this.dribbleWindow = 0;
+    this.dribbleCd = 0;
     this.itemCooldown = 0;
     this.itemAnim = 0;
     this.kickAnim = 0;
@@ -392,6 +396,8 @@ export class Player {
     this.tackleCd = Math.max(0, this.tackleCd - dt);
     this.fartCd = Math.max(0, this.fartCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
+    this.dribbleCd = Math.max(0, this.dribbleCd - dt);
+    this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
@@ -492,6 +498,7 @@ export class Player {
       this.dashZ = dz;
       this.dashTimer = 0.22;
       this.dashCd = 1.15;
+      this.dribbleWindow = 0.6;
       this.stamina = Math.max(0, this.stamina - 12);
       this.charging = false;
       this.charge = 0;
@@ -654,6 +661,30 @@ export class Player {
       this.cover = false;
       this.crossMode = null;
       this.actionCharge = 0;
+    }
+
+    // ¿Se pasó a un rival con la pelota? (dribble / amague)
+    if (playing && nearBall && !this.cover && game.possessionTeam === this.teamId && this.dribbleCd <= 0) {
+      const spd = this.speed2;
+      if (spd > 1.6) {
+        const vx = this.vel.x / spd;
+        const vz = this.vel.z / spd;
+        const maxDist = this.dribbleWindow > 0 ? 1.9 : 1.5;
+        for (const opp of game.players) {
+          if (opp.teamId === this.teamId || opp.dead) continue;
+          const dx = opp.pos.x - this.pos.x;
+          const dz = opp.pos.z - this.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d > maxDist) continue;
+          const ahead = dx * vx + dz * vz;
+          if (ahead < -0.08) {
+            this.dribbleCd = 1.8;
+            this.dribbleWindow = 0;
+            game.onDribblePast(this, opp);
+            break;
+          }
+        }
+      }
     }
 
     // pasos / polvo

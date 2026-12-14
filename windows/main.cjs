@@ -35,7 +35,7 @@ if (!gotLock) {
       fullscreen: true,
       backgroundColor: '#070a13',
       title: APP_NAME,
-      icon: path.join(__dirname, 'icon.ico'),
+      icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
       autoHideMenuBar: true,
       show: false,
       webPreferences: {

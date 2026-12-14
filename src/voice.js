@@ -190,6 +190,7 @@ export class Commentator {
     this.lastStreaker = -99;
     this.lastBird = -99;
     this.lastLightning = -99;
+    this.lastDribble = -99;
     this._watchdog = null;
     this._voiceRetry = null;
     this._voicePolls = 0;
@@ -346,6 +347,7 @@ export class Commentator {
     this.lastSave = -99;
     this.lastStreaker = -99;
     this.lastBird = -99;
+    this.lastDribble = -99;
   }
 
   _pick(arr) {
@@ -537,6 +539,14 @@ export class Commentator {
     const line = this._pick(LIGHTNING_LINES).replace('{p}', name || 'ALGUIEN');
     const ok = this.say(line, { priority: 3, rate: 1.12, pitch: 0.74 });
     if (ok) this.lastLightning = now;
+    return ok;
+  }
+
+  dribble(small, now) {
+    if (now - this.lastDribble < 0.8) return false;
+    const line = small ? '¡Olee Meloyito!' : '¡Oleee Meloyo!';
+    const ok = this.say(line, { priority: 2, rate: 1.16, pitch: small ? 1.06 : 0.88 });
+    if (ok) this.lastDribble = now;
     return ok;
   }
 
