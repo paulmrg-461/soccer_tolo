@@ -76,8 +76,8 @@ export const SIZE_PROFILES = {
 
 // Colores por slot humano: así se distingue P1, P2, P3 y P4 aunque
 // compartan equipo. El marcador 3D y la tarjeta usan el mismo color.
-export const SLOT_COLORS = [0xffd23f, 0x38e8ff, 0xff5b8d, 0x9bff5a];
-export const SLOT_CSS = ['#ffd23f', '#38e8ff', '#ff5b8d', '#9bff5a'];
+export const SLOT_COLORS = [0x4b8cff, 0xffd23f, 0xff5b8d, 0x9bff5a];
+export const SLOT_CSS = ['#4b8cff', '#ffd23f', '#ff5b8d', '#9bff5a'];
 
 export const TEAMS = [
   {

@@ -69,7 +69,8 @@ JUGADORES
   calculan la carrera del receptor.
 - La plancha también pica una pelota suelta si pasa cerca.
 - El jugador que controlás tiene una flecha flotante y un anillo de color:
-  P1 amarillo, P2 cyan, P3 rosa, P4 verde.
+  P1 azul, P2 amarillo, P3 rosa, P4 verde.
+  P1 entra por defecto al equipo azul.
 - Con un solo humano por equipo, al recuperar la pelota el control pasa
   solo al compañero que la tiene.
 

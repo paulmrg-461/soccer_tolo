@@ -28,7 +28,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Objetos apuntados**: con el stick elegís hacia dónde barés, pegás o tirás el objeto.
 - **Pase dirigido**: con la pelota, **A** pasa al compañero hacia donde apuntás con el stick; un anillo de tu color marca al receptor. Sin stick, elige el pase más adelantado.
 - **Vista previa del LT**: cuando defendés o la pelota está suelta, ese mismo anillo marca al compañero que tomarías al pulsar **LT/LB**.
-- **Selección clara**: el jugador controlado lleva una **flecha flotante**, un **anillo exterior** y la etiqueta **P1/P2/P3/P4** con color propio (P1 amarillo, P2 cyan, P3 rosa, P4 verde). La tarjeta del HUD usa el mismo color.
+- **Selección clara**: el jugador controlado lleva una **flecha flotante**, un **anillo exterior** y la etiqueta **P1/P2/P3/P4** con color propio (P1 azul, P2 amarillo, P3 rosa, P4 verde; P1 entra por defecto al equipo azul). La tarjeta del HUD usa el mismo color.
 - **Radar en pantalla**: muestra la cancha, la pelota, todos los jugadores y el aro de color de los que controlás.
 - **Auto-control al recuperar**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.

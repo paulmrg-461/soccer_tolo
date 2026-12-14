@@ -365,7 +365,7 @@ export class Game {
     else if (counts[1] >= MAX_PER_TEAM) team = 0;
     else if (counts[0] < counts[1]) team = 0;
     else if (counts[1] < counts[0]) team = 1;
-    else team = slot % 2;
+    else team = 1 - (slot % 2);
     this.lobbyTeams[slot] = team;
     this.audio.unlock();
     this.audio.ui();
@@ -410,7 +410,7 @@ export class Game {
     this.input.slots[free] = { type: 'touch' };
     const counts = [0, 0];
     this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
-    this.lobbyTeams[free] = counts[0] <= counts[1] ? 0 : 1;
+    this.lobbyTeams[free] = counts[0] < counts[1] ? 0 : 1;
     this.assignHumans();
     if (this.ui) {
       this.ui.renderLobby(this.lobbyInfo());
