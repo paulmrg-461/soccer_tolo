@@ -317,6 +317,10 @@ export class Commentator {
     return this.say(line, { priority: 3, rate: 1.04, pitch: 0.68 });
   }
 
+  dog(line) {
+    return this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
+  }
+
   possession(name, now) {
     if (now - this.lastPossession < 2.6) return false;
     const line = this._pick(POSSESSION_LINES).replace('{p}', name);

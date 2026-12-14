@@ -703,6 +703,21 @@ export class UI {
     }
     ctx.globalAlpha = 1;
 
+    // el perro Trosky
+    if (game.dog && game.dog.active) {
+      const dx = X(game.dog.x);
+      const dy = Y(game.dog.z);
+      ctx.globalAlpha = game.dog.dead ? 0.35 : 1;
+      ctx.fillStyle = '#d9a26a';
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     // pelota
     const bx = X(game.ball.pos.x);
     const by = Y(game.ball.pos.z);

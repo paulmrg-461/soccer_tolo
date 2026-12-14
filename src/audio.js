@@ -356,6 +356,10 @@ export class GameAudio {
     return this.voice ? this.voice.fart(line) : false;
   }
 
+  commentDog(line) {
+    return this.voice ? this.voice.dog(line) : false;
+  }
+
   dog() {
     this._tone(340, 0.08, { type: 'square', gain: 0.06, slide: 0.7 });
     this._tone(280, 0.1, { type: 'square', gain: 0.05, slide: 0.6, delay: 0.12 });

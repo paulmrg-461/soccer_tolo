@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, SLOT_CSS, SLOT_COLORS,
+  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
@@ -174,8 +174,30 @@ export class Game {
 
     this.dogGroup = makeDog();
     scene.add(this.dogGroup);
-    this.dog = { active: false, x: -28, z: 0, dir: 1, speed: 6, t: 0 };
-    this.dogTimer = rand(38, 60);
+    this.dogTag = makeNameTag('TROSKY', '#ffd23f');
+    this.dogTag.position.y = 1.58;
+    this.dogTag.visible = false;
+    this.dogGroup.add(this.dogTag);
+    this.dogHpCanvas = document.createElement('canvas');
+    this.dogHpCanvas.width = 128;
+    this.dogHpCanvas.height = 20;
+    this.dogHpTex = new THREE.CanvasTexture(this.dogHpCanvas);
+    this.dogHpTex.colorSpace = THREE.SRGBColorSpace;
+    this.dogHpBar = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.dogHpTex, transparent: true, depthWrite: false, depthTest: false,
+    }));
+    this.dogHpBar.position.y = 1.12;
+    this.dogHpBar.scale.set(1.05, 0.16, 1);
+    this.dogHpBar.visible = false;
+    this.dogGroup.add(this.dogHpBar);
+    this.dog = {
+      active: false, dead: false, x: -28, z: 0, dir: 1, speed: 6, t: 0,
+      hp: 70, maxHp: 70, stunTimer: 0, hitFlash: 0,
+      carrying: false, carryTime: 0, exitX: 0, exitZ: 0,
+      fx: 1, fz: 0, lineCd: 0, deadTimer: 0, isDog: true,
+      pos: new THREE.Vector3(-28, 0, 0),
+    };
+    this.dogTimer = rand(18, 32);
     this.streaker = null;
     this.streakerTimer = rand(28, 48);
     this.lastStreakerAt = -99;
@@ -626,11 +648,10 @@ export class Game {
     this.record = [];
     this.replayFrames = null;
     this.replay = false;
-    this.dogTimer = rand(38, 60);
+    this.dogTimer = rand(18, 32);
     this.crowdChantTimer = rand(4, 9);
     this.lastStreakerAt = -99;
-    this.dog.active = false;
-    this.dogGroup.visible = false;
+    this.resetDog();
 
     for (const p of this.players) p.reset(0, 0, p.face);
     this.clearPickups();
@@ -920,8 +941,7 @@ export class Game {
     this.ball.reset();
     this.placeMenuFormation();
     this.rig.setMode(0);
-    this.dogGroup.visible = false;
-    this.dog.active = false;
+    this.resetDog();
   }
 
   togglePause() {
@@ -1245,6 +1265,12 @@ export class Game {
 
   updatePossession(dt) {
     const ball = this.ball;
+    if (this.dog && this.dog.carrying) {
+      this.possessionOwner = null;
+      this.possessionTeam = null;
+      this.possessionHold = 0;
+      return;
+    }
     if (ball.looseTimer > 0) {
       this.possessionOwner = null;
       this.possessionTeam = null;
@@ -1356,6 +1382,7 @@ export class Game {
   }
 
   hitPlayer(target, source, itemType, nx, nz, charge = 1) {
+    if (target.isDog) { this.hitDog(target, source, itemType, nx, nz, charge); return; }
     if (target.dead || target.stunTimer > 0) return;
     const def = itemType === 'tackle'
       ? { stun: 1.15, knock: 7.5, sound: 'hit', damage: 16 }
@@ -1475,6 +1502,7 @@ export class Game {
 
   resolveBallInteractions(dt) {
     const ball = this.ball;
+    if (this.dog && this.dog.carrying) return;
     if (ball.pos.y > 1.5) return;
     for (const p of this.players) {
       const d = dist2(p.pos, ball.pos);
@@ -1599,6 +1627,7 @@ export class Game {
 
   checkGoal() {
     if (this.state !== 'play') return;
+    if (this.dog && this.dog.carrying) return;
     const b = this.ball;
     const line = COURT.halfL;
     const zOk = Math.abs(b.pos.z) < COURT.goalW - 0.05;
@@ -1866,9 +1895,9 @@ export class Game {
     const color = new THREE.Color(def.color).getHex();
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
-    const candidates = this.streaker && !this.streaker.dead
-      ? this.players.concat(this.streaker)
-      : this.players;
+    const candidates = this.players.slice();
+    if (this.streaker && !this.streaker.dead) candidates.push(this.streaker);
+    if (this.dog.active && !this.dog.dead) candidates.push(this.dog);
     const targets = candidates.filter((o) => {
       if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) return false;
       const d = dist2(o.pos, player.pos);
@@ -1968,6 +1997,7 @@ export class Game {
       for (const t of targets) {
         if (zapped >= 2) break;
         zapped++;
+        if (t.isDog) { this.hitDog(t, player, 'taser', f.x, f.z, mult); continue; }
         const hadHelmet = t.helmet > 0;
         t.stun(def.stun * (1 + charge * 0.3), 0, 0, 1, this);
         this.fx.lightning(
@@ -2185,52 +2215,241 @@ export class Game {
   }
 
   // ---------------------------------------------------------
+  _drawDogHp() {
+    const ctx = this.dogHpCanvas.getContext('2d');
+    const w = this.dogHpCanvas.width, h = this.dogHpCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(5,8,14,0.85)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,210,63,0.6)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    const ratio = clamp(this.dog.hp / this.dog.maxHp, 0, 1);
+    ctx.fillStyle = ratio > 0.5 ? '#ffd23f' : ratio > 0.25 ? '#ff9b3d' : '#ff4b42';
+    ctx.fillRect(3, 3, (w - 6) * ratio, h - 6);
+    this.dogHpTex.needsUpdate = true;
+  }
+
+  resetDog() {
+    const d = this.dog;
+    d.active = false;
+    d.dead = false;
+    d.carrying = false;
+    d.carryTime = 0;
+    d.hp = d.maxHp;
+    d.stunTimer = 0;
+    d.deadTimer = 0;
+    d.lineCd = 0;
+    this.dogGroup.visible = false;
+    this.dogGroup.position.y = 0;
+    this.dogGroup.rotation.set(0, 0, 0);
+    this.dogHpBar.visible = false;
+    this.dogTag.visible = false;
+    this._drawDogHp();
+  }
+
+  _sayDog(kind, vars = null) {
+    const line = fmt(pick(DOG_LINES[kind] || DOG_LINES.hit), vars || {});
+    this.say(line, 'TROSKY', kind === 'kill' ? 'death' : 'info');
+    this.audio.commentDog(line);
+  }
+
+  spawnDog() {
+    const d = this.dog;
+    const side = randInt(0, 3);
+    if (side === 0) { d.x = -COURT.halfL - 3; d.z = rand(-7, 7); }
+    else if (side === 1) { d.x = COURT.halfL + 3; d.z = rand(-7, 7); }
+    else if (side === 2) { d.x = rand(-9, 9); d.z = -COURT.halfW - 3; }
+    else { d.x = rand(-9, 9); d.z = COURT.halfW + 3; }
+    d.active = true;
+    d.dead = false;
+    d.hp = d.maxHp;
+    d.stunTimer = 0;
+    d.carrying = false;
+    d.carryTime = 0;
+    d.lineCd = 0;
+    d.deadTimer = 0;
+    d.speed = rand(4.6, 6.4);
+    d.fx = 0;
+    d.fz = 0;
+    d.t = 0;
+    this.dogGroup.visible = true;
+    d.pos.set(d.x, 0, d.z);
+    this.dogGroup.position.set(d.x, 0, d.z);
+    this.dogGroup.rotation.set(0, 0, 0);
+    this.dogHpBar.visible = true;
+    this.dogTag.visible = true;
+    this._drawDogHp();
+    this.audio.dog();
+    this._sayDog('spawn');
+    this.audio.crowdSwell(0.4);
+  }
+
+  dogGrab() {
+    const d = this.dog;
+    if (d.carrying || d.dead) return;
+    d.carrying = true;
+    d.carryTime = 0;
+    if (chance(0.5)) {
+      d.exitX = clamp(d.x + rand(-7, 7), -COURT.halfL + 2, COURT.halfL - 2);
+      d.exitZ = (chance(0.5) ? 1 : -1) * (COURT.halfW - 1.2);
+    } else {
+      d.exitZ = clamp(d.z + rand(-6, 6), -COURT.halfW + 2, COURT.halfW - 2);
+      d.exitX = (chance(0.5) ? 1 : -1) * (COURT.halfL - 1.2);
+    }
+    this.ball.vel.set(0, 0, 0);
+    this.ball.lastTouch = null;
+    this.ball.looseTimer = 0.8;
+    this.possessionOwner = null;
+    this.possessionTeam = null;
+    this.possessionHold = 0;
+    this.audio.dog();
+    this._sayDog('steal');
+    this.fx.burst({ x: d.x, y: 0.7, z: d.z }, 0xffd23f, 12, { speed: 2.4, up: 1.4, size: 0.1, life: 0.5 });
+  }
+
+  dropDogBall(nx = 0, nz = 0, inward = false) {
+    const d = this.dog;
+    if (!d.carrying) return;
+    d.carrying = false;
+    const bx = clamp(d.x + d.fx * 0.65, -COURT.halfL + 0.7, COURT.halfL - 0.7);
+    const bz = clamp(d.z + d.fz * 0.65, -COURT.halfW + 0.7, COURT.halfW - 0.7);
+    this.ball.pos.set(bx, 0.55, bz);
+    const px = inward ? -d.fx : nx;
+    const pz = inward ? -d.fz : nz;
+    this.ball.vel.x = px * 6 + rand(-2, 2);
+    this.ball.vel.z = pz * 6 + rand(-2, 2);
+    this.ball.vel.y = 2.6;
+    this.ball.lastTouch = null;
+    this.ball.looseTimer = 0.55;
+  }
+
+  dogEscape() {
+    const d = this.dog;
+    this.dropDogBall(0, 0, true);
+    d.active = false;
+    d.carrying = false;
+    d.dead = false;
+    this.dogGroup.visible = false;
+    this.dogHpBar.visible = false;
+    this.dogTag.visible = false;
+    this.dogTimer = rand(28, 50);
+  }
+
+  hitDog(dog, source, itemType, nx, nz, charge = 1) {
+    if (!dog || dog.dead || !dog.active) return;
+    const def = itemType === 'tackle'
+      ? { damage: 16, sound: 'hit' }
+      : (ITEMS[itemType] || { damage: 10, sound: 'hit' });
+    const attackerPower = source ? (source.damageMult || 1) : 1;
+    const dmg = (def.damage || 10) * charge * attackerPower;
+    dog.hp = Math.max(0, dog.hp - dmg);
+    dog.stunTimer = Math.max(dog.stunTimer, itemType === 'tackle' ? 0.45 : 0.3);
+    if (dog.carrying) this.dropDogBall(nx, nz);
+    this._drawDogHp();
+    this.fx.hit({ x: dog.x, y: 0.8, z: dog.z }, 0xffd23f, dmg >= 30);
+    this.fx.blood({ x: dog.x, y: 0.6, z: dog.z }, { x: nx, z: nz }, Math.min(14, 5 + dmg * 0.2), dmg >= 30);
+    this.fx.damage({ x: dog.x, y: 1.05, z: dog.z }, dmg, dmg >= 30 ? '#ff3b3b' : '#ffd23f', dmg >= 30);
+    this.audio.hit(itemType === 'tackle' ? 'hit' : (def.sound || 'hit'));
+    this.audio.dog();
+    if (source && source.humanSlot >= 0) this.input.rumble(source.humanSlot, 0.35, 0.25, 90);
+    if (dog.lineCd <= 0) {
+      this._sayDog('hit');
+      dog.lineCd = 1.8;
+    }
+    if (dog.hp <= 0) this.killDog(dog, source);
+  }
+
+  killDog(dog, source) {
+    if (dog.dead) return;
+    const wasCarrying = dog.carrying;
+    dog.dead = true;
+    dog.deadTimer = 7;
+    if (wasCarrying) this.dropDogBall(0, 0, true);
+    dog.carrying = false;
+    this.dogGroup.rotation.z = Math.PI / 2;
+    this.dogGroup.position.y = 0.12;
+    this.dogHpBar.visible = false;
+    this.dogTag.visible = false;
+    this.fx.blood({ x: dog.x, y: 0.7, z: dog.z }, { x: dog.fx, z: dog.fz }, 24, true);
+    this.fx.damage({ x: dog.x, y: 1.05, z: dog.z }, dog.maxHp, '#ff3b3b', true);
+    this._sayDog('kill');
+    this.audio.dog();
+    this.camera.addTrauma(0.22);
+    if (source && source.stats) source.stats.hits++;
+  }
+
   updateDog(dt) {
-    if (!this.dog.active) {
+    const d = this.dog;
+    if (!d.active) {
       this.dogTimer -= dt;
-      if (this.dogTimer <= 0) {
-        this.dog.active = true;
-        this.dog.t = 0;
-        this.dog.z = rand(-8.5, 8.5);
-        this.dog.dir = chance(0.5) ? 1 : -1;
-        this.dog.x = -this.dog.dir * 27;
-        this.dog.speed = rand(6.5, 8.2);
-        this.dogGroup.visible = true;
-        this.dogGroup.rotation.y = this.dog.dir > 0 ? 0 : Math.PI;
-        this.dogGroup.position.set(this.dog.x, 0, this.dog.z);
-        this.audio.dog();
-        this.say(fmt(pick(BANNERS.perro)), '', 'info');
-        this.audio.crowdSwell(0.45);
+      if (this.dogTimer <= 0) this.spawnDog();
+      return;
+    }
+    d.lineCd = Math.max(0, d.lineCd - dt);
+    if (d.dead) {
+      d.deadTimer -= dt;
+      if (d.deadTimer <= 0) {
+        d.active = false;
+        this.dogGroup.visible = false;
+        this.dogTimer = rand(28, 50);
       }
       return;
     }
-    this.dog.t += dt;
-    this.dog.x += this.dog.dir * this.dog.speed * dt;
-    this.dog.z += Math.sin(this.dog.t * 3) * 0.25 * dt;
-    this.dogGroup.position.set(this.dog.x, 0, this.dog.z);
-    this.dogGroup.rotation.z = Math.sin(this.dog.t * 10) * 0.04;
-    // empuja la pelota
-    const db = Math.hypot(this.ball.pos.x - this.dog.x, this.ball.pos.z - this.dog.z);
-    if (db < 1.2 && this.ball.pos.y < 1.2) {
-      this.ball.vel.x = this.dog.dir * 10 + rand(-2, 2);
-      this.ball.vel.z += rand(-4, 4);
-      this.ball.vel.y = 3.8;
-      this.ball.lastTouch = null;
-      this.audio.dog();
-      this.fx.burst(this.ball.pos, 0xd9b38c, 8, { speed: 2, up: 1.5, size: 0.1, life: 0.4 });
-    }
-    // tropieza jugadores
-    for (const p of this.players) {
-      if (p.stunTimer > 0 || p.dead) continue;
-      if (Math.hypot(p.pos.x - this.dog.x, p.pos.z - this.dog.z) < 0.95) {
-        p.stun(0.5, this.dog.dir, rand(-0.5, 0.5), 3.5, this);
-        p.vel.y = 0;
+    d.t += dt;
+    if (d.stunTimer > 0) {
+      d.stunTimer -= dt;
+    } else {
+      const tx = d.carrying ? d.exitX : this.ball.pos.x;
+      const tz = d.carrying ? d.exitZ : this.ball.pos.z;
+      const dx = tx - d.x;
+      const dz = tz - d.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.01) {
+        d.fx = dx / dist;
+        d.fz = dz / dist;
+        d.dir = d.fx >= 0 ? 1 : -1;
+        const speed = d.carrying ? d.speed * 1.15 : d.speed;
+        d.x += d.fx * speed * dt;
+        d.z += d.fz * speed * dt;
+      }
+      if (d.carrying) {
+        d.carryTime += dt;
+        this.ball.pos.set(d.x + d.fx * 0.7, 0.52 + Math.sin(d.t * 14) * 0.03, d.z + d.fz * 0.7);
+        this.ball.vel.set(0, 0, 0);
+        this.ball.group.position.copy(this.ball.pos);
+        this.ball.lastTouch = null;
+        if (d.carryTime > 8 || Math.abs(d.x) > COURT.halfL - 0.6 || Math.abs(d.z) > COURT.halfW - 0.6) {
+          this.dogEscape();
+          return;
+        }
+      } else {
+        const db = Math.hypot(this.ball.pos.x - d.x, this.ball.pos.z - d.z);
+        if (db < 1.0 && this.ball.pos.y < 1.2 && !this.ball.inNet) this.dogGrab();
       }
     }
-    if (Math.abs(this.dog.x) > 27) {
-      this.dog.active = false;
-      this.dogGroup.visible = false;
-      this.dogTimer = rand(42, 72);
+    d.pos.set(d.x, 0, d.z);
+    this.dogGroup.position.set(d.x, 0, d.z);
+    if (!d.dead) this.dogGroup.rotation.y = Math.atan2(-d.fz, d.fx);
+
+    // mordiscos y planchas contra el perro
+    for (const p of this.players) {
+      if (p.dead) continue;
+      const pd = Math.hypot(p.pos.x - d.x, p.pos.z - d.z);
+      if (pd < 0.9 && p.stunTimer <= 0 && d.stunTimer <= 0 && p.tackleTimer <= 0) {
+        p.stun(0.3, d.fx, d.fz, 3.2, this);
+        if (d.lineCd <= 0) {
+          const targets = this.players.filter(q => !q.dead);
+          const who = targets.length ? pick(targets).cfg.name : 'ALGUIEN';
+          this._sayDog('bite', { p: who });
+          d.lineCd = 2.4;
+        }
+      }
+      if (p.tackleTimer > 0 && !p.tackleHit.has(d) && pd < 1.1 && d.stunTimer <= 0) {
+        p.tackleHit.add(d);
+        p.tackleHits = (p.tackleHits || 0) + 1;
+        this.hitDog(d, p, 'tackle', d.fx, d.fz, p.tacklePower || 1);
+      }
     }
   }
 

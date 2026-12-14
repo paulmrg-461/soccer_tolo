@@ -19,6 +19,14 @@ export const MAX_HUMANS = 4;
 export const MAX_PER_TEAM = 2;
 export const RULES_TEXT = 'SE VALE TODO EN ESTE SÁNDWICH DE SALCHICHA';
 
+export const DOG_LINES = {
+  spawn: ['¡Cojan al Trosky!'],
+  steal: ['¡Sueltala perro care caballo!', '¡No vas a romper la bola que mas no hay!', '¡Tragatela toda perra!'],
+  hit: ['¡Perro desgraciado!', '¡Perro infeliz!'],
+  bite: ['¡Mordele el ortencio al {p}!', '¡Ojala le muerda las polainas a {p}!'],
+  kill: ['¡Perro desgraciado!', '¡Perro infeliz!', '¡Tragatela toda perra!'],
+};
+
 export const FART_PHRASES = [
   '¡Salve el alma, porque el cuerpo ya está podrido!',
   '¡Cochino hijueputa!',

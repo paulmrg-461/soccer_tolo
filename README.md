@@ -42,6 +42,9 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API**. Sin archivos externos.
 - **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
 - **Pájaros del barrio**: bandadas que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
+- **Trosky el perro**: entra a la cancha a robar la pelota y llevársela. Se le puede pegar con objetos, planchas o taser; tiene vida, barra y se puede matar. Dice **“¡Cojan al Trosky!”**, **“¡Perro desgraciado!”**, **“¡Perro infeliz!”**, **“¡Sueltala perro care caballo!”**, **“¡No vas a romper la bola que mas no hay!”**, **“¡Tragatela toda perra!”**, **“¡Mordele el ortencio al [jugador]!”** y **“¡Ojalá le muerda las polainas a [jugador]!”**.
+
+![Trosky el perro](capturas/perro.png)
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
 
 ## Patrocinadores
