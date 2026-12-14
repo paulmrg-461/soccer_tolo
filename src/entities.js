@@ -109,6 +109,22 @@ export class Player {
     this.group.add(this.hpBar);
     this._drawHp();
 
+    // barra de stamina flotante (solo jugadores controlados)
+    this.stamCanvas = document.createElement('canvas');
+    this.stamCanvas.width = 128;
+    this.stamCanvas.height = 14;
+    this.stamTex = new THREE.CanvasTexture(this.stamCanvas);
+    this.stamTex.colorSpace = THREE.SRGBColorSpace;
+    this.stamBar = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this.stamTex, transparent: true, depthWrite: false, depthTest: false,
+    }));
+    this.stamBar.position.y = 1.94;
+    this.stamBar.scale.set(1.08, 0.12, 1);
+    this.stamBar.visible = false;
+    this.group.add(this.stamBar);
+    this._lastStaminaDraw = -1;
+    this._drawStamina();
+
     // marca de caído
     this.deadMark = makeNameTag('CAÍDO', '#ff4b42');
     this.deadMark.scale.set(1.1, 0.42, 1);
@@ -153,6 +169,7 @@ export class Player {
     this.coverLock = 0;
     this.deadMark.visible = false;
     this.hpBar.visible = false;
+    this.stamBar.visible = false;
     this._drawHp();
     this.switchFlash = 0;
     this.place(x, z, face);
@@ -195,6 +212,21 @@ export class Player {
     this.group.userData.parts.bodyGroup.position.set(0, 0, 0);
     this.group.userData.parts.stars.visible = false;
     this._updateVisual(0.016, 0);
+  }
+
+  _drawStamina() {
+    const ctx = this.stamCanvas.getContext('2d');
+    const w = this.stamCanvas.width, h = this.stamCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(5,8,14,0.82)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(220,235,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+    const ratio = clamp(this.stamina / 100, 0, 1);
+    ctx.fillStyle = ratio > 0.5 ? '#38e8ff' : ratio > 0.25 ? '#ffd23f' : '#ff4b42';
+    ctx.fillRect(3, 3, (w - 6) * ratio, h - 6);
+    this.stamTex.needsUpdate = true;
   }
 
   _drawHp() {
@@ -374,6 +406,16 @@ export class Player {
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
       maxSpeed *= 0.46;
+    }
+    if (this.humanSlot >= 0 && this.stamina < 99.5) {
+      this.stamBar.visible = true;
+      const val = Math.round(this.stamina);
+      if (Math.abs(val - this._lastStaminaDraw) >= 2) {
+        this._lastStaminaDraw = val;
+        this._drawStamina();
+      }
+    } else {
+      this.stamBar.visible = false;
     }
     if (this.charging) maxSpeed *= 0.55;
     if (this.cover) maxSpeed *= 0.62;
@@ -689,6 +731,7 @@ export class Player {
       this.deadMark.position.y = 1.15 + Math.sin(this.animPhase * 2) * 0.04;
       this.animPhase += dt * 2;
       this.hpBar.visible = false;
+      this.stamBar.visible = false;
       parts.torso.material.emissiveIntensity = 0;
       return;
     }

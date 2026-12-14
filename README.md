@@ -17,6 +17,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
+- **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
 - **Pase dirigido**: con la pelota, **A** pasa al compañero hacia donde apuntás con el stick; un anillo de tu color marca al receptor. Sin stick, elige el pase más adelantado.
 - **Vista previa del LT**: cuando defendés o la pelota está suelta, ese mismo anillo marca al compañero que tomarías al pulsar **LT/LB**.
 - **Selección clara**: el jugador controlado lleva una **flecha flotante**, un **anillo exterior** y la etiqueta **P1/P2/P3/P4** con color propio (P1 amarillo, P2 cyan, P3 rosa, P4 verde). La tarjeta del HUD usa el mismo color.
