@@ -295,6 +295,12 @@ export const ITEMS = {
     knock: 7, stun: 0.85, damage: 22, anim: 'poke', sound: 'stick',
     desc: 'Alcance largo y castigo corto. El clásico palo del patio.',
   },
+  bolillo: {
+    id: 'bolillo', name: 'Bolillo de Tombo', emoji: '🪵', color: '#d0a25a',
+    uses: 3, cooldown: 0.45, range: 2.7, arc: Math.PI * 0.45,
+    knock: 8.5, stun: 1.0, damage: 32, anim: 'swing', sound: 'baton', ballPower: 18,
+    desc: 'Macana de tombo: madera dura, alcance medio y planazo con autoridad.',
+  },
   mortadela: {
     id: 'mortadela', name: 'Mortadela', emoji: '🥩', color: '#ff8fa3',
     uses: 2, cooldown: 0.65, range: 10, arc: Math.PI * 0.5,
@@ -347,7 +353,7 @@ export const ITEMS = {
 
 export const ITEM_POOL = [
   'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela',
-  'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo',
+  'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo',
 ];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
@@ -393,6 +399,7 @@ export const BANNERS = {
   silla: ['¡SILLAZO DE {p}!', '¡{p} TIRÓ LA SILLA!', '¡SE ROMPIÓ TODA, {p}!'],
   casco: ['¡{p} SE PUSO EL CASCO!', '¡CABEZAZO CON CASCO, {p}!', '¡{p} ANDA BLINDADO!'],
   palo: ['¡PALAZO DE {p}!', '¡{p} MIDIÓ EL ALCANCE!', '¡TOMA PALO, {p}!'],
+  bolillo: ['¡BOLILLAZO DE {p}!', '¡{p} SACÓ EL BOLILLO!', '¡TOMA MACANA, {p}!'],
   taser: ['¡{p} LO ELECTROCUTÓ!', '¡BZZZT! ¡{p} ANDA CON CORRIENTE!', '¡{p} LO DEJÓ TEMBLANDO!'],
   tackle: ['¡{p} BARRÓ LA CANCHA!', '¡{p} FUE CON TODO!', '¡QUÉ TACKLE, {p}!'],
   save: ['¡ATAJADAAA DE {p}!', '¡{p} VOLÓ Y LA SACÓ!', '¡MANOS DE TITANIO, {p}!'],

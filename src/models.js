@@ -845,6 +845,15 @@ export function makeItemModel(type, scale = 1) {
       const tape = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 7), mat(0xe8e8e8), 0, y, 0);
       g.add(tape);
     }
+  } else if (type === 'bolillo') {
+    const baton = mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.96, 8), mat(0xd0a25a, { roughness: 0.72 }), 0, 0, 0);
+    g.add(baton);
+    const grip = mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.28, 8), mat(0x27303d, { roughness: 0.62 }), 0, -0.34, 0);
+    g.add(grip);
+    const band = mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.045, 8), mat(0x2f6df6, { roughness: 0.45 }), 0, 0.24, 0);
+    g.add(band);
+    const cap = mesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x27303d), 0, 0.50, 0);
+    g.add(cap);
   } else if (type === 'mortadela') {
     const meat = mat(0xff8fa3, { roughness: 0.55 });
     const pale = mat(0xffd6de, { roughness: 0.5 });
@@ -953,6 +962,7 @@ export function itemIcon(type, size = 26) {
     sarten: `<circle cx="11" cy="13" r="7" fill="${c}"/><circle cx="11" cy="13" r="4.5" fill="#555b66"/><path d="M17 10l6-3v4l-6 3z" fill="#2a2f38"/>`,
     manguera: `<path d="M4 16c2-8 8-8 10 0s8 8 10 0" fill="none" stroke="${c}" stroke-width="3"/><rect x="21" y="7" width="3" height="6" rx="1" fill="#ffd23f"/>`,
     rastrillo: `<path d="M12 3v12" stroke="#b07a4a" stroke-width="3"/><path d="M4 15h16v4H4z" fill="${c}"/><path d="M5 19v4M9 19v4M13 19v4M17 19v4M21 19v4" stroke="${c}" stroke-width="1.6"/>`,
+    bolillo: `<path d="M6 22L18 2l3 2L9 24z" fill="${c}"/><path d="M15 5l4 2" stroke="#2f6df6" stroke-width="2"/><path d="M5 20l3 2-1 2-3-2z" fill="#27303d"/>`,
   }[type] || '';
   return `<svg viewBox="0 0 26 26" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }

@@ -321,6 +321,10 @@ export class GameAudio {
         this._noise(0.3, { gain: 0.12, freq: 2600, q: 1.8, filter: 'bandpass', sweep: 0.4 });
         this._tone(240, 0.12, { type: 'triangle', gain: 0.05, slide: 0.6 });
         break;
+      case 'baton':
+        this._tone(180, 0.18, { type: 'triangle', gain: 0.1, slide: 0.5 });
+        this._noise(0.14, { gain: 0.14, freq: 900, q: 1.1, filter: 'bandpass', sweep: 0.6 });
+        break;
       default:
         this._noise(0.12, { gain: 0.12, freq: 600, q: 0.8, filter: 'lowpass' });
     }

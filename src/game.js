@@ -1839,7 +1839,7 @@ export class Game {
       return;
     }
 
-    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo'];
+    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo'];
     if (meleeTypes.includes(type)) {
       for (const t of targets) {
         this.hitPlayer(t, player, type, f.x, f.z, mult);
