@@ -96,6 +96,9 @@ const LOW_HEALTH_LINES = [
 ];
 
 const HIT_LINES = [
+  '¡Ay bruta, me pegaste muy duro!',
+  '¡Bruusco animal!',
+  '¡Estúpida, me pegaste duro!',
   '¡Casi lo deshueva!',
   '¡Le pegaron por atras!',
   '¡Le dieron por atras!',
