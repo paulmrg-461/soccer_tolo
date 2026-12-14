@@ -153,11 +153,11 @@ export class UI {
       const voice = this.game.audio.voice;
       this.game.audio.unlock();
       const info = voice.getVoiceInfo();
-      if (info.native || (info.web && info.system > 0)) {
+      if (info.native || (info.web && info.system > 0) || info.fallback) {
         voice.say('Probando la voz del comentarista.', { priority: 3, rate: 1.05, pitch: 0.82 });
-        this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.voice || 'SISTEMA'}`);
+        this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.fallback && !(info.web && info.system > 0) ? 'INTERNA' : info.voice || 'SISTEMA'}`);
       } else {
-        this.toast('SIN VOCES DEL SISTEMA · INSTALÁ SPEECH-DISPATCHER Y ESPEAK-NG');
+        this.toast('SIN VOCES DISPONIBLES');
       }
     });
     if (this.settingsModal) {
@@ -478,8 +478,11 @@ export class UI {
       } else if (info.web && info.system > 0) {
         this.voiceStatus.textContent = `VOZ: ${info.voice || 'SISTEMA'} · ${info.system} VOCES`;
         this.voiceStatus.classList.remove('warn');
+      } else if (info.fallback) {
+        this.voiceStatus.textContent = 'VOZ: INTERNA EN ESPAÑOL (RESPALDO)';
+        this.voiceStatus.classList.remove('warn');
       } else {
-        this.voiceStatus.textContent = 'SIN VOCES DEL SISTEMA · EN LINUX INSTALÁ: sudo apt install speech-dispatcher espeak-ng';
+        this.voiceStatus.textContent = 'SIN VOCES DEL SISTEMA';
         this.voiceStatus.classList.add('warn');
       }
     }

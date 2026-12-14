@@ -103,13 +103,7 @@ O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
 
 `JUGAR.sh` lanza Chromium con audio habilitado aunque no haya gesto previo, y el juego reanuda el `AudioContext` en cada clic o tecla. Si no suena, abrí **AJUSTES → PROBAR SONIDO**, revisá el volumen de Linux/PipeWire y probá con Chrome o Chromium actualizado.
 
-Para las narraciones por voz en Linux, Chrome necesita voces de `speech-dispatcher`. Si en **AJUSTES** aparece **SIN VOCES DEL SISTEMA**, instalá:
-
-```bash
-sudo apt install speech-dispatcher espeak-ng
-```
-
-Después recargá el juego y probá **AJUSTES → PROBAR VOZ**.
+Para las narraciones en Linux, el juego usa las voces del sistema si existen y, si no hay ninguna, activa automáticamente una **voz interna en español (meSpeak/eSpeak)** que funciona sin instalar nada. En **AJUSTES** se ve qué voz está activa y está el botón **PROBAR VOZ**.
 
 ### APK para Android (instalación directa)
 
@@ -328,3 +322,8 @@ Este proyecto se construyó usando las skills de `awesome-gamedev-agent-skills` 
 
 Hecho por **DevPaul** con Three.js, WebAudio y ganas de romper todo.  
 Inspirado en el fútbol callejero y en FIFA Street.
+
+
+## Voz interna
+
+La voz de respaldo usa **meSpeak** (basado en eSpeak, licencia GPL) con la voz `es-la`, incluida en el bundle para funcionar sin voces del sistema.

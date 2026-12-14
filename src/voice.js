@@ -1,8 +1,11 @@
 // ============================================================
-//  Comentarista de voz en español (Web Speech API)
-//  Sin archivos: usa las voces del sistema/navegador.
-//  Si no hay voces en español, el juego sigue funcionando igual.
+//  Comentarista de voz en español:
+//  1) Web Speech API / TTS nativo de Android
+//  2) Respaldo interno con meSpeak/eSpeak si el sistema no tiene voces
 // ============================================================
+import meSpeak from 'mespeak';
+import msConfig from 'mespeak/src/mespeak_config.json';
+import esLA from 'mespeak/voices/es-la.json';
 
 const POSSESSION_LINES = [
   '¡{p} tiene las bolas!',
@@ -173,6 +176,10 @@ export class Commentator {
     this._voiceRetry = null;
     this._voicePolls = 0;
     this.voiceCount = 0;
+    this._ttsFailures = 0;
+    this.meSpeak = null;
+    this.meSpeakReady = false;
+    this._meSpeakTried = false;
     if (this.web) {
       this._loadVoices();
       try {
@@ -217,15 +224,38 @@ export class Commentator {
     }
   }
 
+  _initMeSpeak() {
+    if (this._meSpeakTried) return this.meSpeakReady;
+    this._meSpeakTried = true;
+    try {
+      meSpeak.loadConfig(msConfig);
+      meSpeak.loadVoice(esLA);
+      meSpeak.setDefaultVoice('es-la');
+      this.meSpeak = meSpeak;
+      this.meSpeakReady = true;
+    } catch (e) {
+      this.meSpeakReady = false;
+    }
+    return this.meSpeakReady;
+  }
+
+  _shouldFallback() {
+    if (this.native) return false;
+    if (this.web && this.voiceCount > 0 && this._ttsFailures < 2) return false;
+    return this._initMeSpeak();
+  }
+
   getVoiceInfo() {
     let system = this.voiceCount;
     try { system = this.web ? (window.speechSynthesis.getVoices() || []).length : 0; } catch (e) { /* noop */ }
+    const fallback = (!this.native && system === 0) ? this._initMeSpeak() : false;
     return {
       native: !!this.native,
       web: !!this.web,
       system,
       voice: this.voice ? this.voice.name : null,
       lang: this.voice ? this.voice.lang : null,
+      fallback,
     };
   }
 
@@ -233,6 +263,13 @@ export class Commentator {
   prime() {
     if (this.native) {
       try { this.native.prime(); } catch (e) { /* noop */ }
+      return;
+    }
+    if (this._shouldFallback()) {
+      try {
+        // Desbloquea el AudioContext interno de meSpeak dentro del gesto.
+        this.meSpeak.speak(' ', { voice: 'es-la', volume: 0.01, speed: 160, pitch: 45 });
+      } catch (e) { /* noop */ }
       return;
     }
     if (!this.web) return;
@@ -269,6 +306,9 @@ export class Commentator {
     }
     if (this.web) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
+    }
+    if (this.meSpeak) {
+      try { this.meSpeak.resetQueue(); } catch (e) { /* noop */ }
     }
   }
 
@@ -307,7 +347,7 @@ export class Commentator {
         return true;
       } catch (e) { /* si falla, probamos Web Speech */ }
     }
-    if (!this.web) return false;
+    if (!this.native && !this._shouldFallback() && !this.web) return false;
     // El gol manda: corta lo que esté diciendo.
     if (priority >= 3 && this.speaking) this.cancel();
     if (this.queue.length >= 3) {
@@ -320,7 +360,13 @@ export class Commentator {
   }
 
   _pump() {
-    if (!this.web || this.muted || this.speaking || !this.queue.length) return;
+    if (this.muted || this.speaking || !this.queue.length) return;
+    if (this._shouldFallback()) {
+      const item = this.queue.shift();
+      this._pumpMeSpeak(item);
+      return;
+    }
+    if (!this.web) return;
     if (!this.voice) this._loadVoices();
     const item = this.queue.shift();
     const Utter = window.SpeechSynthesisUtterance;
@@ -351,7 +397,7 @@ export class Commentator {
     };
     u.onend = done;
     u.onerror = () => {
-      // Si falla la primera vez, reintentar cargando voces nuevas.
+      this._ttsFailures = (this._ttsFailures || 0) + 1;
       if (this._voicePolls <= 12) this._loadVoices();
       done();
     };
@@ -361,6 +407,36 @@ export class Commentator {
     try {
       window.speechSynthesis.speak(u);
     } catch (e) {
+      done();
+    }
+  }
+
+  _pumpMeSpeak(item) {
+    this.speaking = true;
+    const done = () => {
+      if (this._watchdog) {
+        clearTimeout(this._watchdog);
+        this._watchdog = null;
+      }
+      this.speaking = false;
+      this._pump();
+    };
+    const ms = Math.max(2200, item.text.length * 135 + 1600);
+    this._watchdog = setTimeout(() => {
+      try { this.meSpeak.resetQueue(); } catch (e) { /* noop */ }
+      done();
+    }, ms);
+    try {
+      const opts = {
+        voice: 'es-la',
+        speed: Math.max(90, Math.min(260, Math.round(165 * (item.rate || 1)))),
+        pitch: Math.max(20, Math.min(80, Math.round(55 * (item.pitch || 1)))),
+        amplitude: 100,
+        volume: Math.max(0, Math.min(1, item.volume)),
+      };
+      this.meSpeak.speak(item.text, opts, () => done());
+    } catch (e) {
+      try { this.meSpeak.resetQueue(); } catch (err) { /* noop */ }
       done();
     }
   }

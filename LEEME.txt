@@ -160,8 +160,8 @@ CÁMARA Y SONIDO
 - En AJUSTES (menú o pausa) regulás música, efectos y voz,
   y activás o apagás sangre, partículas/humo y sacudida de cámara.
   Los botones PROBAR SONIDO y PROBAR VOZ sirven para verificar el audio.
-  En Linux, si no hay narraciones, instalá las voces del sistema:
-  sudo apt install speech-dispatcher espeak-ng
+  En Linux, si el sistema no tiene voces, el juego usa una voz
+  interna en español (meSpeak) automáticamente.
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
