@@ -134,7 +134,10 @@ JUGADORES
   P1 azul, P2 amarillo, P3 rosa, P4 verde.
   P1 entra por defecto al equipo azul.
 - Con un solo humano por equipo, al recuperar la pelota el control pasa
-  solo al compañero que la tiene.
+  solo al compañero que la tiene. Cuando defendés o la pelota está suelta,
+  el control cambia automáticamente al jugador de campo más cercano a la
+  pelota (con 0.55s de recarga). Esto hace más fácil jugar en Android;
+  LT/LB sigue cambiando de jugador a mano.
 
 CONTROLES XBOX (MODO FIFA)
   X .......... Disparar. Mantener = cargar más potencia.

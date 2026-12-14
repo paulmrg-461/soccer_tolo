@@ -238,6 +238,7 @@ export class Game {
     this.voiceOwnerTimer = 0;
     this.announcedOwner = null;
     this.lastAutoControlAt = -10;
+    this.lastAutoSwitchAt = -10;
     this.attackDir = 1;
     this.lastAttackTeam = 0;
     this.gkRush = [false, false];
@@ -369,6 +370,7 @@ export class Game {
     this.record = [];
     this.replayFrames = null;
     this.lastAutoControlAt = -10;
+    this.lastAutoSwitchAt = -10;
     this.placeMenuFormation();
     this.ui?.renderLobby(this.lobbyInfo());
     this.ui?.refreshTeamSelects();
@@ -663,6 +665,7 @@ export class Game {
       this.record = [];
       this.replayFrames = null;
       this.lastAutoControlAt = -10;
+    this.lastAutoSwitchAt = -10;
       this.placeMenuFormation();
       this.ui?.renderLobby?.(this.lobbyInfo());
       this.ui?.refreshTeamSelects?.();
@@ -864,23 +867,44 @@ export class Game {
     return true;
   }
 
-  // Con un solo humano por equipo, al recuperar la pelota el control pasa
-  // automáticamente al compañero que la tiene (si no es el otro humano).
+  // Auto-control con un solo humano por equipo:
+  // - Con la pelota, pasa al compañero que la tiene.
+  // - Sin la pelota (defendiendo o pelota suelta), pasa automáticamente
+  //   al jugador de campo más cercano a la pelota, con histéresis para
+  //   que no parpadee entre jugadores. LT/LB sigue funcionando manual.
   maybeAutoControl() {
-    const owner = this.possessionOwner;
-    if (!owner || owner.dead || owner.isGK) return;
-    if (this.possessionHold < 0.3) return;
-    if (this.time - this.lastAutoControlAt < 1.0) return;
     for (let team = 0; team < 2; team++) {
-      if (owner.teamId !== team) continue;
       const humans = this.humanEntries.filter((e) => e.team === team);
       if (humans.length !== 1) continue;
       const entry = humans[0];
-      if (entry.player === owner || owner.humanSlot >= 0) continue;
-      // Si ya estás al lado de la pelota, no hace falta saltar de jugador.
-      if (dist2(entry.player.pos, owner.pos) < 1.2) continue;
-      if (this._assignControl(entry.slot, owner, true)) {
-        this.lastAutoControlAt = this.time;
+      const current = entry.player;
+      if (!current) continue;
+      const owner = this.possessionOwner;
+      const teamHasBall = !!owner && !owner.dead && owner.teamId === team && this.possessionTeam === team;
+      if (teamHasBall) {
+        if (owner.isGK) continue;
+        if (this.possessionHold < 0.3) continue;
+        if (this.time - this.lastAutoControlAt < 1.0) continue;
+        if (current === owner || owner.humanSlot >= 0) continue;
+        // Si ya estás al lado de la pelota, no hace falta saltar de jugador.
+        if (dist2(current.pos, owner.pos) < 1.2) continue;
+        if (this._assignControl(entry.slot, owner, true)) {
+          this.lastAutoControlAt = this.time;
+        }
+        continue;
+      }
+      // Defendiendo o pelota suelta: al más cercano a la pelota.
+      if (this.time - this.lastAutoSwitchAt < 0.55) continue;
+      if (current.tackleTimer > 0 || current.dashTimer > 0 || current.charging || current.crossMode) continue;
+      const best = this.findSwitchTarget(entry.slot);
+      if (!best) continue;
+      const curDist = dist2(current.pos, this.ball.pos);
+      const bestDist = dist2(best.pos, this.ball.pos);
+      const currentBad = current.dead || current.stunTimer > 0.1;
+      if (currentBad || bestDist + 1.1 < curDist) {
+        if (this._assignControl(entry.slot, best, true)) {
+          this.lastAutoSwitchAt = this.time;
+        }
       }
     }
   }
@@ -1076,6 +1100,7 @@ export class Game {
     this.input.joinEnabled = false;
     this.time = 0;
     this.lastAutoControlAt = -10;
+    this.lastAutoSwitchAt = -10;
     this.sponsorAd = pick(SPONSORS);
     this.sponsorTimer = 0;
     this.fartZones.length = 0;
