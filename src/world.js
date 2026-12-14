@@ -90,7 +90,7 @@ function makeCourtTexture() {
     // graffiti
     const graffiti = [
       ['TOLO', 190, 150, 130, -0.16, '#ff4b8a'],
-      ['SIN REGLAS', 560, 760, 86, 0.08, '#38e8ff'],
+      ['SE VALE TODO', 560, 760, 86, 0.08, '#38e8ff'],
       ['DEVPAUL', 1020, 120, 74, -0.05, '#ffd23f'],
       ['BARRIO', 120, 800, 88, 0.12, '#9bff5a'],
       ['NO HAY FALTAS', 820, 560, 52, -0.1, '#c08bff'],
@@ -665,7 +665,7 @@ export function makeArena(scene, renderer) {
     ['TOLO CALLEJERO', '#ffd23f', '#1a1200'],
     ['DEVPAUL', '#ff4b8a', '#16040b'],
     ['BARRIO', '#38e8ff', '#00161a'],
-    ['SIN REGLAS', '#9bff5a', '#071600'],
+    ['SE VALE TODO', '#9bff5a', '#071600'],
   ];
   bannerData.forEach(([text, fg, bg], i) => {
     const tex = canvasTexture(512, 128, (ctx, w, h) => {
@@ -778,9 +778,9 @@ export function makeArena(scene, renderer) {
     g.addColorStop(1, '#ff7a3d');
     ctx.fillStyle = g;
     ctx.fillText('TOLO CALLEJERO', w / 2, 104);
-    ctx.font = '900 54px Impact, Arial Black, sans-serif';
+    ctx.font = '900 34px Impact, Arial Black, sans-serif';
     ctx.fillStyle = '#38e8ff';
-    ctx.fillText('3D  ·  SIN REGLAS  ·  DEVPAUL', w / 2, 205);
+    ctx.fillText('3D  ·  SE VALE TODO  ·  DEVPAUL', w / 2, 205);
   });
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(13, 3.25),

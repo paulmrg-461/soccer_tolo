@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT } from './const.js';
+import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT } from './const.js';
 import { itemIcon } from './models.js';
 import { formatTime, clamp, rand } from './utils.js';
 
@@ -771,7 +771,7 @@ export class UI {
       this._lastClock = timeStr;
     }
     if (game.sudden !== this._lastSudden) {
-      this.rulesTag.textContent = game.sudden ? 'MUERTE SÚBITA' : 'SIN REGLAS';
+      this.rulesTag.textContent = game.sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
       this.rulesTag.classList.toggle('sudden', game.sudden);
       this._lastSudden = game.sudden;
     }
@@ -965,7 +965,7 @@ export class UI {
     this.scoreA.textContent = score[0];
     this.scoreB.textContent = score[1];
     this.clock.textContent = formatTime(time);
-    this.rulesTag.textContent = sudden ? 'MUERTE SÚBITA' : 'SIN REGLAS';
+    this.rulesTag.textContent = sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
     this.rulesTag.classList.toggle('sudden', !!sudden);
   }
 

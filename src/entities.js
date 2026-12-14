@@ -197,6 +197,7 @@ export class Player {
     this.stunTimer = 0;
     this.slowTimer = 0;
     this.helmet = 0;
+    this.ballLock = 0;
     this.charge = 0;
     this.charging = false;
     this.tackleTimer = 0;
@@ -354,6 +355,7 @@ export class Player {
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
     this.switchFlash = Math.max(0, this.switchFlash - dt);
+    this.ballLock = Math.max(0, this.ballLock - dt);
     if (this.helmet > 0) this.helmet = Math.max(0, this.helmet - dt);
 
     this.coverLock = Math.max(0, this.coverLock - dt);
@@ -937,6 +939,7 @@ export class Ball {
     this.spinAxis = new THREE.Vector3(1, 0, 0);
     this.inNet = false;
     this.goalCooldown = 0;
+    this.looseTimer = 0;
     this.trail = null;
     this._trailT = 0;
   }
@@ -949,6 +952,7 @@ export class Ball {
     this.lastKick = null;
     this.inNet = false;
     this.goalCooldown = 0;
+    this.looseTimer = 0;
     this.group.position.copy(this.pos);
     this.group.visible = true;
     this.mesh.rotation.set(0, 0, 0);
@@ -959,6 +963,7 @@ export class Ball {
   update(dt, game) {
     this.prev.copy(this.pos);
     this.goalCooldown = Math.max(0, this.goalCooldown - dt);
+    this.looseTimer = Math.max(0, this.looseTimer - dt);
 
     if (this.pos.y > this.radius + 0.001 || this.vel.y > 0.001) {
       this.vel.y -= 20.5 * dt;

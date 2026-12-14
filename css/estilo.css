@@ -151,13 +151,23 @@ body.touch #radar {
 }
 #rulesTag {
   margin-top: 2px;
-  font-size: 9px;
-  letter-spacing: 0.22em;
+  max-width: 220px;
+  text-align: center;
+  font-size: 8.5px;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
   color: var(--amarillo);
-  opacity: 0.85;
+  opacity: 0.9;
   font-weight: 800;
+  text-transform: uppercase;
 }
-#rulesTag.sudden { color: #ff4b42; animation: blink 0.7s steps(2) infinite; }
+#rulesTag.sudden {
+  max-width: none;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #ff4b42;
+  animation: blink 0.7s steps(2) infinite;
+}
 
 @keyframes blink { 50% { opacity: 0.2; } }
 
@@ -626,10 +636,10 @@ body.touch #radar {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 0 18px rgba(255, 255, 255, 0.35);
   filter: brightness(1.25);
 }
-.t-x { grid-area: 2 / 3; width: 78px; height: 78px; font-size: 24px; background: rgba(30, 90, 190, 0.72); border-color: #7fb8ff; }
+.t-x { grid-area: 2 / 1; width: 78px; height: 78px; font-size: 24px; background: rgba(30, 90, 190, 0.72); border-color: #7fb8ff; }
 .t-a { grid-area: 3 / 2; background: rgba(32, 140, 60, 0.72); border-color: #8ef0a4; }
 .t-y { grid-area: 1 / 2; background: rgba(160, 120, 20, 0.72); border-color: #ffe27a; }
-.t-b { grid-area: 2 / 1; background: rgba(170, 40, 35, 0.72); border-color: #ff9a92; }
+.t-b { grid-area: 2 / 3; background: rgba(170, 40, 35, 0.72); border-color: #ff9a92; }
 .t-lt { grid-area: 1 / 1; width: 50px; height: 36px; border-radius: 10px; font-size: 10px; background: rgba(140, 155, 180, 0.5); }
 .t-rt { grid-area: 1 / 3; width: 50px; height: 36px; border-radius: 10px; font-size: 10px; background: rgba(140, 155, 180, 0.5); }
 .t-start { grid-area: 3 / 3; width: 46px; height: 34px; border-radius: 9px; font-size: 10px; background: rgba(60, 70, 90, 0.7); }

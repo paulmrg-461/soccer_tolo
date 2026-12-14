@@ -12,7 +12,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
-- **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
+- **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
@@ -136,6 +136,8 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 | **II** | Pausa |
 | **C / M** | Cámara / sonido |
 
+En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el mando de Xbox.
+
 **Rendimiento:** en táctil se activa automáticamente el modo bajo (sin sombras dinámicas y pixel ratio 1). Se puede forzar con `?low=1` en cualquier equipo o desactivar en táctil con `?low=0`. `?touch=1` fuerza el modo táctil en un navegador de escritorio.
 
 > La versión de navegador no necesita instalación. Para jugar sin navegador en Android, usá el APK de `apk/TOLO-CALLEJERO.apk`.
@@ -186,6 +188,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, las estadísticas de tus jugadores y un recordatorio de todos los controles.
 - **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
+- **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.

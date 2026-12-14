@@ -28,6 +28,8 @@ JUGADORES
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Se vale todo en este sándwich de salchicha: no hay faltas,
+  no hay outs y la pelota nunca sale.
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
   Amarillos Bucarachester y Rosadas Paisa Fe.
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
@@ -38,6 +40,8 @@ JUGADORES
 - Enter o START para empezar.
 - Si estás parado y te llega una pelota de tu equipo, la domás
   con un primer toque.
+- Si le pegás a un jugador, la pelota sale despedida y el golpeado
+  no la puede volver a agarrar por un segundo.
 - Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
 - Al correr, la pelota queda al pie: no se escapa. Si esprintás
   se adelanta un poco, y al cargar el tiro se pega al pie.

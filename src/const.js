@@ -17,6 +17,7 @@ export const COURT = {
 export const MATCH_SECONDS = 180;
 export const MAX_HUMANS = 4;
 export const MAX_PER_TEAM = 2;
+export const RULES_TEXT = 'SE VALE TODO EN ESTE SÁNDWICH DE SALCHICHA';
 
 // Colores por slot humano: así se distingue P1, P2, P3 y P4 aunque
 // compartan equipo. El marcador 3D y la tarjeta usan el mismo color.
@@ -329,7 +330,7 @@ export const BANNERS = {
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],
   gkRush: ['¡SALE EL ARQUERO!', '¡EL ARQUERO VA CON TODO!'],
-  inicio: ['¡A JUGAR!', '¡QUE EMPIECE EL DESCONTROL!', '¡SIN REGLAS, SIN PIEDAD!'],
+  inicio: ['¡A JUGAR!', '¡QUE EMPIECE EL DESCONTROL!', '¡SE VALE TODO, SIN PIEDAD!'],
 };
 
 export const COMMENTS = {

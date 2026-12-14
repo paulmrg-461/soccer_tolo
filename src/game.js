@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import {
-  COURT, MATCH_SECONDS, MAX_PER_TEAM, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
+  COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, SLOT_CSS, SLOT_COLORS,
 } from './const.js';
 import { Ball, Player, Pickup } from './entities.js';
@@ -615,7 +615,7 @@ export class Game {
     this.ui?.showHud(true);
 
     this.kickoff(true);
-    this.ui?.toast('SIN REGLAS: no hay faltas, no hay outs, no hay excusas.');
+    this.ui?.toast(`${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
   }
 
   kickoff(first = false) {
@@ -1049,7 +1049,7 @@ export class Game {
         this.ui?.hideCountdown();
         this.audio.whistle(true);
         this.audio.startMusic();
-        this.say('¡A JUGAR!', 'Sin reglas. Con objetos.', 'go');
+        this.say('¡A JUGAR!', 'Se vale todo. Con objetos.', 'go');
         this.audio.commentStart();
         this.audio.crowdSwell(0.5);
       }
@@ -1204,10 +1204,19 @@ export class Game {
 
   updatePossession(dt) {
     const ball = this.ball;
+    if (ball.looseTimer > 0) {
+      this.possessionOwner = null;
+      this.possessionTeam = null;
+      this.possessionHold = 0;
+      this.voiceOwner = null;
+      this.voiceOwnerTimer = 0;
+      this.announcedOwner = null;
+      return;
+    }
     let owner = null, best = 1.65;
     if (ball.pos.y < 1.6) {
       for (const p of this.players) {
-        if (p.dead || p.stunTimer > 0) continue;
+        if (p.dead || p.stunTimer > 0 || p.ballLock > 0) continue;
         const d = dist2(p.pos, ball.pos);
         if (d < best) { best = d; owner = p; }
       }
@@ -1373,12 +1382,23 @@ export class Game {
   }
 
   dropBallFrom(target, nx, nz) {
-    const d = dist2(target.pos, this.ball.pos);
-    if (d < 1.5) {
-      this.ball.vel.x = nx * 8 + rand(-2, 2);
-      this.ball.vel.z = nz * 8 + rand(-2, 2);
-      this.ball.vel.y = Math.max(this.ball.vel.y, 2.4);
-      if (target.teamId >= 0) this.ball.lastTouch = target;
+    const ball = this.ball;
+    const d = dist2(target.pos, ball.pos);
+    if (d < 1.9) {
+      const power = 11.5 + Math.min(4, d);
+      ball.vel.x = nx * power + rand(-2.2, 2.2);
+      ball.vel.z = nz * power + rand(-2.2, 2.2);
+      ball.vel.y = Math.max(ball.vel.y, 2.8);
+      ball.lastTouch = target;
+      // la pelota sale despedida y el que la tenía no la re-agarra al instante
+      ball.looseTimer = Math.max(ball.looseTimer, 0.55);
+      target.ballLock = Math.max(target.ballLock || 0, 1.05);
+      this.possessionOwner = null;
+      this.possessionTeam = null;
+      this.possessionHold = 0;
+      this.fx.wave(ball.pos, 0xfff2c9, 1.5);
+      this.audio.bounce(0.45);
+      if (target.teamId >= 0) ball.lastTouch = target;
     }
   }
 
@@ -1447,7 +1467,7 @@ export class Game {
         const nz = (ball.pos.z - p.pos.z) / (d || 1);
         // primer toque: si estás parado y llega una pelota de tu equipo, la domás
         const lastTeam = ball.lastTouch ? ball.lastTouch.teamId : null;
-        const canTrap = p.humanSlot >= 0 && !p.charging && !p.cover &&
+        const canTrap = p.humanSlot >= 0 && !p.charging && !p.cover && p.ballLock <= 0 &&
           p.tackleTimer <= 0 && p.speed2 < 2.4 && incoming > 3 && incoming < 26 &&
           (lastTeam === null || lastTeam === p.teamId) && ball.pos.y < 1.2 && !p.isGK;
         if (canTrap) {
@@ -1495,7 +1515,7 @@ export class Game {
 
     // control / gambeta: la pelota queda al pie, no se escapa al correr
     const owner = this.possessionOwner;
-    if (owner && !owner.dead && owner.stunTimer <= 0 && ball.pos.y < 1.05) {
+    if (owner && !owner.dead && owner.stunTimer <= 0 && owner.ballLock <= 0 && ball.pos.y < 1.05) {
       const justKicked = ball.lastKick === owner && this.time - (owner.lastKickAt ?? -10) < 0.24;
       const d = dist2(owner.pos, ball.pos);
       const relSpeed = Math.hypot(ball.vel.x - owner.vel.x, ball.vel.z - owner.vel.z);
