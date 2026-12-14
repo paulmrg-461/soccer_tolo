@@ -159,6 +159,7 @@ CÁMARA Y SONIDO
 - ESC o START: pausa.
 - En AJUSTES (menú o pausa) regulás música, efectos y voz,
   y activás o apagás sangre, partículas/humo y sacudida de cámara.
+  El botón PROBAR SONIDO sirve para verificar el audio en Linux.
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.

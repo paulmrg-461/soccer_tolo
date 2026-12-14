@@ -30,7 +30,7 @@ export class GameAudio {
 
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -67,6 +67,11 @@ export class GameAudio {
     this.voice.prime();
     this._startCrowd();
     this.startMusic();
+    // En Linux/Wayland el contexto puede nacer suspendido: forzar resume.
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    ctx.onstatechange = () => {
+      if (ctx.state === 'running' && this.musicOn) this._nextNote = ctx.currentTime + 0.1;
+    };
   }
 
   setVolumes(music, sfx, voice) {
@@ -104,6 +109,7 @@ export class GameAudio {
   // ---------------------------------------------------------
   _tone(freq, dur, opts = {}) {
     if (!this.ready) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     const {
       type = 'sine', gain = 0.15, slide = 0, delay = 0,
       attack = 0.004, dest = this.sfxBus, detune = 0,
@@ -129,6 +135,7 @@ export class GameAudio {
 
   _noise(dur, opts = {}) {
     if (!this.ready) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     const {
       gain = 0.15, delay = 0, filter = 'bandpass', freq = 900,
       q = 0.8, sweep = 0, dest = this.sfxBus, attack = 0.002,

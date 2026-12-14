@@ -108,9 +108,9 @@ window.addEventListener('resize', onResize);
 function unlock() {
   audio.unlock();
 }
-window.addEventListener('pointerdown', unlock, { once: true });
-window.addEventListener('keydown', unlock, { once: true });
-window.addEventListener('touchstart', unlock, { once: true });
+window.addEventListener('pointerdown', unlock);
+window.addEventListener('keydown', unlock);
+window.addEventListener('touchstart', unlock);
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 
 window.addEventListener('keydown', (e) => {

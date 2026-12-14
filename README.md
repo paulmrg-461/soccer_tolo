@@ -13,7 +13,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
-- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo y sacudida de cámara. Se guardan y también se abren desde la pausa.
+- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo y sacudida de cámara; botón **PROBAR SONIDO**. Se guardan y también se abren desde la pausa.
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
@@ -100,6 +100,8 @@ chmod +x JUGAR.sh   # solo la primera vez
 ```
 
 O abrí `index.html` directamente con `google-chrome`, `chromium` o `xdg-open`.
+
+`JUGAR.sh` lanza Chromium con audio habilitado aunque no haya gesto previo, y el juego reanuda el `AudioContext` en cada clic o tecla. Si no suena, abrí **AJUSTES → PROBAR SONIDO**, revisá el volumen de Linux/PipeWire y probá con Chrome o Chromium actualizado.
 
 ### APK para Android (instalación directa)
 

@@ -90,6 +90,7 @@ export class UI {
     this.pauseSettingsBtn = $('pauseSettingsBtn');
     this.settingsClose = $('settingsClose');
     this.settingsDone = $('settingsDone');
+    this.testSound = $('testSound');
     this.settingsOpen = false;
     this.volMusic = $('volMusic');
     this.volSfx = $('volSfx');
@@ -141,6 +142,11 @@ export class UI {
     if (this.pauseSettingsBtn) this.pauseSettingsBtn.addEventListener('click', () => this.openSettings());
     if (this.settingsClose) this.settingsClose.addEventListener('click', () => this.closeSettings());
     if (this.settingsDone) this.settingsDone.addEventListener('click', () => this.closeSettings());
+    if (this.testSound) this.testSound.addEventListener('click', () => {
+      this.game.audio.unlock();
+      this.game.audio.kick(1);
+      this.toast('SONIDO DE PRUEBA');
+    });
     if (this.settingsModal) {
       this.settingsModal.addEventListener('click', (e) => { if (e.target === this.settingsModal) this.closeSettings(); });
     }

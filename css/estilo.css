@@ -948,6 +948,20 @@ body.touch #toast { bottom: 175px; }
   cursor: pointer;
 }
 .settings-toggles input { accent-color: var(--verde); }
+.test-sound-btn {
+  display: block;
+  margin: 0 auto 8px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 232, 255, 0.4);
+  background: rgba(56, 232, 255, 0.1);
+  color: #9feaff;
+  font-family: "Arial Black", sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.test-sound-btn:hover { filter: brightness(1.2); }
 
 .teams-panel {
   width: min(980px, 96vw);
