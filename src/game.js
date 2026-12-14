@@ -66,7 +66,7 @@ function makeDog() {
 }
 
 export class Game {
-  constructor({ scene, renderer, rig, fx, audio, input, arena }) {
+  constructor({ scene, renderer, rig, fx, audio, input, arena, weather }) {
     this.scene = scene;
     this.renderer = renderer;
     this.rig = rig;
@@ -75,6 +75,7 @@ export class Game {
     this.audio = audio;
     this.input = input;
     this.arena = arena;
+    this.weather = weather || null;
     this.ui = null;
 
     this.state = 'menu';
@@ -88,6 +89,10 @@ export class Game {
     this.aiSpeed = 1;
     this.aiReaction = [0.11, 0.24];
     this.audioSettings = { music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true };
+    this.weatherMode = 'noche';
+    this.resolvedWeather = 'noche';
+    this.gameMode = 'friendly';
+    this.tournament = null;
     this.loadSettings();
     this.sudden = false;
     this.countdown = 0;
@@ -207,6 +212,7 @@ export class Game {
     this.birdTimer = rand(10, 22);
 
     this.applySettings();
+    this.applyWeather(false);
     this.placeMenuFormation();
     this.ball.reset();
     this.spawnInitialItems();
@@ -220,6 +226,7 @@ export class Game {
     }
     if (this.ui) {
       this.ui.showMenu();
+      if (this.gameMode === 'copa') this.refreshCup(false);
       this.ui.renderLobby(this.lobbyInfo());
       this.ui.refreshSettings();
       this.ui.refreshTeamSelects();
@@ -258,6 +265,11 @@ export class Game {
     if (this.state !== 'menu') return false;
     if (side !== 0 && side !== 1) return false;
     if (!Number.isInteger(presetId) || !TEAM_PRESETS[presetId]) return false;
+    if (this.gameMode === 'copa' && this.lobbyTeams.some((t) => t !== null) && side !== this.cupHumanSide()) {
+      this.ui?.toast('EN COPA EL RIVAL SE SORTEA');
+      this.audio.ui();
+      return false;
+    }
     if (this.sideTeamIds[1 - side] === presetId) {
       this.ui?.toast('Ese equipo ya está en la cancha');
       this.audio.ui();
@@ -287,6 +299,7 @@ export class Game {
     this.ui?.renderLobby(this.lobbyInfo());
     this.ui?.refreshTeamSelects();
     this.ui?.setTeamNames();
+    if (this.gameMode === 'copa') this.refreshCup(true);
     this.ui?.toast(`EQUIPO ${side === 0 ? 'A' : 'B'}: ${TEAMS[side].name}`);
     this.audio.ui();
     return true;
@@ -300,6 +313,8 @@ export class Game {
       this.setDuration(data.duration, false);
       this.setDifficulty(data.difficulty, false);
       if (data.settings) Object.assign(this.audioSettings, data.settings);
+      if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
+      if (data.mode === 'copa' || data.mode === 'friendly') this.gameMode = data.mode;
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -308,6 +323,8 @@ export class Game {
       localStorage.setItem('tolo-settings', JSON.stringify({
         duration: this.matchDuration,
         difficulty: this.difficulty,
+        weather: this.weatherMode,
+        mode: this.gameMode,
         settings: this.audioSettings,
       }));
     } catch (e) { /* sin almacenamiento */ }
@@ -321,14 +338,6 @@ export class Game {
       this.fx.particlesEnabled = !!s.particles;
     }
     if (this.rig) this.rig.shakeEnabled = !!s.shake;
-  }
-
-  setSetting(key, value) {
-    if (!(key in this.audioSettings)) return;
-    this.audioSettings[key] = value;
-    if (key === 'blood' && !value) this.fx?.clearBlood?.();
-    this.applySettings();
-    this.saveSettings();
   }
 
   setDuration(seconds, save = true) {
@@ -360,6 +369,144 @@ export class Game {
     return true;
   }
 
+  setWeather(mode, save = true) {
+    if (!['noche', 'lluvia', 'atardecer', 'auto'].includes(mode)) return false;
+    this.weatherMode = mode;
+    this.applyWeather(false);
+    if (save) this.saveSettings();
+    this.ui?.refreshSettings?.();
+    return true;
+  }
+
+  applyWeather(forMatch = false) {
+    let mode = this.weatherMode;
+    if (mode === 'auto') {
+      if (forMatch) this.resolvedWeather = pick(['noche', 'lluvia', 'atardecer']);
+      mode = this.resolvedWeather;
+    } else {
+      this.resolvedWeather = mode;
+    }
+    this.weather?.set?.(mode);
+  }
+
+  weatherLabel() {
+    const m = this.weatherMode === 'auto' ? this.resolvedWeather : this.weatherMode;
+    return { noche: 'NOCHE', lluvia: 'LLUVIA', atardecer: 'ATARDECER' }[m] || 'NOCHE';
+  }
+
+  setSetting(key, value) {
+    if (key === 'weather') return this.setWeather(value);
+    if (!(key in this.audioSettings)) return false;
+    this.audioSettings[key] = value;
+    if (key === 'blood' && !value) this.fx?.clearBlood?.();
+    this.applySettings();
+    this.saveSettings();
+    return true;
+  }
+
+  setGameMode(mode, save = true) {
+    if (!['friendly', 'copa'].includes(mode)) return false;
+    if (mode === this.gameMode) return true;
+    this.gameMode = mode;
+    this.tournament = null;
+    if (mode === 'copa') this.refreshCup(true);
+    if (save) this.saveSettings();
+    this.ui?.refreshSettings?.();
+    this.ui?.refreshCup?.();
+    if (this.state === 'menu') this.ui?.refreshTeamSelects?.();
+    return true;
+  }
+
+  cupHumanSide() {
+    for (let slot = 0; slot < 4; slot++) {
+      if (this.lobbyTeams[slot] !== null) return this.lobbyTeams[slot];
+    }
+    return 0;
+  }
+
+  cupOpponent() {
+    const t = this.tournament;
+    if (!t) return null;
+    return t.stage === 'semi' ? t.rivals[0] : t.otherWinner;
+  }
+
+  refreshCup(reset = true) {
+    if (this.gameMode !== 'copa') {
+      this.ui?.refreshCup?.();
+      return;
+    }
+    const hasHumans = this.lobbyTeams.some((t) => t !== null);
+    if (!hasHumans) {
+      this.tournament = null;
+      this.ui?.refreshCup?.();
+      return;
+    }
+    const hs = this.cupHumanSide();
+    const humanPreset = this.sideTeamIds[hs];
+    const t = this.tournament;
+    const invalid = !t || t.humanSide !== hs || t.humanPreset !== humanPreset || t.rivals.includes(humanPreset);
+    if (invalid) this.setupCup(reset);
+    else this.ui?.refreshCup?.();
+  }
+
+  setupCup(reset = true) {
+    if (this.gameMode !== 'copa') return;
+    const hasHumans = this.lobbyTeams.some((t) => t !== null);
+    if (!hasHumans) {
+      this.tournament = null;
+      this.ui?.refreshCup?.();
+      return;
+    }
+    const hs = this.cupHumanSide();
+    const humanPreset = this.sideTeamIds[hs];
+    const pool = TEAM_PRESETS.map((_, i) => i).filter((i) => i !== humanPreset);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const rivals = pool.slice(0, 3);
+    const otherWinner = rivals[1 + ((Math.random() * 2) | 0)];
+    this.tournament = {
+      humanSide: hs, humanPreset, rivals, otherWinner,
+      stage: 'semi', done: false, result: null, lastMatch: null,
+    };
+    this.syncCupTeams(reset);
+    this.ui?.refreshCup?.();
+  }
+
+  syncCupTeams(reset = false) {
+    const t = this.tournament;
+    if (!t) return;
+    const hs = t.humanSide;
+    const opp = this.cupOpponent();
+    this.sideTeamIds[hs] = t.humanPreset;
+    this.sideTeamIds[1 - hs] = opp;
+    this.applyActiveTeams();
+    this.buildPlayers();
+    this.assignHumans();
+    if (reset) {
+      this.clearPickups();
+      this.spawnInitialItems();
+      this.clearStreaker();
+      this.clearProjectiles();
+      this.clearBirds();
+      this.ball.reset();
+      this.ball.lastTouch = null;
+      this.possessionTeam = null;
+      this.possessionOwner = null;
+      this.possessionHold = 0;
+      this.voiceOwner = null;
+      this.announcedOwner = null;
+      this.record = [];
+      this.replayFrames = null;
+      this.lastAutoControlAt = -10;
+      this.placeMenuFormation();
+      this.ui?.renderLobby?.(this.lobbyInfo());
+      this.ui?.refreshTeamSelects?.();
+      this.ui?.setTeamNames?.();
+    }
+  }
+
   // ---------------------------------------------------------
   lobbyInfo() {
     return this.lobbyTeams.map((team, slot) => {
@@ -383,7 +530,12 @@ export class Game {
     const counts = [0, 0];
     this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
     let team;
-    if (counts[0] >= MAX_PER_TEAM) team = 1;
+    if (this.gameMode === 'copa' && this.lobbyTeams.some((t) => t !== null)) {
+      const hs = this.cupHumanSide();
+      if (counts[hs] < MAX_PER_TEAM) team = hs;
+      else if (counts[1 - hs] < MAX_PER_TEAM) team = 1 - hs;
+      else team = hs;
+    } else if (counts[0] >= MAX_PER_TEAM) team = 1;
     else if (counts[1] >= MAX_PER_TEAM) team = 0;
     else if (counts[0] < counts[1]) team = 0;
     else if (counts[1] < counts[0]) team = 1;
@@ -391,6 +543,7 @@ export class Game {
     this.lobbyTeams[slot] = team;
     this.audio.unlock();
     this.audio.ui();
+    if (this.gameMode === 'copa') this.refreshCup(true);
     if (this.ui) {
       this.ui.renderLobby(this.lobbyInfo());
       this.ui.toast(`P${slot + 1} se unió a ${TEAMS[team].name}`);
@@ -402,6 +555,11 @@ export class Game {
     if (this.state !== 'menu') return false;
     if (team !== 0 && team !== 1) return false;
     if (this.lobbyTeams[slot] === null || this.lobbyTeams[slot] === team) return false;
+    if (this.gameMode === 'copa' && team !== this.cupHumanSide()) {
+      this.ui?.toast('EN COPA JUGAS CON TU EQUIPO');
+      this.audio.ui();
+      return false;
+    }
     const counts = [0, 0];
     this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
     if (counts[team] >= MAX_PER_TEAM) {
@@ -410,6 +568,7 @@ export class Game {
       return false;
     }
     this.lobbyTeams[slot] = team;
+    if (this.gameMode === 'copa') this.refreshCup(true);
     this.assignHumans();
     if (this.ui) {
       this.ui.renderLobby(this.lobbyInfo());
@@ -432,7 +591,13 @@ export class Game {
     this.input.slots[free] = { type: 'touch' };
     const counts = [0, 0];
     this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
-    this.lobbyTeams[free] = counts[0] < counts[1] ? 0 : 1;
+    if (this.gameMode === 'copa' && this.lobbyTeams.some((t) => t !== null)) {
+      const hs = this.cupHumanSide();
+      this.lobbyTeams[free] = counts[hs] < MAX_PER_TEAM ? hs : 1 - hs;
+    } else {
+      this.lobbyTeams[free] = counts[0] < counts[1] ? 0 : 1;
+    }
+    if (this.gameMode === 'copa') this.refreshCup(true);
     this.assignHumans();
     if (this.ui) {
       this.ui.renderLobby(this.lobbyInfo());
@@ -648,7 +813,18 @@ export class Game {
       this.audio.ui();
       return;
     }
+    if (this.gameMode === 'copa') {
+      this.refreshCup(false);
+      if (!this.tournament) {
+        this.ui?.denyStart();
+        this.audio.ui();
+        return;
+      }
+      if (this.tournament.done) this.setupCup(false);
+      this.syncCupTeams(false);
+    }
     this.assignHumans();
+    this.applyWeather(true);
     this.score = [0, 0];
     this.matchTime = this.matchDuration;
     this.sudden = false;
@@ -935,6 +1111,41 @@ export class Game {
     this.ui?.hideReplay();
     this.ui?.hideCountdown();
     const winner = this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1;
+    let cup = null;
+    if (this.gameMode === 'copa' && this.tournament) {
+      const t = this.tournament;
+      const wasStage = t.stage;
+      const humanTeamName = TEAM_PRESETS[t.humanPreset]?.name || TEAMS[t.humanSide]?.name || 'TU EQUIPO';
+      const opponentTeamName = TEAMS[1 - t.humanSide]?.name || 'RIVAL';
+      const humanWon = winner === t.humanSide;
+      let result;
+      if (wasStage === 'semi') {
+        if (humanWon) {
+          t.stage = 'final';
+          t.done = false;
+          t.result = 'advanced';
+          result = 'advanced';
+        } else {
+          t.done = true;
+          t.result = 'eliminated';
+          result = 'eliminated';
+        }
+      } else {
+        t.done = true;
+        t.result = humanWon ? 'champion' : 'runnerup';
+        result = t.result;
+      }
+      t.lastMatch = { score: this.score.slice(), result, stage: wasStage };
+      cup = {
+        stage: wasStage,
+        result,
+        humanSide: t.humanSide,
+        humanTeam: humanTeamName,
+        opponentTeam: opponentTeamName,
+        nextOpponent: result === 'advanced' ? (TEAM_PRESETS[t.otherWinner]?.name || null) : null,
+        champion: result === 'champion',
+      };
+    }
     const stats = this.players
       .filter((p) => p.humanSlot >= 0)
       .map((p) => ({
@@ -945,8 +1156,9 @@ export class Game {
         hp: Math.round(p.hp), dead: p.dead,
       }));
     this.ui?.showEnd({
-      winner, score: this.score, stats, sudden: this.sudden,
+      winner, score: this.score, stats, sudden: this.sudden, cup,
     });
+    this.ui?.refreshCup?.();
     this.audio.whistle(true);
     this.audio.crowdSwell(0.8);
     this.ui?.confetti();
@@ -974,9 +1186,16 @@ export class Game {
     this.ui?.showMenu();
     this.ui?.showHud(false);
     this.ui?.setScore([0, 0], this.matchDuration, false);
-    this.ui?.renderLobby(this.lobbyInfo());
-    this.ui?.refreshTeamSelects();
-    this.ui?.setTeamNames();
+    this.applyWeather(false);
+    if (this.gameMode === 'copa' && this.tournament && !this.tournament.done) {
+      this.syncCupTeams(true);
+    } else {
+      this.ui?.renderLobby(this.lobbyInfo());
+      this.ui?.refreshTeamSelects();
+      this.ui?.setTeamNames();
+    }
+    this.ui?.refreshCup?.();
+    this.ui?.refreshSettings?.();
     this.assignHumans();
     for (const p of this.players) p.reset(0, 0, p.face);
     this.clearPickups();
@@ -1030,6 +1249,7 @@ export class Game {
   update(dt) {
     dt = Math.min(dt, 0.05);
     this.time += dt;
+    this.weather?.update?.(dt);
     if (this.state !== 'play') this.hideTargetIndicators();
 
     if (this.state === 'paused') {
@@ -1437,7 +1657,7 @@ export class Game {
     const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
     const attackerPower = source ? (source.damageMult || 1) : 1;
     target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult * attackerPower, this);
-    this.audio.commentHit(this.time, itemType, target.cfg ? target.cfg.full : 'ALGUIEN');
+    this.audio.commentHit(this.time, itemType, target.cfg ? target.cfg.full : 'ALGUIEN', source && source.cfg ? source.cfg.full : 'ALGUIEN');
     if (hadHelmet) {
       target.hitFlash = 0.3;
       this.fx.hit({ x: target.pos.x, y: 1.4, z: target.pos.z }, 0x9be564, false);

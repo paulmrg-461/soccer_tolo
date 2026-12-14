@@ -125,6 +125,22 @@
 
             <div class="match-settings">
               <div class="setting-row">
+                <span class="setting-label">MODO</span>
+                <div class="seg">
+                  <button type="button" data-setting="mode" data-value="friendly" class="active">AMISTOSO</button>
+                  <button type="button" data-setting="mode" data-value="copa">COPA</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span class="setting-label">CLIMA</span>
+                <div class="seg">
+                  <button type="button" data-setting="weather" data-value="noche" class="active">NOCHE</button>
+                  <button type="button" data-setting="weather" data-value="lluvia">LLUVIA</button>
+                  <button type="button" data-setting="weather" data-value="atardecer">ATARDECER</button>
+                  <button type="button" data-setting="weather" data-value="auto">AUTO</button>
+                </div>
+              </div>
+              <div class="setting-row">
                 <span class="setting-label">DURACIÓN</span>
                 <div class="seg">
                   <button type="button" data-setting="duration" data-value="120">2:00</button>
@@ -141,6 +157,7 @@
                 </div>
               </div>
             </div>
+            <div id="cupInfo" class="cup-info hidden"></div>
 
             <div class="lobby-note">
               Pulsá <b>TU BOTÓN DE TIRO</b> para entrar (tecla indicada o cualquier botón del mando Xbox).

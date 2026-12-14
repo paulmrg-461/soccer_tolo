@@ -7,7 +7,7 @@ import { GameAudio } from './audio.js';
 import { InputManager, detectTouch } from './input.js';
 import { CameraRig } from './camera.js';
 import { FX } from './fx.js';
-import { makeSky, makeArena } from './world.js';
+import { makeSky, makeArena, makeWeather } from './world.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -56,8 +56,9 @@ renderer.toneMappingExposure = 1.28;
 
 const scene = new THREE.Scene();
 const rig = new CameraRig(window.innerWidth / window.innerHeight);
-makeSky(scene);
+const sky = makeSky(scene);
 const arena = makeArena(scene, renderer);
+const weather = makeWeather(scene, sky, arena, renderer);
 const fx = new FX(scene);
 const audio = new GameAudio();
 
@@ -67,7 +68,7 @@ const input = new InputManager((slot) => {
   if (game) game.onJoin(slot);
 });
 
-game = new Game({ scene, renderer, rig, fx, audio, input, arena });
+game = new Game({ scene, renderer, rig, fx, audio, input, arena, weather });
 const ui = new UI(game);
 game.ui = ui;
 game.init();
@@ -158,7 +159,7 @@ if (auto > 0) {
 
 // API de depuración
 window.__TOLO__ = {
-  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, audio, fx, THREE, lowQuality, composer,
+  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, THREE, lowQuality, composer,
   step(seconds, dt = 1 / 60) {
     const n = Math.max(1, Math.ceil(seconds / dt));
     for (let i = 0; i < n; i++) {

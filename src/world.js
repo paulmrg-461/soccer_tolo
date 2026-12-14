@@ -321,7 +321,7 @@ export function makeSky(scene) {
     city.add(win);
   }
   scene.add(city);
-  return { moon, stars };
+  return { moon, moonMat: moon.material, stars, skyMat, city };
 }
 
 function makeGoal(scene, side) {
@@ -818,7 +818,8 @@ export function makeArena(scene, renderer) {
   // luces
   const hemi = new THREE.HemisphereLight(0x7f95ff, 0x3a2a22, 1.12);
   scene.add(hemi);
-  scene.add(new THREE.AmbientLight(0x5a6a88, 0.35));
+  const ambient = new THREE.AmbientLight(0x5a6a88, 0.35);
+  scene.add(ambient);
   const dir = new THREE.DirectionalLight(0xd6e4ff, 2.7);
   dir.position.set(9, 20, 10);  dir.castShadow = true;
   dir.shadow.mapSize.set(1024, 1024);
@@ -933,5 +934,157 @@ export function makeArena(scene, renderer) {
     });
   }
 
-  return { update, updateScore, updateTeamColors, crowd, dir, hemi, scoreMesh };
+  return {
+    update, updateScore, updateTeamColors, crowd, dir, hemi, ambient, fill, rim,
+    warmA, warmB, redLight, blueLight, scoreMesh, court, ground, dust,
+  };
+}
+
+// ============================================================
+//  Clima: noche, atardecer y lluvia (con respaldo visual)
+// ============================================================
+const WEATHER_PRESETS = {
+  noche: {
+    top: 0x05060f, mid: 0x161a33, hor: 0x3a2338,
+    bg: 0x070a13, fog: 0x0a0e18, fogNear: 48, fogFar: 110,
+    stars: 0.75, moon: 1, exposure: 1.28,
+    hemiSky: 0x7f95ff, hemiGround: 0x3a2a22, hemiInt: 1.12,
+    ambient: 0x5a6a88, ambientInt: 0.35,
+    dir: 0xd6e4ff, dirInt: 2.7,
+    fill: 0x8fb4ff, fillInt: 0.88,
+    rim: 0x9cc0ff, rimInt: 0.85,
+    warmA: 0xffb46b, warmAInt: 95, warmB: 0x8fb4ff, warmBInt: 80,
+    courtColor: 0xffffff, courtRough: 0.88, courtMetal: 0.02,
+    groundColor: 0x23262d, groundRough: 0.98,
+    dust: 0.35, rain: false,
+  },
+  atardecer: {
+    top: 0x24164f, mid: 0x9e3f66, hor: 0xffa25a,
+    bg: 0x2a1730, fog: 0x7c3c55, fogNear: 56, fogFar: 120,
+    stars: 0.12, moon: 0, exposure: 1.36,
+    hemiSky: 0xffb27d, hemiGround: 0x4a2a22, hemiInt: 1.15,
+    ambient: 0x8a5a6a, ambientInt: 0.32,
+    dir: 0xffd0a0, dirInt: 2.75,
+    fill: 0xff9a7a, fillInt: 0.72,
+    rim: 0xc78bff, rimInt: 0.78,
+    warmA: 0xff9a52, warmAInt: 110, warmB: 0xff7a9c, warmBInt: 70,
+    courtColor: 0xffe1c2, courtRough: 0.8, courtMetal: 0.06,
+    groundColor: 0x2e2528, groundRough: 0.92,
+    dust: 0.5, rain: false,
+  },
+  lluvia: {
+    top: 0x141b2a, mid: 0x303d55, hor: 0x66758d,
+    bg: 0x141b28, fog: 0x3c485e, fogNear: 30, fogFar: 86,
+    stars: 0, moon: 0.12, exposure: 1.12,
+    hemiSky: 0x9fb7d8, hemiGround: 0x2a2d36, hemiInt: 1.02,
+    ambient: 0x506078, ambientInt: 0.42,
+    dir: 0xb9cbe8, dirInt: 1.85,
+    fill: 0x7f9ec4, fillInt: 0.62,
+    rim: 0x8098bd, rimInt: 0.55,
+    warmA: 0xffb46b, warmAInt: 70, warmB: 0x8fb4ff, warmBInt: 60,
+    courtColor: 0xaeb9ca, courtRough: 0.34, courtMetal: 0.34,
+    groundColor: 0x1a1e26, groundRough: 0.42,
+    dust: 0.12, rain: true,
+  },
+};
+
+export function makeWeather(scene, sky, arena, renderer) {
+  const skyMat = sky?.skyMat;
+  const PRESETS = WEATHER_PRESETS;
+  const rainCount = 520;
+  const rainPos = new Float32Array(rainCount * 6);
+  const drops = [];
+  for (let i = 0; i < rainCount; i++) {
+    drops.push({
+      x: rand(-26, 26), y: rand(0, 18), z: rand(-18, 18),
+      len: rand(0.45, 0.95), speed: rand(17, 26),
+    });
+  }
+  const rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({
+    color: 0xaecbff, transparent: true, opacity: 0.34, depthWrite: false,
+  });
+  const rain = new THREE.LineSegments(rainGeo, rainMat);
+  rain.frustumCulled = false;
+  rain.visible = false;
+  scene.add(rain);
+
+  let current = 'noche';
+
+  function writeDrop(i, d) {
+    const o = i * 6;
+    rainPos[o] = d.x; rainPos[o + 1] = d.y; rainPos[o + 2] = d.z;
+    rainPos[o + 3] = d.x + 0.16; rainPos[o + 4] = d.y + d.len; rainPos[o + 5] = d.z + 0.04;
+  }
+  function resetDrop(d, high = false) {
+    d.x = rand(-26, 26);
+    d.z = rand(-18, 18);
+    d.y = high ? rand(10, 20) : rand(-2, 18);
+  }
+  for (let i = 0; i < rainCount; i++) writeDrop(i, drops[i]);
+  rainGeo.attributes.position.needsUpdate = true;
+
+  function set(mode) {
+    const p = PRESETS[mode] || PRESETS.noche;
+    current = PRESETS[mode] ? mode : 'noche';
+    if (skyMat) {
+      skyMat.uniforms.top.value.setHex(p.top);
+      skyMat.uniforms.mid.value.setHex(p.mid);
+      skyMat.uniforms.hor.value.setHex(p.hor);
+    }
+    if (sky?.stars) sky.stars.material.opacity = p.stars;
+    if (sky?.moon) sky.moon.visible = p.moon > 0.05;
+    if (sky?.moonMat) sky.moonMat.opacity = p.moon;
+    scene.background.setHex(p.bg);
+    if (scene.fog) {
+      scene.fog.color.setHex(p.fog);
+      scene.fog.near = p.fogNear;
+      scene.fog.far = p.fogFar;
+    }
+    if (renderer) renderer.toneMappingExposure = p.exposure;
+    if (arena) {
+      const setLight = (light, hex, intensity) => {
+        if (!light) return;
+        if (hex !== undefined && hex !== null) light.color.setHex(hex);
+        if (intensity !== undefined) light.intensity = intensity;
+      };
+      setLight(arena.hemi, p.hemiSky, p.hemiInt);
+      if (arena.hemi) arena.hemi.groundColor.setHex(p.hemiGround);
+      setLight(arena.ambient, p.ambient, p.ambientInt);
+      setLight(arena.dir, p.dir, p.dirInt);
+      setLight(arena.fill, p.fill, p.fillInt);
+      setLight(arena.rim, p.rim, p.rimInt);
+      setLight(arena.warmA, p.warmA, p.warmAInt);
+      setLight(arena.warmB, p.warmB, p.warmBInt);
+      if (arena.court?.material) {
+        arena.court.material.color.setHex(p.courtColor);
+        arena.court.material.roughness = p.courtRough;
+        arena.court.material.metalness = p.courtMetal;
+      }
+      if (arena.ground?.material) {
+        arena.ground.material.color.setHex(p.groundColor);
+        arena.ground.material.roughness = p.groundRough;
+      }
+      if (arena.dust?.material) arena.dust.material.opacity = p.dust;
+    }
+    rain.visible = !!p.rain;
+    rainMat.opacity = current === 'lluvia' ? 0.34 : 0;
+  }
+
+  function update(dt) {
+    if (!rain.visible) return;
+    const d = Math.min(dt, 0.05);
+    for (let i = 0; i < rainCount; i++) {
+      const drop = drops[i];
+      drop.y -= drop.speed * d;
+      drop.x -= 2.4 * d;
+      if (drop.y < -1.2) resetDrop(drop, true);
+      writeDrop(i, drop);
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  set('noche');
+  return { set, update, get mode() { return current; } };
 }

@@ -44,6 +44,8 @@ export class UI {
         const value = btn.dataset.value;
         if (setting === 'duration') this.game.setDuration(parseInt(value, 10));
         else if (setting === 'difficulty') this.game.setDifficulty(value);
+        else if (setting === 'weather') this.game.setWeather(value);
+        else if (setting === 'mode') this.game.setGameMode(value);
         this.refreshSettings();
         this.game.audio.ui();
       });
@@ -103,6 +105,8 @@ export class UI {
     this.optBlood = $('optBlood');
     this.optParticles = $('optParticles');
     this.optShake = $('optShake');
+    this.cupInfo = $('cupInfo');
+    this.rematchBtn = $('rematchBtn');
     this.navSide = 0;
     this.navTeam = 0;
     this._navTimer = 0;
@@ -343,7 +347,7 @@ export class UI {
       this.hidePause();
       this.game.toMenu();
     });
-    $('rematchBtn').addEventListener('click', () => this.game.rematch());
+    if (this.rematchBtn) this.rematchBtn.addEventListener('click', () => this.game.rematch());
     $('endMenuBtn').addEventListener('click', () => this.game.toMenu());
     this.muteBtn.addEventListener('click', () => {
       const m = this.game.audio.toggleMute();
@@ -585,12 +589,53 @@ export class UI {
   refreshSettings() {
     const duration = this.game.matchDuration;
     const difficulty = this.game.difficulty;
+    const weather = this.game.weatherMode;
+    const mode = this.game.gameMode;
     document.querySelectorAll('[data-setting="duration"]').forEach((btn) => {
       btn.classList.toggle('active', parseInt(btn.dataset.value, 10) === duration);
     });
     document.querySelectorAll('[data-setting="difficulty"]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.value === difficulty);
     });
+    document.querySelectorAll('[data-setting="weather"]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.value === weather);
+    });
+    document.querySelectorAll('[data-setting="mode"]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.value === mode);
+    });
+  }
+
+  refreshCup() {
+    if (!this.cupInfo) return;
+    const g = this.game;
+    if (g.gameMode !== 'copa') {
+      this.cupInfo.classList.add('hidden');
+      this.cupInfo.innerHTML = '';
+      return;
+    }
+    this.cupInfo.classList.remove('hidden');
+    const t = g.tournament;
+    if (!t) {
+      this.cupInfo.innerHTML = '<div class="cup-title">COPA DEL BARRIO</div><div class="cup-line">4 EQUIPOS · SEMIFINAL Y FINAL · ENTRÁ PARA SORTEAR EL CUADRO</div>';
+      return;
+    }
+    const human = TEAM_PRESETS[t.humanPreset];
+    const opp = TEAM_PRESETS[g.cupOpponent()];
+    const rivalNames = t.rivals.slice(1).map((id) => TEAM_PRESETS[id].short).join(' vs ');
+    const finalName = TEAM_PRESETS[t.otherWinner].short;
+    if (t.done) {
+      let line;
+      if (t.result === 'champion') line = '¡CAMPEÓN DE LA COPA DEL BARRIO!';
+      else if (t.result === 'runnerup') line = `SUBCAMPEÓN · LA COPA SE LA LLEVÓ ${TEAM_PRESETS[t.otherWinner].short}`;
+      else line = `ELIMINADO EN SEMIFINAL · PASÓ ${TEAM_PRESETS[t.rivals[0]].short}`;
+      this.cupInfo.innerHTML = `<div class="cup-title">COPA DEL BARRIO · ${human.short}</div><div class="cup-line">${line}</div><small>JUGÁ OTRA COPA PARA REVANCHA</small>`;
+      return;
+    }
+    const stage = t.stage === 'semi' ? 'SEMIFINAL' : 'FINAL';
+    const extra = t.stage === 'semi'
+      ? `OTRA SEMI: ${rivalNames} → ${finalName}`
+      : `TU EQUIPO ${human.short} VS ${opp.short} · A TODO O NADA`;
+    this.cupInfo.innerHTML = `<div class="cup-title">COPA DEL BARRIO · ${stage}</div><div class="cup-line"><b style="color:${human.css}">${human.short}</b> VS <b style="color:${opp.css}">${opp.short}</b></div><small>${extra}</small>`;
   }
 
   showMenu() {
@@ -1072,8 +1117,32 @@ export class UI {
     this.hidePowerMeters();
     this.showHud(false);
     this.end.classList.remove('hidden');
-    this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';
-    this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
+    const cup = data.cup || null;
+    if (cup) {
+      const rivalShort = TEAMS[1 - cup.humanSide]?.short || 'RIVAL';
+      if (cup.result === 'advanced') {
+        this.endKicker.textContent = 'COPA DEL BARRIO · SEMIFINAL';
+        this.endTitle.textContent = '¡A LA FINAL!';
+      } else if (cup.result === 'champion') {
+        this.endKicker.textContent = 'COPA DEL BARRIO · CAMPEÓN';
+        this.endTitle.textContent = '¡CAMPEÓN DE LA COPA!';
+      } else if (cup.result === 'runnerup') {
+        this.endKicker.textContent = 'COPA DEL BARRIO · FINAL';
+        this.endTitle.textContent = `SUBCAMPEÓN · GANA ${rivalShort}`;
+      } else {
+        this.endKicker.textContent = 'COPA DEL BARRIO · SEMIFINAL';
+        this.endTitle.textContent = `AFUERA · GANA ${rivalShort}`;
+      }
+      if (this.rematchBtn) {
+        this.rematchBtn.textContent = cup.result === 'advanced'
+          ? 'JUGAR LA FINAL'
+          : cup.result === 'eliminated' ? 'REINTENTAR COPA' : 'NUEVA COPA';
+      }
+    } else {
+      this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';
+      this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
+      if (this.rematchBtn) this.rematchBtn.textContent = 'REVANCHA';
+    }
     this.endScore.textContent = `${data.score[0]} - ${data.score[1]}`;
 
     const value = (s) => s.goals * 6 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
@@ -1098,6 +1167,14 @@ export class UI {
         <span class="sr-stat"><b>${s.goals}</b> GOL · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
       </div>`).join('');
     if (!data.stats.length) this.endStats.innerHTML = '';
+    if (cup) {
+      let note = '';
+      if (cup.result === 'advanced') note = `PRÓXIMO RIVAL EN LA FINAL: ${cup.nextOpponent || 'A SORTEAR'}`;
+      else if (cup.result === 'champion') note = `¡${cup.humanTeam} LEVANTA LA COPA DEL BARRIO!`;
+      else if (cup.result === 'runnerup') note = `LA COPA SE LA LLEVÓ ${cup.opponentTeam}`;
+      else note = `TE ELIMINÓ ${cup.opponentTeam} EN SEMIFINAL`;
+      this.endStats.innerHTML += `<div class="cup-end-note">${note}</div>`;
+    }
   }
 
   hideEnd() {

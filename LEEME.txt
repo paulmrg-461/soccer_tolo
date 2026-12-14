@@ -40,8 +40,14 @@ JUGADORES
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
-- Antes de JUGAR elegí duración (2, 3 o 5 minutos) y dificultad
+- Antes de JUGAR elegí modo (AMISTOSO o COPA), clima (NOCHE, LLUVIA,
+  ATARDECER o AUTO), duración (2, 3 o 5 minutos) y dificultad
   (Fácil, Normal o Duro). Se guarda para la próxima vez.
+- COPA DEL BARRIO: torneo de 4 equipos con semifinal y final.
+  El rival de cada ronda se sortea y se muestra en el menú; si ganás
+  pasás a la siguiente ronda y al final podés jugar una copa nueva.
+- Clima: LLUVIA agrega lluvia animada y cancha mojada; ATARDECER
+  cambia el cielo y las luces; AUTO sortea el clima en cada partido.
 - Enter o START para empezar.
 - Si estás parado y te llega una pelota de tu equipo, la domás
   con un primer toque.
@@ -116,6 +122,7 @@ VOZ / COMENTARISTA
   "¡Casi le quiebran la venavarice!", "¡Ese muchacho patea con las 2 patas!",
   "¡A [jugador] le gusta de res y de cerdo!",
   "¡A [jugador] se le entra el aguita por el patio!",
+  "¡[atacante] a [jugador] le resmello las natas!",
   "¡Tócámela a ver, Gabriel!",
   "¡Ven a Mbappé y se hacen popó!" y más.
 - Cuando un jugador queda con poca vida dice "¡Yo ya me chume,

@@ -400,8 +400,8 @@ export class GameAudio {
     return this.voice ? this.voice.possession(name, now) : false;
   }
 
-  commentHit(now, itemType = null, name = null) {
-    return this.voice ? this.voice.hit(now, itemType, name) : false;
+  commentHit(now, itemType = null, name = null, attacker = null) {
+    return this.voice ? this.voice.hit(now, itemType, name, attacker) : false;
   }
 
   commentLowHealth(name, now) {
