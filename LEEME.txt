@@ -33,6 +33,9 @@ JUGADORES
 - Antes de JUGAR elegí duración (2, 3 o 5 minutos) y dificultad
   (Fácil, Normal o Duro). Se guarda para la próxima vez.
 - Enter o START para empezar.
+- Si estás parado y te llega una pelota de tu equipo, la domás
+  con un primer toque.
+- Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
 - Sobre tu jugador aparece una barra de stamina cuando sprintás;
   si se vacía, no puede esprintar hasta recuperarse.
 - Arriba hay un radar con la cancha, la pelota y todos los jugadores;

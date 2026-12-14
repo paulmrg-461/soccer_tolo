@@ -1430,6 +1430,23 @@ export class Game {
         }
         const nx = (ball.pos.x - p.pos.x) / (d || 1);
         const nz = (ball.pos.z - p.pos.z) / (d || 1);
+        // primer toque: si estás parado y llega una pelota de tu equipo, la domás
+        const lastTeam = ball.lastTouch ? ball.lastTouch.teamId : null;
+        const canTrap = p.humanSlot >= 0 && !p.charging && !p.cover &&
+          p.tackleTimer <= 0 && p.speed2 < 2.4 && incoming > 3 && incoming < 26 &&
+          (lastTeam === null || lastTeam === p.teamId) && ball.pos.y < 1.2 && !p.isGK;
+        if (canTrap) {
+          ball.pos.x += nx * (0.78 - d);
+          ball.pos.z += nz * (0.78 - d);
+          ball.vel.x *= 0.12;
+          ball.vel.z *= 0.12;
+          ball.vel.y = Math.min(ball.vel.y, 0.4);
+          ball.lastTouch = p;
+          p.switchFlash = 0.18;
+          this.audio.bounce(0.18);
+          this.fx.dust(p.pos, { x: -nx, z: -nz }, 0xbfae94);
+          continue;
+        }
         const push = Math.max(1.4, p.speed2 * 1.1);
         ball.pos.x += nx * (0.78 - d);
         ball.pos.z += nz * (0.78 - d);
@@ -1665,7 +1682,11 @@ export class Game {
   // ---------------------------------------------------------
   useItem(player, type, charge = 1) {
     const def = ITEMS[type];
-    const f = player.forward;
+    let f = player.forward;
+    if (player.humanSlot >= 0) {
+      const al = Math.hypot(player.aimX || 0, player.aimZ || 0);
+      if (al > 0.25) f = { x: player.aimX / al, z: player.aimZ / al };
+    }
     const color = new THREE.Color(def.color).getHex();
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);

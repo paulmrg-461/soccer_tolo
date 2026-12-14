@@ -54,6 +54,8 @@ export class Player {
     this.pos = new THREE.Vector3(0, 0, 0);
     this.vel = new THREE.Vector3();
     this.face = this.teamId === 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.aimX = 0;
+    this.aimZ = 0;
     this.baseSpeed = 6.15;
     this.sprintSpeed = 8.55;
     this.stamina = 100;
@@ -188,6 +190,8 @@ export class Player {
     this.pos.set(x, 0, z);
     this.vel.set(0, 0, 0);
     this.face = face;
+    this.aimX = 0;
+    this.aimZ = 0;
     this.group.position.set(x, 0, z);
     this.group.rotation.y = face;
     this.stunTimer = 0;
@@ -393,6 +397,8 @@ export class Player {
     if (locked) { mx = 0; mz = 0; }
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
+    this.aimX = mx;
+    this.aimZ = mz;
 
     const nearBall = game.ballNear(this, 1.9);
     const enemyPossession = game.possessionTeam !== null && game.possessionTeam !== this.teamId;
