@@ -123,6 +123,25 @@ export class Game {
       return ring;
     });
 
+    this.fartRings = [];
+    this._fartRingIdx = 0;
+    const fartRingGeo = new THREE.RingGeometry(2.45, 2.8, 36);
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(
+        fartRingGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0x9bff5a, transparent: true, opacity: 0, depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.025;
+      ring.visible = false;
+      ring.renderOrder = 1;
+      scene.add(ring);
+      this.fartRings.push(ring);
+    }
+
     this.sideTeamIds = [1, 0];
     this.applyActiveTeams();
     this.players = [];
@@ -595,6 +614,7 @@ export class Game {
     this.sponsorAd = pick(SPONSORS);
     this.sponsorTimer = 0;
     this.fartZones.length = 0;
+    for (const ring of this.fartRings) ring.visible = false;
     this.audio.commentReset();
     this.fx.clearBlood?.();
     this.fx.clearDamage?.();
@@ -1639,7 +1659,12 @@ export class Game {
     this.say('¡PEDO!', line, 'info');
     this.audio.commentFart(line);
     if (this.fartZones.length > 4) this.fartZones.shift();
-    this.fartZones.push({ x: player.pos.x, z: player.pos.z, teamId: player.teamId, time: 3.4 });
+    const ring = this.fartRings[this._fartRingIdx++ % this.fartRings.length];
+    ring.visible = true;
+    ring.position.set(player.pos.x, 0.025, player.pos.z);
+    ring.scale.setScalar(1);
+    ring.material.opacity = 0.32;
+    this.fartZones.push({ x: player.pos.x, z: player.pos.z, teamId: player.teamId, time: 3.4, ring });
     for (const o of this.players) {
       if (o === player || o.teamId === player.teamId || o.dead) continue;
       const dx = o.pos.x - player.pos.x;
@@ -1660,7 +1685,16 @@ export class Game {
     for (let i = this.fartZones.length - 1; i >= 0; i--) {
       const z = this.fartZones[i];
       z.time -= dt;
-      if (z.time <= 0) { this.fartZones.splice(i, 1); continue; }
+      if (z.time <= 0) {
+        if (z.ring) z.ring.visible = false;
+        this.fartZones.splice(i, 1);
+        continue;
+      }
+      if (z.ring) {
+        const t = z.time / 3.4;
+        z.ring.scale.setScalar(1 + Math.sin(this.time * 6) * 0.025);
+        z.ring.material.opacity = 0.1 + t * 0.22;
+      }
       for (const p of this.players) {
         if (p.dead || p.teamId === z.teamId || p.stunTimer > 0) continue;
         const dx = p.pos.x - z.x;

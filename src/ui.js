@@ -722,6 +722,10 @@ export class UI {
       const pct = Math.min(99, Math.round((p.fartCharge / 0.85) * 100));
       return { text: `CARGANDO PEDO · ${pct}%`, warn: false };
     }
+    if (p.fartCd > 0 && p.humanSlot >= 0) {
+      const it = game.input.get(p.humanSlot);
+      if (it.switchHeld && it.sprint) return { text: `PEDO EN RECARGA · ${Math.ceil(p.fartCd)}s`, warn: true };
+    }
     if (p.charging) {
       const word = p.charge > 0.9 ? 'BOMBAZO' : p.charge > 0.62 ? 'DURO' : p.charge > 0.3 ? 'MEDIO' : 'SUAVE';
       return { text: `SOLTÁ X · ${word}`, warn: p.charge > 0.9 };

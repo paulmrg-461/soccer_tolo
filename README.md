@@ -21,7 +21,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
 - **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
 - **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador.
-- **Pedo con LT + RT**: mantené los dos un ratico y el jugador suelta una nube verde de humo que empuja y frena a los rivales. Tiene recarga de 6 segundos y frases como **“Salve el alma, porque el cuerpo ya está podrido”**, **“Cochino hijueputa”** o **“Me hizo llorar ese pedo”**.
+- **Pedo con LT + RT**: mantené los dos un ratico y el jugador suelta una nube verde de humo y un aro apestoso que empuja y frena a los rivales. Tiene recarga de 6 segundos y frases como **“Salve el alma, porque el cuerpo ya está podrido”**, **“Cochino hijueputa”** o **“Me hizo llorar ese pedo”**.
 
 ![Pedo con humo verde](capturas/pedo.png)
 - **Primer toque**: si estás parado y llega una pelota de tu equipo, la domás en vez de que rebote.
