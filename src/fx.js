@@ -19,6 +19,37 @@ function softTexture() {
   return t;
 }
 
+function bloodTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  for (let i = 0; i < 20; i++) {
+    const x = rand(10, 118);
+    const y = rand(10, 118);
+    const r = rand(2, 11);
+    ctx.fillStyle = `rgba(${Math.floor(rand(120, 190))}, ${Math.floor(rand(0, 18))}, ${Math.floor(rand(0, 14))}, ${rand(0.5, 0.92)})`;
+    ctx.beginPath();
+    const points = 7;
+    for (let k = 0; k < points; k++) {
+      const a = (k / points) * TAU;
+      const rr = r * rand(0.55, 1.25);
+      const px = x + Math.cos(a) * rr;
+      const py = y + Math.sin(a) * rr;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = `rgba(${Math.floor(rand(90, 150))}, 0, 0, ${rand(0.3, 0.65)})`;
+    ctx.fillRect(rand(8, 120), rand(8, 120), rand(1, 3), rand(4, 18));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class FX {
   constructor(scene) {
     this.scene = scene;
@@ -95,6 +126,26 @@ export class FX {
       this.waves.push({ mesh, life: 0, maxLife: 1, speed: 1 });
     }
 
+    // manchas de sangre en la cancha
+    this.bloodTex = bloodTexture();
+    this.bloods = [];
+    this._bloodIdx = 0;
+    const bloodGeo = new THREE.PlaneGeometry(1, 1);
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(
+        bloodGeo,
+        new THREE.MeshBasicMaterial({
+          map: this.bloodTex, transparent: true, opacity: 0, depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.014;
+      m.visible = false;
+      scene.add(m);
+      this.bloods.push({ mesh: m, born: 0 });
+    }
+
     // relámpagos
     this.bolts = [];
     // estelas
@@ -135,6 +186,53 @@ export class FX {
       speed: big ? 7 : 4.2, up: big ? 4.2 : 2.4, size: big ? 0.22 : 0.14, life: big ? 0.75 : 0.5,
     });
     this.wave(pos, color, big ? 5 : 3);
+  }
+
+  blood(pos, dir = null, amount = 10, big = false) {
+    const count = Math.max(6, Math.min(28, Math.round(amount)));
+    const d = dir ? { x: dir.x, z: dir.z } : null;
+    this.spawn(count, { x: pos.x, y: pos.y || 1.15, z: pos.z }, 0xa50d0d, {
+      speed: big ? 7 : 4.5, up: big ? 3.8 : 2.6,
+      size: big ? 0.16 : 0.11, life: big ? 0.8 : 0.58,
+      gravity: -16, drag: 0.7, dir: d, jitter: 0.18,
+    });
+    this.spawn(Math.max(2, Math.round(count * 0.3)), { x: pos.x, y: (pos.y || 1.15) - 0.1, z: pos.z }, 0x5c0606, {
+      speed: big ? 4.2 : 2.8, up: big ? 2.2 : 1.5,
+      size: big ? 0.1 : 0.07, life: big ? 0.55 : 0.4,
+      gravity: -18, drag: 0.9, dir: d, jitter: 0.2,
+    });
+
+    // charco central + salpicaduras alrededor
+    const center = this.bloods[this._bloodIdx++ % this.bloods.length];
+    center.mesh.visible = true;
+    center.mesh.position.set(pos.x, 0.012, pos.z);
+    center.mesh.rotation.z = rand(0, TAU);
+    const cs = big ? rand(1.15, 1.8) : rand(0.7, 1.2);
+    center.mesh.scale.set(cs * rand(0.85, 1.2), cs * rand(0.8, 1.1), 1);
+    center.mesh.material.opacity = rand(0.5, 0.82);
+
+    const splats = big ? 6 : 4;
+    for (let i = 0; i < splats; i++) {
+      const b = this.bloods[this._bloodIdx++ % this.bloods.length];
+      b.mesh.visible = true;
+      b.mesh.position.set(
+        pos.x + rand(-0.95, 0.95),
+        0.013 + i * 0.0004,
+        pos.z + rand(-0.95, 0.95)
+      );
+      b.mesh.rotation.z = rand(0, TAU);
+      const sc = big ? rand(0.8, 1.6) : rand(0.4, 1.05);
+      b.mesh.scale.set(sc * rand(0.75, 1.35), sc * rand(0.7, 1.2), 1);
+      b.mesh.material.opacity = rand(0.45, 0.82);
+    }
+  }
+
+  clearBlood() {
+    for (const b of this.bloods) {
+      b.mesh.visible = false;
+      b.mesh.material.opacity = 0;
+    }
+    this._bloodIdx = 0;
   }
 
   dust(pos, dir, color = 0xbfae94) {

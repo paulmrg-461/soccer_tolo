@@ -296,6 +296,31 @@ export class GameAudio {
         this._tone(1100, 0.24, { type: 'sawtooth', gain: 0.09, slide: 0.08 });
         this._tone(180, 0.3, { type: 'square', gain: 0.06, slide: 0.5, delay: 0.1 });
         break;
+      case 'slap':
+        this._noise(0.08, { gain: 0.16, freq: 2400, q: 1.8, filter: 'bandpass' });
+        this._tone(420, 0.1, { type: 'square', gain: 0.06, slide: 0.45 });
+        break;
+      case 'brick':
+        this._tone(72, 0.35, { type: 'square', gain: 0.12, slide: 0.35 });
+        this._noise(0.2, { gain: 0.18, freq: 520, q: 0.7, filter: 'lowpass' });
+        this._tone(340, 0.18, { type: 'triangle', gain: 0.06, slide: 0.5 });
+        break;
+      case 'pan':
+        this._tone(880, 0.4, { type: 'triangle', gain: 0.08, slide: 0.35 });
+        this._tone(1320, 0.3, { type: 'sine', gain: 0.05, slide: 0.3 });
+        this._noise(0.28, { gain: 0.1, freq: 2800, q: 1.2, filter: 'bandpass' });
+        break;
+      case 'fish':
+        this._noise(0.18, { gain: 0.12, freq: 900, q: 1.4, filter: 'lowpass' });
+        this._tone(150, 0.22, { type: 'sine', gain: 0.08, slide: 0.8 });
+        break;
+      case 'hose':
+        this._noise(0.5, { gain: 0.14, freq: 1600, q: 0.4, filter: 'highpass', attack: 0.02, sweep: 0.5 });
+        break;
+      case 'rake':
+        this._noise(0.3, { gain: 0.12, freq: 2600, q: 1.8, filter: 'bandpass', sweep: 0.4 });
+        this._tone(240, 0.12, { type: 'triangle', gain: 0.05, slide: 0.6 });
+        break;
       default:
         this._noise(0.12, { gain: 0.12, freq: 600, q: 0.8, filter: 'lowpass' });
     }

@@ -332,6 +332,14 @@ body.touch #radar {
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 .item-slot svg { display: block; }
+.item-dmg {
+  margin-left: 1px;
+  color: #ffb03a;
+  font-size: 6.5px;
+  letter-spacing: 0;
+  font-weight: 900;
+  white-space: nowrap;
+}
 .item-slot.none { color: #6f7c90; font-size: 9px; }
 .stam {
   margin-left: auto;

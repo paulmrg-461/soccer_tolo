@@ -874,6 +874,61 @@ export function makeItemModel(type, scale = 1) {
     noShadow(spark);
     g.add(spark);
     g.userData.spark = spark;
+  } else if (type === 'chancla') {
+    const sole = mesh(new THREE.BoxGeometry(0.46, 0.055, 0.20), mat(0x38b7d8, { roughness: 0.7 }), 0, 0, 0);
+    sole.rotation.z = 0.08;
+    g.add(sole);
+    const strap = mesh(new THREE.TorusGeometry(0.085, 0.018, 5, 10, Math.PI), mat(0xffd23f, { roughness: 0.4 }), 0, 0.045, 0.01);
+    strap.rotation.x = Math.PI / 2;
+    strap.rotation.z = Math.PI / 2;
+    g.add(strap);
+    g.add(mesh(new THREE.BoxGeometry(0.10, 0.04, 0.035), mat(0xffd23f), -0.10, 0.045, 0.0));
+    g.add(mesh(new THREE.BoxGeometry(0.10, 0.04, 0.035), mat(0xffd23f), 0.10, 0.045, 0.0));
+  } else if (type === 'ladrillo') {
+    const brick = mesh(new THREE.BoxGeometry(0.42, 0.20, 0.22), mat(0xb64028, { roughness: 0.92 }), 0, 0, 0);
+    g.add(brick);
+    for (const x of [-0.14, 0.14]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.23, 7), mat(0x8f2b1c), x, 0, 0));
+    }
+    g.add(mesh(new THREE.BoxGeometry(0.43, 0.012, 0.23), mat(0xd88a6a), 0, 0.105, 0));
+  } else if (type === 'pescado') {
+    const body = mesh(new THREE.CapsuleGeometry(0.10, 0.34, 5, 10), mat(0x8fb8d8, { roughness: 0.45, metalness: 0.25 }), 0, 0, 0);
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    const tail = mesh(new THREE.ConeGeometry(0.14, 0.20, 4), mat(0x6e9fc4), -0.29, 0, 0);
+    tail.rotation.z = Math.PI / 2;
+    g.add(tail);
+    const eye = mesh(new THREE.SphereGeometry(0.025, 6, 5), mat(0x101820), 0.22, 0.055, 0.055);
+    g.add(eye);
+    g.add(mesh(new THREE.SphereGeometry(0.018, 5, 4), mat(0xffffff), 0.235, 0.065, 0.072));
+  } else if (type === 'sarten') {
+    const pan = mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.075, 18), mat(0x30343c, { roughness: 0.35, metalness: 0.7 }), 0, 0, 0);
+    g.add(pan);
+    g.add(mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 18), mat(0x555b66, { roughness: 0.4, metalness: 0.5 }), 0, 0.04, 0));
+    const handle = mesh(new THREE.BoxGeometry(0.46, 0.06, 0.10), dark, 0.40, 0.03, 0);
+    handle.rotation.z = -0.10;
+    g.add(handle);
+    g.add(mesh(new THREE.TorusGeometry(0.065, 0.03, 5, 10), dark, 0.63, 0.0, 0));
+  } else if (type === 'manguera') {
+    const hoseMat = mat(0x2c9c64, { roughness: 0.7 });
+    for (let i = 0; i < 3; i++) {
+      const coil = mesh(new THREE.TorusGeometry(0.20 - i * 0.015, 0.032, 6, 14, Math.PI * 1.6), hoseMat, 0, -0.10 + i * 0.10, 0);
+      coil.rotation.x = Math.PI / 2;
+      coil.rotation.z = i * 0.7;
+      g.add(coil);
+    }
+    const nozzle = mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.26, 8), mat(0x1f2937), 0.25, 0.12, 0);
+    nozzle.rotation.z = -0.8;
+    g.add(nozzle);
+    g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 8), yellow, 0.33, 0.20, 0));
+  } else if (type === 'rastrillo') {
+    const handle = mesh(new THREE.CylinderGeometry(0.032, 0.042, 1.20, 7), wood, 0, 0.10, 0);
+    g.add(handle);
+    const head = mesh(new THREE.BoxGeometry(0.62, 0.07, 0.10), mat(0x6b4627, { roughness: 0.8 }), 0, -0.50, 0);
+    g.add(head);
+    for (let i = -3; i <= 3; i++) {
+      g.add(mesh(new THREE.BoxGeometry(0.025, 0.16, 0.025), steel, i * 0.085, -0.59, 0));
+    }
   }
 
   g.scale.setScalar(scale);
@@ -892,6 +947,12 @@ export function itemIcon(type, size = 26) {
     palo: `<path d="M9 21L18 3l3 2L12 23z" fill="${c}"/><path d="M15 6l4 3" stroke="#eee" stroke-width="2"/>`,
     taser: `<rect x="9" y="8" width="8" height="13" rx="2" fill="${c}"/><path d="M11 8V3M16 8V3" stroke="#8b96a6" stroke-width="2"/><path d="M13 10l-2 4h3l-1 4" stroke="#38e8ff" stroke-width="2" fill="none"/>`,
     mortadela: `<rect x="3" y="10" width="20" height="7" rx="3.5" fill="${c}"/><circle cx="7" cy="13.5" r="1.2" fill="#ffe3ea"/><circle cx="13" cy="13.5" r="1.2" fill="#ffe3ea"/><circle cx="19" cy="13.5" r="1.2" fill="#ffe3ea"/>`,
+    chancla: `<path d="M5 15l4-7h9l4 7z" fill="${c}"/><path d="M9 15l3-4h3l3 4" fill="none" stroke="#ffd23f" stroke-width="2"/>`,
+    ladrillo: `<rect x="3" y="7" width="20" height="12" rx="2" fill="${c}"/><circle cx="8" cy="11" r="1" fill="#7d2418"/><circle cx="14" cy="11" r="1" fill="#7d2418"/><circle cx="20" cy="11" r="1" fill="#7d2418"/>`,
+    pescado: `<path d="M3 13c4-6 13-6 17 0-4 6-13 6-17 0z" fill="${c}"/><path d="M20 13l3-4v8z" fill="${c}"/><circle cx="8" cy="12" r="1" fill="#101820"/>`,
+    sarten: `<circle cx="11" cy="13" r="7" fill="${c}"/><circle cx="11" cy="13" r="4.5" fill="#555b66"/><path d="M17 10l6-3v4l-6 3z" fill="#2a2f38"/>`,
+    manguera: `<path d="M4 16c2-8 8-8 10 0s8 8 10 0" fill="none" stroke="${c}" stroke-width="3"/><rect x="21" y="7" width="3" height="6" rx="1" fill="#ffd23f"/>`,
+    rastrillo: `<path d="M12 3v12" stroke="#b07a4a" stroke-width="3"/><path d="M4 15h16v4H4z" fill="${c}"/><path d="M5 19v4M9 19v4M13 19v4M17 19v4M21 19v4" stroke="${c}" stroke-width="1.6"/>`,
   }[type] || '';
   return `<svg viewBox="0 0 26 26" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }

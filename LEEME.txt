@@ -45,6 +45,8 @@ JUGADORES
   con un primer toque.
 - Si le pegás a un jugador, la pelota sale despedida y el golpeado
   no la puede volver a agarrar por un segundo.
+- Los golpes dejan sangre salpicada y manchas en la cancha;
+  se limpian al empezar otro partido.
 - Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
 - Al correr, la pelota queda al pie: no se escapa. Si esprintás
   se adelanta un poco, y al cargar el tiro se pega al pie.
@@ -113,8 +115,11 @@ REGLAS
 - Los arcos están abiertos: entrá con todo.
 
 OBJETOS (se recogen caminando)
-  Martillo, cadena, extintor, silla, casco, palo, taser y mortadela.
-  La mortadela se tira a distancia y rebota en las patas.
+  Martillo, cadena, extintor, silla, casco, palo, taser, mortadela,
+  chancla, ladrillo, pescado, sartén, manguera y rastrillo.
+  Cada objeto pega distinto: silla, ladrillo y sartén son los más
+  brutos; chancla y manguera son rápidos y suaves. La mortadela
+  se tira a distancia y rebota en las patas.
   Cada uno tiene usos limitados y efectos distintos:
   - Martillo: mazazo y onda de choque.
   - Cadena: enreda y frena al rival.

@@ -590,6 +590,7 @@ export class Game {
     this.time = 0;
     this.lastAutoControlAt = -10;
     this.audio.commentReset();
+    this.fx.clearBlood?.();
     this.clearStreaker();
     this.clearProjectiles();
     this.clearBirds();
@@ -1340,12 +1341,21 @@ export class Game {
       return;
     }
     this.dropBallFrom(target, nx, nz);
+    if (def.slow) target.slowTimer = Math.max(target.slowTimer, def.slow * (0.8 + powerMult * 0.4));
     if (chance(itemType === 'silla' ? 0.9 : 0.45)) this.dropItemFrom(target);
     if (source) source.stats.hits++;
 
     // daño y muerte
     const dmg = (def.damage || 14) * charge * attackerPower;
     const killed = target.takeDamage(dmg, source, this);
+    if (dmg > 0) {
+      this.fx.blood(
+        { x: target.pos.x, y: 1.15, z: target.pos.z },
+        { x: nx, z: nz },
+        killed ? 26 : Math.min(18, 6 + dmg * 0.35),
+        killed || itemType === 'silla' || itemType === 'ladrillo' || itemType === 'sarten' || charge > 1.3
+      );
+    }
     if (killed) {
       this.onKill(target, source);
     } else if (source && !target.dead) {
@@ -1804,7 +1814,8 @@ export class Game {
       return;
     }
 
-    if (type === 'martillo' || type === 'silla' || type === 'palo' || type === 'cadena') {
+    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo'];
+    if (meleeTypes.includes(type)) {
       for (const t of targets) {
         this.hitPlayer(t, player, type, f.x, f.z, mult);
       }
@@ -1812,10 +1823,11 @@ export class Game {
         const dx = this.ball.pos.x - player.pos.x;
         const dz = this.ball.pos.z - player.pos.z;
         const n = Math.hypot(dx, dz) || 1;
-        const bp = (type === 'silla' ? 24 : type === 'martillo' ? 21 : 16) * mult * (player.damageMult || 1);
+        const baseBallPower = def.ballPower ?? (type === 'silla' ? 24 : type === 'martillo' ? 21 : 16);
+        const bp = baseBallPower * mult * (player.damageMult || 1);
         this.ball.vel.x = (dx / n) * bp;
         this.ball.vel.z = (dz / n) * bp;
-        this.ball.vel.y = type === 'martillo' ? 6 : 3.5;
+        this.ball.vel.y = type === 'martillo' || type === 'ladrillo' ? 6 : 3.5;
         this.ball.lastTouch = player;
         this.audio.kick(1.2);
       }
@@ -1827,10 +1839,17 @@ export class Game {
         this.ball.vel.z = (dz / n) * 7.5 * (player.damageMult || 1);
         this.ball.lastTouch = player;
       }
-      this.fx.hit({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, color, type === 'silla' || type === 'martillo' || charge > 0.6);
-      this.fx.wave({ x: player.pos.x + f.x * 0.9, z: player.pos.z + f.z * 0.9 }, color, (type === 'silla' ? 5.5 : 3.5) * mult);
-      this.camera.addTrauma((type === 'silla' ? 0.7 : type === 'martillo' ? 0.55 : 0.3) * Math.min(1.5, mult));
-      this.rig.punchFov(type === 'silla' ? 4 : 2);
+      if (type === 'manguera') {
+        this.fx.burst({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, 0x38e8ff, 18, {
+          speed: 4.5, up: 2.4, size: 0.09, life: 0.45, dir: f,
+        });
+      }
+      const heavy = type === 'silla' || type === 'ladrillo';
+      const mid = type === 'martillo' || type === 'sarten';
+      this.fx.hit({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, color, heavy || mid || charge > 0.6);
+      this.fx.wave({ x: player.pos.x + f.x * 0.9, z: player.pos.z + f.z * 0.9 }, color, (heavy ? 5.5 : 3.5) * mult);
+      this.camera.addTrauma((heavy ? 0.7 : mid ? 0.5 : 0.3) * Math.min(1.5, mult));
+      this.rig.punchFov(heavy ? 4 : mid ? 2 : 1);
       if (!targets.length) this.audio.hit(type);
       return;
     }
@@ -1855,7 +1874,17 @@ export class Game {
         if (!hadHelmet) {
           this.dropItemFrom(t);
           player.stats.hits++;
-          if (t.takeDamage(def.damage * mult * (player.damageMult || 1), player, this)) this.onKill(t, player);
+          const zapDmg = def.damage * mult * (player.damageMult || 1);
+          const zapped = t.takeDamage(zapDmg, player, this);
+          if (zapDmg > 0) {
+            this.fx.blood(
+              { x: t.pos.x, y: 1.15, z: t.pos.z },
+              { x: f.x, z: f.z },
+              zapped ? 22 : 8,
+              zapped
+            );
+          }
+          if (zapped) this.onKill(t, player);
         } else {
           t.hitFlash = 0.3;
           this.fx.hit({ x: t.pos.x, y: 1.4, z: t.pos.z }, 0x9be564, false);

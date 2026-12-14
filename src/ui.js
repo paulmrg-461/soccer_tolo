@@ -798,7 +798,9 @@ export class UI {
           const def = ITEMS[p.item];
           c.item.classList.remove('none');
           c.item.style.borderColor = def.color + '88';
-          c.item.innerHTML = `${itemIcon(p.item, 18)}<b>x${p.itemUses}</b>`;
+          c.item.title = def.desc;
+          const dmg = def.damage > 0 ? `<span class="item-dmg">${def.damage} DAÑO</span>` : '';
+          c.item.innerHTML = `${itemIcon(p.item, 18)}<b>x${p.itemUses}</b>${dmg}`;
         } else {
           c.item.classList.add('none');
           c.item.style.borderColor = '';

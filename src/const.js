@@ -244,6 +244,9 @@ export const GOAL_PHRASES = [
   '¡Cristo Lolaver!',
   '¡Verdad de Cristo!',
   '¡Un diablo se cayó al agua!',
+  '¡Messi Medio sin Chumar!',
+  '¡Messi Medio sin Campurrear!',
+  '¡Boris el Animal!',
 ];
 
 export const ITEMS = {
@@ -295,9 +298,48 @@ export const ITEMS = {
     knock: 2.2, stun: 1.8, damage: 20, zap: true, anim: 'zap', sound: 'zap',
     desc: 'Electrocutá al rival por un instante. Solo un instante. Bueno, dos.',
   },
+  chancla: {
+    id: 'chancla', name: 'Chancla', emoji: '🩴', color: '#38e8ff',
+    uses: 5, cooldown: 0.28, range: 2.2, arc: Math.PI * 0.7,
+    knock: 4.2, stun: 0.55, damage: 14, anim: 'slap', sound: 'slap', ballPower: 12,
+    desc: 'El chancletazo clásico: rapidito, humillante y con poco daño.',
+  },
+  ladrillo: {
+    id: 'ladrillo', name: 'Ladrillo', emoji: '🧱', color: '#c0543a',
+    uses: 1, cooldown: 0.85, range: 2.0, arc: Math.PI * 0.85,
+    knock: 12, stun: 1.5, damage: 42, anim: 'smash', sound: 'brick', ballPower: 18,
+    desc: 'Pesado y brutal. Un solo ladrillazo y se acabó la discusión.',
+  },
+  pescado: {
+    id: 'pescado', name: 'Pescado', emoji: '🐟', color: '#8fb8d8',
+    uses: 3, cooldown: 0.45, range: 2.7, arc: Math.PI * 0.55,
+    knock: 5.2, stun: 0.9, damage: 24, slow: 1.1, anim: 'swing', sound: 'fish', ballPower: 13,
+    desc: 'Pescado de la plaza: pega rico y deja al rival con olor y freno.',
+  },
+  sarten: {
+    id: 'sarten', name: 'Sartén', emoji: '🍳', color: '#c9d1dc',
+    uses: 2, cooldown: 0.65, range: 2.4, arc: Math.PI * 0.8,
+    knock: 9.5, stun: 1.25, damage: 36, anim: 'swing', sound: 'pan', ballPower: 20,
+    desc: 'Sartenazo de hierro. Hace ruido, deja marca y manda la pelota lejos.',
+  },
+  manguera: {
+    id: 'manguera', name: 'Manguera', emoji: '🪢', color: '#38d18a',
+    uses: 4, cooldown: 0.45, range: 3.8, arc: Math.PI * 0.45,
+    knock: 8, stun: 0.3, damage: 8, slow: 0.6, anim: 'whip', sound: 'hose', ballPower: 6,
+    desc: 'Alcance largo y poco daño: empuja, moja y deja la cancha resbalosa.',
+  },
+  rastrillo: {
+    id: 'rastrillo', name: 'Rastrillo', emoji: '🧑‍🌾', color: '#b07a4a',
+    uses: 3, cooldown: 0.5, range: 3.0, arc: Math.PI * 0.5,
+    knock: 6, stun: 0.9, damage: 18, anim: 'poke', sound: 'rake', ballPower: 9,
+    desc: 'Rastrillazo de jardín: peina al rival y le deja la pelota servida.',
+  },
 };
 
-export const ITEM_POOL = ['martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela'];
+export const ITEM_POOL = [
+  'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela',
+  'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo',
+];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
 // A pase corto · B centro / planchazo / objeto · X disparo / cubrirse · Y pase largo / sale el arquero.
@@ -352,6 +394,12 @@ export const BANNERS = {
   streaker: ['¡SE METIÓ UN PELADO!', '¡UN PELADO EN LA CANCHA!', '¡AGARREN AL PELADO!'],
   bird: ['¡SE METIÓ EL PÁJARO QUEMA MAÍZ!', '¡SE METIÓ EL PÁJARO QUE MEA GARRAS!', '¡SE METIÓ EL PÁJARO QUE MEA BRASAS!', '¡SE METIÓ EL PÁJARO CON SUELAS!'],
   mortadela: ['¡MORTADELAZO DE {p}!', '¡{p} LE TIRÓ LA MORTADELA!', '¡LE REBOTÓ EN LAS PATAS!'],
+  chancla: ['¡CHANCLETAZO DE {p}!', '¡{p} LE MOSTRÓ LA CHANCLA!', '¡SONÓ LA CHANCLA, {p}!'],
+  ladrillo: ['¡LADRILLAZO DE {p}!', '¡{p} LE TIRÓ EL LADRILLO!', '¡LE DIO CON TODO, {p}!'],
+  pescado: ['¡PESCADO PODRIDO DE {p}!', '¡{p} LE TIRÓ EL PESCADO!', '¡QUÉ PESCADO, {p}!'],
+  sarten: ['¡SARTENAZO DE {p}!', '¡{p} LE DIO CON LA SARTÉN!', '¡SONÓ EL HIERRO, {p}!'],
+  manguera: ['¡MANGUERAZO DE {p}!', '¡{p} LO MOJÓ TODO!', '¡AGUA VA, {p}!'],
+  rastrillo: ['¡RASTRILLAZO DE {p}!', '¡{p} LE METIÓ EL RASTRILLO!', '¡QUEDÓ PEINADO, {p}!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],

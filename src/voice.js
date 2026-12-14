@@ -45,6 +45,9 @@ const GOAL_TAUNTS = [
   '¡Cristo Lolaver!',
   '¡Verdad de Cristo!',
   '¡Un diablo se cayó al agua!',
+  '¡Messi Medio sin Chumar!',
+  '¡Messi Medio sin Campurrear!',
+  '¡Boris el Animal!',
 ];
 
 const SAVE_LINES = [
@@ -87,6 +90,9 @@ const HIT_LINES = [
   '¡Le rompieron el ortencio!',
   '¡Le quebraron el rasca y huele!',
   '¡Le dieron por atrás!',
+  '¡Messi Medio sin Chumar!',
+  '¡Messi Medio sin Campurrear!',
+  '¡Boris el Animal!',
 ];
 
 export class Commentator {

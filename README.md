@@ -14,7 +14,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
+- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera y rastrillo. Cada uno pega distinto.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
@@ -53,7 +53,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 La cancha está llena de letreros del barrio: **SML Solo Millos Locas**, **CHLT**, **Con todo y Polainas**, **Hágale duro que los oleos levas**, **Maestro el Burro**, **Más malos que corretear a la mamá con el pipí en la mano**, **El que haga gol se gana un trabuco**, **La combi completa (Cho, Cu, Te)** y **Verdi Laisas**.
 
-Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!**, **¡Ven a Mbappé y se hacen popó!**, **¡Manos de mantequilla!**, **¡Se chumó hasta la pecueca!**, **¡Le rebota una mortadela en las patas!**, **¡Cristo Lolaver!**, **¡Verdad de Cristo!** o **¡Un diablo se cayó al agua!**.
+Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!**, **¡Ven a Mbappé y se hacen popó!**, **¡Manos de mantequilla!**, **¡Se chumó hasta la pecueca!**, **¡Le rebota una mortadela en las patas!**, **¡Cristo Lolaver!**, **¡Verdad de Cristo!**, **¡Un diablo se cayó al agua!**, **¡Messi Medio sin Chumar!**, **¡Messi Medio sin Campurrear!** o **¡Boris el Animal!**.
 
 ## Cómo jugar en Windows
 
@@ -189,9 +189,10 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 
 - **Ayuda contextual**: la tarjeta de cada jugador te dice qué puede hacer en ese momento (tirar, pasar, centro, plancha, cubrirse, usar objeto o soltar el sprint si se quedó sin aire). Cambia sola según la situación.
 - **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, las estadísticas de tus jugadores y un recordatorio de todos los controles.
-- **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
+- **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.
+- **Sangre de cartoon**: cada golpe deja salpicaduras rojas y manchas en la cancha. Se limpian al empezar otro partido.
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.
@@ -199,6 +200,27 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Plancha**: además de barrer rivales, si pasa cerca de una pelota suelta la pica hacia adelante una vez. Sirve para robar sin depender del choque.
 - **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
 - **Partido**: 3 minutos; empate → muerte súbita.
+
+### Objetos y daño
+
+| Objeto | Daño | Usos | Detalle |
+|---|---:|---:|---|
+| Silla | 48 | 1 | Sillazo brutal, se rompe |
+| Ladrillo | 42 | 1 | Pesado, corto y demoledor |
+| Sartén | 36 | 2 | Hierro con ruido y empuje |
+| Martillo | 34 | 2 | Mazazo y onda de choque |
+| Pescado | 24 | 3 | Pega y deja lento al rival |
+| Palo | 22 | 3 | Alcance largo |
+| Taser | 20 | 3 | Aturde y electrocuta |
+| Mortadela | 20 | 2 | Se tira a distancia |
+| Rastrillo | 18 | 3 | Alcance largo y peinada |
+| Chancla | 14 | 5 | Rápida, suave y humillante |
+| Cadena | 12 | 3 | Enreda y frena |
+| Extintor | 10 | 2 | Humo y empuje para todos |
+| Manguera | 8 | 4 | Muy larga, moja y empuja |
+| Casco | 0 | 1 | Escudo y cabezazo |
+
+![Sangre de cartoon en la cancha](capturas/sangre.png)
 
 ![Pausa con marcador y ayuda rápida](capturas/pausa.png)
 
