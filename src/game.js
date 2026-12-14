@@ -14,7 +14,7 @@ import { makeDogRig } from './creatures.js';
 import { makeNameTag, makeItemModel, mat, canvasTexture } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
-  clamp, damp, dist2, fmt, pick, rand, randInt, chance, choice, TAU, formatTime,
+  clamp, damp, dampAngle, dist2, fmt, pick, rand, randInt, chance, choice, TAU, formatTime,
 } from './utils.js';
 
 const CONE_SEGS = 18;
@@ -112,7 +112,19 @@ export class Game {
     this.difficulty = 'normal';
     this.aiSpeed = 1;
     this.aiReaction = [0.11, 0.24];
-    this.audioSettings = { music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true };
+    this.aiBaseSpeed = 1;
+    this.aiBaseReaction = [0.11, 0.24];
+    this.adaptiveMod = 1;
+    this.gkSkill = 0.85;
+    this._adaptiveTimer = 0;
+    this.audioSettings = {
+      music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
+      aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
+      colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
+    };
+    this.keyRemaps = {};
+    this.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0 };
+    this.onSettingsChanged = null;
     this.weatherMode = 'noche';
     this.resolvedWeather = 'noche';
     this.venue = VENUES[0].id;
@@ -121,6 +133,7 @@ export class Game {
     this.tournament = null;
     this.loadSettings();
     this.arena?.setVenue?.(this.venue);
+    this.audio?.setVenueAmbience?.(this.venue);
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
@@ -390,8 +403,12 @@ export class Game {
       this.setDifficulty(data.difficulty, false);
       if (data.settings) Object.assign(this.audioSettings, data.settings);
       if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
-      if (data.mode === 'copa' || data.mode === 'friendly') this.gameMode = data.mode;
+      if (['copa', 'friendly', 'practice'].includes(data.mode)) this.gameMode = data.mode;
       if (VENUES.some((v) => v.id === data.venue)) this.venue = data.venue;
+      if (data.records && typeof data.records === 'object') {
+        Object.assign(this.records, data.records);
+      }
+      if (data.keyRemaps && typeof data.keyRemaps === 'object') this.keyRemaps = data.keyRemaps;
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -404,6 +421,8 @@ export class Game {
         venue: this.venue,
         mode: this.gameMode,
         settings: this.audioSettings,
+        keyRemaps: this.keyRemaps,
+        records: this.records,
       }));
     } catch (e) { /* sin almacenamiento */ }
   }
@@ -413,9 +432,12 @@ export class Game {
     this.audio?.setVolumes?.(s.music, s.sfx, s.voice);
     if (this.fx) {
       this.fx.bloodEnabled = !!s.blood;
-      this.fx.particlesEnabled = !!s.particles;
+      this.fx.particlesEnabled = !!s.particles && !s.reducedMotion;
     }
-    if (this.rig) this.rig.shakeEnabled = !!s.shake;
+    if (this.rig) this.rig.shakeEnabled = !!s.shake && !s.reducedMotion;
+    if (this.input) this.input.rumbleEnabled = s.haptics !== false;
+    this.onSettingsChanged?.();
+    this.ui?.applyVisualSettings?.();
   }
 
   setDuration(seconds, save = true) {
@@ -433,18 +455,45 @@ export class Game {
     if (!['easy', 'normal', 'hard'].includes(level)) return false;
     this.difficulty = level;
     if (level === 'easy') {
-      this.aiSpeed = 0.92;
-      this.aiReaction = [0.22, 0.4];
+      this.aiBaseSpeed = 0.92;
+      this.aiBaseReaction = [0.22, 0.4];
+      this.gkSkill = 0.55;
     } else if (level === 'hard') {
-      this.aiSpeed = 1.07;
-      this.aiReaction = [0.065, 0.14];
+      this.aiBaseSpeed = 1.07;
+      this.aiBaseReaction = [0.065, 0.14];
+      this.gkSkill = 1.1;
     } else {
-      this.aiSpeed = 1;
-      this.aiReaction = [0.11, 0.24];
+      this.aiBaseSpeed = 1;
+      this.aiBaseReaction = [0.11, 0.24];
+      this.gkSkill = 0.85;
     }
+    this.applyAISettings();
     if (save) this.saveSettings();
     this.ui?.refreshSettings();
     return true;
+  }
+
+  applyAISettings() {
+    const mod = this.adaptiveMod || 1;
+    this.aiSpeed = this.aiBaseSpeed * mod;
+    this.aiReaction = [
+      this.aiBaseReaction[0] / (0.9 + mod * 0.1),
+      this.aiBaseReaction[1] / (0.9 + mod * 0.1),
+    ];
+  }
+
+  updateAdaptiveAI() {
+    if (!this.humanEntries.length || this.gameMode === 'practice') {
+      if (this.adaptiveMod !== 1) { this.adaptiveMod = 1; this.applyAISettings(); }
+      return;
+    }
+    const team = this.humanEntries[0].team;
+    const lead = this.score[team] - this.score[1 - team];
+    const mod = lead >= 2 ? 1.09 : lead <= -2 ? 0.91 : 1;
+    if (Math.abs(mod - this.adaptiveMod) > 0.001) {
+      this.adaptiveMod = mod;
+      this.applyAISettings();
+    }
   }
 
   venueInfo() {
@@ -460,6 +509,7 @@ export class Game {
     if (!venue) return false;
     this.venue = venue.id;
     this.arena?.setVenue?.(venue.id);
+    this.audio?.setVenueAmbience?.(venue.id);
     this.arena?.updateTeamColors?.();
     this.arena?.updateScore?.(
       this.score[0], this.score[1], formatTime(this.matchTime),
@@ -570,7 +620,7 @@ export class Game {
   }
 
   setGameMode(mode, save = true) {
-    if (!['friendly', 'copa'].includes(mode)) return false;
+    if (!['friendly', 'copa', 'practice'].includes(mode)) return false;
     if (mode === this.gameMode) return true;
     this.gameMode = mode;
     this.tournament = null;
@@ -798,7 +848,7 @@ export class Game {
 
   // Cambio de jugador en defensa (LT/LB): pasa al compañero de campo
   // más cercano a la pelota, sin quitarle el control al otro humano.
-  findSwitchTarget(slot) {
+  findSwitchTarget(slot, includeGK = false) {
     const entry = this.humanEntries.find((e) => e.slot === slot);
     if (!entry || !entry.player) return null;
     const current = entry.player;
@@ -806,7 +856,7 @@ export class Game {
     let best = null;
     let bestDist = Infinity;
     for (const p of this.teams[current.teamId]) {
-      if (p === current || p.isGK || p.dead || controlled.has(p)) continue;
+      if (p === current || (!includeGK && p.isGK) || p.dead || controlled.has(p)) continue;
       const d = dist2(p.pos, this.ball.pos);
       if (d < bestDist) {
         bestDist = d;
@@ -833,7 +883,14 @@ export class Game {
     const current = entry.player;
     // Solo se cambia cuando el equipo NO tiene la pelota (o el jugador está caído/aturdido).
     if (!force && this.possessionTeam === current.teamId && current.stunTimer <= 0 && !current.dead) return false;
-    const best = this.findSwitchTarget(slot);
+    // Con la pelota cerca del área propia, LT también permite tomar al arquero.
+    let includeGK = false;
+    if (!force && !current.isGK) {
+      const ownX = -current.team.attack * COURT.halfL;
+      const nearOwnGoal = Math.hypot(this.ball.pos.x - ownX, this.ball.pos.z) < 11;
+      includeGK = nearOwnGoal;
+    }
+    const best = this.findSwitchTarget(slot, includeGK);
     if (!best) return false;
     return this._assignControl(slot, best);
   }
@@ -926,7 +983,8 @@ export class Game {
         const cl = Math.hypot(cgx, cgz) || 1;
         const cNx = cgx / cl, cNz = cgz / cl;
         const latX = -cNz, latZ = cNx;
-        const side = (it.mx / al) * latX + (it.mz / al) * latZ;
+        let side = (it.mx / al) * latX + (it.mz / al) * latZ;
+        if (this.audioSettings && this.audioSettings.aimAssist) side = (side >= 0 ? 1 : -1) * 0.88;
         targetZ = clamp(
           centerZ + side * (COURT.goalW - 0.7),
           -COURT.goalW + 0.55,
@@ -1091,18 +1149,21 @@ export class Game {
       if (this.tournament.done) this.setupCup(false);
       this.syncCupTeams(false);
     }
+    const practice = this.gameMode === 'practice';
     this.assignHumans();
     this.applyWeather(true);
     this.lightningTimer = rand(3.2, 6.5);
+    this.adaptiveMod = 1;
+    this.applyAISettings();
     this.score = [0, 0];
-    this.matchTime = this.matchDuration;
+    this.matchTime = practice ? 0 : this.matchDuration;
     this.sudden = false;
     this.input.joinEnabled = false;
     this.time = 0;
     this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
-    this.sponsorAd = pick(SPONSORS);
-    this.sponsorTimer = 0;
+    this.sponsorAd = practice ? null : pick(SPONSORS);
+    this.sponsorTimer = practice ? 0 : 1.6;
     this.fartZones.length = 0;
     for (const ring of this.fartRings) ring.visible = false;
     this.audio.commentReset();
@@ -1111,12 +1172,12 @@ export class Game {
     this.clearStreaker();
     this.clearProjectiles();
     this.clearBirds();
-    this.birdTimer = rand(10, 22);
-    this.streakerTimer = rand(28, 48);
+    this.birdTimer = practice ? rand(6, 12) : rand(10, 22);
+    this.streakerTimer = practice ? 999 : rand(28, 48);
     this.record = [];
     this.replayFrames = null;
     this.replay = false;
-    this.dogTimer = rand(18, 32);
+    this.dogTimer = practice ? 5 : rand(18, 32);
     this.crowdChantTimer = rand(4, 9);
     this.lastStreakerAt = -99;
     this.resetDog();
@@ -1132,7 +1193,16 @@ export class Game {
     this.ui?.showHud(true);
 
     this.kickoff(true);
-    this.ui?.toast(`${this.venueLabel()} · ${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
+    this.audio?.setVenueAmbience?.(this.venue);
+    this.ui?.toast(practice
+      ? `${this.venueLabel()} · ENTRENAMIENTO LIBRE: SIN RELOJ, RIVALES TRANQUILOS Y PERRO PARA PROBAR`
+      : `${this.venueLabel()} · ${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
+    if (this.venue === 'palogrande') {
+      const who = this.humanEntries[0]?.player?.cfg.full || this.players[0]?.cfg.full || 'Vitor Tolo';
+      const line = `A ${who} le gusta jugar en el Palo Grande`;
+      this.say(line, 'PALO GRANDE · LA CANCHA DEL PALO', 'info');
+      this.audio?.voice?.say(`${line}.`, { priority: 2, rate: 1.05, pitch: 0.82 });
+    }
   }
 
   kickoff(first = false) {
@@ -1158,6 +1228,7 @@ export class Game {
     this.clearProjectiles();
     this.clearBirds();
     this.resetDog();
+    this.dogTimer = this.gameMode === 'practice' ? 5 : rand(18, 32);
 
     for (let t = 0; t < 2; t++) {
       const atk = TEAMS[t].attack;
@@ -1188,7 +1259,12 @@ export class Game {
     const scorer = this.ball.lastTouch;
     const own = scorer ? scorer.teamId !== teamId : false;
     this.score[teamId]++;
-    if (scorer) scorer.stats.goals++;
+    if (scorer) {
+      scorer.stats.goals++;
+      scorer.celebrateTimer = 1.45;
+    }
+    const celMate = this.teams[teamId].find((p) => p !== scorer && !p.isGK && !p.dead);
+    if (celMate) celMate.celebrateTimer = 1.2;
     this.goalTeam = teamId;
     this.goalScorer = scorer;
     this.goalSide = this.ball.pos.x > 0 ? 1 : 0;
@@ -1434,6 +1510,7 @@ export class Game {
         champion: result === 'champion',
       };
     }
+    if (this.gameMode !== 'practice') this.updateRecords(winner, cup);
     const stats = this.players
       .filter((p) => p.humanSlot >= 0)
       .map((p) => ({
@@ -1452,13 +1529,35 @@ export class Game {
     this.ui?.confetti();
   }
 
+  updateRecords(winner, cup) {
+    const r = this.records;
+    r.played = (r.played || 0) + 1;
+    const humanTeam = this.humanEntries[0]?.team ?? 0;
+    if (winner === humanTeam) {
+      r.wins = (r.wins || 0) + 1;
+      r.streak = (r.streak || 0) + 1;
+      r.bestStreak = Math.max(r.bestStreak || 0, r.streak);
+    } else {
+      r.streak = 0;
+    }
+    r.goals = (r.goals || 0) + this.score[humanTeam];
+    if (cup?.result === 'champion') r.cups = (r.cups || 0) + 1;
+    this.saveSettings();
+    this.ui?.refreshRecords?.();
+  }
+
   rematch() {
+    if (this.netClient) { this.ui?.toast('ESPERÁ QUE EL HOST PIDA REVANCHA'); return; }
     if (this.input.joinedCount === 0) return;
     this.ui?.hideEnd();
     this.startMatch();
   }
 
   toMenu() {
+    if (this.netHost || this.netClient) this.net?.stop?.(false);
+    this.netHost = false;
+    this.netClient = false;
+    this._netSnap = null;
     this.input.clearTouch();
     this.state = 'menu';
     this.stateTime = 0;
@@ -1540,17 +1639,258 @@ export class Game {
 
   haptic(pattern) {
     if (!this.input.touchDevice) return;
+    if (this.audioSettings && this.audioSettings.haptics === false) return;
     try {
       if (navigator.vibrate) navigator.vibrate(pattern);
     } catch (e) { /* sin vibración */ }
   }
 
   // ---------------------------------------------------------
+  //  Multijugador en red: host autoritativo + snapshots al invitado
+  // ---------------------------------------------------------
+  makeNetSnapshot() {
+    const dog = this.dog;
+    return {
+      state: this.state,
+      score: this.score.slice(),
+      matchTime: +this.matchTime.toFixed(2),
+      sudden: this.sudden,
+      countdown: +this.countdown.toFixed(2),
+      ball: [+this.ball.pos.x.toFixed(2), +this.ball.pos.y.toFixed(2), +this.ball.pos.z.toFixed(2)],
+      ballVel: [+this.ball.vel.x.toFixed(2), +this.ball.vel.y.toFixed(2), +this.ball.vel.z.toFixed(2)],
+      goal: this.state === 'goal' ? {
+        name: this.goalScorer?.cfg.full || 'Alguien',
+        team: this.goalTeam,
+        own: this.goalScorer ? this.goalScorer.teamId !== this.goalTeam : false,
+      } : null,
+      players: this.players.map((p) => ({
+        x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2), face: +p.face.toFixed(2),
+        vx: +p.vel.x.toFixed(2), vz: +p.vel.z.toFixed(2),
+        hp: Math.round(p.hp), dead: p.dead ? 1 : 0, stun: +p.stunTimer.toFixed(2),
+        cel: +p.celebrateTimer.toFixed(2), item: p.item || '', uses: p.itemUses || 0,
+        helmet: p.helmet > 0 ? 1 : 0, cover: p.cover ? 1 : 0, tackle: p.tackleTimer > 0 ? 1 : 0,
+      })),
+      pickups: this.pickups.map((pk) => [pk.type, +pk.pos.x.toFixed(1), +pk.pos.z.toFixed(1)]),
+      dog: dog.active ? {
+        x: +dog.x.toFixed(2), z: +dog.z.toFixed(2), fx: +dog.fx.toFixed(2), fz: +dog.fz.toFixed(2),
+        dead: dog.dead ? 1 : 0,
+      } : null,
+    };
+  }
+
+  startNetClient(cfg = {}) {
+    this.netClient = true;
+    this.netHost = false;
+    this.gameMode = 'friendly';
+    this.venue = cfg.venue || this.venue;
+    this.arena?.setVenue?.(this.venue);
+    this.audio?.setVenueAmbience?.(this.venue);
+    this.weatherMode = cfg.weather || 'noche';
+    this.applyWeather(false);
+    this.matchDuration = cfg.duration || this.matchDuration;
+    this.sideTeamIds = [
+      Number.isInteger(cfg.teamA) ? cfg.teamA : 1,
+      Number.isInteger(cfg.teamB) ? cfg.teamB : 0,
+    ];
+    this.applyActiveTeams();
+    this.lobbyTeams = [0, 1, null, null];
+    this.buildPlayers();
+    this.assignHumans();
+    this.state = 'countdown';
+    this.prevState = 'play';
+    this.countdown = 3;
+    this.score = [0, 0];
+    this.matchTime = this.matchDuration;
+    this.sudden = false;
+    this.time = 0;
+    this._netSnap = null;
+    this._netEnded = false;
+    this._netCount = null;
+    this._netPickupKey = null;
+    this._netDogDead = false;
+    this.input.joinEnabled = false;
+    this.ui?.hideMenu();
+    this.ui?.hideEnd();
+    this.ui?.hideGoal();
+    this.ui?.hideReplay();
+    this.ui?.hideCountdown();
+    this.ui?.showHud(true);
+    this.ui?.setScore([0, 0], this.matchTime, false);
+    this.ui?.setVenueName?.(this.venueInfo());
+    this.ui?.refreshSettings?.();
+  }
+
+  applyNetSnapshot(snap) {
+    if (!this.netClient || !snap) return;
+    this._netSnap = snap;
+    this.score = [snap.score[0] | 0, snap.score[1] | 0];
+    this.matchTime = snap.matchTime;
+    this.sudden = !!snap.sudden;
+    this.countdown = snap.countdown;
+    if (snap.state !== this.state) {
+      this.state = snap.state;
+      if (snap.state === 'goal' && snap.goal) {
+        this.goalTeam = snap.goal.team || 0;
+        this.ui?.showGoal(snap.goal.name || 'Alguien', this.goalTeam, !!snap.goal.own);
+      } else {
+        this.ui?.hideGoal();
+      }
+      if (snap.state === 'replay') this.ui?.showReplay();
+      else this.ui?.hideReplay();
+      if (snap.state === 'countdown' || snap.state === 'play') {
+        this.ui?.hideEnd();
+        this._netEnded = false;
+      }
+      if (snap.state === 'play') {
+        this.ui?.hideCountdown();
+        this.ui?.hideGoal();
+        this.ui?.hideReplay();
+      }
+      if (snap.state === 'ended' && !this._netEnded) {
+        this._netEnded = true;
+        const winner = this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1;
+        this.ui?.hideGoal();
+        this.ui?.hideReplay();
+        this.ui?.hideCountdown();
+        this.ui?.showEnd({ winner, score: this.score.slice(), stats: [], sudden: this.sudden, cup: null });
+        this.audio.whistle(true);
+      }
+    }
+  }
+
+  updateNetClient(dt) {
+    this.weather?.update?.(dt);
+    const snap = this._netSnap;
+    if (!snap) {
+      this.updateCamera(dt);
+      return;
+    }
+    if (this.state === 'countdown') {
+      const n = Math.max(1, Math.ceil(snap.countdown));
+      if (n !== this._netCount) {
+        this._netCount = n;
+        this.ui?.showCountdown(String(n));
+      }
+    } else {
+      this._netCount = null;
+    }
+    const k = 1 - Math.exp(-20 * dt);
+    const bx = snap.ball[0], by = snap.ball[1], bz = snap.ball[2];
+    this.ball.pos.x += (bx - this.ball.pos.x) * k;
+    this.ball.pos.y += (by - this.ball.pos.y) * k;
+    this.ball.pos.z += (bz - this.ball.pos.z) * k;
+    this.ball.prev.copy(this.ball.pos);
+    this.ball.group.position.copy(this.ball.pos);
+    this.ball.vel.set(snap.ballVel[0], snap.ballVel[1], snap.ballVel[2]);
+    const bsp = Math.hypot(this.ball.vel.x, this.ball.vel.z);
+    if (bsp > 0.1) {
+      this.ball.spinAxis.set(this.ball.vel.z, 0, -this.ball.vel.x).normalize();
+      this.ball.mesh.rotateOnWorldAxis(this.ball.spinAxis, (bsp * dt) / this.ball.radius);
+    }
+    if (this.ball.trail) {
+      if (bsp > 5) {
+        this.ball._trailT += dt;
+        if (this.ball._trailT > 0.016) {
+          this.ball._trailT = 0;
+          this.fx.pushTrail(this.ball.trail, this.ball.pos);
+        }
+      } else {
+        this.ball.trail.points.length = 0;
+      }
+    }
+    const kk = 1 - Math.exp(-24 * dt);
+    snap.players.forEach((ps, i) => {
+      const p = this.players[i];
+      if (!p) return;
+      p.pos.x += (ps.x - p.pos.x) * kk;
+      p.pos.z += (ps.z - p.pos.z) * kk;
+      p.vel.set(ps.vx, 0, ps.vz);
+      p.face = dampAngle(p.face, ps.face, 18, dt);
+      p.dead = !!ps.dead;
+      if (p.hp !== ps.hp) {
+        p.hp = ps.hp;
+        try { p._drawHp(); } catch (e) { /* noop */ }
+      }
+      p.stunTimer = ps.stun;
+      p.celebrateTimer = ps.cel;
+      p.cover = !!ps.cover;
+      p.tackleTimer = ps.tackle ? 0.12 : 0;
+      p.deadMark.visible = p.dead;
+      p.hpBar.visible = !p.dead && p.hp < p.maxHp;
+      p.stamBar.visible = false;
+      const wantItem = ps.item || null;
+      if ((p.item || null) !== wantItem || (wantItem && p.itemUses !== ps.uses)) {
+        p.setItem(wantItem);
+        if (wantItem) p.itemUses = ps.uses;
+      }
+      if (ps.helmet) {
+        if (p.helmet <= 0) {
+          p.helmet = 10;
+          this._equipHelmetVisual(p);
+        }
+      } else if (p._helmetMesh) {
+        p.helmet = 0;
+        this.updateHelmet(p);
+      }
+      p._updateVisual(dt, Math.hypot(ps.vx, ps.vz));
+    });
+    const pkey = JSON.stringify(snap.pickups);
+    if (pkey !== this._netPickupKey) {
+      this._netPickupKey = pkey;
+      this.clearPickups();
+      for (const it of snap.pickups || []) {
+        try { this.pickups.push(new Pickup(it[0], { x: it[1], z: it[2] }, this.scene)); } catch (e) { /* noop */ }
+      }
+    }
+    for (const pk of this.pickups) { if (pk.update) pk.update(dt); }
+    if (snap.dog) {
+      const dg = snap.dog;
+      this.dogGroup.visible = true;
+      this.dogGroup.position.set(dg.x, 0, dg.z);
+      this.dogGroup.rotation.y = Math.atan2(-(dg.fz || 0), dg.fx || 1);
+      this.dogHpBar.visible = false;
+      this.dogTag.visible = false;
+      if (this.dogRig) {
+        if (dg.dead) {
+          if (!this._netDogDead) { this._netDogDead = true; this.dogRig.once('Death', 0.08, 1); }
+        } else {
+          this._netDogDead = false;
+          this.dogRig.loop('Gallop', 0.12, 1.2);
+        }
+        this.dogRig.update(dt);
+      }
+    } else {
+      this.dogGroup.visible = false;
+      this._netDogDead = false;
+    }
+    this.excitement = damp(this.excitement, this.state === 'goal' ? 1 : 0, 1.6, dt);
+    this.fx.update(dt);
+    this.audio.update(dt, this.state === 'play');
+    this.arena?.update?.(dt, this.excitement, this.rig.camera.position.z);
+    this.scoreboardTimer -= dt;
+    if (this.scoreboardTimer <= 0) {
+      this.scoreboardTimer = 0.4;
+      this.arena?.updateScore?.(
+        this.score[0], this.score[1],
+        this.gameMode === 'practice' ? 'PRÁCTICA' : formatTime(this.matchTime),
+        this.sudden ? 'sudden' : (this.state === 'play' ? 'play' : 'stop')
+      );
+    }
+    this.updateCamera(dt);
+    this.ui?.frame(this);
+    this.ui?.update(dt);
+  }
+
+  // ---------------------------------------------------------
   update(dt) {
     dt = Math.min(dt, 0.05);
     this.time += dt;
+    if (this.netClient) {
+      this.updateNetClient(dt);
+      return;
+    }
     this.weather?.update?.(dt);
-    if (this.state === 'play') this.updateLightning(dt);
+    if (this.state === 'play' && this.gameMode !== 'practice') this.updateLightning(dt);
     if (this.state !== 'play') this.hideTargetIndicators();
 
     if (this.state === 'paused') {
@@ -1593,7 +1933,7 @@ export class Game {
       this.scoreboardTimer = 0.4;
       this.arena.updateScore(
         this.score[0], this.score[1],
-        formatTime(this.matchTime),
+        this.gameMode === 'practice' ? 'PRÁCTICA' : formatTime(this.matchTime),
         this.sudden ? 'sudden' : (this.state === 'play' ? 'play' : 'stop')
       );
     }
@@ -1706,28 +2046,51 @@ export class Game {
       }
     }
 
-    // si no quedó nadie vivo, se termina el partido (no hay nadie que mueva la pelota)
-    if (this.players.every((p) => p.dead)) {
+    const practice = this.gameMode === 'practice';
+
+    // En entrenamiento los caídos vuelven solos a los 2.2 s
+    if (practice) {
+      for (const p of this.players) {
+        if (!p.dead) { p._reviveT = 0; continue; }
+        p._reviveT = (p._reviveT || 0) + dt;
+        if (p._reviveT >= 2.2) {
+          p._reviveT = 0;
+          p.reset(-p.team.attack * 6.5, rand(-4, 4), Math.atan2(p.team.attack, 0));
+          p.celebrateTimer = 0;
+        }
+      }
+    } else if (this.players.every((p) => p.dead)) {
+      // si no quedó nadie vivo, se termina el partido (no hay nadie que mueva la pelota)
       this.endMatch();
       return;
     }
 
-    // reloj
+    // reloj (en entrenamiento no corre)
     this.playClock += dt;
-    this.matchTime -= dt;
-    if (this.matchTime <= 0) {
+    if (practice) {
       this.matchTime = 0;
-      if (this.score[0] === this.score[1]) {
-        if (!this.sudden) {
-          this.sudden = true;
-          this.matchTime = 0;
-          this.say('MUERTE SÚBITA', 'El próximo gol gana. Sin excusas.', 'go');
-          this.audio.whistle(true);
-          this.audio.crowdSwell(0.6);
+      this.sudden = false;
+    } else {
+      this.matchTime -= dt;
+      if (this.matchTime <= 0) {
+        this.matchTime = 0;
+        if (this.score[0] === this.score[1]) {
+          if (!this.sudden) {
+            this.sudden = true;
+            this.matchTime = 0;
+            this.say('MUERTE SÚBITA', 'El próximo gol gana. Sin excusas.', 'go');
+            this.audio.whistle(true);
+            this.audio.crowdSwell(0.6);
+          }
+        } else {
+          this.endMatch();
+          return;
         }
-      } else {
-        this.endMatch();
-        return;
+      }
+      this._adaptiveTimer += dt;
+      if (this._adaptiveTimer >= 1) {
+        this._adaptiveTimer = 0;
+        this.updateAdaptiveAI();
       }
     }
 
@@ -1785,9 +2148,14 @@ export class Game {
       this.gkRushPrev[t] = this.gkRush[t];
     }
 
-    // IA con reacción
+    // IA con reacción (en entrenamiento los rivales de campo son dummies pasivos; el arquero sigue atajando)
+    const practiceHumanTeam = practice ? (this.humanEntries[0]?.team ?? 0) : null;
     for (const p of this.players) {
       if (p.humanSlot >= 0 || p.dead) continue;
+      if (practice && p.teamId !== practiceHumanTeam && !p.isGK) {
+        p.aiIntent = NEUTRAL;
+        continue;
+      }
       p.aiTimer -= dt;
       if (p.aiTimer <= 0 || !p.aiIntent) {
         p.aiIntent = computeAI(p, this);
@@ -1827,7 +2195,7 @@ export class Game {
     this.spawnItems(dt);
 
     // fin por tiempo (por si el gol cambió el estado)
-    if (this.matchTime <= 0 && !this.sudden && this.score[0] !== this.score[1]) this.endMatch();
+    if (!practice && this.matchTime <= 0 && !this.sudden && this.score[0] !== this.score[1]) this.endMatch();
   }
 
   updatePossession(dt) {
@@ -2095,7 +2463,9 @@ export class Game {
       if (p.tackleTimer > 0 && !p._tackleBallHit && d < 1.3 && ball.pos.y < 0.9) {
         p._tackleBallHit = true;
         const power = 9 + (p.tacklePower || 1) * 3.2;
-        const f = p.forward;
+        const f = p.tackleTimer > 0
+          ? { x: p.tackleDirX || p.forward.x, z: p.tackleDirZ || p.forward.z }
+          : p.forward;
         ball.vel.x = f.x * power + p.vel.x * 0.25;
         ball.vel.z = f.z * power + p.vel.z * 0.25;
         ball.vel.y = Math.max(ball.vel.y, 1.1);
@@ -2313,6 +2683,7 @@ export class Game {
     this.ball.vel.x = nx * power + player.vel.x * 0.18;
     this.ball.vel.z = nz * power + player.vel.z * 0.18;
     this.ball.vel.y = lift;
+    this.ball.curve = Number(opts.curve) || 0;
     this.ball.lastTouch = player;
     this.ball.lastKick = player;
     this.audio.kick(clamp(power / 22, 0.35, 1.3));
@@ -2383,6 +2754,9 @@ export class Game {
     const dist = Math.min(22, l);
     const power = clamp(8 + dist * 0.62, 9, 19);
     this.kickBall(player, { x: dir.x / l, z: dir.z / l }, power, 0.7, { kind: 'pass' });
+    if (best && best !== player && !best.isGK) {
+      best.oneTwo = { with: player, timer: 2.2 };
+    }
     this.audio.pass();
     this.camera.addTrauma(0.05);
     player.kickAnim = 0.18;
@@ -2495,6 +2869,44 @@ export class Game {
       this.fx.burst({ x: player.pos.x, y: 1.8, z: player.pos.z }, color, 16, { speed: 3, up: 2, size: 0.12, life: 0.5 });
       this.audio.hit('helmet');
       this.say(fmt(pick(BANNERS.casco), { p: player.cfg.name }), '', 'hit');
+      return;
+    }
+
+    if (type === 'globo') {
+      for (let i = 0; i < 24; i++) {
+        const a = Math.atan2(f.z, f.x) + rand(-0.9, 0.9);
+        this.fx.burst({
+          x: player.pos.x + Math.cos(a) * rand(0.4, range * 0.9),
+          y: rand(0.4, 1.6), z: player.pos.z + Math.sin(a) * rand(0.4, range * 0.9),
+        }, 0x38bdf8, 2, { speed: 2.4, up: 1.8, size: 0.11, life: 0.45, gravity: -9 });
+      }
+      this.fx.wave(player.pos, color, range * 0.8);
+      for (const t of targets) this.hitPlayer(t, player, 'globo', f.x, f.z, mult);
+      if (dist2(player.pos, this.ball.pos) < range + 0.8) {
+        this.ball.vel.x += f.x * 8 * mult + rand(-2, 2);
+        this.ball.vel.z += f.z * 8 * mult + rand(-2, 2);
+        this.ball.vel.y = Math.max(this.ball.vel.y, 3.4);
+        this.ball.lastTouch = player;
+      }
+      this.audio.hit('splash');
+      this.camera.addTrauma(0.2);
+      this.say(`¡GLOBAZO DE ${player.cfg.name}!`, '', 'hit');
+      return;
+    }
+
+    if (type === 'bomba') {
+      for (let i = 0; i < 30; i++) {
+        const a = rand(0, TAU);
+        this.fx.smoke(
+          { x: player.pos.x + Math.cos(a) * rand(0.3, range * 0.7), y: rand(0.4, 1.5), z: player.pos.z + Math.sin(a) * rand(0.3, range * 0.7) },
+          { x: Math.cos(a), z: Math.sin(a) }, 4
+        );
+      }
+      this.fx.wave(player.pos, color, range * 0.85);
+      for (const t of targets) this.hitPlayer(t, player, 'bomba', f.x, f.z, mult);
+      this.audio.hit('smoke');
+      this.camera.addTrauma(0.28);
+      this.say('¡BOMBA DE HUMO!', `${player.cfg.name} armó la tremenda humareda.`, 'hit');
       return;
     }
 
@@ -3118,6 +3530,10 @@ export class Game {
 
   // Lee los bordes de input del frame (pausa, start, saltar repetición).
   processInput() {
+    if (this.netClient) {
+      if (this.input.pausePressed || this.input.startPressed) this.net?.stop?.(true);
+      return;
+    }
     if (this.ui?.helpOpen) {
       if (this.input.startPressed || this.input.pausePressed) {
         this.ui.closeHelp();

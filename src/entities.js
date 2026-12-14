@@ -106,6 +106,11 @@ export class Player {
     this.tackleCd = 0;
     this.fartCharge = 0;
     this.fartCd = 0;
+    this.celebrateTimer = 0;
+    this.headerCd = 0;
+    this.oneTwo = null;
+    this.tackleDirX = 0;
+    this.tackleDirZ = 0;
     this.dashTimer = 0;
     this.dashCd = 0;
     this.dashX = 0;
@@ -213,6 +218,9 @@ export class Player {
     this.hp = this.maxHp;
     this.shockTimer = 0;
     this.deathTwist = 0;
+    this.celebrateTimer = 0;
+    this.headerCd = 0;
+    this.oneTwo = null;
     if (this.rig) this.rig.reset();
     this.lowHealthSaid = false;
     this.cover = false;
@@ -249,6 +257,11 @@ export class Player {
     this.tackleCd = 0;
     this.fartCharge = 0;
     this.fartCd = 0;
+    this.celebrateTimer = 0;
+    this.headerCd = 0;
+    this.oneTwo = null;
+    this.tackleDirX = 0;
+    this.tackleDirZ = 0;
     this.dashTimer = 0;
     this.dashCd = 0;
     this.dashX = 0;
@@ -412,6 +425,8 @@ export class Player {
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.dribbleCd = Math.max(0, this.dribbleCd - dt);
     this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
+    this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
+    this.headerCd = Math.max(0, this.headerCd - dt);
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
@@ -588,7 +603,9 @@ export class Player {
       this.vel.set(this.dashX * 12.5, 0, this.dashZ * 12.5);
     } else if (this.tackleTimer > 0) {
       const boost = 13.5 + (this.tacklePower - 1) * 4.5;
-      this.vel.set(this.forward.x * boost, 0, this.forward.z * boost);
+      const tx = this.tackleDirX || this.forward.x;
+      const tz = this.tackleDirZ || this.forward.z;
+      this.vel.set(tx * boost, 0, tz * boost);
     } else {
       const t = 1 - Math.exp(-(this.accel || 11) * dt);
       this.vel.x += (mx * maxSpeed - this.vel.x) * t;
@@ -616,7 +633,14 @@ export class Player {
       fx = goalX - this.pos.x;
       fz = clamp(-this.pos.z, -4, 4);
     }
-    if (this.tackleTimer > 0) { fx = this.forward.x; fz = this.forward.z; }
+    if (this.crossMode && this.humanSlot >= 0) {
+      const al = Math.hypot(this.aimX || 0, this.aimZ || 0);
+      if (al > 0.25) { fx = this.aimX / al; fz = this.aimZ / al; }
+    }
+    if (this.tackleTimer > 0) {
+      fx = (this.tackleDirX || this.forward.x);
+      fz = (this.tackleDirZ || this.forward.z);
+    }
     if (this.dashTimer > 0) { fx = this.dashX; fz = this.dashZ; }
     if (fx || fz) {
       const target = Math.atan2(fx, fz);
@@ -632,8 +656,15 @@ export class Player {
     this._prevItem = !!intent.itemPressed;
 
     if (!locked) {
+      // Cabezazo / chilena: X rápido con la pelota en el aire
+      let didHeader = false;
+      if (intent.shootPressed && nearBall && !this.isGK && this.headerCd <= 0 &&
+          game.ball.pos.y > 1.05 && game.ball.pos.y < 2.5) {
+        this.doHeader(game, intent);
+        didHeader = true;
+      }
       // X sostenido cerca de la pelota = carga de tiro
-      if (intent.shootHeld && nearBall && !this.cover) {
+      if (!didHeader && intent.shootHeld && nearBall && !this.cover && this.headerCd <= 0) {
         this.charging = true;
         this.charge = Math.min(1, this.charge + (dt / 0.9) * (this.chargeRate || 1));
       }
@@ -759,17 +790,22 @@ export class Player {
       COURT.goalW - 0.55
     );
     let dir;
+    let curve = 0;
     if (this.humanSlot >= 0) {
       // Tiro al arco: el stick elige el palo; sin stick, apunta al centro.
       const al = intent ? Math.hypot(intent.mx || 0, intent.mz || 0) : 0;
       let targetZ = centerZ;
+      let side = 0;
       if (al > 0.25) {
         const cgx = goalX - game.ball.pos.x;
         const cgz = centerZ - game.ball.pos.z;
         const cl = Math.hypot(cgx, cgz) || 1;
         const cNx = cgx / cl, cNz = cgz / cl;
         const latX = -cNz, latZ = cNx;
-        const side = (intent.mx / al) * latX + (intent.mz / al) * latZ;
+        side = (intent.mx / al) * latX + (intent.mz / al) * latZ;
+        if (game.audioSettings && game.audioSettings.aimAssist) {
+          side = (side >= 0 ? 1 : -1) * 0.88;
+        }
         targetZ = clamp(
           centerZ + side * (COURT.goalW - 0.7),
           -COURT.goalW + 0.55,
@@ -780,6 +816,8 @@ export class Player {
       const dz = targetZ - game.ball.pos.z;
       const dl = Math.hypot(dx, dz) || 1;
       dir = { x: dx / dl, z: dz / dl };
+      // Efecto Magnus: el lado elegido con el stick también curva la pelota.
+      curve = clamp(side * (0.06 + power * 0.14), -0.3, 0.3);
     } else {
       dir = this.forward;
       // asistencia de puntería hacia el arco rival para la IA
@@ -798,8 +836,44 @@ export class Player {
     const volley = !this.isGK && game.ball.pos.y > 0.55;
     const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1);
     const lift = (1.0 + power * 2.6) * (volley ? 1.12 : 1) + (this.isGK ? 1.6 : 0);
-    game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot' });
+    game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot', curve });
     this.kickAnim = 0.26;
+    this.lastKickAt = game.time;
+    this.stats.shots = (this.stats.shots || 0) + 1;
+  }
+
+  doHeader(game, intent = null) {
+    if (this.stunTimer > 0 || this.dead) return;
+    this.charging = false;
+    this.charge = 0;
+    this.headerCd = 0.45;
+    const goalX = this.team.attack * COURT.halfL;
+    const centerZ = clamp(-game.ball.pos.z * 0.6, -COURT.goalW + 0.55, COURT.goalW - 0.55);
+    let dir;
+    if (this.humanSlot >= 0 && intent) {
+      const al = Math.hypot(intent.mx || 0, intent.mz || 0);
+      let targetZ = centerZ;
+      if (al > 0.25) {
+        const cgx = goalX - game.ball.pos.x;
+        const cgz = centerZ - game.ball.pos.z;
+        const cl = Math.hypot(cgx, cgz) || 1;
+        const latX = -cgz / cl, latZ = cgx / cl;
+        let side = (intent.mx / al) * latX + (intent.mz / al) * latZ;
+        if (game.audioSettings && game.audioSettings.aimAssist) side = (side >= 0 ? 1 : -1) * 0.88;
+        targetZ = clamp(centerZ + side * (COURT.goalW - 0.7), -COURT.goalW + 0.55, COURT.goalW - 0.55);
+      }
+      const dx = goalX - game.ball.pos.x;
+      const dz = targetZ - game.ball.pos.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      dir = { x: dx / dl, z: dz / dl };
+    } else {
+      dir = this.forward;
+    }
+    const bicycle = game.ball.pos.y > 1.7;
+    const power = (bicycle ? 17 : 13.5) * (this.shotPower || 1);
+    const lift = bicycle ? 2.0 : -2.2;
+    game.kickBall(this, dir, power, lift, { kind: bicycle ? 'bicycle' : 'header', curve: 0 });
+    this.kickAnim = 0.3;
     this.lastKickAt = game.time;
     this.stats.shots = (this.stats.shots || 0) + 1;
   }
@@ -858,6 +932,16 @@ export class Player {
     this.tacklePower = 1 + ch * 1.15;
     this.tackleHits = 0;
     this.tackleHit = new Set();
+    const al = Math.hypot(this.aimX || 0, this.aimZ || 0);
+    if (al > 0.25) {
+      this.tackleDirX = this.aimX / al;
+      this.tackleDirZ = this.aimZ / al;
+    } else {
+      const f = this.forward;
+      this.tackleDirX = f.x;
+      this.tackleDirZ = f.z;
+    }
+    this.face = Math.atan2(this.tackleDirX, this.tackleDirZ);
     this._tackleActive = true;
     this._tackleBallHit = false;
     this.charging = false;
@@ -988,6 +1072,32 @@ export class Player {
       this.deadMark.visible = true;
       this.deadMark.position.y = 1.15 * this.bodyScale + Math.sin(this.animPhase * 2) * 0.04;
       this.animPhase += dt * 2;
+      this.hpBar.visible = false;
+      this.stamBar.visible = false;
+      parts.torso.material.emissiveIntensity = 0;
+      return;
+    }
+
+    // festejo de gol: bailecito con salto
+    if (this.celebrateTimer > 0 && this.stunTimer <= 0) {
+      parts.stars.visible = false;
+      parts.chargeRing.visible = false;
+      parts.tag.visible = false;
+      this.selectorRing.visible = false;
+      this.selectorArrow.visible = false;
+      this.coverShield.visible = false;
+      rig.playLoop('Dance_Loop', 0.12, 1.25);
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.x = 0;
+      parts.bodyGroup.position.y = damp(
+        parts.bodyGroup.position.y, Math.abs(Math.sin(this.animPhase * 4.2)) * 0.14 * this.bodyScale, 12, dt
+      );
+      rig.mixer.update(dt);
+      applyRigKick(rig, 0);
+      parts.shadow.material.opacity = 0.34;
+      parts.ring.material.opacity = 0;
       this.hpBar.visible = false;
       this.stamBar.visible = false;
       parts.torso.material.emissiveIntensity = 0;
@@ -1181,6 +1291,35 @@ export class Player {
       return;
     }
 
+    if (this.celebrateTimer > 0 && this.stunTimer <= 0) {
+      const hop = Math.abs(Math.sin(this.animPhase * 4.2));
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, hop * 0.16 * this.bodyScale, 12, dt);
+      parts.leftUpperArm.rotation.x = -2.4 + Math.sin(this.animPhase * 6) * 0.35;
+      parts.rightUpperArm.rotation.x = -2.4 - Math.sin(this.animPhase * 6) * 0.35;
+      parts.leftUpperArm.rotation.z = 0.35;
+      parts.rightUpperArm.rotation.z = -0.35;
+      parts.leftForearm.rotation.x = -0.35;
+      parts.rightForearm.rotation.x = -0.35;
+      parts.leftThigh.rotation.x = Math.sin(this.animPhase * 4.2) * 0.25;
+      parts.rightThigh.rotation.x = -Math.sin(this.animPhase * 4.2) * 0.25;
+      parts.leftShin.rotation.x = 0.2;
+      parts.rightShin.rotation.x = 0.2;
+      parts.stars.visible = false;
+      parts.chargeRing.visible = false;
+      parts.tag.visible = false;
+      this.selectorRing.visible = false;
+      this.selectorArrow.visible = false;
+      this.coverShield.visible = false;
+      parts.ring.material.opacity = 0;
+      this.hpBar.visible = false;
+      this.stamBar.visible = false;
+      parts.torso.material.emissiveIntensity = 0;
+      return;
+    }
+
     const run = clamp(speed / 6.4, 0, 1.25);
     if (speed > 0.4 && this.stunTimer <= 0) {
       this.animPhase += dt * (6.2 + speed * 1.15);
@@ -1356,6 +1495,7 @@ export class Ball {
     this.inNet = false;
     this.goalCooldown = 0;
     this.looseTimer = 0;
+    this.curve = 0;
     this.trail = null;
     this._trailT = 0;
   }
@@ -1369,6 +1509,7 @@ export class Ball {
     this.inNet = false;
     this.goalCooldown = 0;
     this.looseTimer = 0;
+    this.curve = 0;
     this.group.position.copy(this.pos);
     this.group.visible = true;
     this.mesh.rotation.set(0, 0, 0);
@@ -1384,6 +1525,18 @@ export class Ball {
     if (this.pos.y > this.radius + 0.001 || this.vel.y > 0.001) {
       this.vel.y -= 20.5 * dt;
     }
+    // Efecto (curva): aceleración perpendicular al movimiento mientras vuela
+    if (Math.abs(this.curve) > 0.001 && this.pos.y > this.radius + 0.05) {
+      const sp = Math.hypot(this.vel.x, this.vel.z);
+      if (sp > 1) {
+        const nx = this.vel.x / sp, nz = this.vel.z / sp;
+        this.vel.x += -nz * this.curve * sp * dt;
+        this.vel.z += nx * this.curve * sp * dt;
+        this.curve *= Math.exp(-0.32 * dt);
+      }
+    } else if (this.curve) {
+      this.curve *= Math.exp(-1.6 * dt);
+    }
     this.pos.addScaledVector(this.vel, dt);
 
     // piso
@@ -1393,6 +1546,7 @@ export class Ball {
         this.vel.y = -this.vel.y * 0.56;
         this.vel.x *= 0.92;
         this.vel.z *= 0.92;
+        this.curve *= 0.35;
         game.audio.bounce(clamp(Math.abs(this.vel.y) / 7, 0, 1));
         game.fx.dust(this.pos, null, 0xd4cbb8);
         if (Math.abs(this.vel.y) < 1.5) this.vel.y = 0;

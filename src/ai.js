@@ -108,11 +108,15 @@ function decideGK(p, game) {
   const onMySide = ball.pos.x * Math.sign(ogx) > -2;
   const ballDist = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
 
-  // predicción simple del cruce por la línea
-  let targetZ = clamp(ball.pos.z * 0.72, -2.15, 2.15);
+  // predicción del cruce por la línea (más precisa según dificultad/reflejos)
+  const skill = clamp(game.gkSkill ?? 0.85, 0.45, 1.15);
+  let targetZ = clamp(ball.pos.z * (0.6 + skill * 0.18), -2.15, 2.15);
   if (Math.abs(ball.vel.x) > 2 && Math.sign(ball.vel.x) === Math.sign(ogx)) {
     const t = (lineX - ball.pos.x) / ball.vel.x;
-    if (t > 0 && t < 1.4) targetZ = clamp(ball.pos.z + ball.vel.z * t, -2.25, 2.25);
+    if (t > 0 && t < 1.5) {
+      const pred = clamp(ball.pos.z + ball.vel.z * t, -2.25, 2.25);
+      targetZ = clamp(targetZ * (1 - skill) + pred * skill, -2.25, 2.25);
+    }
   }
   // achicar un poco si la pelota está cerca
   let targetX = lineX;
@@ -167,6 +171,22 @@ function decideField(p, game) {
 
   // ---------- CON PELOTA ----------
   if (iHave) {
+    // Pared / uno-dos: devolverle la pelota al compañero que la pasó y sigue corriendo
+    if (p.oneTwo && p.oneTwo.timer > 0) {
+      const passer = p.oneTwo.with;
+      p.oneTwo = null;
+      if (passer && !passer.dead && passer.teamId === p.teamId && passer !== p) {
+        const d = dist2(p.pos, passer.pos);
+        if (d > 1.6 && d < 18) {
+          int.shortPressed = true;
+          int.faceX = passer.pos.x - p.pos.x + passer.team.attack * 0.8;
+          int.faceZ = passer.pos.z - p.pos.z;
+          p.aiShootCd = 0.7;
+          return int;
+        }
+      }
+    }
+    if (p.oneTwo) p.oneTwo = null;
     const gx = attackGoalX(p);
     const distGoal = Math.hypot(gx - p.pos.x, p.pos.z);
     const pressure = opp && dist2(p.pos, opp.pos) < 2.1;
@@ -308,6 +328,14 @@ function decideField(p, game) {
         tz += (p.pos.z >= carrier.pos.z ? 1 : -1) * 2.2;
         tx -= attack * 0.8;
       }
+      // Desmarque: si un rival lo tiene cerca, abrirse al espacio libre
+      const nearOpp = nearestOpponent(game, p, 4.5);
+      if (nearOpp && dist2(p.pos, nearOpp.pos) < 2.7) {
+        const away = norm2(p.pos.x - nearOpp.pos.x, p.pos.z - nearOpp.pos.z);
+        tx += away.x * 3.0;
+        tz += away.z * 3.0;
+        if (p.stamina > 28) int.sprint = true;
+      }
     }
   }
 
@@ -378,4 +406,8 @@ export function computeAI(player, game) {
 
 export function updateAITimers(player, dt) {
   player.aiShootCd = Math.max(0, (player.aiShootCd || 0) - dt);
+  if (player.oneTwo) {
+    player.oneTwo.timer -= dt;
+    if (player.oneTwo.timer <= 0) player.oneTwo = null;
+  }
 }

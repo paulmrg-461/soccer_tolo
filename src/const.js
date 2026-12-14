@@ -275,6 +275,7 @@ export const VENUES = [
   { id: 'tuquerres', name: 'Tuquerres', full: 'TUQUERRES', sub: 'Tierra de volcanes' },
   { id: 'pichinguillo', name: 'Pichinguillo', full: 'PICHINGUILLO', sub: 'Calor de pueblo' },
   { id: 'elchochal', name: 'El Chochal', full: 'EL CHOCHAL', sub: 'Finca, guadua y fútbol' },
+  { id: 'palogrande', name: 'Palo Grande', full: 'PALO GRANDE', sub: 'La cancha del palo' },
 ];
 
 export const GOAL_PHRASES = [
@@ -399,11 +400,24 @@ export const ITEMS = {
     knock: 6, stun: 0.9, damage: 18, anim: 'poke', sound: 'rake', ballPower: 9,
     desc: 'Rastrillazo de jardín: peina al rival y le deja la pelota servida.',
   },
+  globo: {
+    id: 'globo', name: 'Globo de Agua', emoji: '💧', color: '#38bdf8',
+    uses: 2, cooldown: 0.6, range: 4.2, arc: Math.PI * 0.9,
+    knock: 5.5, stun: 0.6, damage: 8, slow: 1.5, anim: 'throw', sound: 'splash', ballPower: 7,
+    desc: 'Globo de agua: moja, empuja y deja resbaladizo al rival.',
+  },
+  bomba: {
+    id: 'bomba', name: 'Bomba de Humo', emoji: '💣', color: '#9ca3af',
+    uses: 2, cooldown: 0.7, range: 4.4, arc: Math.PI,
+    knock: 3.5, stun: 1.1, damage: 4, slow: 0.5, anim: 'throw', sound: 'smoke', ballPower: 5,
+    desc: 'Bomba de humo: nube espesa que aturde y desorienta.',
+  },
 };
 
 export const ITEM_POOL = [
   'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela',
   'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino',
+  'globo', 'bomba',
 ];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:

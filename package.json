@@ -12,7 +12,9 @@
     "serve": "python3 -m http.server 8099 --bind 127.0.0.1",
     "build:apk": "bash android/build-apk.sh",
     "build:windows": "node windows/build-windows.mjs",
-    "build:linux": "node linux/build-linux.mjs"
+    "build:linux": "node linux/build-linux.mjs",
+    "test": "node tests/smoke.mjs",
+    "build:appimage": "node linux/build-appimage.mjs"
   },
   "dependencies": {
     "three": "^0.170.0",
@@ -20,6 +22,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "@electron/packager": "^20.3.1"
+    "@electron/packager": "^20.3.1",
+    "puppeteer-core": "^26.1.0"
   }
 }

@@ -1,0 +1,248 @@
+// ============================================================
+//  Pruebas de humo de TOLO CALLEJERO 3D (sin Android/Windows físico)
+//  Uso: npm test  (requiere Chromium/Chrome y npm install)
+// ============================================================
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const rel = urlPath === '/' ? '/index.html' : urlPath;
+  const file = path.join(ROOT, rel);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404); res.end('not found'); return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}`;
+const chrome = process.env.CHROMIUM_PATH || ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p));
+if (!chrome) { console.error('No se encontró Chromium/Chrome. Configurá CHROMIUM_PATH.'); process.exit(1); }
+
+const browser = await puppeteer.launch({
+  executablePath: chrome,
+  headless: 'new',
+  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--autoplay-policy=no-user-gesture-required'],
+});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const errors = [];
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  · ' + detail : ''}`);
+  if (!ok) process.exitCode = 1;
+}
+async function openPage(query = '?low=1&t=' + Date.now()) {
+  const p = await browser.newPage();
+  await p.setViewport({ width: 1200, height: 760 });
+  p.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+  p.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().includes('Permissions policy') && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text());
+  });
+  await p.goto(base + '/index.html' + query, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await p.waitForFunction('window.__TOLO__ && window.__TOLO__.game', { timeout: 40000 });
+  await sleep(300);
+  return p;
+}
+
+// 1) Arranque, carga, estadios y modos
+let p = await openPage();
+const boot = await p.evaluate(() => ({
+  loadingHidden: document.getElementById('loading').classList.contains('hidden'),
+  venues: [...document.querySelectorAll('[data-setting="venue"]')].map((b) => b.dataset.value),
+  modes: [...document.querySelectorAll('[data-setting="mode"]')].map((b) => b.dataset.value),
+  records: !!document.getElementById('records'),
+  netBtn: !!document.getElementById('netBtn'),
+}));
+check('arranque y pantalla de carga', boot.loadingHidden);
+check('8 estadios incluye Palo Grande', boot.venues.length === 8 && boot.venues.includes('palogrande'));
+check('modos incluye Entrenamiento', boot.modes.includes('practice'));
+check('panel de récords y botón de red', boot.records && boot.netBtn);
+
+// 2) Palo Grande + entrenamiento + frase
+await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  window.__said = [];
+  game.audio.voice.say = (text) => { window.__said.push(text); return true; };
+  game.setGameMode('practice', false);
+  game.setVenue('palogrande', false);
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch();
+});
+const paloStart = await p.evaluate(() => ({
+  venue: window.__TOLO__.game.venue,
+  banner: document.getElementById('bannerText').textContent,
+  said: window.__said.slice(),
+}));
+check('Palo Grande carga en arena', paloStart.venue === 'palogrande');
+check('frase “le gusta jugar en el Palo Grande”', paloStart.banner.includes('le gusta jugar en el Palo Grande') && paloStart.said.some((s) => s.includes('le gusta jugar en el Palo Grande')), paloStart.banner);
+const practice = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, renderer } = T;
+  renderer.setAnimationLoop(null);
+  T.step(4.4);
+  const humanTeam = game.humanEntries[0].team;
+  const enemies = game.players.filter((p) => p.teamId !== humanTeam && !p.isGK);
+  return {
+    state: game.state, mode: game.gameMode, matchTime: game.matchTime,
+    clock: document.getElementById('clock').textContent, clockCls: document.getElementById('clock').className,
+    passive: enemies.every((p) => p.aiIntent && p.aiIntent.mx === 0 && p.aiIntent.mz === 0),
+  };
+});
+check('modo entrenamiento sin reloj', practice.state === 'play' && practice.mode === 'practice' && practice.matchTime === 0 && practice.clock === 'PRÁCTICA' && !practice.clockCls.includes('clock-low'));
+check('rivales de campo pasivos en entrenamiento', practice.passive);
+
+// 3) Mecánicas: efecto, cabezazo, globo, festejo
+const mech = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  const pl = game.humanEntries[0].player;
+  const enemy = game.players.find((p) => p.teamId !== pl.teamId && !p.isGK);
+  game.ball.reset(); game.ball.pos.set(0, 1.2, 0); game.ball.vel.set(0, 0, 0);
+  game.kickBall(pl, { x: 1, z: 0 }, 18, 2, { curve: 0.3 });
+  T.step(0.25);
+  const curve = { velZ: +game.ball.vel.z.toFixed(2), curve: +game.ball.curve.toFixed(3) };
+  enemy.dead = false; enemy.hp = enemy.maxHp; enemy.stunTimer = 0; enemy.slowTimer = 0;
+  enemy.place(1.6, 0, 0);
+  pl.place(0, 0, Math.PI / 2); pl.aimX = 0; pl.aimZ = 0;
+  game.useItem(pl, 'globo', 0.8);
+  const globo = { slow: +enemy.slowTimer.toFixed(2), hp: Math.round(enemy.hp) };
+  pl.headerCd = 0; pl.charging = false;
+  game.ball.pos.set(0.6, 1.35, 0); game.ball.vel.set(0, 0, 0); game.ball.lastKick = null;
+  pl.update(1 / 60, game, { mx: 0, mz: 0, shootHeld: false, shootPressed: true, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false });
+  const header = { kicked: game.ball.lastKick === pl, velY: +game.ball.vel.y.toFixed(2) };
+  pl.place(-10, 0, Math.PI / 2); game.ball.lastTouch = pl; game.state = 'play';
+  game.scoreGoal(pl.teamId);
+  T.step(0.2);
+  const cel = { timer: +pl.celebrateTimer.toFixed(2), anim: pl.rig?.currentName || null };
+  return { curve, globo, header, cel };
+});
+check('efecto Magnus curva la pelota', mech.curve.velZ > 0.3 && mech.curve.curve > 0);
+check('globo de agua moja y frena', mech.globo.slow > 0.5 && mech.globo.hp < 100);
+check('cabezazo remata pelota aérea', mech.header.kicked && mech.header.velY < 0);
+check('festejo de gol con Dance_Loop', mech.cel.timer > 0 && mech.cel.anim === 'Dance_Loop', mech.cel.anim);
+
+// 4) Perro: escapa con pelota, muere con sartén y suena chillido
+const dog = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.state = 'play';
+  const pl = game.humanEntries[0].player;
+  for (const o of game.players) { if (o !== pl) o.stunTimer = 999; }
+  pl.place(0, 0, -10.5);
+  game.spawnDog();
+  const d = game.dog; d.stunTimer = 0; d.speed = 5.5; d.x = 0; d.z = 0;
+  game.ball.pos.set(0, 0.225, 0); game.ball.vel.set(0, 0, 0); game.ball.lastKick = null;
+  game.dogGrab();
+  let t = 0;
+  while (d.carrying && t < 5) { T.step(0.1); t += 0.1; }
+  const escape = { t: +t.toFixed(1), carrying: d.carrying, active: d.active, ballV: +game.ball.vel.length().toFixed(2) };
+  let yelps = 0;
+  game.audio.unlock();
+  const origYelp = game.audio.dogYelp.bind(game.audio);
+  game.audio.dogYelp = (...a) => { yelps++; return origYelp(...a); };
+  game.spawnDog();
+  const d2 = game.dog; d2.x = 0; d2.z = 0; d2.stunTimer = 0; d2.hp = d2.maxHp;
+  game.ball.pos.set(0, 0.225, 0); game.ball.vel.set(0, 0, 0); game.dogGrab();
+  game.hitDog(d2, pl, 'sarten', 1, 0, 1);
+  return { maxHp: d2.maxHp, escape, killed: d2.dead, dropped: !d2.carrying, yelps };
+});
+check('perro escapa y no traba la pelota', dog.escape.carrying === false && dog.escape.t < 5 && dog.escape.ballV > 1);
+check('perro fácil de matar (32 vida, sartén)', dog.maxHp === 32 && dog.killed && dog.dropped);
+check('chillido al golpear al perro', dog.yelps === 1);
+await p.close();
+
+// 5) Ajustes, remap, récords y navegación
+p = await openPage();
+await p.evaluate(() => { window.__TOLO__.renderer.setAnimationLoop(null); });
+await p.click('#settingsBtn');
+await sleep(120);
+await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown');
+const navFocus = await p.evaluate(() => window.__TOLO__.ui.settingsFocus);
+await p.evaluate(() => {
+  const change = (id, val) => { const el = document.getElementById(id); el.checked = val; el.dispatchEvent(new Event('change', { bubbles: true })); };
+  const input = (id, val) => { const el = document.getElementById(id); el.value = String(val); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  change('optColorblind', true); change('optReduceMotion', true); change('optLefty', true); change('optAimAssist', true); change('optBattery', true); change('optFps', true);
+  input('touchSize', 130); input('touchOpacity', 55);
+  document.getElementById('remapBtn').click();
+});
+await sleep(120);
+await p.click('.remap-key[data-action="short"]');
+await sleep(80);
+await p.keyboard.press('k');
+await sleep(100);
+const settings = await p.evaluate(() => ({
+  remapOpen: window.__TOLO__.ui.remapOpen,
+  short: window.__TOLO__.game.keyRemaps[0]?.short,
+  bodyCls: document.body.className,
+  scale: getComputedStyle(document.documentElement).getPropertyValue('--touch-scale').trim(),
+  aim: window.__TOLO__.game.audioSettings.aimAssist,
+  battery: window.__TOLO__.game.audioSettings.batterySaver,
+  pr: window.__TOLO__.renderer.getPixelRatio(),
+}));
+check('navegación de ajustes con teclado', navFocus === 2, 'focus=' + navFocus);
+check('modo alto contraste/zurdo/reducir movimiento', settings.bodyCls.includes('colorblind') && settings.bodyCls.includes('lefty') && settings.bodyCls.includes('reduce-motion'));
+check('tamaño táctil y asistencia de tiro', settings.scale === '1.3' && settings.aim === true);
+check('ahorro de batería baja pixel ratio', settings.battery === true && settings.pr === 1);
+check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
+await p.evaluate(() => { document.getElementById('remapDone').click(); document.getElementById('settingsDone').click(); });
+const rec = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.6);
+  const humanTeam = game.humanEntries[0].team;
+  game.score = humanTeam === 0 ? [3, 1] : [1, 3];
+  game.endMatch();
+  return { records: { ...game.records }, text: document.getElementById('records').textContent };
+});
+check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
+await p.close();
+
+// 6) Multijugador local de demostración (host + invitado)
+const host = await openPage();
+const client = await openPage();
+await host.evaluate(() => { const T = window.__TOLO__; T.renderer.setAnimationLoop(null); T.game.setVenue('palogrande', false); T.net.hostLan(8765); });
+await sleep(200);
+await client.evaluate(() => { const T = window.__TOLO__; T.renderer.setAnimationLoop(null); T.net.joinLan('demo'); });
+await sleep(350);
+const connected = await host.evaluate(() => window.__TOLO__.net.connected) && await client.evaluate(() => window.__TOLO__.net.connected);
+await host.evaluate(() => window.__TOLO__.net.startHostMatch());
+for (let i = 0; i < 26; i++) {
+  await host.evaluate(() => window.__TOLO__.step(0.15));
+  await sleep(15);
+  await client.evaluate(() => window.__TOLO__.step(0.15));
+  await sleep(10);
+}
+const netState = await host.evaluate(() => {
+  const g = window.__TOLO__.game;
+  return { state: g.state, netHost: g.netHost, remoteSlot: g.humanEntries.some((e) => e.slot === 1), venue: g.venue };
+}).then(async (h) => ({ host: h, client: await client.evaluate(() => ({ state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient, venue: window.__TOLO__.game.venue })) }));
+check('conexión red local host/invitado', connected);
+check('partida en red sincronizada', netState.host.state === 'play' && netState.client.state === 'play' && netState.host.netHost && netState.client.netClient && netState.client.venue === 'palogrande');
+const beforePos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
+await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true })));
+for (let i = 0; i < 6; i++) {
+  await client.evaluate(() => window.__TOLO__.step(0.05)); await sleep(25);
+  await host.evaluate(() => window.__TOLO__.step(0.05)); await sleep(15);
+}
+await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })));
+const afterPos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
+check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[1] - afterPos[1]) > 0.1));
+await host.evaluate(() => window.__TOLO__.net.stop(true));
+await sleep(200);
+const clientAfter = await client.evaluate(() => ({ state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient }));
+check('cortar red vuelve al menú', clientAfter.state === 'menu' && !clientAfter.netClient);
+await host.close(); await client.close();
+
+check('sin errores de consola/página', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close();
+server.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} pruebas OK`);
+process.exit(failed.length ? 1 : 0);

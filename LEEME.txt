@@ -30,6 +30,10 @@ LINUX (APP NATIVA INSTALABLE, SIN NAVEGADOR)
 - Tambien podes probarla sin instalar con: ./app/tolo-callejero-3d
 - F11 alterna pantalla completa/ventana.
 - Desinstalar: bash ~/.local/share/tolo-callejero-3d/uninstall.sh
+- Tambien hay paquete .deb: linux/tolo-callejero-3d_1.0.0_amd64.deb
+  (sudo apt install ./tolo-callejero-3d_1.0.0_amd64.deb o sudo dpkg -i)
+  y AppImage portable: linux/TOLO-CALLEJERO-3D-x86_64.AppImage
+  (chmod +x y ejecutar; si no hay FUSE usar --appimage-extract-and-run).
 
 ANDROID (APK)
 - Hay un APK listo en: apk/TOLO-CALLEJERO.apk
@@ -38,6 +42,23 @@ ANDROID (APK)
 - No necesita internet. Arranca en horizontal y con controles tactiles.
 - La voz en espanol usa el TTS nativo del telefono (funciona dentro del APK).
 - Atras: pausa. Atras otra vez en menos de 2 segundos: sale.
+- APK firmado como release con la clave estable del proyecto.
+- En Ajustes se puede tamañar/opacidad de controles tactiles, modo zurdo,
+  asistencia de tiro, ahorro de bateria, mostrar FPS y vibracion.
+
+JUGAR EN RED EN ANDROID (WIFI O BLUETOOTH)
+- Desde el menu JUGAR EN RED dos celulares pueden jugar un partido:
+  HOST = P1 (equipo A), INVITADO = P2 (equipo B).
+- WiFi/local: conecta ambos al mismo WiFi. Uno toca
+  JUGAR EN RED > WIFI/LAN > CREAR PARTIDA (HOST) y lee su IP local
+  (ej. 192.168.1.23:8765). El otro escribe esa IP y toca UNIRSE.
+  Cuando conectan, el host toca INICIAR PARTIDA EN RED.
+- Bluetooth: empareja ambos celulares en Ajustes de Android > Bluetooth.
+  Uno toca CREAR PARTIDA (BLUETOOTH); el otro toca BUSCAR EMPAREJADOS
+  y elige el dispositivo del host.
+- Es red local (misma WiFi o Bluetooth), no internet entre redes distintas.
+- En Android 12+ acepta el permiso de Bluetooth al abrir la app.
+- Si se corta la conexion, ambos vuelven al menu.
 
 CÓMO JUGAR EN WINDOWS SIN INSTALAR (ALTERNATIVA)
 1. Descomprimí esta carpeta si vino en ZIP.
@@ -67,7 +88,16 @@ JUGADORES
   afros, pelo liso, pelo largo, calvos y con entradas, y cuerpos flacos,
   normales y gordos. Los modelos y animaciones son CC0 de Quaternius.
 - Los objetos tambien son modelos 3D detallados (martillo, extintor, silla,
-  sarten con huevo frito, pepino, manguera, rastrillo, etc.).
+  sarten con huevo frito, pepino, manguera, rastrillo, globo de agua,
+  bomba de humo, etc.).
+- En Palo Grande el comentarista dice: "A [jugador] le gusta jugar en el Palo Grande".
+- Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
+  ataja y los caidos vuelven solos a los 2.2 segundos.
+- Récords locales en el menu: partidos, victorias, goles, mejor racha y copas.
+- Ajustes ampliados: asistencia de tiro, ahorro de bateria, mostrar FPS,
+  vibracion, alto contraste, reducir movimiento, controles tactiles
+  (tamaño/opacidad/modo zurdo), remapear teclas P1-P4 y borrar récords.
+  Se navegan con teclado (flechas/Enter) o mando (stick/A/B).
 - Si dejás atrás a un rival con la pelota, el comentarista grita
   "Oleee Meloyo"; si el rival es chico, "Olee Meloyito".
 - Se vale todo en este sándwich de salchicha: no hay faltas,
@@ -82,10 +112,10 @@ JUGADORES
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
-- Antes de JUGAR elegí modo (AMISTOSO o COPA), estadio, clima (NOCHE,
-  LLUVIA, ATARDECER o AUTO), duración (2, 3 o 5 minutos) y dificultad
-  (Fácil, Normal o Duro). Se guarda para la próxima vez.
-- Hay 7 estadios de barrio para elegir en ESTADIO:
+- Antes de JUGAR elegí modo (AMISTOSO, COPA o ENTRENAMIENTO), estadio,
+  clima (NOCHE, LLUVIA, ATARDECER o AUTO), duración (2, 3 o 5 minutos) y
+  dificultad (Fácil, Normal o Duro). Se guarda para la próxima vez.
+- Hay 8 estadios de barrio para elegir en ESTADIO:
     MercaYork    rascacielos, taxis y deli 24h
     PopaYork     ciudad blanca, iglesia y pan de bono
     Caucanistan  montañas y casas de colores
@@ -93,8 +123,9 @@ JUGADORES
     Tuquerres    tierra de volcanes y nevado
     Pichinguillo casas de madera junto al río, palmas y pescao frito
     El Chochal   finca, guadua, vacas y colinas verdes
-  Cada uno tiene su propia cancha, mural, carteles, fondo 3D y nombre
-  en el marcador. El estadio elegido se guarda y se ve en el HUD.
+    Palo Grande  el arbol y palo gigante, la cancha del palo
+  Cada uno tiene su propia cancha, mural, carteles, fondo 3D, sonidos
+  de ambiente y nombre en el marcador. El estadio se guarda y se ve en el HUD.
 - COPA DEL BARRIO: torneo de 4 equipos con semifinal y final.
   El rival de cada ronda se sortea y se muestra en el menú; si ganás
   pasás a la siguiente ronda y al final podés jugar una copa nueva.
@@ -140,20 +171,23 @@ JUGADORES
   LT/LB sigue cambiando de jugador a mano.
 
 CONTROLES XBOX (MODO FIFA)
-  X .......... Disparar. Mantener = cargar más potencia.
-               Abajo aparece la barra: SUAVE, MEDIO, DURO o BOMBAZO.
+  X .......... Disparar. Mantener = cargar más potencia y efecto (la pelota
+               se curva). Abajo aparece la barra: SUAVE, MEDIO, DURO o BOMBAZO.
                Mové el stick para apuntar a un palo y soltá para patear.
+               Con la pelota en el aire: toque rápido = CABEZAZO o CHILENA.
                Sin pelota: CUBRIRSE (recibís menos daño y empuje).
-  A .......... Pase corto al compañero hacia donde apuntás.
+  A .......... Pase corto al compañero hacia donde apuntás. Si es IA,
+               te devuelve la PARED / uno-dos si seguís corriendo.
                Un anillo de tu color marca al receptor.
   Y .......... Pase largo / pase filtrado.
                Mantener Y SIN pelota: SALE EL ARQUERO de tu equipo.
   B .......... Centro con pelota.
                Sin pelota: golpe con el objeto que tengas.
-               Mantener B: planchazo brutal o guascazo con objeto
-               (tarda más, pega muchísimo más fuerte).
+               Mantener B: planchazo brutal o guascazo con objeto; el stick
+               elige la dirección de la barrida (se ve un cono en el piso).
   RT ......... Sprint.
   LT ......... Defendiendo: cambiar al compañero más cercano a la pelota.
+               Si la pelota está cerca de tu área también toma al arquero.
                Con pelota: amague rápido hacia donde apuntás (gasta stamina).
   LT + RT .... Mantener un ratico: pedo con humo verde que aleja y
                frena a los rivales. Recarga de 6 segundos y frases
@@ -165,11 +199,15 @@ AYUDAS EN PANTALLA
   elegir el palo y soltá para patear.
 - Al cargar B aparece un cono en el piso con el alcance y direccion
   del objeto que tenés o de la plancha.
+- Al cargar X la mira del arco se mueve con el stick; con ASISTENCIA DE
+  TIRO activada el disparo snapea al palo elegido.
+- El disparo cargado tiene efecto Magnus real y comba.
 - Si apretás pase o plancha justo antes de salir de un aturdimiento,
   el juego lo guarda 0.18s y lo ejecuta al recuperarte.
 - Si pasás a un rival con el amague, recuperás 8 de aire.
 
 TECLADO (4 jugadores)
+  (Las teclas de P1-P4 se pueden remapear en Ajustes > REMAPEAR TECLAS.)
   P1: WASD + ESPACIO(X) + E(A) + R(Y) + Q(B) + SHIFT + F(cambiar)
   P2: FLECHAS + .(X) + ,(A) + RSHIFT(Y) + /(B) + RCTRL + \(cambiar)
   P3: IJKL + U(X) + O(A) + Y(Y) + P(B) + H + N(cambiar)
@@ -207,7 +245,8 @@ REGLAS
 OBJETOS (se recogen caminando)
   Martillo, cadena, extintor, silla, casco, palo, taser, mortadela,
   chancla, ladrillo, pescado, sartén, manguera, rastrillo,
-  bolillo de tombo (macana) y pepino cohombro grande.
+  bolillo de tombo (macana), pepino cohombro grande, globo de agua
+  y bomba de humo.
   Cada objeto pega distinto: silla, ladrillo y sartén son los más
   brutos; chancla y manguera son rápidos y suaves. La mortadela
   se tira a distancia y rebota en las patas. Con la chancla el
@@ -220,6 +259,8 @@ OBJETOS (se recogen caminando)
   - Casco: aguanta un golpe y te deja cabecear.
   - Palo: alcance largo.
   - Taser: electrocución por un instante (bueno, dos).
+  - Globo de agua: moja, empuja y deja lento al rival.
+  - Bomba de humo: nube espesa que aturde a los rivales.
 
 VIDA Y CAÍDOS
 - Los golpes acumulan daño. Cuando la vida llega a 0, el jugador
@@ -233,8 +274,11 @@ CÁMARA Y SONIDO
 - C: cambia entre CALLE / FIFA STREET / TV.
 - M: silencia o prende el sonido.
 - ESC o START: pausa.
-- En AJUSTES (menú o pausa) regulás música, efectos y voz,
-  y activás o apagás sangre, partículas/humo y sacudida de cámara.
+- En AJUSTES (menú o pausa) regulás música, efectos y voz, sangre,
+  partículas/humo, sacudida de cámara, asistencia de tiro, ahorro de
+  batería, mostrar FPS, vibración, alto contraste (daltonismo),
+  reducir movimiento, tamaño/opacidad táctil, modo zurdo, remapeo de
+  teclas P1-P4 y borrar récords. Se navegan con teclado o mando.
   Los botones PROBAR SONIDO y PROBAR VOZ sirven para verificar el audio.
   En Linux, si el sistema no tiene voces, el juego usa una voz
   interna en español (meSpeak) automáticamente.
@@ -246,8 +290,15 @@ BANDAS / EXTRAS
   avisa con frases como "¡Se metió el Pájaro Quema Maíz!".
 - En momentos picantes se mete un pelado a la cancha: se le puede pegar
   y queda tirado estorbando.
-- Los compañeros IA hacen corridas de apoyo y se abren para el pase.
-- El arquero IA intenta jugar corto si no lo presionan y suma atajadas.
+- Los compañeros IA hacen corridas de apoyo, se desmarcan y hacen paredes.
+- El arquero IA intenta jugar corto si no lo presionan, predice el disparo
+  según la dificultad y suma atajadas.
+- La dificultad se adapta: ganando por 2 la IA se pone un poco más dura;
+  perdiendo por 2 se relaja.
+- El goleador y un compañero festejan con un baile antes de la repetición;
+  el MVP aparece al final.
+- Cada estadio tiene sus sonidos de ambiente (tráfico, campanas, río,
+  fiesta, vientos, vacas/gallos y brisa del Palo Grande).
 - El comentarista canta atajadas, bajas y objetos agarrados.
 - También puede decir "¡Cristo Lolaver!", "¡Verdad de Cristo!"
   o "¡Un diablo se cayó al agua!".

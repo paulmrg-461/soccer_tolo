@@ -21,6 +21,70 @@ MOVE_CODES.add('KeyR');
 
 const DEADZONE = 0.18;
 const CURVE = 1.25;
+const DEFAULT_KEYMAPS = KEYMAPS.map((km) => ({ ...km }));
+const REMAP_ACTIONS = ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'switch'];
+
+function rebuildMoveCodes() {
+  MOVE_CODES.clear();
+  for (const km of KEYMAPS) {
+    for (const k of ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'switch', 'join']) {
+      if (km[k]) MOVE_CODES.add(km[k]);
+    }
+  }
+  for (const c of ['Enter', 'NumpadEnter', 'Escape', 'KeyP', 'KeyM', 'KeyC', 'KeyR', 'KeyH']) MOVE_CODES.add(c);
+}
+
+export function keyLabel(code) {
+  if (!code) return '—';
+  const map = {
+    Space: 'ESPACIO', ShiftLeft: 'LSHIFT', ShiftRight: 'RSHIFT', ControlLeft: 'LCTRL', ControlRight: 'RCTRL',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', NumpadAdd: 'NUM+', NumpadEnter: 'NUM ENTER',
+    Enter: 'ENTER', Tab: 'TAB', AltLeft: 'LALT', AltRight: 'RALT', CapsLock: 'CAPS', Backspace: 'BACKSPACE',
+  };
+  if (map[code]) return map[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'NUM' + code.slice(6);
+  return code.toUpperCase();
+}
+
+export function applyKeyRemaps(remaps = {}) {
+  for (const km of KEYMAPS) {
+    const orig = DEFAULT_KEYMAPS[KEYMAPS.indexOf(km)];
+    for (const action of REMAP_ACTIONS) if (orig[action]) km[action] = orig[action];
+    km.join = km.shoot;
+    km.shootLabel = keyLabel(km.shoot);
+    km.shortLabel = keyLabel(km.short);
+    km.longLabel = keyLabel(km.long);
+    km.crossLabel = keyLabel(km.cross);
+    km.sprintLabel = keyLabel(km.sprint);
+    km.switchLabel = keyLabel(km.switch);
+  }
+  for (const [slotKey, map] of Object.entries(remaps || {})) {
+    const slot = Number(slotKey);
+    const km = KEYMAPS[slot];
+    if (!km || !map || typeof map !== 'object') continue;
+    for (const action of REMAP_ACTIONS) {
+      if (typeof map[action] === 'string' && map[action]) km[action] = map[action];
+    }
+    km.join = km.shoot;
+    km.shootLabel = keyLabel(km.shoot);
+    km.shortLabel = keyLabel(km.short);
+    km.longLabel = keyLabel(km.long);
+    km.crossLabel = keyLabel(km.cross);
+    km.sprintLabel = keyLabel(km.sprint);
+    km.switchLabel = keyLabel(km.switch);
+  }
+  rebuildMoveCodes();
+}
+
+export function resetKeyRemaps() {
+  applyKeyRemaps({});
+}
+
+export function getDefaultKeymap(slot) {
+  return { ...DEFAULT_KEYMAPS[slot] };
+}
 
 export function detectTouch() {
   try {
@@ -62,6 +126,8 @@ export class InputManager {
     this.pauseEdge = false;
     this.anyShootEdge = false;
     this.joinEnabled = true;
+    this.rumbleEnabled = true;
+    this.remoteInputs = {};
 
     this._onKeyDown = (e) => {
       const code = e.code;
@@ -232,8 +298,46 @@ export class InputManager {
     this.touchJust.clear();
   }
 
+  setRemoteInput(slot, data) {
+    if (!data) { delete this.remoteInputs[slot]; return; }
+    this.remoteInputs[slot] = data;
+  }
+
+  clearRemoteInput(slot) {
+    delete this.remoteInputs[slot];
+  }
+
   // Acción cruda de un slot (0..3). Devuelve intención neutral si está libre.
   get(slot) {
+    // Entrada remota (multijugador en red): el host recibe los botones del invitado
+    const rem = this.remoteInputs[slot];
+    if (rem) {
+      const prev = this._remotePrev && this._remotePrev[slot] || {};
+      const out = {
+        mx: clamp(Number(rem.mx) || 0, -1, 1),
+        mz: clamp(Number(rem.mz) || 0, -1, 1),
+        moveLen: Math.min(1, Math.hypot(Number(rem.mx) || 0, Number(rem.mz) || 0)),
+        shootHeld: !!rem.shootHeld,
+        shootPressed: !!rem.shootHeld && !prev.shootHeld,
+        shortPressed: !!rem.shortPressed,
+        longPressed: !!rem.longPressed,
+        longHeld: !!rem.longHeld,
+        crossPressed: !!rem.crossPressed,
+        crossHeld: !!rem.crossHeld,
+        itemPressed: !!rem.itemPressed,
+        sprint: !!rem.sprint,
+        switchPressed: !!rem.switchPressed,
+        switchHeld: !!rem.switchHeld,
+        isPad: false,
+        isRemote: true,
+      };
+      if (!this._remotePrev) this._remotePrev = {};
+      this._remotePrev[slot] = {
+        shootHeld: out.shootHeld, shortPressed: out.shortPressed, longPressed: out.longPressed,
+        crossPressed: out.crossPressed, switchPressed: out.switchPressed,
+      };
+      return out;
+    }
     const s = this.slots[slot];
     const out = {
       mx: 0, mz: 0, moveLen: 0,
@@ -316,6 +420,7 @@ export class InputManager {
   get anyShootPressed() { return this.anyShootEdge; }
 
   rumble(slot, weak = 0.4, strong = 0.3, ms = 120) {
+    if (this.rumbleEnabled === false) return;
     const s = this.slots[slot];
     if (!s || s.type !== 'pad') return;
     const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];

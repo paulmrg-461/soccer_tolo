@@ -1,0 +1,346 @@
+// ============================================================
+//  Multijugador local: WiFi/LAN (TCP) y Bluetooth (RFCOMM) en Android
+//  El host corre la simulación y manda snapshots; el invitado manda inputs.
+//  En navegador/escritorio se usa un canal local de demostración (BroadcastChannel).
+// ============================================================
+export const NET_PORT = 8765;
+const DEMO_CHANNEL = 'tolo-net-demo-v1';
+
+export class NetManager {
+  constructor(game) {
+    this.game = game;
+    this.role = null;          // 'host' | 'join'
+    this.transport = null;     // 'lan' | 'bt' | 'demo'
+    this.connected = false;
+    this.status = 'DESCONECTADO';
+    this.bridge = (typeof window !== 'undefined' && window.AndroidNet) ? window.AndroidNet : null;
+    this.bc = null;
+    this.snapTimer = 0;
+    this.inputTimer = 0;
+    this.localSlot = 0;
+    this.remoteSlot = 1;
+    this._pend = this._blankInput();
+    this._closing = false;
+    this.onStatus = null;
+    this.onConnected = null;
+    if (this.bridge) {
+      window.__TOLO_NET_EMIT__ = (event, data) => this._onBridgeEvent(event, data);
+    }
+  }
+
+  _blankInput() {
+    return {
+      mx: 0, mz: 0, shootHeld: false, shootPressed: false,
+      shortPressed: false, longPressed: false, longHeld: false,
+      crossPressed: false, crossHeld: false, itemPressed: false,
+      sprint: false, switchPressed: false, switchHeld: false,
+    };
+  }
+
+  isAndroid() { return !!this.bridge; }
+
+  localIp() {
+    // En Android se usa el puente nativo; en navegador la IP no es un servidor TCP real
+    if (this.bridge) {
+      try { return this.bridge.getLocalIp?.() || '---'; } catch (e) { return '---'; }
+    }
+    return 'DEMO LOCAL';
+  }
+
+  listBt() {
+    if (!this.bridge) return [];
+    try { return JSON.parse(this.bridge.listPairedBluetooth?.() || '[]'); } catch (e) { return []; }
+  }
+
+  setStatus(text) {
+    this.status = text;
+    this.onStatus?.(text);
+    this.game?.ui?.setNetStatus?.(text);
+  }
+
+  _sendRaw(obj) {
+    const line = JSON.stringify(obj);
+    if (this.bridge) {
+      try { this.bridge.send(line); } catch (e) { this.setStatus('ERROR AL ENVIAR'); }
+      return;
+    }
+    if (this.bc) this.bc.postMessage(obj);
+  }
+
+  send(obj) { this._sendRaw(obj); }
+
+  hostLan(port = NET_PORT) {
+    this._closeTransport();
+    this.role = 'host';
+    this.transport = 'lan';
+    this.connected = false;
+    this._closing = false;
+    if (this.bridge) {
+      try { this.bridge.startLanServer(port); this.setStatus(`ESCUCHANDO EN WIFI · PUERTO ${port}`); }
+      catch (e) { this.setStatus('ERROR WIFI: ' + (e?.message || e)); }
+    } else {
+      this._startDemoHost();
+      this.setStatus('DEMO LOCAL: ESPERANDO OTRA PESTAÑA...');
+    }
+    this.game?.ui?.onNetConnected?.();
+  }
+
+  joinLan(addr) {
+    let host = String(addr || '').trim();
+    let port = NET_PORT;
+    if (!host) { this.setStatus('ESCRIBÍ LA IP DEL HOST'); return; }
+    if (host.includes(':')) {
+      const idx = host.lastIndexOf(':');
+      const p = parseInt(host.slice(idx + 1), 10);
+      if (p > 0 && p < 65536) port = p;
+      host = host.slice(0, idx);
+    }
+    this._closeTransport();
+    this.role = 'join';
+    this.transport = 'lan';
+    this.connected = false;
+    this._closing = false;
+    if (this.bridge) {
+      try { this.bridge.connectLan(host, port); this.setStatus(`CONECTANDO A ${host}:${port}...`); }
+      catch (e) { this.setStatus('ERROR WIFI: ' + (e?.message || e)); }
+    } else {
+      this._startDemoJoin();
+      this.setStatus('DEMO LOCAL: CONECTANDO...');
+    }
+  }
+
+  hostBt() {
+    if (!this.bridge) { this.setStatus('BLUETOOTH DISPONIBLE SOLO EN EL APK ANDROID'); return; }
+    this._closeTransport();
+    this.role = 'host';
+    this.transport = 'bt';
+    this.connected = false;
+    this._closing = false;
+    try { this.bridge.startBluetoothServer(); this.setStatus('ESCUCHANDO BLUETOOTH...'); }
+    catch (e) { this.setStatus('ERROR BLUETOOTH: ' + (e?.message || e)); }
+  }
+
+  joinBt(address) {
+    if (!this.bridge) { this.setStatus('BLUETOOTH DISPONIBLE SOLO EN EL APK ANDROID'); return; }
+    this._closeTransport();
+    this.role = 'join';
+    this.transport = 'bt';
+    this.connected = false;
+    this._closing = false;
+    try { this.bridge.connectBluetooth(address); this.setStatus('CONECTANDO POR BLUETOOTH...'); }
+    catch (e) { this.setStatus('ERROR BLUETOOTH: ' + (e?.message || e)); }
+  }
+
+  _startDemoHost() {
+    try {
+      this.bc = new BroadcastChannel(DEMO_CHANNEL);
+      this.bc.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'discover') { this.bc?.postMessage({ type: 'host', role: 'host' }); return; }
+        if (msg.type === 'join') {
+          this.bc?.postMessage({ type: 'welcome' });
+          this._opened();
+          return;
+        }
+        this._onLine(msg);
+      };
+    } catch (e) { this.setStatus('SIN SOPORTE DE RED LOCAL EN ESTE NAVEGADOR'); }
+  }
+
+  _startDemoJoin() {
+    try {
+      this.bc = new BroadcastChannel(DEMO_CHANNEL);
+      this.bc.onmessage = (e) => {
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'host') {
+          if (!this.connected) this.bc?.postMessage({ type: 'join' });
+          return;
+        }
+        if (msg.type === 'welcome') {
+          if (!this.connected) this._opened();
+          return;
+        }
+        if (msg.type === 'hostLeft') { this._handleDisconnect('HOST DESCONECTADO'); return; }
+        this._onLine(msg);
+      };
+      setTimeout(() => { if (!this.connected) this.bc?.postMessage({ type: 'join' }); }, 120);
+    } catch (e) { this.setStatus('SIN SOPORTE DE RED LOCAL EN ESTE NAVEGADOR'); }
+  }
+
+  _onBridgeEvent(event, data) {
+    if (event === 'open') {
+      this._opened();
+    } else if (event === 'line') {
+      try { this._onLine(JSON.parse(data)); } catch (e) { /* línea inválida */ }
+    } else if (event === 'status') {
+      this.setStatus(String(data || ''));
+    } else if (event === 'error') {
+      this.setStatus('ERROR: ' + (data || 'RED'));
+    } else if (event === 'closed') {
+      if (!this._closing) this._handleDisconnect(this.role === 'host' ? 'RIVAL DESCONECTADO' : 'HOST DESCONECTADO');
+    }
+  }
+
+  _opened() {
+    if (this.connected) return;
+    this.connected = true;
+    if (this.role === 'join') this.send({ type: 'hello', name: 'TOLO' });
+    this.setStatus(this.role === 'host' ? 'RIVAL CONECTADO · LISTO PARA INICIAR' : 'CONECTADO · ESPERANDO AL HOST...');
+    this.onConnected?.();
+    this.game?.ui?.onNetConnected?.();
+  }
+
+  _handleDisconnect(reason) {
+    const wasInNet = this.game && (this.game.netHost || this.game.netClient);
+    this._closing = true;
+    this._closeTransport();
+    this.role = null;
+    this.connected = false;
+    this._closing = false;
+    if (this.game) {
+      this.game.netHost = false;
+      this.game.netClient = false;
+      this.game._netSnap = null;
+      this.game.input?.clearRemoteInput(this.remoteSlot);
+      if (wasInNet && this.game.state !== 'menu') this.game.toMenu();
+      this.game.ui?.setNetStatus?.('DESCONECTADO');
+      if (this.game.ui?.netStartBtn) this.game.ui.netStartBtn.disabled = true;
+      if (reason) this.game.ui?.toast?.(reason);
+    }
+    this.setStatus('DESCONECTADO');
+  }
+
+  _onLine(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (this.role === 'host') {
+      if (msg.type === 'hello') {
+        this.send({ type: 'welcome' });
+      } else if (msg.type === 'input' && msg.input) {
+        this.game?.input?.setRemoteInput(this.remoteSlot, msg.input);
+      } else if (msg.type === 'leave') {
+        this._handleDisconnect('RIVAL DESCONECTADO');
+      }
+      return;
+    }
+    if (this.role === 'join') {
+      if (msg.type === 'welcome') {
+        if (!this.connected) this._opened();
+      } else if (msg.type === 'start') {
+        this._clientStart(msg);
+      } else if (msg.type === 'state' && msg.snapshot) {
+        this.game?.applyNetSnapshot?.(msg.snapshot);
+      } else if (msg.type === 'leave' || msg.type === 'end') {
+        this._handleDisconnect('EL HOST CERRÓ LA PARTIDA');
+      }
+    }
+  }
+
+  startHostMatch() {
+    if (this.role !== 'host' || !this.connected || !this.game) return false;
+    const g = this.game;
+    g.ui?.closeNet?.();
+    if (!g.input.slots[0]) {
+      g.input.slots[0] = g.input.touchDevice ? { type: 'touch' } : { type: 'key', km: 0 };
+    }
+    g.gameMode = 'friendly';
+    g.lobbyTeams = [0, 1, null, null];
+    g.netHost = true;
+    g.netClient = false;
+    g.startMatch();
+    // asegurar que la entrada local siga en slot 0 y la remota en slot 1
+    g.input.setRemoteInput(this.remoteSlot, this._blankInput());
+    this.send({
+      type: 'start',
+      venue: g.venue,
+      weather: g.weatherMode,
+      teamA: g.sideTeamIds[0],
+      teamB: g.sideTeamIds[1],
+      duration: g.matchDuration,
+      difficulty: g.difficulty,
+    });
+    this.setStatus('PARTIDA EN RED INICIADA · ENVIANDO ESTADO');
+    return true;
+  }
+
+  _clientStart(msg) {
+    const g = this.game;
+    if (!g) return;
+    g.ui?.closeNet?.();
+    if (!g.input.slots[0]) {
+      g.input.slots[0] = g.input.touchDevice ? { type: 'touch' } : { type: 'key', km: 0 };
+    }
+    g.startNetClient(msg);
+    this.setStatus('EN PARTIDA · JUGÁS COMO P2');
+    this.game.ui?.toast?.(`EN RED · SOS P2 · ${g.venueLabel()}`);
+  }
+
+  update(dt) {
+    const g = this.game;
+    if (!g) return;
+    if (this.role === 'host' && this.connected && g.netHost) {
+      if (['countdown', 'play', 'goal', 'replay', 'ended'].includes(g.state)) {
+        this.snapTimer -= dt;
+        if (this.snapTimer <= 0) {
+          this.snapTimer = 0.045;
+          try {
+            this.send({ type: 'state', snapshot: g.makeNetSnapshot() });
+          } catch (e) { /* noop */ }
+        }
+      }
+    } else if (this.role === 'join' && this.connected && g.netClient) {
+      // Capturar bordes de botones locales aunque el envío sea a 30 Hz
+      const it = g.input.get(this.localSlot);
+      const p = this._pend;
+      p.mx = it.mx; p.mz = it.mz;
+      p.shootHeld = it.shootHeld; p.longHeld = it.longHeld; p.crossHeld = it.crossHeld;
+      p.sprint = it.sprint; p.switchHeld = it.switchHeld;
+      if (it.shootPressed) p.shootPressed = true;
+      if (it.shortPressed) p.shortPressed = true;
+      if (it.longPressed) p.longPressed = true;
+      if (it.crossPressed) p.crossPressed = true;
+      if (it.switchPressed) p.switchPressed = true;
+      this.inputTimer -= dt;
+      if (this.inputTimer <= 0) {
+        this.inputTimer = 0.033;
+        const payload = { ...p };
+        p.shootPressed = false; p.shortPressed = false; p.longPressed = false;
+        p.crossPressed = false; p.switchPressed = false;
+        this.send({ type: 'input', input: payload });
+      }
+    }
+  }
+
+  _closeTransport() {
+    if (this.bridge) {
+      try { this.bridge.stop(); } catch (e) { /* noop */ }
+    }
+    if (this.bc) {
+      try { this.bc.close(); } catch (e) { /* noop */ }
+      this.bc = null;
+    }
+  }
+
+  stop(notify = true) {
+    const g = this.game;
+    if (notify && this.connected) {
+      try { this.send({ type: this.role === 'host' ? 'leave' : 'leave' }); } catch (e) { /* noop */ }
+    }
+    const wasInNet = g && (g.netHost || g.netClient);
+    this._closing = true;
+    this._closeTransport();
+    this._closing = false;
+    this.role = null;
+    this.connected = false;
+    if (g) {
+      g.netHost = false;
+      g.netClient = false;
+      g._netSnap = null;
+      g.input?.clearRemoteInput(this.remoteSlot);
+      if (g.ui?.netStartBtn) g.ui.netStartBtn.disabled = true;
+      if (notify && wasInNet && g.state !== 'menu') g.toMenu();
+    }
+    this.setStatus('DESCONECTADO');
+  }
+}

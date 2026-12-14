@@ -23,6 +23,8 @@ export class GameAudio {
     this.lastHitAt = 0;
     this.lastFartAt = 0;
     this.lastDogYelpAt = 0;
+    this.venueId = 'mercayork';
+    this._venueTimer = 1.2;
     this.volMusic = 0.7;
     this.volSfx = 0.85;
     this.volVoice = 0.95;
@@ -350,6 +352,14 @@ export class GameAudio {
         this._noise(0.16, { gain: 0.13, freq: 700, q: 1.0, filter: 'lowpass', sweep: 0.5 });
         this._tone(140, 0.2, { type: 'triangle', gain: 0.08, slide: 0.6 });
         break;
+      case 'splash':
+        this._noise(0.38, { gain: 0.16, freq: 1200, q: 0.7, filter: 'bandpass', sweep: 2.4, attack: 0.02 });
+        this._tone(320, 0.16, { type: 'sine', gain: 0.07, slide: 1.9 });
+        break;
+      case 'smoke':
+        this._noise(0.55, { gain: 0.18, freq: 420, q: 0.5, filter: 'lowpass', sweep: 0.35, attack: 0.05 });
+        this._tone(88, 0.25, { type: 'triangle', gain: 0.09, slide: 0.45 });
+        break;
       default:
         this._noise(0.12, { gain: 0.12, freq: 600, q: 0.8, filter: 'lowpass' });
     }
@@ -496,8 +506,70 @@ export class GameAudio {
       const target = active ? 0.035 + this.excitement * 0.22 : 0.015;
       this._crowdGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
     }
+    if (active && this.ctx.state === 'running') {
+      this._venueTimer -= dt;
+      if (this._venueTimer <= 0) {
+        this._venueOneShot();
+        this._venueTimer = rand(2.2, 5.0);
+      }
+    }
     if (this.musicOn && this.ctx.state === 'running') {
       this._scheduleMusic();
+    }
+  }
+
+  setVenueAmbience(id) {
+    this.venueId = id || 'mercayork';
+    this._venueTimer = 0.8;
+    if (this.ready && this.ctx && this.ctx.state === 'running') {
+      this._venueOneShot();
+    }
+  }
+
+  // Sonidos de ambiente propios de cada estadio (WebAudio procedural)
+  _venueOneShot() {
+    if (!this.ready || this.muted) return;
+    const d = this.sfxBus;
+    switch (this.venueId) {
+      case 'mercayork':
+        this._tone(392, 0.2, { type: 'square', gain: 0.022, slide: 1.02, dest: d });
+        this._tone(523, 0.26, { type: 'square', gain: 0.018, slide: 0.98, delay: 0.12, dest: d });
+        this._noise(1.1, { gain: 0.028, freq: 170, q: 0.5, filter: 'lowpass', sweep: 1.6, dest: d });
+        break;
+      case 'popayork':
+        this._tone(660, 1.5, { type: 'sine', gain: 0.04, slide: 0.985, dest: d });
+        this._tone(1320, 1.1, { type: 'sine', gain: 0.016, delay: 0.02, slide: 0.99, dest: d });
+        this._tone(880, 1.2, { type: 'triangle', gain: 0.014, delay: 0.25, slide: 0.99, dest: d });
+        break;
+      case 'caucanistan':
+        this._noise(1.6, { gain: 0.04, freq: 420, q: 0.55, filter: 'bandpass', sweep: 0.6, dest: d });
+        this._tone(1450, 0.11, { type: 'sine', gain: 0.025, slide: 1.45, delay: 0.35, dest: d });
+        this._tone(1700, 0.09, { type: 'sine', gain: 0.02, slide: 1.3, delay: 0.55, dest: d });
+        break;
+      case 'guatarilla':
+        for (let i = 0; i < 4; i++) {
+          this._noise(0.09, { gain: 0.055, freq: 175, q: 0.9, filter: 'bandpass', delay: i * 0.15, dest: d });
+        }
+        this._tone(330, 0.38, { type: 'sawtooth', gain: 0.026, slide: 1.25, delay: 0.1, dest: d });
+        this._tone(495, 0.3, { type: 'square', gain: 0.018, slide: 1.18, delay: 0.22, dest: d });
+        break;
+      case 'tuquerres':
+        this._noise(1.8, { gain: 0.036, freq: 720, q: 0.45, filter: 'bandpass', sweep: 0.5, dest: d });
+        this._tone(880, 1.15, { type: 'sine', gain: 0.022, slide: 0.99, delay: 0.35, dest: d });
+        break;
+      case 'pichinguillo':
+        this._noise(2.0, { gain: 0.045, freq: 640, q: 0.5, filter: 'bandpass', sweep: 1.5, dest: d });
+        this._tone(1800, 0.09, { type: 'sine', gain: 0.03, slide: 1.5, delay: 0.2, dest: d });
+        this._tone(2200, 0.08, { type: 'sine', gain: 0.022, slide: 1.3, delay: 0.38, dest: d });
+        break;
+      case 'elchochal':
+        this._tone(120, 0.7, { type: 'sawtooth', gain: 0.035, slide: 0.72, dest: d });
+        this._tone(700, 0.12, { type: 'square', gain: 0.022, slide: 1.4, dest: d });
+        this._tone(920, 0.18, { type: 'square', gain: 0.02, slide: 0.8, delay: 0.15, dest: d });
+        this._noise(0.22, { gain: 0.02, freq: 3300, q: 2, filter: 'bandpass', delay: 0.4, dest: d });
+        break;
+      default:
+        this._noise(0.8, { gain: 0.02, freq: 400, q: 0.6, filter: 'lowpass', dest: d });
     }
   }
 

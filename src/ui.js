@@ -3,6 +3,7 @@
 // ============================================================
 import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT } from './const.js';
 import { itemIcon } from './models.js';
+import { applyKeyRemaps, resetKeyRemaps, keyLabel } from './input.js';
 import { formatTime, clamp, rand } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -127,6 +128,51 @@ export class UI {
     this.optBlood = $('optBlood');
     this.optParticles = $('optParticles');
     this.optShake = $('optShake');
+    this.optAimAssist = $('optAimAssist');
+    this.optBattery = $('optBattery');
+    this.optFps = $('optFps');
+    this.optHaptics = $('optHaptics');
+    this.optColorblind = $('optColorblind');
+    this.optReduceMotion = $('optReduceMotion');
+    this.optLefty = $('optLefty');
+    this.touchSizeEl = $('touchSize');
+    this.touchOpacityEl = $('touchOpacity');
+    this.touchSizeVal = $('touchSizeVal');
+    this.touchOpacityVal = $('touchOpacityVal');
+    this.remapBtn = $('remapBtn');
+    this.resetRecordsBtn = $('resetRecordsBtn');
+    this.remapModal = $('remapModal');
+    this.remapClose = $('remapClose');
+    this.remapTabs = $('remapTabs');
+    this.remapGrid = $('remapGrid');
+    this.remapStatus = $('remapStatus');
+    this.remapReset = $('remapReset');
+    this.remapDone = $('remapDone');
+    this.recordsEl = $('records');
+    this.fpsTag = $('fpsTag');
+    this.netBtn = $('netBtn');
+    this.netModal = $('netModal');
+    this.netClose = $('netClose');
+    this.netTabWifi = $('netTabWifi');
+    this.netTabBt = $('netTabBt');
+    this.netWifiPane = $('netWifiPane');
+    this.netBtPane = $('netBtPane');
+    this.netHostWifi = $('netHostWifi');
+    this.netJoinWifi = $('netJoinWifi');
+    this.netHostAddr = $('netHostAddr');
+    this.netIpInfo = $('netIpInfo');
+    this.netHostBt = $('netHostBt');
+    this.netRefreshBt = $('netRefreshBt');
+    this.netBtList = $('netBtList');
+    this.netStatus = $('netStatus');
+    this.netStartBtn = $('netStartBtn');
+    this.netStopBtn = $('netStopBtn');
+    this.remapOpen = false;
+    this.remapSlot = 0;
+    this.remapWait = null;
+    this.netOpen = false;
+    this.netTab = 'wifi';
+    this.settingsFocus = -1;
     this.cupInfo = $('cupInfo');
     this.rematchBtn = $('rematchBtn');
     this.navSide = 0;
@@ -158,11 +204,44 @@ export class UI {
     this._onTeamsKey = (e) => this.handleTeamsKey(e);
     window.addEventListener('keydown', this._onTeamsKey, true);
     this._onSettingsKey = (e) => {
+      if (this.remapOpen) {
+        this._handleRemapKey(e);
+        return;
+      }
+      if (this.netOpen && e.code === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.closeNet();
+        return;
+      }
       if (!this.settingsOpen) return;
+      const nav = this._settingsNavables();
+      if (!nav.length) return;
       if (e.code === 'Escape' || e.code === 'Backspace') {
         e.preventDefault();
         e.stopImmediatePropagation();
         this.closeSettings();
+        return;
+      }
+      const active = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
+      const isRange = active && active.tagName === 'INPUT' && active.type === 'range';
+      let handled = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS' || (e.code === 'Tab' && !e.shiftKey)) {
+        this._focusSettings(this.settingsFocus + 1);
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || (e.code === 'Tab' && e.shiftKey)) {
+        this._focusSettings(this.settingsFocus - 1);
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        if (isRange) this._adjustFocusedSetting(-5); else this._focusSettings(this.settingsFocus - 1);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        if (isRange) this._adjustFocusedSetting(5); else this._focusSettings(this.settingsFocus + 1);
+      } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+        this._activateFocusedSetting();
+      } else {
+        handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
     };
     window.addEventListener('keydown', this._onSettingsKey, true);
@@ -229,6 +308,46 @@ export class UI {
     bindToggle(this.optBlood, 'blood');
     bindToggle(this.optParticles, 'particles');
     bindToggle(this.optShake, 'shake');
+    bindToggle(this.optAimAssist, 'aimAssist');
+    bindToggle(this.optBattery, 'batterySaver');
+    bindToggle(this.optFps, 'showFps');
+    bindToggle(this.optHaptics, 'haptics');
+    bindToggle(this.optColorblind, 'colorblind');
+    bindToggle(this.optReduceMotion, 'reducedMotion');
+    bindToggle(this.optLefty, 'lefty');
+    const bindTouchSlider = (el, label, key, min, max, def) => {
+      if (!el) return;
+      el.value = String(Math.round((this.game.audioSettings[key] ?? def) * 100));
+      if (label) label.textContent = `${el.value}%`;
+      el.addEventListener('input', () => {
+        const val = clamp(parseInt(el.value, 10) / 100, min, max);
+        this.game.setSetting(key, val);
+        if (label) label.textContent = `${Math.round(val * 100)}%`;
+      });
+    };
+    bindTouchSlider(this.touchSizeEl, this.touchSizeVal, 'touchSize', 0.8, 1.4, 1);
+    bindTouchSlider(this.touchOpacityEl, this.touchOpacityVal, 'touchOpacity', 0.3, 1, 0.75);
+    if (this.remapBtn) this.remapBtn.addEventListener('click', () => this.openRemap());
+    if (this.remapClose) this.remapClose.addEventListener('click', () => this.closeRemap());
+    if (this.remapDone) this.remapDone.addEventListener('click', () => this.closeRemap());
+    if (this.remapReset) this.remapReset.addEventListener('click', () => {
+      resetKeyRemaps();
+      this.game.keyRemaps = {};
+      this.game.saveSettings();
+      this.renderRemapGrid();
+      this.refreshKeyboardHelp();
+      this.remapStatus.textContent = 'TECLAS RESTABLECIDAS A P1–P4';
+      this.game.audio.ui();
+    });
+    if (this.remapModal) this.remapModal.addEventListener('click', (e) => { if (e.target === this.remapModal) this.closeRemap(); });
+    if (this.resetRecordsBtn) this.resetRecordsBtn.addEventListener('click', () => {
+      this.game.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0 };
+      this.game.saveSettings();
+      this.refreshRecords();
+      this.toast('RÉCORDS BORRADOS');
+      this.game.audio.ui();
+    });
+    this._bindNet();
 
     this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
@@ -260,6 +379,9 @@ export class UI {
     this._lastSudden = null;
 
     this._bind();
+    this.applyVisualSettings();
+    this.refreshRecords();
+    this.refreshKeyboardHelp();
   }
 
   _setupTouch() {
@@ -518,6 +640,21 @@ export class UI {
     if (this.optBlood) this.optBlood.checked = s.blood !== false;
     if (this.optParticles) this.optParticles.checked = s.particles !== false;
     if (this.optShake) this.optShake.checked = s.shake !== false;
+    if (this.optAimAssist) this.optAimAssist.checked = !!s.aimAssist;
+    if (this.optBattery) this.optBattery.checked = !!s.batterySaver;
+    if (this.optFps) this.optFps.checked = !!s.showFps;
+    if (this.optHaptics) this.optHaptics.checked = s.haptics !== false;
+    if (this.optColorblind) this.optColorblind.checked = !!s.colorblind;
+    if (this.optReduceMotion) this.optReduceMotion.checked = !!s.reducedMotion;
+    if (this.optLefty) this.optLefty.checked = !!s.lefty;
+    if (this.touchSizeEl) {
+      this.touchSizeEl.value = String(Math.round((s.touchSize ?? 1) * 100));
+      if (this.touchSizeVal) this.touchSizeVal.textContent = `${this.touchSizeEl.value}%`;
+    }
+    if (this.touchOpacityEl) {
+      this.touchOpacityEl.value = String(Math.round((s.touchOpacity ?? 0.75) * 100));
+      if (this.touchOpacityVal) this.touchOpacityVal.textContent = `${this.touchOpacityEl.value}%`;
+    }
     if (this.voiceStatus) {
       const info = this.game.audio.voice.getVoiceInfo();
       if (info.native) {
@@ -538,17 +675,275 @@ export class UI {
 
   openSettings() {
     if (!this.settingsModal) return;
+    if (this.remapOpen) this.closeRemap();
     this.settingsOpen = true;
     this.refreshSettingsPanel();
     this.settingsModal.classList.remove('hidden');
+    this.settingsFocus = -1;
+    this._focusSettings(0);
     this.game.audio.ui();
   }
 
   closeSettings() {
+    if (this.remapOpen) this.closeRemap();
     if (!this.settingsOpen) return;
     this.settingsOpen = false;
+    this.settingsModal.querySelectorAll('.nav-focus').forEach((el) => el.classList.remove('nav-focus'));
     if (this.settingsModal) this.settingsModal.classList.add('hidden');
     this.game.audio.ui();
+  }
+
+  _settingsNavables() {
+    if (!this.settingsModal) return [];
+    return Array.from(this.settingsModal.querySelectorAll('input, button:not(.modal-close)'))
+      .filter((el) => !el.disabled && el.offsetParent !== null && !el.closest('.hidden'));
+  }
+
+  _focusSettings(idx) {
+    const nav = this._settingsNavables();
+    if (!nav.length) return;
+    this.settingsFocus = ((idx % nav.length) + nav.length) % nav.length;
+    nav.forEach((el, i) => el.classList.toggle('nav-focus', i === this.settingsFocus));
+    const el = nav[this.settingsFocus];
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+  }
+
+  _adjustFocusedSetting(delta) {
+    const nav = this._settingsNavables();
+    const el = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return;
+    const min = Number(el.min || 0), max = Number(el.max || 100);
+    const val = Math.max(min, Math.min(max, Number(el.value) + delta));
+    if (val === Number(el.value)) return;
+    el.value = String(val);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    this.game.audio.ui();
+  }
+
+  _activateFocusedSetting() {
+    const nav = this._settingsNavables();
+    const el = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
+    if (!el) return;
+    if (el.tagName === 'INPUT' && el.type === 'checkbox') {
+      el.checked = !el.checked;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (el.tagName === 'BUTTON') {
+      el.click();
+    }
+    this.game.audio.ui();
+  }
+
+  applyVisualSettings() {
+    const s = this.game.audioSettings || {};
+    document.body.classList.toggle('colorblind', !!s.colorblind);
+    document.body.classList.toggle('reduce-motion', !!s.reducedMotion);
+    document.body.classList.toggle('lefty', !!s.lefty);
+    const size = clamp(Number(s.touchSize) || 1, 0.8, 1.4);
+    const op = clamp(s.touchOpacity ?? 0.75, 0.3, 1);
+    document.documentElement.style.setProperty('--touch-scale', String(size));
+    document.documentElement.style.setProperty('--touch-opacity', String(op));
+    if (this.fpsTag) {
+      this.fpsTag.classList.toggle('hidden', !s.showFps);
+    }
+  }
+
+  refreshRecords() {
+    if (!this.recordsEl) return;
+    const r = this.game.records || {};
+    if (!r.played) {
+      this.recordsEl.innerHTML = 'RÉCORDS: <b>JUGÁ TU PRIMER PARTIDO</b> · SE GUARDAN EN ESTE DISPOSITIVO';
+      return;
+    }
+    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'}`;
+  }
+
+  refreshKeyboardHelp() {
+    const el = document.querySelector('.keyboard-help');
+    if (!el) return;
+    el.innerHTML = [0, 1, 2, 3].map((i) => {
+      const km = KEYMAPS[i];
+      return `<b>P${i + 1}</b> ${km.up}/${km.left}/${km.down}/${km.right} · <b>${km.shootLabel}</b>=X · ${km.shortLabel}=A · ${km.longLabel}=Y · ${km.crossLabel}=B`;
+    }).join('<br>');
+  }
+
+  openRemap() {
+    if (!this.remapModal) return;
+    this.remapOpen = true;
+    this.remapSlot = 0;
+    this.remapWait = null;
+    this.remapModal.classList.remove('hidden');
+    this.renderRemapTabs();
+    this.renderRemapGrid();
+    this.remapStatus.textContent = 'ELEGÍ UNA ACCIÓN Y PRESIONÁ LA NUEVA TECLA';
+    this.game.audio.ui();
+  }
+
+  closeRemap() {
+    if (!this.remapOpen) return;
+    this.remapOpen = false;
+    this.remapWait = null;
+    if (this.remapModal) this.remapModal.classList.add('hidden');
+    this.refreshSettingsPanel();
+    this.game.audio.ui();
+  }
+
+  renderRemapTabs() {
+    if (!this.remapTabs) return;
+    this.remapTabs.innerHTML = [0, 1, 2, 3].map((i) =>
+      `<button type="button" class="test-sound-btn ${i === this.remapSlot ? 'active' : ''}" data-slot="${i}">P${i + 1}</button>`
+    ).join('');
+    this.remapTabs.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => {
+        this.remapSlot = parseInt(b.dataset.slot, 10);
+        this.remapWait = null;
+        this.renderRemapTabs();
+        this.renderRemapGrid();
+        this.remapStatus.textContent = `ELEGÍ UNA ACCIÓN DE P${this.remapSlot + 1} Y PRESIONÁ LA NUEVA TECLA`;
+        this.game.audio.ui();
+      });
+    });
+  }
+
+  renderRemapGrid() {
+    if (!this.remapGrid) return;
+    const km = KEYMAPS[this.remapSlot];
+    const actions = [
+      ['up', 'ARRIBA'], ['down', 'ABAJO'], ['left', 'IZQUIERDA'], ['right', 'DERECHA'],
+      ['shoot', 'TIRO / ENTRAR'], ['short', 'PASE CORTO'], ['long', 'PASE LARGO'],
+      ['cross', 'CENTRO / OBJETO'], ['sprint', 'SPRINT'], ['switch', 'CAMBIAR / AMAGUE'],
+    ];
+    this.remapGrid.innerHTML = actions.map(([action, label]) => `
+      <div class="remap-row">
+        <span>${label}</span>
+        <button type="button" class="remap-key ${this.remapWait === this.remapSlot + ':' + action ? 'waiting' : ''}" data-action="${action}">${this.remapWait === this.remapSlot + ':' + action ? 'PRESIONÁ...' : keyLabel(km[action])}</button>
+      </div>`).join('');
+    this.remapGrid.querySelectorAll('.remap-key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.remapWait = `${this.remapSlot}:${btn.dataset.action}`;
+        this.renderRemapGrid();
+        const [, action] = this.remapWait.split(':');
+        this.remapStatus.textContent = `P${this.remapSlot + 1} · ${action.toUpperCase()} · PRESIONÁ UNA TECLA (ESC CANCELA)`;
+        this.game.audio.ui();
+      });
+    });
+  }
+
+  _handleRemapKey(e) {
+    if (!this.remapOpen) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape' || e.code === 'Backspace') {
+      if (this.remapWait) {
+        this.remapWait = null;
+        this.renderRemapGrid();
+        this.remapStatus.textContent = 'CAMBIO CANCELADO';
+      } else {
+        this.closeRemap();
+      }
+      return;
+    }
+    if (e.repeat || !this.remapWait) return;
+    if (['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight'].includes(e.code)) {
+      // permitir modificadores como teclas de sprint/cambio
+    }
+    const [slotStr, action] = this.remapWait.split(':');
+    const slot = parseInt(slotStr, 10);
+    const remaps = this.game.keyRemaps || (this.game.keyRemaps = {});
+    const slotMap = remaps[slot] || (remaps[slot] = {});
+    const oldCode = KEYMAPS[slot][action];
+    const actions = ['up', 'down', 'left', 'right', 'shoot', 'short', 'long', 'cross', 'sprint', 'switch'];
+    for (const other of actions) {
+      if (other !== action && KEYMAPS[slot][other] === e.code) slotMap[other] = oldCode;
+    }
+    slotMap[action] = e.code;
+    applyKeyRemaps(remaps);
+    this.game.saveSettings();
+    this.remapWait = null;
+    this.renderRemapGrid();
+    this.refreshKeyboardHelp();
+    this.remapStatus.textContent = `P${slot + 1} · ${action.toUpperCase()} = ${keyLabel(e.code)} · GUARDADO`;
+    this.game.audio.ui();
+  }
+
+  _bindNet() {
+    if (this.netBtn) this.netBtn.addEventListener('click', () => this.openNet());
+    if (this.netClose) this.netClose.addEventListener('click', () => this.closeNet());
+    if (this.netModal) this.netModal.addEventListener('click', (e) => { if (e.target === this.netModal) this.closeNet(); });
+    const showTab = (tab) => {
+      this.netTab = tab;
+      if (this.netTabWifi) this.netTabWifi.classList.toggle('active', tab === 'wifi');
+      if (this.netTabBt) this.netTabBt.classList.toggle('active', tab === 'bt');
+      if (this.netWifiPane) this.netWifiPane.classList.toggle('hidden', tab !== 'wifi');
+      if (this.netBtPane) this.netBtPane.classList.toggle('hidden', tab !== 'bt');
+      if (tab === 'bt') this.refreshNetBtList();
+    };
+    if (this.netTabWifi) this.netTabWifi.addEventListener('click', () => showTab('wifi'));
+    if (this.netTabBt) this.netTabBt.addEventListener('click', () => showTab('bt'));
+    if (this.netHostWifi) this.netHostWifi.addEventListener('click', () => {
+      if (this.game.net) this.game.net.hostLan(8765);
+    });
+    if (this.netJoinWifi) this.netJoinWifi.addEventListener('click', () => {
+      if (this.game.net) this.game.net.joinLan(this.netHostAddr ? this.netHostAddr.value : '');
+    });
+    if (this.netHostBt) this.netHostBt.addEventListener('click', () => {
+      if (this.game.net) this.game.net.hostBt();
+    });
+    if (this.netRefreshBt) this.netRefreshBt.addEventListener('click', () => this.refreshNetBtList());
+    if (this.netStartBtn) this.netStartBtn.addEventListener('click', () => {
+      if (this.game.net && this.game.net.startHostMatch()) this.closeNet();
+    });
+    if (this.netStopBtn) this.netStopBtn.addEventListener('click', () => {
+      if (this.game.net) this.game.net.stop(true);
+      this.setNetStatus('DESCONECTADO');
+      if (this.netStartBtn) this.netStartBtn.disabled = true;
+    });
+  }
+
+  openNet() {
+    if (!this.netModal) return;
+    this.netOpen = true;
+    this.netModal.classList.remove('hidden');
+    if (this.netIpInfo) {
+      const ip = this.game.net?.localIp?.() || '---';
+      const android = this.game.net?.isAndroid?.();
+      this.netIpInfo.textContent = android ? `IP local: ${ip}:8765` : `DEMO LOCAL (navegador)`;
+    }
+    if (this.netStartBtn) this.netStartBtn.disabled = !(this.game.net && this.game.net.role === 'host' && this.game.net.connected);
+    this.refreshNetBtList();
+    this.game.audio.ui();
+  }
+
+  closeNet() {
+    if (!this.netOpen) return;
+    this.netOpen = false;
+    if (this.netModal) this.netModal.classList.add('hidden');
+    this.game.audio.ui();
+  }
+
+  setNetStatus(text) {
+    if (this.netStatus) this.netStatus.textContent = text || 'DESCONECTADO';
+  }
+
+  onNetConnected() {
+    if (!this.game.net) return;
+    const host = this.game.net.role === 'host';
+    if (this.netStartBtn) this.netStartBtn.disabled = !host || !this.game.net.connected;
+    this.setNetStatus(host ? 'RIVAL CONECTADO · LISTO PARA INICIAR' : 'CONECTADO · ESPERANDO AL HOST...');
+  }
+
+  refreshNetBtList() {
+    if (!this.netBtList) return;
+    const list = this.game.net?.listBt?.() || [];
+    if (!list.length) {
+      this.netBtList.innerHTML = `<div class="net-help">${this.game.net?.isAndroid?.() ? 'No hay dispositivos Bluetooth emparejados. Emparejalos en Ajustes de Android.' : 'Bluetooth nativo disponible en el APK de Android.'}</div>`;
+      return;
+    }
+    this.netBtList.innerHTML = list.map((d) => `<button type="button" class="net-bt-item" data-address="${d.address}">${d.name} · ${d.address}</button>`).join('');
+    this.netBtList.querySelectorAll('.net-bt-item').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (this.game.net) this.game.net.joinBt(b.dataset.address);
+      });
+    });
   }
 
   handleTeamsKey(e) {
@@ -587,6 +982,8 @@ export class UI {
   }
 
   _pollMenuNav(dt) {
+    if (this.settingsOpen) { this._pollSettingsGamepad(dt); return; }
+    if (this.remapOpen || this.netOpen || this.helpOpen) return;
     if (this.game.state !== 'menu') return;
     const input = this.game.input;
     const slot = input.slots.findIndex((s) => s && s.type === 'pad');
@@ -613,6 +1010,36 @@ export class UI {
       if (this._navTimer <= 0 || x !== this._navLastX || y !== this._navLastY) {
         this.navMove(x, y);
         this._navTimer = 0.22;
+      }
+      this._navLastX = x;
+      this._navLastY = y;
+    } else {
+      this._navLastX = 0;
+      this._navLastY = 0;
+      this._navTimer = 0;
+    }
+  }
+
+  _pollSettingsGamepad(dt) {
+    const input = this.game.input;
+    const slot = input.slots.findIndex((s) => s && s.type === 'pad');
+    if (slot < 0) return;
+    const it = input.get(slot);
+    if (it.crossPressed) { this.closeSettings(); return; }
+    if (it.shortPressed) { this._activateFocusedSetting(); return; }
+    const nav = this._settingsNavables();
+    if (!nav.length) return;
+    const active = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
+    const isRange = active && active.tagName === 'INPUT' && active.type === 'range';
+    const x = Math.abs(it.mx) > 0.55 ? Math.sign(it.mx) : 0;
+    const y = Math.abs(it.mz) > 0.55 ? Math.sign(it.mz) : 0;
+    this._navTimer = Math.max(0, this._navTimer - dt);
+    if (x || y) {
+      if (this._navTimer <= 0 || x !== this._navLastX || y !== this._navLastY) {
+        if (isRange && x) this._adjustFocusedSetting(x * 5);
+        else if (y || x) this._focusSettings(this.settingsFocus + (y || x));
+        this._navTimer = 0.2;
+        this.game.audio.ui();
       }
       this._navLastX = x;
       this._navLastY = y;
@@ -694,6 +1121,8 @@ export class UI {
 
   showMenu() {
     this.hidePowerMeters();
+    this.refreshRecords();
+    this.applyVisualSettings();
     this.refreshSettings();
     this.refreshSettingsPanel();
     this.refreshTeamSelects();
@@ -1017,9 +1446,11 @@ export class UI {
 
     this.scoreA.textContent = game.score[0];
     this.scoreB.textContent = game.score[1];
-    const timeStr = formatTime(game.matchTime);
+    const practice = game.gameMode === 'practice';
+    const timeStr = practice ? 'PRÁCTICA' : formatTime(game.matchTime);
     if (timeStr !== this._lastClock) {
       this.clock.textContent = timeStr;
+      this.clock.classList.toggle('practice', practice);
       this._lastClock = timeStr;
     }
     if (game.sudden !== this._lastSudden) {
@@ -1028,7 +1459,7 @@ export class UI {
       this._lastSudden = game.sudden;
     }
     if (this.clock) {
-      const lowTime = (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
+      const lowTime = game.gameMode !== 'practice' && (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
       this.clock.classList.toggle('clock-low', lowTime);
     }
 
@@ -1191,7 +1622,7 @@ export class UI {
 
     const game = this.game;
     if (this.pauseScore) this.pauseScore.textContent = `${game.score[0]} - ${game.score[1]}`;
-    if (this.pauseClock) this.pauseClock.textContent = formatTime(game.matchTime);
+    if (this.pauseClock) this.pauseClock.textContent = game.gameMode === 'practice' ? 'PRÁCTICA' : formatTime(game.matchTime);
     if (this.pauseNameA) this.pauseNameA.textContent = TEAMS[0].name;
     if (this.pauseNameB) this.pauseNameB.textContent = TEAMS[1].name;
     if (this.pauseSideA) this.pauseSideA.style.setProperty('--team-color', TEAMS[0].css);
@@ -1199,7 +1630,8 @@ export class UI {
     if (this.pauseCrestA) this.pauseCrestA.innerHTML = this.teamCrest(TEAMS[0], 26);
     if (this.pauseCrestB) this.pauseCrestB.innerHTML = this.teamCrest(TEAMS[1], 26);
     if (this.pauseMeta) {
-      this.pauseMeta.textContent = `${game.venueLabel()} · ${game.weatherLabel()} · ${game.gameMode === 'copa' ? 'COPA DEL BARRIO' : 'AMISTOSO'} · ${game.difficulty.toUpperCase()}`;
+      const modeLabel = game.gameMode === 'copa' ? 'COPA DEL BARRIO' : game.gameMode === 'practice' ? 'ENTRENAMIENTO' : 'AMISTOSO';
+      this.pauseMeta.textContent = `${game.venueLabel()} · ${game.weatherLabel()} · ${modeLabel} · ${game.difficulty.toUpperCase()}`;
     }
     if (this.pauseStats) {
       this.pauseStats.innerHTML = game.humanEntries.map((e) => {
@@ -1302,6 +1734,7 @@ export class UI {
   }
 
   hideEnd() {
+    this.refreshRecords();
     this.end.classList.add('hidden');
     this.showHud(true);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();

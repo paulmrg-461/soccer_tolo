@@ -922,6 +922,52 @@ function buildRastrillo(g) {
   }
 }
 
+function buildGlobo(g) {
+  const water = sm(0x2fa8e0, { roughness: 0.16, metalness: 0.04, transparent: true, opacity: 0.86 });
+  const waterDark = sm(0x14618f, { roughness: 0.28, transparent: true, opacity: 0.8 });
+  const knot = sm(0xf2d36b, { roughness: 0.55 });
+  const shine = sm(0xffffff, { roughness: 0.08, transparent: true, opacity: 0.45 });
+  const body = mesh(new THREE.SphereGeometry(0.27, 22, 16), water, 0, 0.02, 0);
+  body.scale.set(1, 1.12, 1);
+  g.add(body);
+  // agua interior / sombra
+  const inner = mesh(new THREE.SphereGeometry(0.21, 16, 12), waterDark, 0, -0.01, 0);
+  inner.scale.set(1, 1.08, 1);
+  g.add(inner);
+  // brillo
+  g.add(noShadowMesh(new THREE.SphereGeometry(0.065, 10, 8), shine, -0.11, 0.13, 0.15));
+  g.add(noShadowMesh(new THREE.SphereGeometry(0.03, 8, 6), shine, -0.18, 0.02, 0.19));
+  // nudo
+  g.add(mesh(new THREE.ConeGeometry(0.06, 0.11, 10), knot, 0, 0.32, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.038, 0.014, 7, 12), knot, 0, 0.385, 0, Math.PI / 2));
+  // colita de goma
+  const tail = curve3([[0, 0.38, 0], [0.03, 0.45, 0.02], [-0.02, 0.5, 0.01]]);
+  g.add(mesh(new THREE.TubeGeometry(tail, 8, 0.014, 6, false), knot));
+}
+
+function buildBomba(g) {
+  const dark = sm(0x2b3038, { roughness: 0.45, metalness: 0.4 });
+  const gray = sm(0x6b7280, { roughness: 0.4, metalness: 0.5 });
+  const red = sm(0xd9362b, { roughness: 0.5 });
+  const yellow = sm(0xffd23f, { roughness: 0.5 });
+  const fuse = sm(0xd9b382, { roughness: 0.8 });
+  g.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.46, 20), dark, 0, 0, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.055, 20), gray, 0, 0.2, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.055, 20), gray, 0, -0.2, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.203, 0.016, 8, 24), red, 0, 0.06, 0, Math.PI / 2));
+  g.add(mesh(new THREE.CylinderGeometry(0.203, 0.203, 0.1, 20, 1, true), yellow, 0, -0.02, 0));
+  // tapa y mecha
+  g.add(mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.08, 12), gray, 0, 0.265, 0));
+  const fuseCurve = curve3([[0, 0.3, 0], [0.06, 0.39, 0.02], [0.13, 0.44, 0.04], [0.17, 0.51, 0.02]]);
+  g.add(mesh(new THREE.TubeGeometry(fuseCurve, 12, 0.016, 6, false), fuse));
+  const spark = noShadowMesh(new THREE.SphereGeometry(0.04, 8, 6), sm(0xff7a1a, { emissive: 0xffaa33, emissiveIntensity: 2 }), 0.18, 0.52, 0.02);
+  g.add(spark);
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1;
+    g.add(noShadowMesh(new THREE.SphereGeometry(0.02, 6, 5), sm(0xffd23f, { emissive: 0xffd23f, emissiveIntensity: 2 }), 0.18 + Math.cos(a) * 0.06, 0.52 + Math.sin(a) * 0.05, 0.02));
+  }
+}
+
 export function makeItemModel(type, scale = 1) {
   const g = new THREE.Group();
   const builders = {
@@ -941,6 +987,8 @@ export function makeItemModel(type, scale = 1) {
     sarten: buildSarten,
     manguera: buildManguera,
     rastrillo: buildRastrillo,
+    globo: buildGlobo,
+    bomba: buildBomba,
   };
   const fn = builders[type];
   if (fn) fn(g);

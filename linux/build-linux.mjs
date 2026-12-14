@@ -114,6 +114,48 @@ exec "$DIR/tolo-callejero-3d-bin" --no-sandbox "$@"
   execFileSync('tar', ['-cJf', ARCHIVE, '-C', path.join(STAGE, 'dist'), 'TOLO-CALLEJERO-3D-linux-x64'], { stdio: 'inherit' });
   const sizeMb = (fs.statSync(ARCHIVE).size / 1048576).toFixed(1);
   console.log(`Paquete Linux listo: ${ARCHIVE} (${sizeMb} MB)`);
+
+  // Paquete .deb (se arma con ar + tar sin necesitar dpkg-deb)
+  try {
+    const debRoot = path.join(STAGE, 'deb');
+    const debData = path.join(debRoot, 'data');
+    const debCtl = path.join(debRoot, 'control');
+    fs.rmSync(debRoot, { recursive: true, force: true });
+    fs.mkdirSync(path.join(debData, 'opt', 'tolo-callejero-3d'), { recursive: true });
+    fs.cpSync(pkgDir, path.join(debData, 'opt', 'tolo-callejero-3d'), { recursive: true });
+    fs.mkdirSync(path.join(debData, 'usr', 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(debData, 'usr', 'bin', 'tolo-callejero-3d'), '#!/usr/bin/env bash\nexec /opt/tolo-callejero-3d/tolo-callejero-3d "$@"\n');
+    fs.chmodSync(path.join(debData, 'usr', 'bin', 'tolo-callejero-3d'), 0o755);
+    const debDesktop = '[Desktop Entry]\nType=Application\nName=TOLO CALLEJERO 3D\nComment=Fútbol callejero 3D sin reglas — DevPaul\nExec=/opt/tolo-callejero-3d/tolo-callejero-3d %U\nIcon=tolo-callejero-3d\nTerminal=false\nCategories=Game;SportsGame;\nStartupNotify=true\n';
+    fs.mkdirSync(path.join(debData, 'usr', 'share', 'applications'), { recursive: true });
+    fs.writeFileSync(path.join(debData, 'usr', 'share', 'applications', 'tolo-callejero-3d.desktop'), debDesktop);
+    fs.mkdirSync(path.join(debData, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'windows', 'icon.png'), path.join(debData, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps', 'tolo-callejero-3d.png'));
+    fs.mkdirSync(debCtl, { recursive: true });
+    fs.writeFileSync(path.join(debCtl, 'control'), [
+      'Package: tolo-callejero-3d',
+      'Version: 1.0.0',
+      'Section: games',
+      'Priority: optional',
+      'Architecture: amd64',
+      'Maintainer: DevPaul <devpaul@example.com>',
+      'Installed-Size: ' + Math.round(fs.statSync(ARCHIVE).size / 1024),
+      'Depends: libgtk-3-0, libnss3, libxss1, libasound2, libgbm1, libx11-xcb1, libxcomposite1, libxdamage1, libxrandr2, libatk-bridge2.0-0, libcups2, xdg-utils',
+      'Description: TOLO CALLEJERO 3D - futbol callejero sin reglas',
+      ' Juego 3D de futbol callejero para 1 a 4 jugadores, con 8 estadios,',
+      ' objetos, perro Trosky, multijugador WiFi/Bluetooth y app nativa offline.',
+      '',
+    ].join('\n'));
+    fs.writeFileSync(path.join(debRoot, 'debian-binary'), '2.0\n');
+    execFileSync('tar', ['-czf', path.join(debRoot, 'control.tar.gz'), '-C', debCtl, '.']);
+    execFileSync('tar', ['-cJf', path.join(debRoot, 'data.tar.xz'), '-C', debData, '.']);
+    const debFile = path.join(LINUX, 'tolo-callejero-3d_1.0.0_amd64.deb');
+    fs.rmSync(debFile, { force: true });
+    execFileSync('ar', ['rcs', debFile, 'debian-binary', 'control.tar.gz', 'data.tar.xz'], { cwd: debRoot });
+    console.log(`Paquete .deb listo: ${debFile} (${(fs.statSync(debFile).size / 1048576).toFixed(1)} MB)`);
+  } catch (err) {
+    console.warn('No se pudo generar .deb (opcional):', err.message);
+  }
 }
 
 main().catch((err) => {

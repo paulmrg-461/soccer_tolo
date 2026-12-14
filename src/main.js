@@ -4,7 +4,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { GameAudio } from './audio.js';
-import { InputManager, detectTouch } from './input.js';
+import { InputManager, detectTouch, applyKeyRemaps } from './input.js';
 import { CameraRig } from './camera.js';
 import { FX } from './fx.js';
 import { makeSky, makeArena, makeWeather } from './world.js';
@@ -16,13 +16,25 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadRiggedAssets } from './rigged.js';
 import { loadCreatureAssets } from './creatures.js';
+import { NetManager } from './net.js';
 
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
 const touchDevice = detectTouch();
 const lowQuality = (touchDevice && params.get('low') !== '0') || params.get('low') === '1';
 
+function setLoading(text) {
+  const el = document.getElementById('loadingText');
+  if (el && text) el.textContent = text;
+}
+
+function hideLoading() {
+  const el = document.getElementById('loading');
+  if (el) el.classList.add('hidden');
+}
+
 function fail(msg) {
+  hideLoading();
   const div = document.createElement('div');
   div.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;background:#070a13;color:#ffb7b2;font:16px monospace;padding:40px;text-align:center;z-index:999';
   div.textContent = msg;
@@ -37,8 +49,10 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 async function boot() {
+  setLoading('CARGANDO PERSONAJES 3D, PERRO Y PÁJAROS...');
   // Cargar los personajes 3D, el perro y los pájaros embebidos antes de crear la partida.
   const loaded = await Promise.allSettled([loadRiggedAssets(), loadCreatureAssets()]);
+  setLoading('ARMANDO ESTADIOS, TEXTURAS Y AUDIO...');
   for (const r of loaded) {
     if (r.status === 'rejected') {
       console.warn('No se pudieron cargar modelos 3D; se usan los procedurales:', r.reason);
@@ -58,7 +72,8 @@ try {
   throw err;
 }
 
-renderer.setPixelRatio(lowQuality ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+const basePixelRatio = lowQuality ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(basePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !lowQuality;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -80,9 +95,14 @@ const input = new InputManager((slot) => {
 });
 
 game = new Game({ scene, renderer, rig, fx, audio, input, arena, weather });
+applyKeyRemaps(game.keyRemaps);
 const ui = new UI(game);
 game.ui = ui;
 game.init();
+const net = new NetManager(game);
+game.net = net;
+net.onStatus = (st) => ui.setNetStatus(st);
+net.onConnected = () => ui.onNetConnected();
 
 // Postprocesado suave: bloom para las luces y el neón de la cancha.
 let composer = null;
@@ -101,6 +121,19 @@ if (!lowQuality) {
     composer = null;
   }
 }
+
+function applyQuality() {
+  const saver = !!(game && game.audioSettings && game.audioSettings.batterySaver);
+  const pr = saver ? 1 : basePixelRatio;
+  if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
+    renderer.setPixelRatio(pr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  }
+}
+game.onSettingsChanged = applyQuality;
+applyQuality();
+ui.applyVisualSettings();
 
 // ------------------------------------------------------------
 // Redimensionado
@@ -139,6 +172,7 @@ document.addEventListener('visibilitychange', () => {
 // Bucle principal
 // ------------------------------------------------------------
 const clock = new THREE.Clock();
+let fpsFrames = 0, fpsTimer = 0;
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -146,12 +180,26 @@ function loop() {
   input.update();
   game.processInput();
   game.update(dt);
+  net.update(dt);
   input.endFrame();
-  if (composer) composer.render();
+  const saver = !!game.audioSettings.batterySaver;
+  if (composer && !saver) composer.render();
   else renderer.render(scene, rig.camera);
+  fpsFrames++;
+  fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    const fps = Math.round(fpsFrames / fpsTimer);
+    if (ui.fpsTag) {
+      ui.fpsTag.textContent = `${fps} FPS`;
+      ui.fpsTag.classList.toggle('hidden', !game.audioSettings.showFps);
+    }
+    fpsFrames = 0;
+    fpsTimer = 0;
+  }
 }
 
 renderer.setAnimationLoop(loop);
+setTimeout(hideLoading, 60);
 
 // ------------------------------------------------------------
 // Modo demo para pruebas / capturas: ?auto=1 / ?auto=2
@@ -170,13 +218,14 @@ if (auto > 0) {
 
 // API de depuración
 window.__TOLO__ = {
-  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, THREE, lowQuality, composer,
+  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, net, THREE, lowQuality, composer,
   step(seconds, dt = 1 / 60) {
     const n = Math.max(1, Math.ceil(seconds / dt));
     for (let i = 0; i < n; i++) {
       input.update();
       game.processInput();
       game.update(dt);
+      net.update(dt);
       input.endFrame();
     }
   },

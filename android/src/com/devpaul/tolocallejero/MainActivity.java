@@ -1,7 +1,9 @@
 package com.devpaul.tolocallejero;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,6 +23,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private WebView gameView;
+    private NetBridge netBridge;
     private long lastBackAt = 0L;
 
     private TextToSpeech tts;
@@ -49,6 +52,7 @@ public class MainActivity extends Activity {
 
         hideSystemUi();
         initTts();
+        requestNetPermissions();
 
         gameView = new WebView(this);
         gameView.setBackgroundColor(0xFF070A13);
@@ -74,10 +78,28 @@ public class MainActivity extends Activity {
         }
 
         gameView.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+        netBridge = new NetBridge(this, gameView);
+        gameView.addJavascriptInterface(netBridge, "AndroidNet");
         gameView.setWebViewClient(new WebViewClient());
         gameView.setWebChromeClient(new WebChromeClient());
         setContentView(gameView);
         gameView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void requestNetPermissions() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            String[] perms = new String[] {
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.BLUETOOTH_SCAN
+            };
+            boolean need = false;
+            for (String p : perms) {
+                if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { need = true; break; }
+            }
+            if (need) {
+                try { requestPermissions(perms, 77); } catch (Exception e) { /* noop */ }
+            }
+        }
     }
 
     private void initTts() {
@@ -214,6 +236,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (netBridge != null) {
+            netBridge.shutdown();
+            netBridge = null;
+        }
         if (tts != null) {
             tts.stop();
             tts.shutdown();

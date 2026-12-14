@@ -57,7 +57,7 @@ echo "[1/6] Generando R.java..."
 echo "[2/6] Compilando Java..."
 {
   find "$BUILD/gen" -name '*.java'
-  echo "$ROOT/android/src/com/devpaul/tolocallejero/MainActivity.java"
+  find "$ROOT/android/src/com/devpaul/tolocallejero" -name '*.java'
 } > "$BUILD/sources.txt"
 javac -source 8 -target 8 -Xlint:-options -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/sources.txt"
 
@@ -83,28 +83,32 @@ PY
 echo "[5/6] Alineando y firmando..."
 "$ZIPALIGN" -f 4 "$BUILD/out/base.apk" "$BUILD/out/aligned.apk"
 
-KS="$ROOT/android/tolo-debug.keystore"
+# Firma release (clave estable del proyecto; se puede sobreescribir por entorno)
+KS="${TOLO_RELEASE_STORE:-$ROOT/android/tolo-release.keystore}"
+KS_ALIAS="${TOLO_RELEASE_ALIAS:-tolocallejero}"
+KS_PASS="${TOLO_RELEASE_PASS:-tolo-release-2026}"
+KS_KEYPASS="${TOLO_RELEASE_KEYPASS:-$KS_PASS}"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -v \
     -keystore "$KS" \
-    -alias androiddebugkey \
+    -alias "$KS_ALIAS" \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass android -keypass android \
-    -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
-  echo "Keystore de depuración creado: $KS"
+    -storepass "$KS_PASS" -keypass "$KS_KEYPASS" \
+    -dname "CN=TOLO CALLEJERO 3D, O=DevPaul, C=CO" >/dev/null 2>&1
+  echo "Keystore release creado: $KS"
 fi
 
 mkdir -p "$ROOT/apk"
 "$APKSIGNER" sign \
   --ks "$KS" \
-  --ks-key-alias androiddebugkey \
-  --ks-pass pass:android \
-  --key-pass pass:android \
+  --ks-key-alias "$KS_ALIAS" \
+  --ks-pass "pass:$KS_PASS" \
+  --key-pass "pass:$KS_KEYPASS" \
   --out "$ROOT/apk/TOLO-CALLEJERO.apk" \
   "$BUILD/out/aligned.apk"
 
 echo "[6/6] Verificando APK..."
-"$APKSIGNER" verify --verbose "$ROOT/apk/TOLO-CALLEJERO.apk" | head -n 12
+"$APKSIGNER" verify --verbose --print-certs "$ROOT/apk/TOLO-CALLEJERO.apk" | head -n 16
 "$AAPT" dump badging "$ROOT/apk/TOLO-CALLEJERO.apk" | head -n 5
 ls -lh "$ROOT/apk/TOLO-CALLEJERO.apk"
 echo "APK listo: apk/TOLO-CALLEJERO.apk"

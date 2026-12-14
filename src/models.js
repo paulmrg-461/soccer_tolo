@@ -810,6 +810,8 @@ export function itemIcon(type, size = 26) {
     rastrillo: `<path d="M12 3v12" stroke="#b07a4a" stroke-width="3"/><path d="M4 15h16v4H4z" fill="${c}"/><path d="M5 19v4M9 19v4M13 19v4M17 19v4M21 19v4" stroke="${c}" stroke-width="1.6"/>`,
     bolillo: `<path d="M6 22L18 2l3 2L9 24z" fill="${c}"/><path d="M15 5l4 2" stroke="#2f6df6" stroke-width="2"/><path d="M5 20l3 2-1 2-3-2z" fill="#27303d"/>`,
     pepino: `<rect x="3" y="9" width="18" height="8" rx="4" fill="${c}"/><path d="M21 13l3-2v4z" fill="#2b7a36"/><circle cx="8" cy="11" r="1" fill="#2b7a36"/><circle cx="13" cy="15" r="1" fill="#2b7a36"/><circle cx="17" cy="11" r="1" fill="#2b7a36"/>`,
+    globo: `<circle cx="13" cy="13" r="8" fill="${c}"/><circle cx="10" cy="10" r="2" fill="#e8fbff" opacity=".7"/><path d="M13 21l-3 3h6z" fill="#ffd23f"/>`,
+    bomba: `<circle cx="12" cy="14" r="8" fill="${c}"/><rect x="9" y="4" width="6" height="4" rx="1" fill="#6b7280"/><path d="M15 5c3-2 4-4 6-2" fill="none" stroke="#d9b382" stroke-width="2"/><circle cx="21" cy="3" r="1.5" fill="#ffb03a"/>`,
   }[type] || '';
   return `<svg viewBox="0 0 26 26" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }

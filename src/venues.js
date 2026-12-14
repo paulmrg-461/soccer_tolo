@@ -248,6 +248,40 @@ const THEMES = {
       ['TOLO CALLEJERO', '#9bff5a', '#071600'],
     ],
   },
+  palogrande: {
+    court: {
+      base: '#4f5b3b', patchA: [70, 82, 48], patchB: [100, 110, 66], grain: [90, 140],
+      line: 'rgba(250,255,236,0.9)', accent: '#ffe14a',
+      graffiti: [
+        ['PALO GRANDE', 110, 155, 100, -0.15, '#ffe14a'],
+        ['EL QUE JUEGA AQUI ES LOCAL', 420, 770, 54, 0.07, '#ff9f43'],
+        ['AQUI LE GUSTA JUGAR', 900, 140, 54, -0.05, '#38e8ff'],
+        ['PALO', 110, 800, 92, 0.1, '#ff5b8d'],
+        ['TOLO', 640, 180, 118, 0.05, '#ffe14a'],
+        ['CANCHA DEL PALO', 380, 330, 58, -0.04, '#c08bff'],
+        ['SE VALE TODO', 900, 430, 52, 0.03, '#9bff5a'],
+        ['SML', 790, 540, 62, -0.09, '#ffd23f'],
+        ['DEVPAUL', 1020, 720, 56, -0.04, '#38e8ff'],
+      ],
+    },
+    wall: {
+      bg1: '#5b7a3f', bg2: '#2a4020', style: 'palo',
+      title: 'PALO GRANDE', color: '#ffe14a', stroke: '#172307',
+      sub: 'LA CANCHA DEL PALO GRANDE', sub2: 'AQUÍ JUEGA EL QUE LE GUSTA · SE VALE TODO',
+    },
+    banners: [
+      ['PALO GRANDE', '#ffe14a', '#1a2608'],
+      ['EL PALO MANDA', '#ff9f43', '#2b1206'],
+      ['AQUI LE GUSTA JUGAR', '#38e8ff', '#00161a'],
+      ['CANCHA DEL PALO', '#c08bff', '#160b1a'],
+    ],
+    extras: [
+      ['EL QUE JUEGA AQUI ES LOCAL', '#ffe14a', '#1a2608'], ['PALO', '#ff5b8d', '#16040b'],
+      ['SE VALE TODO', '#9bff5a', '#071600'], ['NO HAY FALTAS', '#ff8a3d', '#2b1206'],
+      ['LA COMBI COMPLETA', '#c08bff', '#160b1a'], ['DEVPAUL', '#38e8ff', '#00161a'],
+      ['TOLO CALLEJERO', '#ffe14a', '#1a2608'],
+    ],
+  },
 };
 
 export function getVenue(id) {
@@ -448,6 +482,29 @@ export function makeVenueWallTexture(id) {
         ctx.fillStyle = '#8bd16d';
         for (let y = 55; y < 230; y += 34) ctx.fillRect(bx - 4, y, 17, 4);
         ctx.fillStyle = '#5da14a';
+      }
+    }
+    else if (t.style === 'palo') {
+      // colinas, árbol gigante y palo totémico
+      ctx.fillStyle = '#3f6b35';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.ellipse(i * 340, h, 300, 110 + (i % 2) * 30, 0, Math.PI, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#6b4423';
+      ctx.fillRect(820, 30, 56, 226);
+      ctx.fillRect(790, 80, 90, 16); ctx.fillRect(860, 110, 46, 12);
+      ctx.fillStyle = '#2f6b37';
+      for (const [cx, cy, r] of [[848, 48, 62], [790, 66, 46], [904, 70, 44], [858, 20, 48]]) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(660, 95, 28, 161);
+      ctx.beginPath(); ctx.arc(674, 88, 34, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillRect(646, 125, 62, 12); ctx.fillRect(646, 170, 62, 12);
+      ctx.fillStyle = '#9bff5a';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.moveTo(674, 60); ctx.lineTo(704 + i * 18, 40 + i * 10); ctx.lineTo(690, 78); ctx.closePath(); ctx.fill();
       }
     }
     // título y subtítulos del lugar
@@ -948,6 +1005,60 @@ function buildElChochal(g) {
   makeBillboard(g, 'GUADUA', '#9bff5a', '#071600', 6.5, 1.6, 32.5, 9.8, 2, -Math.PI / 2);
 }
 
+function buildPaloGrande(g) {
+  // colinas
+  for (const [x, z, r, h, col] of [[-30, -46, 24, 18, '#326b3d'], [4, -52, 34, 26, '#2f623b'], [34, -46, 24, 17, '#3a7545']]) {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 6, 0, TAU, 0, Math.PI / 2), basic(col));
+    hill.scale.y = h / r; hill.position.set(x, 0, z); g.add(hill);
+  }
+  // el palo grande: tronco gigante con ramas y copa
+  const trunkMat = basic('#6b4423');
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.6, 16, 12), trunkMat);
+  trunk.position.set(8, 8, -23); g.add(trunk);
+  for (const [a, len, y] of [[-0.7, 5.2, 10], [0.6, 4.6, 11.8], [0.1, 4.0, 13.5]]) {
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.42, len, 8), trunkMat);
+    br.position.set(8 + Math.sin(a) * len * 0.42, y, -23 + Math.cos(a) * 0.8);
+    br.rotation.z = a * 0.9; br.rotation.x = 0.25; g.add(br);
+  }
+  for (const [dx, dy, dz, r, col] of [[0, 17, 0, 4.6, '#2f6b37'], [-3.8, 15.6, 0.5, 3.2, '#3d7a42'], [4.2, 15.2, -0.4, 3.4, '#4c8f4a'], [1.5, 19.5, 0.3, 3.0, '#5da14a']]) {
+    const canopy = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), basic(col));
+    canopy.position.set(8 + dx, dy, -23 + dz); g.add(canopy);
+  }
+  // palo totémico gigante con cintas
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 11.5, 10), basic('#8b5a2b'));
+  pole.position.set(-12, 5.75, -21); g.add(pole);
+  const poleBall = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 8), basic('#ffd23f'));
+  poleBall.position.set(-12, 11.6, -21); g.add(poleBall);
+  for (let i = 0; i < 3; i++) {
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.8), basic(['#ff5b8d', '#38e8ff', '#9bff5a'][i]));
+    flag.position.set(-10.7, 9.8 - i * 1.6, -20.9); g.add(flag);
+  }
+  // casas de barrio
+  const houses = [
+    [-26, -22, 8, 6.5, 7, '#f2ead8', '#a6482a'], [-16, -23, 8, 7, 7, '#ffd9a0', '#8a4a22'],
+    [-4, -23, 8, 6.5, 7, '#f2ead8', '#a6482a'], [20, -23, 8, 7, 7, '#ffd9a0', '#8a4a22'],
+    [30, -21, 8, 6.5, 7, '#f2ead8', '#a6482a'], [-29, -7, 8, 6.5, 7, '#ffe6b0', '#b64c28'],
+    [-30, 8, 8, 7, 7, '#f2ead8', '#8a4a22'], [-28, 21, 8, 6.5, 7, '#ffd9a0', '#a6482a'],
+    [30, -6, 8, 7, 7, '#f2ead8', '#b64c28'], [31, 9, 8, 6.5, 7, '#ffe6b0', '#8a4a22'],
+    [29, 22, 8, 7, 7, '#f2ead8', '#a6482a'], [-13, 28, 8, 6.5, 7, '#ffd9a0', '#8a4a22'],
+    [1, 29, 8, 7, 7, '#f2ead8', '#b64c28'], [15, 28, 8, 6.5, 7, '#ffe6b0', '#8a4a22'],
+  ];
+  houses.forEach(([x, z, w, h, d, col, roof], i) => {
+    makeHouse(g, x, z, w, h, d, col, roof, 240 + i, 'colonial', '#ffe08a', 1.5);
+  });
+  for (const [x, z, s] of [[-23, -17, 1.3], [-17, 16, 1.2], [23, 16, 1.25], [24, -17, 1.2], [-22, 2, 1.15]]) {
+    makeTree(g, x, z, s, '#4a3220', '#2b6b37', '#4c8f4a');
+  }
+  // arco de palo en la entrada del fondo
+  for (let x = -18; x <= -8; x += 2.0) addBox(g, x, 0, -17.2, 0.14, 2.0, 0.14, basic('#b8a05a'));
+  addBox(g, -13, 1.25, -17.2, 12, 0.15, 0.15, basic('#c7b068'));
+  addBox(g, -13, 0.65, -17.2, 12, 0.15, 0.15, basic('#b8a05a'));
+  makeBillboard(g, 'PALO GRANDE', '#ffe14a', '#1a2608', 13, 2.6, 0, 13.5, -25.4);
+  makeBillboard(g, 'AQUI LE GUSTA JUGAR', '#38e8ff', '#00161a', 10, 1.9, 0, 17.7, -25.2);
+  makeBillboard(g, 'EL PALO MANDA', '#ff9f43', '#2b1206', 8, 1.8, -22, 10.5, 29.5, Math.PI);
+  makeBillboard(g, 'CANCHA DEL PALO', '#c08bff', '#160b1a', 7, 1.6, 32.5, 9.8, 1, -Math.PI / 2);
+}
+
 const BUILDERS = {
   mercayork: buildMercaYork,
   popayork: buildPopaYork,
@@ -956,6 +1067,7 @@ const BUILDERS = {
   tuquerres: buildTuquerres,
   pichinguillo: buildPichinguillo,
   elchochal: buildElChochal,
+  palogrande: buildPaloGrande,
 };
 
 export function buildVenueDecor(group, id) {

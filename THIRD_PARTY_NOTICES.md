@@ -38,3 +38,8 @@ Cambios realizados para el juego: texturas reducidas y convertidas, mapas normal
 
 Las aplicaciones instalables de Windows y Linux empaquetan **Electron 32.3.3** (MIT) con su runtime de Chromium.
 El instalador de Windows se genera con **NSIS 3.13** (zlib/libpng). Las licencias de Electron/Chromium quedan incluidas dentro de cada app instalada (`LICENSES.chromium.html`).
+
+## Herramientas de desarrollo (no se distribuyen)
+
+- **puppeteer-core** (Apache-2.0) se usa únicamente en `tests/smoke.mjs` para las pruebas de humo con Chromium headless; no forma parte del bundle ni de las apps empaquetadas.
+- **AppImageKit / appimagetool** se usa para empaquetar el AppImage portable de Linux; el runtime AppImage queda incluido en ese artefacto bajo su licencia MIT.

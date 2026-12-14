@@ -9,17 +9,19 @@ Creado por **DevPaul**. Corre en **Windows (instalador nativo), Linux (app nativ
 
 ## Qué es
 
-Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en canchas cerradas con rejas, tribuna, un fondo distinto en cada estadio y cámara dinámica estilo FIFA Street.
+Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en canchas cerradas con rejas, tribuna, **8 estadios** distintos y cámara dinámica estilo FIFA Street. Incluye modo entrenamiento, multijugador local en Android por WiFi/Bluetooth y objetos, física y IA ampliados.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
-- **Ajustes de partido**: modo **Amistoso** o **Copa del Barrio**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
-- **7 estadios de barrio**: elegí en el menú **ESTADIO** entre **MercaYork** (rascacielos, taxis y deli 24h), **PopaYork** (ciudad blanca, iglesia y pan de bono), **Caucanistan** (montañas y casas de colores), **Guatarilla** (fiestas de mi pueblo), **Tuquerres** (tierra de volcanes y nevado), **Pichinguillo** (casas de madera junto al río, palmas y pescao frito) y **El Chochal** (finca, guadua, vacas y colinas verdes). Cada lugar tiene su propia cancha, mural, carteles, fondo 3D y nombre en el marcador; el estadio elegido se guarda para la próxima vez y aparece en el HUD.
+- **Ajustes de partido**: modo **Amistoso**, **Copa del Barrio** o **Entrenamiento**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
+- **Modo Entrenamiento**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido para practicar tiros, amagues, objetos, pedo y cabezazos sin presión.
+- **Récords locales**: partidos jugados, victorias, goles, mejor racha y copas ganadas se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes.
+- **8 estadios de barrio**: elegí en el menú **ESTADIO** entre **MercaYork** (rascacielos, taxis y deli 24h), **PopaYork** (ciudad blanca, iglesia y pan de bono), **Caucanistan** (montañas y casas de colores), **Guatarilla** (fiestas de mi pueblo), **Tuquerres** (tierra de volcanes y nevado), **Pichinguillo** (casas de madera junto al río, palmas y pescao frito), **El Chochal** (finca, guadua, vacas y colinas verdes) y **Palo Grande** (el árbol y el palo gigante, la cancha del palo). Cada lugar tiene su propia cancha, mural, carteles, fondo 3D, sonidos de ambiente y nombre en el marcador; el estadio elegido se guarda y aparece en el HUD. En **Palo Grande** el comentarista dice **“A [jugador] le gusta jugar en el Palo Grande”**.
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
 - **Tormenta eléctrica**: cuando llueve caen **rayos y truenos**. El rayo le pega a un jugador al azar, lo deja **electrocutado** con arcos eléctricos, chispas y tembleque, le baja vida (**18 a 28 de daño**) y puede mandarlo al piso. El comentarista suelta **“¡Ay, mira ese rempalago!”**, **“¡Le cayó un rempalago a [jugador] y lo dejó achichorronado!”**, **“¡Pobre [jugador], le cayó un rayo en las polainas!”** o **“¡Al [jugador] le cayó un rempalago en el ortencio!”**.
-- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo y sacudida de cámara; botón **PROBAR SONIDO**. Se guardan y también se abren desde la pausa.
+- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo, sacudida de cámara, **asistencia de tiro**, **ahorro de batería**, **mostrar FPS**, **vibración**, **alto contraste (daltonismo)** y **reducir movimiento**; **tamaño y opacidad de controles táctiles**, **modo zurdo**; **remapeo de teclas P1–P4**; botón **PROBAR SONIDO** y borrar récords. Se guardan y también se abren desde la pausa. La pantalla de carga inicial muestra el progreso de precarga de modelos.
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 
@@ -29,16 +31,20 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Rayo electrocutando a un jugador](capturas/rayo.png)
 
-![Los 7 estadios de barrio](capturas/lugares.jpg)
+![Los 8 estadios de barrio](capturas/lugares.jpg)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos 3D detallados**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto.
+- **Objetos 3D detallados (18)**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua** y **bomba de humo**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo.
 
 ![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio.
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
-- **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo: una **mira** en el arco rival te muestra exactamente dónde va a entrar el disparo. Al cargar **B** también aparece un **cono en el piso** con el alcance y la dirección del objeto o de la plancha.
+- **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y **efecto Magnus real** (la pelota se curva en el aire). Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo: una **mira** en el arco rival te muestra exactamente dónde va a entrar el disparo. Al cargar **B** también aparece un **cono en el piso** con el alcance y la dirección del objeto o de la plancha. Con **asistencia de tiro** activada, el stick snapea al palo elegido.
+- **Cabezazo y chilena**: con la pelota en el aire, un toque rápido de **X** remata de cabeza hacia abajo; si la pelota viene más alta sale una **chilena**.
+- **Pared / uno-dos**: cuando le pasás con **A** a un compañero IA, el receptor te devuelve la pared si seguís corriendo; los AI también encadenan paredes.
+- **Barrida dirigida**: al cargar **B** para la plancha, el stick elige la dirección; el cono del piso muestra hacia dónde salís.
+- **Arquero con LT**: si la pelota está cerca de tu área, **LT/LB** también puede tomar al arquero; desde el arquero, LT vuelve al jugador de campo más cercano.
 
 ![Mira de tiro en el arco](capturas/apuntado.png)
 - **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
@@ -57,9 +63,11 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Radar en pantalla**: muestra la cancha, la pelota, todos los jugadores y el aro de color de los que controlás.
 - **Auto-control al recuperar y defender**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene; cuando defendés o la pelota está suelta, cambia automáticamente al jugador de campo más cercano a la pelota (con histéresis para no parpadear). También aplica al modo táctil de Android; **LT/LB** sigue cambiando a mano.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle) y TV (cenital). Se cambia con **C**.
-- **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático.
+- **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático, **tamaño/opacidad ajustables**, **modo zurdo**, **asistencia de tiro**, vibración configurable y ahorro de batería.
 - **Personajes 3D humanoides con esqueleto y animaciones reales**: modelos CC0 de Quaternius con caras, **tez negra, morena y blanca**, **afros, pelo liso, pelo largo, calvos y con entradas**, barba, y **cuerpos flacos, normales y gordos** (geometría adaptada con panza incluida). Camisetas, pantalones, medias, botines, números, nombres y escudos. Corren, trotan, esprintan, se cubren, patean, hacen plancha, caen al suelo y se recuperan con animaciones de mezcla suave (`Idle`, `Walk`, `Jog`, `Sprint`, `Crouch`, `Hit`, `Death`, `Punch`, `Roll`).
-- **IA de compañeros**: hacen corridas de apoyo y se abren para recibir el pase; el arquero intenta salir jugando corto si no lo presionan.
+- **IA más viva**: compañeros que marcan, se desmarcan del rival cercano y hacen paredes; arqueros con predicción según dificultad. **Dificultad adaptativa**: si venís ganando por 2 goles la IA se pone un poco más dura; si vas perdiendo por 2, se relaja un poco.
+- **Festejo de gol**: el goleador y un compañero hacen un bailecito (`Dance_Loop`) antes de la repetición; el MVP sigue apareciendo en la pantalla final con sus números.
+- **Sonidos de ambiente por estadio**: tráfico y bocina en MercaYork, campanas en PopaYork, cielo/viento y pájaros en Caucanistan, fiesta en Guatarilla, viento frío en Tuquerres, río en Pichinguillo, vacas/gallos en El Chochal y brisa del palo en Palo Grande, todo sintetizado con WebAudio.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara cinematográfica, **cámara lenta** cerca de la definición y las animaciones completas de brazos y piernas.
 - **Muerte súbita** si hay empate al final del tiempo reglamentario.
@@ -141,12 +149,37 @@ cd TOLO-CALLEJERO-3D-linux-x64
 - **F11** alterna pantalla completa/ventana.
 - También se puede probar sin instalar ejecutando `./app/tolo-callejero-3d`.
 - Desinstalar: `bash ~/.local/share/tolo-callejero-3d/uninstall.sh`.
+- Además se genera un paquete **.deb**: `linux/tolo-callejero-3d_1.0.0_amd64.deb` (`sudo apt install ./tolo-callejero-3d_1.0.0_amd64.deb`) y un **AppImage** portable: `linux/TOLO-CALLEJERO-3D-x86_64.AppImage` (`chmod +x` y ejecutar; si no tenés FUSE: `--appimage-extract-and-run`).
 
 ### Alternativa en Linux con navegador
 
 También sigue disponible `./JUGAR.sh` (abre Chrome/Chromium en modo aplicación) o abrí `index.html` con `google-chrome`, `chromium` o `xdg-open`.
 
 Para las narraciones en Linux, el juego usa las voces del sistema si existen y, si no hay ninguna, activa automáticamente una **voz interna en español (meSpeak/eSpeak)** que funciona sin instalar nada. En **AJUSTES** se ve qué voz está activa y está el botón **PROBAR VOZ**.
+
+![Jugar en red en Android](capturas/red.png)
+
+## Jugar en red en Android (WiFi o Bluetooth)
+
+Desde el menú **JUGAR EN RED** dos celulares Android pueden jugar un partido entre sí:
+
+### Por WiFi / LAN (misma red)
+1. Conectá ambos celulares al **mismo WiFi**.
+2. Uno toca **JUGAR EN RED → WIFI / LAN → CREAR PARTIDA (HOST)**; se muestra su IP local, por ejemplo `192.168.1.23:8765`.
+3. El otro escribe esa IP y toca **UNIRSE**.
+4. Cuando conectan, el host toca **INICIAR PARTIDA EN RED**.
+
+### Por Bluetooth
+1. Emparejá ambos celulares desde **Ajustes de Android → Bluetooth**.
+2. Uno toca **JUGAR EN RED → BLUETOOTH → CREAR PARTIDA (BLUETOOTH)**.
+3. El otro toca **BUSCAR EMPAREJADOS** y luego el nombre del celular del host.
+
+### Cómo juega cada uno
+- **Host = P1 (equipo A)** · **Invitado = P2 (equipo B)**.
+- El host corre la simulación y manda el estado; el invitado manda sus controles (joystick y botones táctiles). Ambos ven la misma cancha, estadio, marcador, objetos, perro y festejos.
+- Se juega **en la misma red WiFi local o por Bluetooth**, no por internet entre redes distintas.
+- Si se corta la conexión, ambos vuelven al menú. En Android 12+ aceptá el permiso de **Bluetooth** al abrir la app.
+- En navegador/escritorio el botón de red funciona en **modo demo local** entre pestañas del mismo equipo para probar la interfaz; la red real WiFi/Bluetooth usa el puente nativo del APK (`AndroidNet`).
 
 ### APK para Android (instalación directa)
 
@@ -160,7 +193,8 @@ Hay un APK listo para instalar:
 4. Instalá y abrí **TOLO CALLEJERO**.
 
 - Requiere **Android 7.0 o superior** (API 24).
-- Es un APK firmado con clave de depuración: sirve para instalar directo, no para publicar en Play Store.
+- Está firmado como **release** con la clave estable del proyecto (`android/tolo-release.keystore`; se puede cambiar con variables de entorno `TOLO_RELEASE_STORE`, `TOLO_RELEASE_PASS`, etc.).
+- En Android 12+ pedirá permiso de **Bluetooth** para el multijugador local; el WiFi/LAN funciona con ambos equipos en la misma red.
 - No necesita internet: el juego, los assets y el bundle van adentro del APK.
 - Arranca en horizontal, pantalla completa y con los controles táctiles activados.
 - La voz en español usa el motor de habla del teléfono.
@@ -189,7 +223,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 **B) Subirlo a un hosting estático** (Netlify Drop, GitHub Pages, etc.) y abrir la URL desde el teléfono.
 
-- En Android hay **controles táctiles para 1 jugador** (P1), que ya queda listo en el lobby para elegir equipo. La IA completa los equipos.
+- En Android hay **controles táctiles para 1 jugador** (P1), que ya queda listo en el lobby para elegir equipo. La IA completa los equipos. En el APK también podés jugar **2 celulares por WiFi local o Bluetooth** desde **JUGAR EN RED**; y personalizar tamaño/opacidad, modo zurdo, asistencia de tiro, ahorro de batería y vibración en Ajustes.
 - Tocá **JUGAR** y el juego intenta entrar en pantalla completa y bloquear horizontal.
 - Si no gira, girá el teléfono: aparece un cartel que lo pide.
 - También podés conectar un mando Xbox por Bluetooth; con eso sumás P2–P4.
@@ -254,7 +288,7 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 | P3 | IJKL | U | O | Y | P | H | N |
 | P4 | Numpad 8456 | Numpad 0 | Numpad 1 | Numpad 2 | Numpad 3 | Numpad 7 | Numpad + |
 
-`C` cambia cámara, `M` silencia todo (incluida la voz), `H` abre/cierra la guía rápida, `ESC` pausa.
+`C` cambia cámara, `M` silencia todo (incluida la voz), `H` abre/cierra la guía rápida, `ESC` pausa. Las teclas de **P1–P4** se pueden remapear desde **AJUSTES → REMAPEAR TECLAS** (se guardan en el dispositivo).
 
 ### Comentarista de voz
 
@@ -275,9 +309,9 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador y, cuando defendés o la pelota está suelta, cambia solo al más cercano a la pelota (con recarga de 0,55 s para no parpadear; ideal para Android táctil).
-- **Pase al espacio**: si apuntás claramente hacia otro lado, el pase sale hacia esa dirección en vez de buscar al compañero más cercano. Los pases cortos y largos calculan una pequeña ventaja para el receptor que viene corriendo.
+- **Pase al espacio**: si apuntás claramente hacia otro lado, el pase sale hacia esa dirección en vez de buscar al compañero más cercano. Los pases cortos y largos calculan una pequeña ventaja para el receptor que viene corriendo y habilitan la **pared** con el receptor IA.
 - **Plancha**: además de barrer rivales, si pasa cerca de una pelota suelta la pica hacia adelante una vez. Sirve para robar sin depender del choque.
-- **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.
+- **Balón**: física 3D con gravedad, rebote, **efecto Magnus real** según el palo elegido, estela y paredes. Es imposible que salga del recinto.
 - **Repetición más completa**: el replay muestra también al perro Trosky y conserva la sangre y los aros del pedo en la cancha.
 - **IA reactiva**: los rivales se apartan de las zonas apestosas, atacan al perro si les roba la pelota y se alejan si anda cerca; el perro también se espanta con el pedo.
 - **Partido**: 3 minutos; empate → muerte súbita.
@@ -301,6 +335,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Cadena | 12 | 3 | Enreda y frena |
 | Extintor | 10 | 2 | Humo y empuje para todos |
 | Manguera | 8 | 4 | Muy larga, moja y empuja |
+| Globo de Agua | 8 | 2 | Moja, empuja y deja lento al rival |
+| Bomba de Humo | 4 | 2 | Nube espesa que aturde a los rivales |
 | Casco | 0 | 1 | Escudo y cabezazo |
 
 Con la **chancla**, el comentarista suelta: **«Es que uste le pega muy duro con esa chancla»**.
@@ -326,13 +362,14 @@ soccer_tolo/
 │   ├── rigged.js          # carga de GLB, esqueleto, ropa, animaciones y peinados
 │   ├── creatures.js       # perro Shiba Inu animado y pájaro 3D con sus animaciones
 │   ├── world.js           # cancha, rejas, arcos, tribuna, luces y cambio de estadio
-│   ├── venues.js          # 7 estadios: texturas de cancha/muros, carteles y fondos 3D
+│   ├── venues.js          # 8 estadios: texturas de cancha/muros, carteles y fondos 3D
 │   ├── camera.js          # cámara CALLE / FIFA STREET / TV
 │   ├── fx.js              # partículas, humo, rayos, ondas, estelas
-│   ├── audio.js           # WebAudio procedural (SFX, música, tribuna)
+│   ├── audio.js           # WebAudio procedural (SFX, música, tribuna, ambientes por estadio)
+│   ├── net.js             # multijugador local: host/snapshots, WiFi y Bluetooth
 │   ├── input.js           # teclado 4P + gamepads Xbox
 │   ├── ui.js              # menú, HUD, pausa, fin, confeti
-│   ├── const.js           # constantes, roster, objetos, teclas
+│   ├── const.js           # constantes, roster, objetos, teclas y estadios
 │   └── utils.js           # matemática y helpers
 ├── assets/models/         # personajes, perro, pájaro y animaciones GLB (Quaternius, CC0)
 ├── build.mjs              # build de esbuild que embebe los GLB en el bundle
@@ -349,11 +386,15 @@ soccer_tolo/
 │   ├── icon.png           # icono para Linux
 │   └── TOLO-CALLEJERO-3D-Setup.exe  # instalador listo
 ├── linux/                 # app nativa Linux (Electron + instalador para usuario)
-│   ├── build-linux.mjs    # build del paquete tar.xz
+│   ├── build-linux.mjs    # build del paquete tar.xz y .deb
 │   ├── install.sh         # instalador sin root
 │   ├── uninstall.sh       # desinstalador
-│   └── TOLO-CALLEJERO-3D-linux-x64.tar.xz  # paquete listo
-├── package.json           # build reproducible con esbuild y Electron Packager
+│   ├── TOLO-CALLEJERO-3D-linux-x64.tar.xz  # paquete portable listo
+│   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
+│   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
+├── tests/
+│   └── smoke.mjs          # 26 pruebas de humo automatizadas (Chromium headless)
+├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```
 
@@ -364,12 +405,14 @@ npm install
 npm run build          # bundle minificado
 npm run build:debug    # bundle legible
 npm run build:windows  # instalador nativo de Windows (descarga Electron + NSIS)
-npm run build:linux    # paquete nativo Linux x64 (.tar.xz con instalador)
-npm run build:apk      # APK de Android (requiere SDK)
+npm run build:linux    # paquete nativo Linux x64 (.tar.xz con instalador + .deb)
+APPIMAGETOOL=/ruta/appimagetool npm run build:appimage  # AppImage portable
+npm run build:apk      # APK de Android firmado release (requiere SDK)
 npm run serve          # http://127.0.0.1:8099
+npm test               # pruebas de humo (requiere Chromium/Chrome)
 ```
 
-Los builds nativos usan **Electron 32** (Windows x64 con NSIS 3.13; Linux x64 con tar.xz e instalador para usuario) y se generan sin Wine ni Windows. Si falta `node_modules`, ejecutá `npm install` antes.
+Los builds nativos usan **Electron 32** (Windows x64 con NSIS 3.13; Linux x64 con tar.xz, `.deb` y AppImage) y se generan sin Wine ni Windows. El APK se firma como release con `android/tolo-release.keystore` (se puede cambiar con `TOLO_RELEASE_STORE`, `TOLO_RELEASE_PASS`, etc.). Las pruebas de humo usan Chromium headless vía `puppeteer-core`. Si falta `node_modules`, ejecutá `npm install` antes.
 
 - Three.js r170 + esbuild. Sin frameworks de UI.
 - El bundle es un IIFE clásico para que funcione también abriendo `index.html` con `file://`.

@@ -12,6 +12,11 @@
   <link rel="stylesheet" href="css/estilo.css" />
 </head>
 <body>
+  <div id="loading">
+    <div class="load-logo">TOLO<span>CALLEJERO</span></div>
+    <div class="load-spinner"></div>
+    <div id="loadingText">CARGANDO MODELOS 3D Y ESTADIOS...</div>
+  </div>
   <div id="app">
     <canvas id="game"></canvas>
     <div id="vignette"></div>
@@ -55,6 +60,7 @@
       </div>
       <div id="cameraTag">CÁMARA: CALLE</div>
       <div id="venueTag">ESTADIO: MERCA YORK</div>
+      <div id="fpsTag" class="hidden">60 FPS</div>
     </div>
 
     <!-- ================= overlays ================= -->
@@ -123,6 +129,7 @@
             <div class="mini-row">
               <button type="button" id="teamsBtn" class="mini-btn">EQUIPOS Y ALINEACIONES</button>
               <button type="button" id="helpBtn" class="mini-btn">CÓMO JUGAR</button>
+              <button type="button" id="netBtn" class="mini-btn">JUGAR EN RED</button>
               <button type="button" id="settingsBtn" class="mini-btn">AJUSTES</button>
             </div>
 
@@ -132,6 +139,7 @@
                 <div class="seg">
                   <button type="button" data-setting="mode" data-value="friendly" class="active">AMISTOSO</button>
                   <button type="button" data-setting="mode" data-value="copa">COPA</button>
+                  <button type="button" data-setting="mode" data-value="practice">ENTRENAMIENTO</button>
                 </div>
               </div>
               <div class="setting-row venue-row">
@@ -144,6 +152,7 @@
                   <button type="button" data-setting="venue" data-value="tuquerres">TUQUERRES</button>
                   <button type="button" data-setting="venue" data-value="pichinguillo">PICHINGUILLO</button>
                   <button type="button" data-setting="venue" data-value="elchochal">EL CHOCHAL</button>
+                  <button type="button" data-setting="venue" data-value="palogrande">PALO GRANDE</button>
                 </div>
               </div>
               <div class="setting-row">
@@ -173,6 +182,7 @@
               </div>
             </div>
             <div id="cupInfo" class="cup-info hidden"></div>
+            <div id="records" class="records"></div>
 
             <div class="lobby-note">
               Hacé <b>clic en un cartel LIBRE</b> o pulsá <b>tu botón de tiro</b> para entrar
@@ -255,6 +265,27 @@
           <label><input type="checkbox" id="optBlood" checked><span>SANGRE</span></label>
           <label><input type="checkbox" id="optParticles" checked><span>PARTÍCULAS Y HUMO</span></label>
           <label><input type="checkbox" id="optShake" checked><span>SACUDIDA DE CÁMARA</span></label>
+        </div>
+        <div class="settings-section-title">JUEGO Y ANDROID</div>
+        <div class="settings-toggles">
+          <label><input type="checkbox" id="optAimAssist"><span>ASISTENCIA DE TIRO</span></label>
+          <label><input type="checkbox" id="optBattery"><span>AHORRO DE BATERÍA</span></label>
+          <label><input type="checkbox" id="optFps"><span>MOSTRAR FPS</span></label>
+          <label><input type="checkbox" id="optHaptics" checked><span>VIBRACIÓN</span></label>
+          <label><input type="checkbox" id="optColorblind"><span>ALTO CONTRASTE</span></label>
+          <label><input type="checkbox" id="optReduceMotion"><span>REDUCIR MOVIMIENTO</span></label>
+        </div>
+        <div class="settings-section-title">CONTROLES TÁCTILES</div>
+        <div class="settings-rows">
+          <label class="setting-slider"><span>TAMAÑO TÁCTIL</span><input type="range" id="touchSize" min="80" max="140" value="100"><b id="touchSizeVal">100%</b></label>
+          <label class="setting-slider"><span>OPACIDAD TÁCTIL</span><input type="range" id="touchOpacity" min="30" max="100" value="75"><b id="touchOpacityVal">75%</b></label>
+        </div>
+        <div class="settings-toggles">
+          <label><input type="checkbox" id="optLefty"><span>MODO ZURDO (JOYSTICK DERECHA)</span></label>
+        </div>
+        <div class="test-sound-row">
+          <button type="button" id="remapBtn" class="test-sound-btn">REMAPEAR TECLAS</button>
+          <button type="button" id="resetRecordsBtn" class="test-sound-btn">BORRAR RÉCORDS</button>
         </div>
         <div id="voiceStatus" class="voice-status"></div>
         <div class="test-sound-row">
@@ -364,6 +395,61 @@
           <button type="button" id="helpDone" class="big-btn">ENTENDIDO</button>
         </div>
         <div class="start-hint"><kbd>H</kbd> o <kbd>ESC</kbd> para cerrar</div>
+      </div>
+    </div>
+
+    <!-- ================= REMAPEAR TECLAS ================= -->
+    <div id="remapModal" class="overlay hidden">
+      <div class="panel remap-panel">
+        <button type="button" id="remapClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">TECLADO · P1 A P4</div>
+        <h2>REMAPEAR TECLAS</h2>
+        <div class="remap-tabs" id="remapTabs"></div>
+        <div class="remap-grid" id="remapGrid"></div>
+        <div class="remap-status" id="remapStatus">ELEGÍ UNA ACCIÓN Y PRESIONÁ LA NUEVA TECLA</div>
+        <div class="teams-actions remap-actions">
+          <button type="button" id="remapReset" class="test-sound-btn">RESTABLECER P1–P4</button>
+          <button type="button" id="remapDone" class="big-btn">LISTO</button>
+        </div>
+        <div class="start-hint"><kbd>ESC</kbd> cancela la captura o cierra</div>
+      </div>
+    </div>
+
+    <!-- ================= JUGAR EN RED (WIFI / BLUETOOTH) ================= -->
+    <div id="netModal" class="overlay hidden">
+      <div class="panel net-panel">
+        <button type="button" id="netClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">MULTIJUGADOR LOCAL · 2 CELULARES</div>
+        <h2>JUGAR EN RED</h2>
+        <div class="net-tabs">
+          <button type="button" id="netTabWifi" class="test-sound-btn active">WIFI / LAN</button>
+          <button type="button" id="netTabBt" class="test-sound-btn">BLUETOOTH</button>
+        </div>
+        <div id="netWifiPane" class="net-pane">
+          <div class="net-row">
+            <button type="button" id="netHostWifi" class="test-sound-btn">CREAR PARTIDA (HOST)</button>
+            <span id="netIpInfo" class="net-info">IP local: --</span>
+          </div>
+          <div class="net-row">
+            <input id="netHostAddr" class="net-input" type="text" placeholder="IP del host (ej: 192.168.1.23:8765)" value="192.168.1.100:8765">
+            <button type="button" id="netJoinWifi" class="test-sound-btn">UNIRSE</button>
+          </div>
+          <div class="net-help">Conectá los dos dispositivos al mismo WiFi. Uno toca CREAR PARTIDA y lee su IP; el otro escribe esa IP y toca UNIRSE. Cuando conecten, el host toca INICIAR PARTIDA EN RED.</div>
+        </div>
+        <div id="netBtPane" class="net-pane hidden">
+          <div class="net-row">
+            <button type="button" id="netHostBt" class="test-sound-btn">CREAR PARTIDA (BLUETOOTH)</button>
+            <button type="button" id="netRefreshBt" class="test-sound-btn">BUSCAR EMPAREJADOS</button>
+          </div>
+          <div id="netBtList" class="net-bt-list"></div>
+          <div class="net-help">Emparejá ambos celulares por Bluetooth en Ajustes de Android. Uno crea la partida; el otro toca el dispositivo en la lista para unirse.</div>
+        </div>
+        <div id="netStatus" class="net-status">DESCONECTADO</div>
+        <div class="teams-actions remap-actions">
+          <button type="button" id="netStartBtn" class="big-btn" disabled>INICIAR PARTIDA EN RED</button>
+          <button type="button" id="netStopBtn" class="test-sound-btn">CORTAR</button>
+        </div>
+        <div class="start-hint">Host = P1 (equipo A) · Invitado = P2 (equipo B) · misma cancha y estadio</div>
       </div>
     </div>
 
