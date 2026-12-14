@@ -845,6 +845,21 @@ export function makeItemModel(type, scale = 1) {
       const tape = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 7), mat(0xe8e8e8), 0, y, 0);
       g.add(tape);
     }
+  } else if (type === 'mortadela') {
+    const meat = mat(0xff8fa3, { roughness: 0.55 });
+    const pale = mat(0xffd6de, { roughness: 0.5 });
+    const body = mesh(new THREE.CapsuleGeometry(0.13, 0.44, 5, 10), meat, 0, 0, 0);
+    body.rotation.z = Math.PI / 2;
+    g.add(body);
+    for (const sx of [-1, 1]) {
+      const tie = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 8), pale, sx * 0.25, 0, 0);
+      tie.rotation.z = Math.PI / 2;
+      g.add(tie);
+    }
+    for (let i = 0; i < 3; i++) {
+      const dot = mesh(new THREE.SphereGeometry(0.025, 6, 4), pale, -0.12 + i * 0.12, 0.12, 0.04);
+      g.add(dot);
+    }
   } else if (type === 'taser') {
     const body = mesh(new THREE.BoxGeometry(0.16, 0.24, 0.08), yellow, 0, 0, 0);
     g.add(body);
@@ -876,6 +891,7 @@ export function itemIcon(type, size = 26) {
     casco: `<path d="M4 13a9 9 0 0 1 18 0z" fill="${c}"/><path d="M3 13h20v3H3z" fill="#6fae3f"/>`,
     palo: `<path d="M9 21L18 3l3 2L12 23z" fill="${c}"/><path d="M15 6l4 3" stroke="#eee" stroke-width="2"/>`,
     taser: `<rect x="9" y="8" width="8" height="13" rx="2" fill="${c}"/><path d="M11 8V3M16 8V3" stroke="#8b96a6" stroke-width="2"/><path d="M13 10l-2 4h3l-1 4" stroke="#38e8ff" stroke-width="2" fill="none"/>`,
+    mortadela: `<rect x="3" y="10" width="20" height="7" rx="3.5" fill="${c}"/><circle cx="7" cy="13.5" r="1.2" fill="#ffe3ea"/><circle cx="13" cy="13.5" r="1.2" fill="#ffe3ea"/><circle cx="19" cy="13.5" r="1.2" fill="#ffe3ea"/>`,
   }[type] || '';
   return `<svg viewBox="0 0 26 26" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }

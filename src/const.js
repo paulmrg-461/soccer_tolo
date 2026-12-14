@@ -188,6 +188,12 @@ export const ITEMS = {
     knock: 7, stun: 0.85, damage: 22, anim: 'poke', sound: 'stick',
     desc: 'Alcance largo y castigo corto. El clásico palo del patio.',
   },
+  mortadela: {
+    id: 'mortadela', name: 'Mortadela', emoji: '🥩', color: '#ff8fa3',
+    uses: 2, cooldown: 0.65, range: 10, arc: Math.PI * 0.5,
+    knock: 5.5, stun: 1.1, damage: 20, anim: 'throw', sound: 'hit',
+    desc: 'Embutido volador: pega a distancia y rebota en las patas.',
+  },
   taser: {
     id: 'taser', name: 'Taser', emoji: '⚡', color: '#ffe14a',
     uses: 3, cooldown: 0.55, range: 2.7, arc: Math.PI * 0.7,
@@ -196,7 +202,7 @@ export const ITEMS = {
   },
 };
 
-export const ITEM_POOL = ['martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser'];
+export const ITEM_POOL = ['martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela'];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
 // A pase corto · B centro / planchazo / objeto · X disparo / cubrirse · Y pase largo / sale el arquero.
@@ -249,6 +255,7 @@ export const BANNERS = {
   robo: ['¡{p} LE ROBÓ LA PELOTA!', '¡QUÉ ROBITO, {p}!'],
   perro: ['¡SE SOLTÓ CHOCOLATE!', '¡PERRO EN LA CANCHA!', '¡CHOCOLATE OTRA VEZ!'],
   streaker: ['¡SE METIÓ UN PELADO!', '¡UN PELADO EN LA CANCHA!', '¡AGARREN AL PELADO!'],
+  mortadela: ['¡MORTADELAZO DE {p}!', '¡{p} LE TIRÓ LA MORTADELA!', '¡LE REBOTÓ EN LAS PATAS!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],

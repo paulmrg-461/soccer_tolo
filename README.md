@@ -13,7 +13,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Selección de equipo**: cada jugador puede elegir **Rojos Abericanos** o **Azules SML** desde el lobby con los botones del equipo, o volviendo a pulsar su botón de tiro. Si un equipo está lleno, avisa.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos**: martillo, cadena, extintor, silla, casco, palo y taser.
+- **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
@@ -171,7 +171,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 
 - **Vida**: 120 puntos. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
-- **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto.
+- **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.
 - **Balón**: física 3D con gravedad, rebote, efecto, estela y paredes. Es imposible que salga del recinto.

@@ -83,7 +83,8 @@ REGLAS
 - Los arcos están abiertos: entrá con todo.
 
 OBJETOS (se recogen caminando)
-  Martillo, cadena, extintor, silla, casco, palo y taser.
+  Martillo, cadena, extintor, silla, casco, palo, taser y mortadela.
+  La mortadela se tira a distancia y rebota en las patas.
   Cada uno tiene usos limitados y efectos distintos:
   - Martillo: mazazo y onda de choque.
   - Cadena: enreda y frena al rival.

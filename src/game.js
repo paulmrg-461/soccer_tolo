@@ -136,6 +136,7 @@ export class Game {
     this.lobbyTeams = [null, null, null, null];
     this.humanEntries = [];
     this.pickups = [];
+    this.projectiles = [];
     this.itemTimer = 3;
     this.possessionTeam = null;
     this.possessionOwner = null;
@@ -529,6 +530,7 @@ export class Game {
     this.lastAutoControlAt = -10;
     this.audio.commentReset();
     this.clearStreaker();
+    this.clearProjectiles();
     this.streakerTimer = rand(28, 48);
     this.record = [];
     this.replayFrames = null;
@@ -573,6 +575,7 @@ export class Game {
     this.replayFrames = null;
     this.replay = false;
     this.clearStreaker();
+    this.clearProjectiles();
 
     for (let t = 0; t < 2; t++) {
       const atk = TEAMS[t].attack;
@@ -804,6 +807,7 @@ export class Game {
     this.input.joinEnabled = true;
     this.audio.commentReset();
     this.clearStreaker();
+    this.clearProjectiles();
     this.audio.startMusic();
     this.ui?.hideEnd();
     this.ui?.hideGoal();
@@ -1115,6 +1119,7 @@ export class Game {
       this.streakerTimer = rand(45, 70);
     }
     this.updateStreaker(dt);
+    this.updateProjectiles(dt);
 
     this.ball.update(dt, this);
     this.resolveBallInteractions(dt);
@@ -1609,6 +1614,18 @@ export class Game {
 
     if (charge > 0.55) this.audio.whoosh?.(charge);
 
+    if (type === 'mortadela') {
+      let target = null;
+      let bd = Infinity;
+      for (const t of targets) {
+        const d = dist2(t.pos, player.pos);
+        if (d < bd) { bd = d; target = t; }
+      }
+      this.throwItem(player, type, target, mult);
+      this.say(fmt(pick(BANNERS.mortadela), { p: player.cfg.name }), '', 'hit');
+      return;
+    }
+
     if (type === 'casco') {
       player.helmet = def.equip;
       player.equipTimer = def.equip;
@@ -1717,6 +1734,74 @@ export class Game {
     m.rotation.set(0, 0, 0);
     p._helmetMesh = m;
     parts.head.add(m);
+  }
+
+  throwItem(player, type, target, mult = 1) {
+    const mesh = makeItemModel(type, 0.85);
+    const from = new THREE.Vector3(player.pos.x, 1.15, player.pos.z);
+    let to;
+    if (target) {
+      to = new THREE.Vector3(target.pos.x, 1.0, target.pos.z);
+    } else {
+      const f = player.forward;
+      to = new THREE.Vector3(player.pos.x + f.x * 7, 0.8, player.pos.z + f.z * 7);
+    }
+    mesh.position.copy(from);
+    this.scene.add(mesh);
+    this.projectiles.push({
+      mesh, from, to, t: 0, dur: 0.28, target, player, type, mult,
+      spin: rand(-10, 10),
+    });
+    this.audio.whoosh?.(0.5);
+    this.camera.addTrauma(0.12);
+  }
+
+  updateProjectiles(dt) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const pr = this.projectiles[i];
+      pr.t += dt / pr.dur;
+      const t = Math.min(1, pr.t);
+      const x = pr.from.x + (pr.to.x - pr.from.x) * t;
+      const z = pr.from.z + (pr.to.z - pr.from.z) * t;
+      const y = pr.from.y + (pr.to.y - pr.from.y) * t + Math.sin(Math.PI * t) * 0.7;
+      pr.mesh.position.set(x, y, z);
+      pr.mesh.rotation.x += dt * pr.spin;
+      pr.mesh.rotation.z += dt * pr.spin * 0.7;
+      if (t < 1) continue;
+
+      const dx = pr.to.x - pr.from.x;
+      const dz = pr.to.z - pr.from.z;
+      const n = Math.hypot(dx, dz) || 1;
+      if (pr.target && !pr.target.dead && dist2(pr.target.pos, pr.to) < 2.5) {
+        this.hitPlayer(pr.target, pr.player, pr.type, dx / n, dz / n, pr.mult);
+      } else {
+        this.fx.hit({ x: pr.to.x, y: 0.8, z: pr.to.z }, new THREE.Color(ITEMS[pr.type].color).getHex(), false);
+        this.audio.hit('hit');
+      }
+      this.scene.remove(pr.mesh);
+      pr.mesh.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+      this.projectiles.splice(i, 1);
+    }
+  }
+
+  clearProjectiles() {
+    for (const pr of this.projectiles) {
+      this.scene.remove(pr.mesh);
+      pr.mesh.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+    }
+    this.projectiles = [];
   }
 
   spawnStreaker() {
