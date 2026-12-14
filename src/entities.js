@@ -71,6 +71,10 @@ export class Player {
     this.itemAnim = 0;
     this.tackleTimer = 0;
     this.tackleCd = 0;
+    this.dashTimer = 0;
+    this.dashCd = 0;
+    this.dashX = 0;
+    this.dashZ = 0;
     this.tackleHit = null;
     this.animPhase = rand(0, TAU);
     this.stepTimer = 0;
@@ -193,6 +197,10 @@ export class Player {
     this.charging = false;
     this.tackleTimer = 0;
     this.tackleCd = 0;
+    this.dashTimer = 0;
+    this.dashCd = 0;
+    this.dashX = 0;
+    this.dashZ = 0;
     this.itemCooldown = 0;
     this.itemAnim = 0;
     this.kickAnim = 0;
@@ -337,6 +345,7 @@ export class Player {
     this.kickAnim = Math.max(0, this.kickAnim - dt);
     this.itemAnim = Math.max(0, this.itemAnim - dt);
     this.tackleCd = Math.max(0, this.tackleCd - dt);
+    this.dashCd = Math.max(0, this.dashCd - dt);
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
@@ -391,6 +400,29 @@ export class Player {
     // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
     this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
 
+    // LT/LB con pelota: amague rápido hacia donde apuntás
+    const hasBall = nearBall && game.possessionTeam === this.teamId && !locked && !this.cover;
+    if (hasBall && intent.switchPressed && this.dashCd <= 0 && this.tackleTimer <= 0 && this.stamina > 12) {
+      let dx = mx, dz = mz;
+      const dl = Math.hypot(dx, dz);
+      if (dl < 0.2) { dx = this.forward.x; dz = this.forward.z; }
+      else { dx /= dl; dz /= dl; }
+      this.dashX = dx;
+      this.dashZ = dz;
+      this.dashTimer = 0.22;
+      this.dashCd = 1.15;
+      this.stamina = Math.max(0, this.stamina - 12);
+      this.charging = false;
+      this.charge = 0;
+      this.crossMode = null;
+      this.actionCharge = 0;
+      this.cover = false;
+      this.switchFlash = 0.3;
+      game.audio.whoosh?.(0.6);
+      game.fx.dust(this.pos, { x: dx, z: dz }, this.team.accent);
+      game.camera.addTrauma(0.06);
+    }
+
     // stamina / sprint
     const wantSprint = !!intent.sprint && !this.charging && !this.cover;
     if (this.staminaBlocked && this.stamina > 22) this.staminaBlocked = false;
@@ -423,8 +455,11 @@ export class Player {
     if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
     if (this.humanSlot < 0) maxSpeed *= game.aiSpeed || 1;
 
-    // tackle lunge
-    if (this.tackleTimer > 0) {
+    // tackle lunge / amague
+    if (this.dashTimer > 0) {
+      this.dashTimer -= dt;
+      this.vel.set(this.dashX * 12.5, 0, this.dashZ * 12.5);
+    } else if (this.tackleTimer > 0) {
       const boost = 13.5 + (this.tacklePower - 1) * 4.5;
       this.vel.set(this.forward.x * boost, 0, this.forward.z * boost);
     } else {
@@ -455,6 +490,7 @@ export class Player {
       fz = clamp(-this.pos.z, -4, 4);
     }
     if (this.tackleTimer > 0) { fx = this.forward.x; fz = this.forward.z; }
+    if (this.dashTimer > 0) { fx = this.dashX; fz = this.dashZ; }
     if (fx || fz) {
       const target = Math.atan2(fx, fz);
       this.face = dampAngle(this.face, target, locked ? 5 : 14, dt);

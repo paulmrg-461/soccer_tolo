@@ -58,8 +58,8 @@ CONTROLES XBOX (MODO FIFA)
                Mantener B: planchazo brutal o guascazo con objeto
                (tarda más, pega muchísimo más fuerte).
   RT ......... Sprint.
-  LT ......... Cambiar de jugador cuando estás defendiendo:
-               pasa al compañero de campo más cercano a la pelota.
+  LT ......... Defendiendo: cambiar al compañero más cercano a la pelota.
+               Con pelota: amague rápido hacia donde apuntás (gasta stamina).
   START ...... Pausa.
 
 TECLADO (4 jugadores)

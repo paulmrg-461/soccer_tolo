@@ -27,7 +27,7 @@ const NEUTRAL = {
   mx: 0, mz: 0, shootHeld: false, shootPressed: false,
   shortPressed: false, longPressed: false, longHeld: false,
   crossPressed: false, crossHeld: false,
-  itemPressed: false, sprint: false, forceShot: 0, forceClear: false,
+  itemPressed: false, sprint: false, switchPressed: false, forceShot: 0, forceClear: false,
   faceX: 0, faceZ: 0, aimGoal: false,
 };
 
