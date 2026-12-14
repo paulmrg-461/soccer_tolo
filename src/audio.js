@@ -344,8 +344,8 @@ export class GameAudio {
     return this.voice ? this.voice.possession(name, now) : false;
   }
 
-  commentHit(now) {
-    return this.voice ? this.voice.hit(now) : false;
+  commentHit(now, itemType = null) {
+    return this.voice ? this.voice.hit(now, itemType) : false;
   }
 
   commentLowHealth(name, now) {

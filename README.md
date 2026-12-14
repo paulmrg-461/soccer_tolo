@@ -220,6 +220,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Manguera | 8 | 4 | Muy larga, moja y empuja |
 | Casco | 0 | 1 | Escudo y cabezazo |
 
+Con la **chancla**, el comentarista suelta: **«Es que uste le pega muy duro con esa chancla»**.
+
 ![Sangre de cartoon en la cancha](capturas/sangre.png)
 
 ![Pausa con marcador y ayuda rápida](capturas/pausa.png)

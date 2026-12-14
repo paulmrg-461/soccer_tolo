@@ -50,6 +50,12 @@ const GOAL_TAUNTS = [
   '¡Boris el Animal!',
 ];
 
+const CHANCLA_LINES = [
+  '¡Es que uste le pega muy duro con esa chancla!',
+  '¡Es que uste le pega muy duro con esa chancla!',
+  '¡Uste le pega muy duro con esa chancla!',
+];
+
 const SAVE_LINES = [
   'Salvadota del {p}!',
   '¡{p} voló y la sacó!',
@@ -278,9 +284,10 @@ export class Commentator {
     return ok;
   }
 
-  hit(now) {
+  hit(now, itemType = null) {
     if (now - this.lastHit < 2.0) return false;
-    const ok = this.say(this._pick(HIT_LINES), { priority: 2, rate: 1.18, pitch: 0.78 });
+    const line = itemType === 'chancla' ? this._pick(CHANCLA_LINES) : this._pick(HIT_LINES);
+    const ok = this.say(line, { priority: 2, rate: 1.18, pitch: 0.78 });
     if (ok) this.lastHit = now;
     return ok;
   }

@@ -119,7 +119,8 @@ OBJETOS (se recogen caminando)
   chancla, ladrillo, pescado, sartén, manguera y rastrillo.
   Cada objeto pega distinto: silla, ladrillo y sartén son los más
   brutos; chancla y manguera son rápidos y suaves. La mortadela
-  se tira a distancia y rebota en las patas.
+  se tira a distancia y rebota en las patas. Con la chancla el
+  comentarista dice: "Es que uste le pega muy duro con esa chancla".
   Cada uno tiene usos limitados y efectos distintos:
   - Martillo: mazazo y onda de choque.
   - Cadena: enreda y frena al rival.

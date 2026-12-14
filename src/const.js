@@ -394,7 +394,7 @@ export const BANNERS = {
   streaker: ['¡SE METIÓ UN PELADO!', '¡UN PELADO EN LA CANCHA!', '¡AGARREN AL PELADO!'],
   bird: ['¡SE METIÓ EL PÁJARO QUEMA MAÍZ!', '¡SE METIÓ EL PÁJARO QUE MEA GARRAS!', '¡SE METIÓ EL PÁJARO QUE MEA BRASAS!', '¡SE METIÓ EL PÁJARO CON SUELAS!'],
   mortadela: ['¡MORTADELAZO DE {p}!', '¡{p} LE TIRÓ LA MORTADELA!', '¡LE REBOTÓ EN LAS PATAS!'],
-  chancla: ['¡CHANCLETAZO DE {p}!', '¡{p} LE MOSTRÓ LA CHANCLA!', '¡SONÓ LA CHANCLA, {p}!'],
+  chancla: ['¡CHANCLETAZO DE {p}!', '¡ES QUE USTE LE PEGA MUY DURO CON ESA CHANCLA!', '¡SONÓ LA CHANCLA, {p}!'],
   ladrillo: ['¡LADRILLAZO DE {p}!', '¡{p} LE TIRÓ EL LADRILLO!', '¡LE DIO CON TODO, {p}!'],
   pescado: ['¡PESCADO PODRIDO DE {p}!', '¡{p} LE TIRÓ EL PESCADO!', '¡QUÉ PESCADO, {p}!'],
   sarten: ['¡SARTENAZO DE {p}!', '¡{p} LE DIO CON LA SARTÉN!', '¡SONÓ EL HIERRO, {p}!'],

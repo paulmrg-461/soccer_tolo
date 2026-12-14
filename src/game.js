@@ -1324,7 +1324,7 @@ export class Game {
     const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
     const attackerPower = source ? (source.damageMult || 1) : 1;
     target.stun(def.stun * (0.8 + powerMult * 0.35), nx, nz, def.knock * powerMult * attackerPower, this);
-    this.audio.commentHit(this.time);
+    this.audio.commentHit(this.time, itemType);
     if (hadHelmet) {
       target.hitFlash = 0.3;
       this.fx.hit({ x: target.pos.x, y: 1.4, z: target.pos.z }, 0x9be564, false);
