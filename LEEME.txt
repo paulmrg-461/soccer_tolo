@@ -23,13 +23,15 @@ JUGADORES
 - Máximo 2 humanos por equipo. La IA completa los 5 de cada equipo
   (4 jugadores de campo + 1 arquero).
 - En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar.
-  Después puede cambiar de lado con los botones de cada equipo
-  o volviendo a pulsar su botón de tiro.
-- Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
-  Amarillos Bucarachester y Rosadas Paisa Fe.
+  Después puede cambiar de lado con los botones de cada equipo,
+  con LB/LT en el mando o volviendo a pulsar su botón de tiro.
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
+  Amarillos Bucarachester y Rosadas Paisa Fe.
+- Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
+  y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
 - Antes de JUGAR elegí duración (2, 3 o 5 minutos) y dificultad
   (Fácil, Normal o Duro). Se guarda para la próxima vez.
 - Enter o START para empezar.

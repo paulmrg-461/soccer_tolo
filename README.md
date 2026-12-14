@@ -10,7 +10,7 @@ Creado por **DevPaul**. Corre en **Windows, Linux y Android** (navegador o APK).
 Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en una cancha de asfalto cerrada, con rejas, tribuna, ciudad de fondo y cámara dinámica estilo FIFA Street.
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
-- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe. En el lobby elegís el equipo de cada lado y cada jugador elige su lado con los botones o volviendo a pulsar su botón de tiro. No se puede repetir el mismo equipo en ambos lados.
+- **Selección de equipos**: hay **5 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester y Rosadas Paisa Fe — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Sin reglas**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser y **mortadela voladora**.
@@ -141,12 +141,14 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 ### Menú
 
+![Selección de equipos y alineaciones](capturas/equipos.png)
+
 - Cada jugador pulsa **su botón de tiro** para entrar:
   - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
-- Antes de empezar podés elegir **DURACIÓN** y **DIFICULTAD** en el lobby. Se guarda la última elección.
+- Antes de empezar podés elegir equipos y ver las **alineaciones** desde el botón **ELEGIR EQUIPOS Y ALINEACIONES**. También podés ajustar **DURACIÓN** y **DIFICULTAD**. Se guarda la última elección.
 - `ENTER` o `START` para empezar.
-- Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones de cada equipo del lobby o volviendo a pulsar su botón de tiro.
+- Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones de cada equipo del lobby, con **LB/LT** en el mando o volviendo a pulsar su botón de tiro en teclado.
 
 ### Controles Xbox (modo FIFA)
 

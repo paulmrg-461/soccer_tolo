@@ -63,12 +63,41 @@ export class UI {
     this.sbTeamB = $('sbTeamB');
     this.sbNameA = $('sbNameA');
     this.sbNameB = $('sbNameB');
-    this.teamSelects = [$('teamSelect0'), $('teamSelect1')];
-    this.teamSelects.forEach((sel, side) => {
-      if (!sel) return;
-      sel.innerHTML = TEAM_PRESETS.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
-      sel.addEventListener('change', () => {
-        this.game.setSideTeam(side, parseInt(sel.value, 10));
+    this.teamsModal = $('teamsModal');
+    this.teamsBtn = $('teamsBtn');
+    this.teamsDone = $('teamsDone');
+    this.teamsGrids = [$('teamsGrid0'), $('teamsGrid1')];
+    this.lineupsPreview = $('lineupsPreview');
+    this.matchSideA = $('matchSideA');
+    this.matchSideB = $('matchSideB');
+    this.matchCrestA = $('matchCrestA');
+    this.matchCrestB = $('matchCrestB');
+    this.matchNameA = $('matchNameA');
+    this.matchNameB = $('matchNameB');
+    this.teamsOpen = false;
+    this.navSide = 0;
+    this.navTeam = 0;
+    this._navTimer = 0;
+    this._navLastX = 0;
+    this._navLastY = 0;
+    if (this.teamsBtn) this.teamsBtn.addEventListener('click', () => this.openTeams());
+    if (this.teamsDone) this.teamsDone.addEventListener('click', () => this.closeTeams());
+    if (this.teamsModal) {
+      this.teamsModal.addEventListener('click', (e) => {
+        if (e.target === this.teamsModal) this.closeTeams();
+      });
+    }
+    if (this.matchSideA) this.matchSideA.addEventListener('click', () => this.openTeams());
+    if (this.matchSideB) this.matchSideB.addEventListener('click', () => this.openTeams());
+    this.teamsGrids.forEach((grid, side) => {
+      if (!grid) return;
+      grid.addEventListener('click', (e) => {
+        const card = e.target.closest('.team-card');
+        if (!card) return;
+        this.navSide = side;
+        this.navTeam = parseInt(card.dataset.team, 10);
+        this.game.setSideTeam(side, this.navTeam);
+        this.renderTeamBoard();
       });
     });
     this.endMvp = $('endMvp');
@@ -248,10 +277,153 @@ export class UI {
     if (this.powerMeters) this.powerMeters.classList.add('hidden');
   }
 
-  refreshTeamSelects() {
-    this.teamSelects.forEach((sel, side) => {
-      if (sel) sel.value = String(this.game.sideTeamIds[side]);
+  teamCrest(team, size = 34) {
+    const accent = '#' + (team.accent >>> 0).toString(16).padStart(6, '0');
+    const label = String(team.short || '').slice(0, 3);
+    let icon = '';
+    if (String(team.short).includes('AZUL')) {
+      icon = `<path d="M12 46q8-7 16 0t16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 53q8-7 16 0t16 0" fill="none" stroke="#e8fbff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
+    } else if (String(team.short).includes('ROJO')) {
+      icon = `<path d="M32 36l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" fill="#fff"/>`;
+    } else if (String(team.short).includes('VERDE')) {
+      icon = `<ellipse cx="32" cy="49" rx="15" ry="8" fill="#fff"/><path d="M20 48q6-9 12 0t12 0" fill="none" stroke="#2fa84f" stroke-width="2"/><path d="M24 44l2-5M32 43v-6M40 44l-2-5" stroke="#2fa84f" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (String(team.short).includes('AMARI')) {
+      icon = `<ellipse cx="32" cy="48" rx="9" ry="6" fill="#fff"/><path d="M27 44h10M27 50h10" stroke="#2a2f38" stroke-width="2"/><path d="M22 43l-6-5M42 43l6-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    } else {
+      icon = `<path d="M32 58C20 48 14 42 14 35a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 7-6 13-18 23z" fill="#fff"/>`;
+    }
+    return `<svg viewBox="0 0 64 74" width="${size}" height="${Math.round(size * 74 / 64)}" aria-hidden="true">
+      <path d="M32 2L60 12v26c0 17-15 28-28 32C19 66 4 55 4 38V12z" fill="${team.css}" stroke="${accent}" stroke-width="3"/>
+      <path d="M32 8L54 16v21c0 13-11 23-22 27C21 60 10 50 10 37V16z" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>
+      <text x="32" y="29" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="12" font-weight="900" fill="#fff">${label}</text>
+      ${icon}
+    </svg>`;
+  }
+
+  renderTeamBoard() {
+    if (!this.game.sideTeamIds) return;
+    if (!Number.isInteger(this.navTeam)) this.navTeam = this.game.sideTeamIds[this.navSide] || 0;
+    if (this.navSide < 0 || this.navSide > 1) this.navSide = 0;
+    if (this.navTeam < 0 || this.navTeam >= TEAM_PRESETS.length) this.navTeam = 0;
+    this.teamsGrids.forEach((grid, side) => {
+      if (!grid) return;
+      grid.innerHTML = TEAM_PRESETS.map((team, i) => {
+        const used = this.game.sideTeamIds[1 - side] === i;
+        const cls = [
+          'team-card',
+          this.game.sideTeamIds[side] === i ? 'active' : '',
+          this.navSide === side && this.navTeam === i ? 'focused' : '',
+          used ? 'used' : '',
+        ].filter(Boolean).join(' ');
+        return `<button type="button" class="${cls}" style="--team-color:${team.css}" data-side="${side}" data-team="${i}">
+          <span class="team-crest">${this.teamCrest(team, 34)}</span>
+          <span class="team-card-name">${team.short}</span>
+        </button>`;
+      }).join('');
     });
+    this.renderLineupsPreview();
+    this.updateMatchup();
+  }
+
+  renderLineupsPreview() {
+    if (!this.lineupsPreview) return;
+    this.lineupsPreview.innerHTML = [0, 1].map((side) => {
+      const team = TEAMS[side];
+      return `<div class="lineup-card" style="--team-color:${team.css}">
+        <div class="lineup-head">${this.teamCrest(team, 30)}<span class="lineup-head-name">${team.name}</span></div>
+        <div class="lineup-list">${team.roster.map((p) => `
+          <div class="lineup-player">
+            <span class="lp-num">${p.number || ''}</span>
+            <span>${p.full}</span>
+            ${p.gk ? '<span class="lp-gk">ARQ</span>' : ''}
+          </div>`).join('')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  updateMatchup() {
+    if (this.matchNameA) this.matchNameA.textContent = TEAMS[0].name;
+    if (this.matchNameB) this.matchNameB.textContent = TEAMS[1].name;
+    if (this.matchSideA) this.matchSideA.style.setProperty('--team-color', TEAMS[0].css);
+    if (this.matchSideB) this.matchSideB.style.setProperty('--team-color', TEAMS[1].css);
+    if (this.matchCrestA) this.matchCrestA.innerHTML = this.teamCrest(TEAMS[0], 24);
+    if (this.matchCrestB) this.matchCrestB.innerHTML = this.teamCrest(TEAMS[1], 24);
+  }
+
+  refreshTeamSelects() {
+    this.renderTeamBoard();
+    this.updateMatchup();
+  }
+
+  openTeams() {
+    if (this.game.state !== 'menu' || !this.teamsModal) return;
+    this.teamsOpen = true;
+    this.navSide = 0;
+    this.navTeam = this.game.sideTeamIds[0] || 0;
+    this.teamsModal.classList.remove('hidden');
+    this.renderTeamBoard();
+    this.game.audio.ui();
+  }
+
+  closeTeams() {
+    if (!this.teamsOpen) return;
+    this.teamsOpen = false;
+    if (this.teamsModal) this.teamsModal.classList.add('hidden');
+    this.game.audio.ui();
+  }
+
+  navMove(dx, dy) {
+    if (!this.teamsOpen) return;
+    if (dx) this.navTeam = (this.navTeam + dx + TEAM_PRESETS.length) % TEAM_PRESETS.length;
+    if (dy) {
+      this.navSide = (this.navSide + dy + 2) % 2;
+      this.navTeam = this.game.sideTeamIds[this.navSide] || 0;
+    }
+    this.renderTeamBoard();
+    this.game.audio.ui();
+  }
+
+  navSelect() {
+    if (!this.teamsOpen) return;
+    this.game.setSideTeam(this.navSide, this.navTeam);
+    this.renderTeamBoard();
+  }
+
+  _pollMenuNav(dt) {
+    if (this.game.state !== 'menu') return;
+    const input = this.game.input;
+    const slot = input.slots.findIndex((s) => s && s.type === 'pad');
+    if (slot < 0) return;
+    const it = input.get(slot);
+    if (!this.teamsOpen) {
+      if (it.longPressed) this.openTeams();
+      return;
+    }
+    if (it.crossPressed) { this.closeTeams(); return; }
+    if (it.shortPressed) this.navSelect();
+    const dev = input.slots[slot];
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = pads[dev.pad];
+    if (!pad) return;
+    let x = Math.abs(pad.axes[0] || 0) > 0.55 ? Math.sign(pad.axes[0]) : 0;
+    let y = Math.abs(pad.axes[1] || 0) > 0.55 ? Math.sign(pad.axes[1]) : 0;
+    if (pad.buttons && pad.buttons[14] && pad.buttons[14].pressed) x = -1;
+    if (pad.buttons && pad.buttons[15] && pad.buttons[15].pressed) x = 1;
+    if (pad.buttons && pad.buttons[12] && pad.buttons[12].pressed) y = -1;
+    if (pad.buttons && pad.buttons[13] && pad.buttons[13].pressed) y = 1;
+    this._navTimer = Math.max(0, this._navTimer - dt);
+    if (x || y) {
+      if (this._navTimer <= 0 || x !== this._navLastX || y !== this._navLastY) {
+        this.navMove(x, y);
+        this._navTimer = 0.22;
+      }
+      this._navLastX = x;
+      this._navLastY = y;
+    } else {
+      this._navLastX = 0;
+      this._navLastY = 0;
+      this._navTimer = 0;
+    }
   }
 
   setTeamNames() {
@@ -294,6 +466,7 @@ export class UI {
   }
 
   hideMenu() {
+    this.closeTeams();
     this.menu.classList.add('hidden');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -739,6 +912,7 @@ export class UI {
   }
 
   update(dt) {
+    this._pollMenuNav(dt);
     if (this.touchDevice && this.touchEl) {
       const input = this.game.input;
       const hasTouch = input.slots.some((s) => s && s.type === 'touch');

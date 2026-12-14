@@ -106,10 +106,18 @@
             <h2>JUGADORES</h2>
             <div id="lobbySlots"></div>
 
-            <div class="team-selects">
-              <label>EQUIPO A <select id="teamSelect0"></select></label>
-              <label>EQUIPO B <select id="teamSelect1"></select></label>
+            <div class="team-matchup">
+              <div class="tm-side" id="matchSideA" style="--team-color:#ff4b42">
+                <span class="tm-crest" id="matchCrestA"></span>
+                <span class="tm-name" id="matchNameA">ROJOS ABERICANOS</span>
+              </div>
+              <span class="tm-vs">VS</span>
+              <div class="tm-side" id="matchSideB" style="--team-color:#4b8cff">
+                <span class="tm-crest" id="matchCrestB"></span>
+                <span class="tm-name" id="matchNameB">AZULES SML</span>
+              </div>
             </div>
+            <button type="button" id="teamsBtn" class="mini-btn">ELEGIR EQUIPOS Y ALINEACIONES</button>
 
             <div class="match-settings">
               <div class="setting-row">
@@ -168,6 +176,29 @@
           <span>La pelota nunca sale. No hay faltas, ni outs, ni excusas.</span>
           <span><kbd>C</kbd> cámara · <kbd>M</kbd> sonido</span>
         </footer>
+      </div>
+    </div>
+
+    <!-- ================= EQUIPOS / ALINEACIONES ================= -->
+    <div id="teamsModal" class="overlay hidden">
+      <div class="panel teams-panel">
+        <div class="panel-kicker">EQUIPOS Y ALINEACIONES</div>
+        <h2>ELEGÍ LOS EQUIPOS</h2>
+        <div class="teams-board">
+          <div class="teams-row">
+            <div class="teams-side">EQUIPO A</div>
+            <div class="teams-grid" id="teamsGrid0"></div>
+          </div>
+          <div class="teams-row">
+            <div class="teams-side">EQUIPO B</div>
+            <div class="teams-grid" id="teamsGrid1"></div>
+          </div>
+        </div>
+        <div id="lineupsPreview" class="lineups-preview"></div>
+        <div class="teams-actions">
+          <button type="button" id="teamsDone" class="big-btn">LISTO</button>
+        </div>
+        <div class="start-hint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar</div>
       </div>
     </div>
 

@@ -165,6 +165,9 @@ export class InputManager {
         if (rec.just[9]) this.startEdge = true;
         if (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3]) {
           this.anyShootEdge = true;
+        }
+        // LB/LT en el menú cambia de lado; A/Y/B quedan para la grilla.
+        if (rec.just[4] || rec.just[6]) {
           const slot = this.slots.findIndex((s) => s && s.type === 'pad' && s.pad === i);
           if (slot >= 0) this.teamToggleSlots.add(slot);
         }

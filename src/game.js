@@ -2076,6 +2076,10 @@ export class Game {
   }
 
   handleStart() {
+    if (this.state === 'menu' && this.ui?.teamsOpen) {
+      this.ui.closeTeams();
+      return;
+    }
     if (this.state === 'menu') this.startMatch();
     else if (this.state === 'ended') this.rematch();
     else if (this.state === 'replay') this.skipReplay();
@@ -2084,8 +2088,11 @@ export class Game {
   // Lee los bordes de input del frame (pausa, start, saltar repetición).
   processInput() {
     if (this.state === 'menu') {
+      // Con la grilla de equipos abierta, LB/LT no cambia el lado del jugador.
+      const teamsOpen = !!this.ui?.teamsOpen;
       for (let slot = 0; slot < 4; slot++) {
-        if (this.input.consumeTeamToggle(slot)) this.cycleTeam(slot);
+        const toggle = this.input.consumeTeamToggle(slot);
+        if (toggle && !teamsOpen) this.cycleTeam(slot);
       }
     }
     let consumed = false;
