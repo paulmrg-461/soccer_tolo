@@ -207,6 +207,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.
 - **Sangre de cartoon**: cada golpe deja salpicaduras rojas y manchas en la cancha. Se limpian al empezar otro partido.
+- **Daño visible**: cada golpe muestra un número flotante con el daño real; los golpes pesados salen más grandes y con el color del objeto.
 - **Objetos**: aparecen en puntos fijos de la cancha cada pocos segundos. Se recogen caminando. Los golpes pueden hacer que el rival suelte el objeto. La **mortadela** se tira a distancia y rebota en las patas.
 - **Arquero**: la IA lo controla; con **Y sostenido** y sin posesión, sale a la desesperada. Suma **atajadas** (se ven en el MVP y las estadísticas finales) y el comentarista las canta. Si lo matan, queda el arco abierto.
 - **Cambio de control**: **LT/LB** pasa al compañero de campo más cercano a la pelota mientras defendés; un anillo de tu color te muestra a quién vas a tomar. Si tu jugador cae, el control salta solo al más cercano; si no queda nadie de campo, al arquero. Con un solo humano por equipo, al tener la pelota el control sigue automáticamente al portador.

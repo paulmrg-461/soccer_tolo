@@ -146,6 +146,23 @@ export class FX {
       this.bloods.push({ mesh: m, born: 0 });
     }
 
+    // numeros de dano flotantes
+    this.damageNums = [];
+    this._dmgIdx = 0;
+    for (let i = 0; i < 24; i++) {
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 80;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex, transparent: true, depthWrite: false, depthTest: false, color: 0xffffff,
+      }));
+      sprite.visible = false;
+      scene.add(sprite);
+      this.damageNums.push({ sprite, canvas: c, ctx: c.getContext('2d'), tex, life: 0, maxLife: 1, vy: 0, big: false });
+    }
+
     // relámpagos
     this.bolts = [];
     // estelas
@@ -233,6 +250,39 @@ export class FX {
       b.mesh.material.opacity = 0;
     }
     this._bloodIdx = 0;
+  }
+
+  damage(pos, amount, color = '#ffffff', big = false) {
+    if (!amount || amount <= 0) return;
+    const d = this.damageNums[this._dmgIdx++ % this.damageNums.length];
+    d.life = d.maxLife = big ? 1.0 : 0.8;
+    d.vy = big ? 1.8 : 1.35;
+    d.big = big;
+    d.sprite.visible = true;
+    d.sprite.position.set(pos.x + rand(-0.16, 0.16), (pos.y || 1.9) + rand(0, 0.12), pos.z + rand(-0.16, 0.16));
+    d.sprite.material.color.set(color);
+    d.sprite.material.opacity = 1;
+    d.sprite.scale.set(big ? 1.35 : 0.95, big ? 0.68 : 0.48, 1);
+    const value = Math.round(amount);
+    const ctx = d.ctx;
+    ctx.clearRect(0, 0, d.canvas.width, d.canvas.height);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(5,8,14,0.95)';
+    ctx.font = `900 ${big ? 58 : 50}px Impact, Arial Black, sans-serif`;
+    ctx.strokeText(String(value), d.canvas.width / 2, d.canvas.height / 2 + 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(value), d.canvas.width / 2, d.canvas.height / 2 + 2);
+    d.tex.needsUpdate = true;
+  }
+
+  clearDamage() {
+    for (const d of this.damageNums) {
+      d.life = 0;
+      d.sprite.visible = false;
+    }
   }
 
   dust(pos, dir, color = 0xbfae94) {
@@ -442,6 +492,19 @@ export class FX {
       const t = 1 - w.life / w.maxLife;
       w.mesh.scale.setScalar(0.6 + t * w.speed);
       w.mesh.material.opacity = (1 - t) * 0.8;
+    }
+
+    // numeros de dano
+    for (const d of this.damageNums) {
+      if (d.life <= 0) continue;
+      d.life -= dt;
+      if (d.life <= 0) { d.sprite.visible = false; continue; }
+      d.sprite.position.y += d.vy * dt;
+      d.vy *= Math.exp(-2.2 * dt);
+      const t = d.life / d.maxLife;
+      d.sprite.material.opacity = Math.min(1, t * 2.4);
+      const grow = 1 + (1 - t) * (d.big ? 0.22 : 0.12);
+      d.sprite.scale.set((d.big ? 1.35 : 0.95) * grow, (d.big ? 0.68 : 0.48) * grow, 1);
     }
 
     // relámpagos

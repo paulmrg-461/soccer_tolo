@@ -595,6 +595,7 @@ export class Game {
     this.sponsorTimer = 0;
     this.audio.commentReset();
     this.fx.clearBlood?.();
+    this.fx.clearDamage?.();
     this.clearStreaker();
     this.clearProjectiles();
     this.clearBirds();
@@ -1365,11 +1366,19 @@ export class Game {
     const dmg = (def.damage || 14) * charge * attackerPower;
     const killed = target.takeDamage(dmg, source, this);
     if (dmg > 0) {
+      const isBig = killed || itemType === 'silla' || itemType === 'ladrillo' || itemType === 'sarten' || charge > 1.3;
       this.fx.blood(
         { x: target.pos.x, y: 1.15, z: target.pos.z },
         { x: nx, z: nz },
         killed ? 26 : Math.min(18, 6 + dmg * 0.35),
-        killed || itemType === 'silla' || itemType === 'ladrillo' || itemType === 'sarten' || charge > 1.3
+        isBig
+      );
+      const dmgColor = dmg >= 40 ? '#ff3b3b' : dmg >= 25 ? '#ff9b3d' : '#ffd23f';
+      this.fx.damage(
+        { x: target.pos.x, y: 1.9, z: target.pos.z },
+        dmg,
+        itemType === 'tackle' ? '#ff8a3d' : dmgColor,
+        isBig
       );
     }
     if (killed) {
@@ -1897,6 +1906,12 @@ export class Game {
               { x: t.pos.x, y: 1.15, z: t.pos.z },
               { x: f.x, z: f.z },
               zapped ? 22 : 8,
+              zapped
+            );
+            this.fx.damage(
+              { x: t.pos.x, y: 1.9, z: t.pos.z },
+              zapDmg,
+              def.color || '#ffe14a',
               zapped
             );
           }

@@ -49,6 +49,8 @@ JUGADORES
   no la puede volver a agarrar por un segundo.
 - Los golpes dejan sangre salpicada y manchas en la cancha;
   se limpian al empezar otro partido.
+- Sobre el golpeado sale el número de daño: los golpes fuertes
+  se ven más grandes y usan el color del objeto.
 - Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
 - Al correr, la pelota queda al pie: no se escapa. Si esprintás
   se adelanta un poco, y al cargar el tiro se pega al pie.
