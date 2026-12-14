@@ -216,12 +216,16 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 
 ![Selección de equipos y alineaciones](capturas/equipos.png)
 
-- Cada jugador pulsa **su botón de tiro** para entrar:
+- Cada jugador pulsa **su botón de tiro** para entrar, o hace **clic en un cartel LIBRE** del lobby:
   - P1 `ESPACIO` · P2 `.` · P3 `U` · P4 `NUMPAD 0`
   - Mando Xbox: cualquier botón de cara (**A/B/X/Y**).
+- **Arranque rápido**: si nadie entró todavía, el botón principal dice **JUGAR 1 JUGADOR** y te mete como P1 (también con **ENTER/START**).
+- **Guía rápida**: el botón **CÓMO JUGAR** (o la tecla **H** en el menú o la pausa) abre una guía con controles, defensa, trucos, objetos, cámara y teclado. En la pausa también está el botón **GUÍA**.
 - Antes de empezar podés elegir equipos y ver las **alineaciones** desde el botón **ELEGIR EQUIPOS Y ALINEACIONES**. También podés ajustar **MODO**, **ESTADIO** (7 lugares de barrio), **CLIMA**, **DURACIÓN** y **DIFICULTAD**. Se guarda la última elección.
-- `ENTER` o `START` para empezar.
+- `ENTER` o `START` para empezar (si no hay nadie, arranca directo en modo 1 jugador).
 - Los equipos se balancean solos al entrar (máx. 2 humanos por equipo), pero cada jugador puede cambiarse con los botones de cada equipo del lobby, con **LB/LT** en el mando o volviendo a pulsar su botón de tiro en teclado.
+
+![Guía rápida de cómo se juega](capturas/ayuda.png)
 
 ### Controles Xbox (modo FIFA)
 
@@ -245,7 +249,7 @@ En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el ma
 | P3 | IJKL | U | O | Y | P | H | N |
 | P4 | Numpad 8456 | Numpad 0 | Numpad 1 | Numpad 2 | Numpad 3 | Numpad 7 | Numpad + |
 
-`C` cambia cámara, `M` silencia todo (incluida la voz), `ESC` pausa.
+`C` cambia cámara, `M` silencia todo (incluida la voz), `H` abre/cierra la guía rápida, `ESC` pausa.
 
 ### Comentarista de voz
 
@@ -256,7 +260,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 ![HUD con ayuda contextual](capturas/hud.png)
 
 - **Ayuda contextual**: la tarjeta de cada jugador te dice qué puede hacer en ese momento (tirar, pasar, centro, plancha, cubrirse, usar objeto o soltar el sprint si se quedó sin aire). Cambia sola según la situación.
-- **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, las estadísticas de tus jugadores y un recordatorio de todos los controles.
+- **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, el estadio/clima/modo/dificultad, las estadísticas de tus jugadores, el botón **GUÍA** y un recordatorio de todos los controles.
+- **Indicadores en el HUD**: la tarjeta de cada jugador muestra **AMAGUE** (LT) y **PEDO** (LT+RT) listos, cargando o en recarga con segundos; el reloj se pone rojo y late en los últimos 15 segundos.
 - **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.

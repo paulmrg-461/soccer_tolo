@@ -50,6 +50,7 @@
         <span><b>LT+RT</b> pedo</span>
         <span><b>C</b> cámara</span>
         <span><b>M</b> sonido</span>
+        <span><b>H</b> ayuda</span>
         <span><b>ESC</b> pausa</span>
       </div>
       <div id="cameraTag">CÁMARA: CALLE</div>
@@ -121,6 +122,7 @@
             </div>
             <div class="mini-row">
               <button type="button" id="teamsBtn" class="mini-btn">EQUIPOS Y ALINEACIONES</button>
+              <button type="button" id="helpBtn" class="mini-btn">CÓMO JUGAR</button>
               <button type="button" id="settingsBtn" class="mini-btn">AJUSTES</button>
             </div>
 
@@ -173,12 +175,12 @@
             <div id="cupInfo" class="cup-info hidden"></div>
 
             <div class="lobby-note">
-              Pulsá <b>TU BOTÓN DE TIRO</b> para entrar (tecla indicada o cualquier botón del mando Xbox).
-              Máximo 2 por equipo; la IA completa el resto. Después podés cambiar de equipo con
-              <b>los botones de cada equipo</b> o volviendo a pulsar tu botón de tiro.
+              Hacé <b>clic en un cartel LIBRE</b> o pulsá <b>tu botón de tiro</b> para entrar
+              (tecla indicada o cualquier botón del mando Xbox). Máximo 2 por equipo; la IA completa el resto.
+              Después podés cambiar de equipo con <b>los botones de cada equipo</b> o volviendo a pulsar tu botón de tiro.
             </div>
-            <button id="startBtn" class="big-btn">JUGAR</button>
-            <div class="start-hint">o apretá <kbd>ENTER</kbd> / <kbd>START</kbd></div>
+            <button id="startBtn" class="big-btn">JUGAR 1 JUGADOR</button>
+            <div class="start-hint">o apretá <kbd>ENTER</kbd> / <kbd>START</kbd> para jugar 1 jugador</div>
           </section>
 
           <section class="panel controls">
@@ -209,7 +211,7 @@
 
         <footer class="menu-footer">
           <span>La pelota nunca sale. No hay faltas, ni outs, ni excusas.</span>
-          <span><kbd>C</kbd> cámara · <kbd>M</kbd> sonido</span>
+          <span><kbd>C</kbd> cámara · <kbd>M</kbd> sonido · <kbd>H</kbd> ayuda</span>
         </footer>
       </div>
     </div>
@@ -283,12 +285,14 @@
             <span id="pauseCrestB"></span>
           </div>
         </div>
+        <div id="pauseMeta" class="pause-meta"></div>
         <h2>PAUSA</h2>
         <button id="resumeBtn" class="big-btn">SEGUIR JUGANDO</button>
         <div class="pause-row">
           <button id="restartBtn">REINICIAR</button>
           <button id="pauseMenuBtn">MENÚ</button>
           <button id="pauseSettingsBtn">AJUSTES</button>
+          <button id="pauseHelpBtn">GUÍA</button>
           <button id="muteBtn">SONIDO: ON</button>
           <button id="camBtn">CÁMARA: CALLE</button>
           <button id="fullBtn">PANTALLA COMPLETA</button>
@@ -306,6 +310,60 @@
           <span><kbd>START</kbd> seguir</span>
           <span><kbd>ESC</kbd> pausa</span>
         </div>
+      </div>
+    </div>
+
+    <!-- ================= AYUDA / CÓMO JUGAR ================= -->
+    <div id="helpModal" class="overlay hidden">
+      <div class="panel help-panel">
+        <button type="button" id="helpClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">GUÍA RÁPIDA · TOLO CALLEJERO 3D</div>
+        <h2>CÓMO SE JUEGA</h2>
+        <div class="help-grid">
+          <div class="help-card">
+            <h3>ATAQUE</h3>
+            <ul>
+              <li><kbd>X</kbd> <b>Disparar:</b> mantené para cargar y soltá. Mové el stick para apuntar al palo.</li>
+              <li><kbd>A</kbd> <b>Pase corto</b> al compañero que apuntás.</li>
+              <li><kbd>Y</kbd> <b>Pase largo</b> / filtrado.</li>
+              <li><kbd>B</kbd> <b>Centro</b> al área; con objeto en mano, lo usás.</li>
+              <li><kbd>RT</kbd> <b>Sprint</b> (gasta aire) · <kbd>LT</kbd> <b>amague</b> rápido.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h3>DEFENSA Y TRUCOS</h3>
+            <ul>
+              <li><kbd>X</kbd> <b>Cubrirse:</b> recibís menos daño y empuje.</li>
+              <li><kbd>B</kbd> <b>Plancha;</b> mantené para el planchazo brutal.</li>
+              <li><kbd>LT</kbd> <b>Cambia</b> al compañero más cercano a la pelota.</li>
+              <li><kbd>Y</kbd> Mantené sin pelota: <b>sale el arquero</b>.</li>
+              <li><kbd>LT</kbd>+<kbd>RT</kbd> <b>Pedo:</b> humo verde que espanta rivales (recarga 6 s).</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h3>OBJETOS, VIDA Y DRIBLE</h3>
+            <ul>
+              <li>Caminá sobre un objeto para juntarlo y usalo con <kbd>B</kbd>.</li>
+              <li>Los golpes bajan vida; si te noquean quedás tirado estorbando.</li>
+              <li>El <b>casco</b> aguanta un golpe; la <b>mortadela</b> se tira a distancia.</li>
+              <li>Si dejás atrás a un rival con la pelota: <b>“¡Oleee Meloyo!”</b>.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h3>MANDO, TECLADO Y CÁMARA</h3>
+            <ul>
+              <li><kbd>C</kbd> cámara Calle / FIFA Street / TV · <kbd>M</kbd> sonido · <kbd>ESC</kbd> pausa · <kbd>H</kbd> ayuda.</li>
+              <li><b>P1:</b> <kbd>WASD</kbd> · <kbd>ESPACIO</kbd>=X · <kbd>E</kbd>=A · <kbd>R</kbd>=Y · <kbd>Q</kbd>=B · <kbd>SHIFT</kbd>=RT · <kbd>F</kbd>=LT.</li>
+              <li><b>Mando Xbox:</b> X/A/Y/B + RT + LT + START. Hasta 4 jugadores en la misma PC.</li>
+              <li><b>Celular:</b> joystick a la izquierda y botones X/A/Y/B/RT/LT en pantalla.</li>
+              <li>Desde el menú podés cambiar <b>ESTADIO</b>, <b>CLIMA</b>, <b>MODO</b>, <b>DURACIÓN</b> y <b>DIFICULTAD</b>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="teams-actions">
+          <button type="button" id="helpDone" class="big-btn">ENTENDIDO</button>
+        </div>
+        <div class="start-hint"><kbd>H</kbd> o <kbd>ESC</kbd> para cerrar</div>
       </div>
     </div>
 

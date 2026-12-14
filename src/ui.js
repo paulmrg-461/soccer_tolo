@@ -32,6 +32,19 @@ export class UI {
     this.lobbyEl = $('lobbySlots');
     if (this.lobbyEl) {
       this.lobbyEl.addEventListener('click', (e) => {
+        const freeEl = e.target.closest('.slot.free');
+        if (freeEl) {
+          e.preventDefault();
+          const slot = parseInt(freeEl.dataset.slot, 10);
+          if (this.touchDevice) {
+            if (slot === 0) this.game.enableTouchPlayer();
+          } else if (!this.game.input.slots[slot]) {
+            this.game.input.slots[slot] = { type: 'key', km: slot };
+            this.game.onJoin(slot);
+            this.game.audio.unlock();
+          }
+          return;
+        }
         const btn = e.target.closest('.team-btn');
         if (!btn) return;
         e.preventDefault();
@@ -92,6 +105,13 @@ export class UI {
     this.settingsModal = $('settingsModal');
     this.settingsBtn = $('settingsBtn');
     this.pauseSettingsBtn = $('pauseSettingsBtn');
+    this.pauseMeta = $('pauseMeta');
+    this.helpModal = $('helpModal');
+    this.helpBtn = $('helpBtn');
+    this.pauseHelpBtn = $('pauseHelpBtn');
+    this.helpClose = $('helpClose');
+    this.helpDone = $('helpDone');
+    this.helpOpen = false;
     this.settingsClose = $('settingsClose');
     this.settingsDone = $('settingsDone');
     this.testSound = $('testSound');
@@ -146,6 +166,28 @@ export class UI {
       }
     };
     window.addEventListener('keydown', this._onSettingsKey, true);
+    this._onHelpKey = (e) => {
+      if (this.helpOpen) {
+        if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyH') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.closeHelp();
+        }
+        return;
+      }
+      if (e.code === 'KeyH' && !this.teamsOpen && !this.settingsOpen &&
+          (this.game.state === 'menu' || this.game.state === 'paused')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.openHelp();
+      }
+    };
+    window.addEventListener('keydown', this._onHelpKey, true);
+    if (this.helpBtn) this.helpBtn.addEventListener('click', () => this.openHelp());
+    if (this.pauseHelpBtn) this.pauseHelpBtn.addEventListener('click', () => this.openHelp());
+    if (this.helpClose) this.helpClose.addEventListener('click', () => this.closeHelp());
+    if (this.helpDone) this.helpDone.addEventListener('click', () => this.closeHelp());
+    if (this.helpModal) this.helpModal.addEventListener('click', (e) => { if (e.target === this.helpModal) this.closeHelp(); });
     if (this.settingsBtn) this.settingsBtn.addEventListener('click', () => this.openSettings());
     if (this.pauseSettingsBtn) this.pauseSettingsBtn.addEventListener('click', () => this.openSettings());
     if (this.settingsClose) this.settingsClose.addEventListener('click', () => this.closeSettings());
@@ -675,6 +717,7 @@ export class UI {
   hideMenu() {
     this.closeTeams();
     this.closeSettings();
+    this.closeHelp();
     this.menu.classList.add('hidden');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -692,18 +735,18 @@ export class UI {
       if (!info) {
         if (this.touchDevice && i === 0) {
           return `
-            <div class="slot">
+            <div class="slot free" data-slot="${i}">
               <div class="slot-num">P1</div>
               <div class="slot-main">
                 <div class="slot-title">TÁCTIL</div>
-                <div class="slot-sub">Pulsá JUGAR para entrar</div>
+                <div class="slot-sub">Tocá acá o pulsá JUGAR para entrar</div>
               </div>
               <div class="slot-key">▶</div>
             </div>`;
         }
         if (this.touchDevice) {
           return `
-            <div class="slot">
+            <div class="slot free" data-slot="${i}">
               <div class="slot-num">P${i + 1}</div>
               <div class="slot-main">
                 <div class="slot-title">LIBRE</div>
@@ -713,11 +756,11 @@ export class UI {
             </div>`;
         }
         return `
-          <div class="slot">
+          <div class="slot free" data-slot="${i}">
             <div class="slot-num">P${i + 1}</div>
             <div class="slot-main">
               <div class="slot-title">LIBRE</div>
-              <div class="slot-sub">Pulsá ${km.shootLabel} (tiro) o un botón del gamepad</div>
+              <div class="slot-sub">Pulsá ${km.shootLabel} (tiro) o hacé clic acá</div>
             </div>
             <div class="slot-key">${km.shootLabel}</div>
           </div>`;
@@ -738,7 +781,7 @@ export class UI {
         </div>`;
     }).join('');
     const total = counts[0] + counts[1];
-    this.startBtn.textContent = total === 0 ? (this.touchDevice ? 'JUGAR' : 'ÚNETE PARA JUGAR') : 'JUGAR';
+    this.startBtn.textContent = total === 0 ? (this.touchDevice ? 'JUGAR' : 'JUGAR 1 JUGADOR') : 'JUGAR';
     this.startBtn.removeAttribute('disabled');
   }
 
@@ -752,7 +795,7 @@ export class UI {
     this.game.audio.ui();
     clearTimeout(this._denyTimer);
     this._denyTimer = setTimeout(() => {
-      this.startBtn.textContent = this.game.input.joinedCount ? 'JUGAR' : 'ÚNETE PARA JUGAR';
+      this.startBtn.textContent = this.game.input.joinedCount ? 'JUGAR' : (this.touchDevice ? 'JUGAR' : 'JUGAR 1 JUGADOR');
       this.startBtn.classList.remove('denied');
     }, 1200);
   }
@@ -778,6 +821,10 @@ export class UI {
           <span class="item-slot none">SIN OBJETO</span>
           <span class="stam"><i></i></span>
         </div>
+        <div class="ability-row">
+          <span class="ab ab-dash" title="LT con pelota: amague rápido. Defendiendo: cambia de jugador.">LT AMAGUE</span>
+          <span class="ab ab-fart" title="Mantené LT + RT para cargar el pedo.">LT+RT PEDO</span>
+        </div>
         <div class="card-tip"></div>`;
       this.cardsEl.appendChild(div);
       const row = document.createElement('div');
@@ -799,7 +846,13 @@ export class UI {
         hpnum: div.querySelector('.hpnum'),
         item: div.querySelector('.item-slot'),
         stam: div.querySelector('.stam i'),
+        dash: div.querySelector('.ab-dash'),
+        fart: div.querySelector('.ab-fart'),
         tip: div.querySelector('.card-tip'),
+        lastDashTxt: null,
+        lastDashCls: null,
+        lastFartTxt: null,
+        lastFartCls: null,
         lastItem: null,
         lastHp: -1,
         lastStam: -1,
@@ -974,6 +1027,10 @@ export class UI {
       this.rulesTag.classList.toggle('sudden', game.sudden);
       this._lastSudden = game.sudden;
     }
+    if (this.clock) {
+      const lowTime = (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
+      this.clock.classList.toggle('clock-low', lowTime);
+    }
 
     for (const c of this.cards) {
       const p = c.player;
@@ -1011,6 +1068,40 @@ export class UI {
         c.stam.style.width = `${stam}%`;
         c.stam.style.background = stam < 25 ? '#ff8a3d' : '#38e8ff';
         c.lastStam = stam;
+      }
+      const dashLeft = p.dashCd > 0.05 ? Math.ceil(p.dashCd) : 0;
+      const noAir = !dashLeft && p.stamina <= 12;
+      const dashTxt = dashLeft > 0 ? `AMAGUE ${dashLeft}s` : (noAir ? 'AMAGUE SIN AIRE' : 'LT AMAGUE');
+      const dashCls = dashLeft > 0 ? 'cd' : (noAir ? 'warn' : '');
+      if (dashTxt !== c.lastDashTxt || dashCls !== c.lastDashCls) {
+        if (c.dash) {
+          c.dash.textContent = dashTxt;
+          c.dash.classList.toggle('cd', dashCls === 'cd');
+          c.dash.classList.toggle('warn', dashCls === 'warn');
+        }
+        c.lastDashTxt = dashTxt;
+        c.lastDashCls = dashCls;
+      }
+      const fartLeft = p.fartCd > 0.05 ? Math.ceil(p.fartCd) : 0;
+      let fartTxt, fartCls;
+      if (fartLeft > 0) {
+        fartTxt = `PEDO ${fartLeft}s`;
+        fartCls = 'cd';
+      } else if (p.fartCharge > 0.02) {
+        fartTxt = `PEDO ${Math.min(99, Math.round((p.fartCharge / 0.85) * 100))}%`;
+        fartCls = 'active';
+      } else {
+        fartTxt = 'LT+RT PEDO';
+        fartCls = '';
+      }
+      if (fartTxt !== c.lastFartTxt || fartCls !== c.lastFartCls) {
+        if (c.fart) {
+          c.fart.textContent = fartTxt;
+          c.fart.classList.toggle('cd', fartCls === 'cd');
+          c.fart.classList.toggle('active', fartCls === 'active');
+        }
+        c.lastFartTxt = fartTxt;
+        c.lastFartCls = fartCls;
       }
     }
 
@@ -1107,6 +1198,9 @@ export class UI {
     if (this.pauseSideB) this.pauseSideB.style.setProperty('--team-color', TEAMS[1].css);
     if (this.pauseCrestA) this.pauseCrestA.innerHTML = this.teamCrest(TEAMS[0], 26);
     if (this.pauseCrestB) this.pauseCrestB.innerHTML = this.teamCrest(TEAMS[1], 26);
+    if (this.pauseMeta) {
+      this.pauseMeta.textContent = `${game.venueLabel()} · ${game.weatherLabel()} · ${game.gameMode === 'copa' ? 'COPA DEL BARRIO' : 'AMISTOSO'} · ${game.difficulty.toUpperCase()}`;
+    }
     if (this.pauseStats) {
       this.pauseStats.innerHTML = game.humanEntries.map((e) => {
         const st = e.player.stats;
@@ -1121,12 +1215,30 @@ export class UI {
 
   hidePause() {
     this.closeSettings();
+    this.closeHelp();
     this.pause.classList.add('hidden');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
+  openHelp() {
+    if (!this.helpModal) return;
+    if (this.teamsOpen) this.closeTeams();
+    if (this.settingsOpen) this.closeSettings();
+    this.helpOpen = true;
+    this.helpModal.classList.remove('hidden');
+    this.game.audio.ui();
+  }
+
+  closeHelp() {
+    if (!this.helpOpen) return;
+    this.helpOpen = false;
+    if (this.helpModal) this.helpModal.classList.add('hidden');
+    this.game.audio.ui();
+  }
+
   showEnd(data) {
     this.hidePowerMeters();
+    this.closeHelp();
     this.showHud(false);
     this.end.classList.remove('hidden');
     const cup = data.cup || null;

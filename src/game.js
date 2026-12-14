@@ -905,6 +905,11 @@ export class Game {
     if (this.input.touchDevice && this.input.joinedCount === 0) {
       this.enableTouchPlayer();
     }
+    if (this.input.joinedCount === 0 && !this.input.touchDevice) {
+      // Arranque rápido: si nadie se unió todavía, JUGAR / ENTER entra como P1.
+      if (!this.input.slots[0]) this.input.slots[0] = { type: 'key', km: 0 };
+      this.onJoin(0);
+    }
     if (this.input.joinedCount === 0) {
       this.ui?.denyStart();
       this.audio.ui();
@@ -2941,6 +2946,12 @@ export class Game {
 
   // Lee los bordes de input del frame (pausa, start, saltar repetición).
   processInput() {
+    if (this.ui?.helpOpen) {
+      if (this.input.startPressed || this.input.pausePressed) {
+        this.ui.closeHelp();
+        return;
+      }
+    }
     if (this.ui?.settingsOpen) {
       if (this.input.startPressed || this.input.pausePressed) {
         this.ui.closeSettings();

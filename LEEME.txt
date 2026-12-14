@@ -50,12 +50,18 @@ JUGADORES
 - 1 a 4 jugadores en la misma PC.
 - Máximo 2 humanos por equipo. La IA completa los 5 de cada equipo
   (4 jugadores de campo + 1 arquero).
-- En el menú, cada jugador pulsa SU BOTÓN DE TIRO para entrar.
-  Después puede cambiar de lado con los botones de cada equipo,
-  con LB/LT en el mando o volviendo a pulsar su botón de tiro.
+- Para entrar: hacé clic en un cartel LIBRE del menú, o cada jugador
+  pulsa SU BOTÓN DE TIRO. Después puede cambiar de lado con los
+  botones de cada equipo, con LB/LT en el mando o volviendo a pulsar
+  su botón de tiro.
   Teclas para entrar:
     P1: ESPACIO       P2: .       P3: U       P4: NUM 0
     Mando Xbox: cualquier botón de cara (A/B/X/Y).
+- Arranque rápido: si no entró nadie, el botón dice JUGAR 1 JUGADOR
+  y te mete como P1. También con ENTER o START.
+- Guía rápida: botón CÓMO JUGAR en el menú, botón GUÍA en la pausa
+  o la tecla H (en menú o pausa). Explica controles, defensa, trucos,
+  objetos, cámara y teclado.
 - Los jugadores son personajes 3D con animaciones reales (correr, esprintar,
   cubrirse, patear, caer y levantarse), con tez negra, morena y blanca,
   afros, pelo liso, pelo largo, calvos y con entradas, y cuerpos flacos,
@@ -235,6 +241,10 @@ BANDAS / EXTRAS
 - En los goles también puede decir "¡Manos de mantequilla!",
   "¡Se chumó hasta la pecueca!", "¡Le rebota una mortadela en las patas!"
   o "¡Sácalo, marrano!".
+- En el HUD la tarjeta de cada jugador muestra AMAGUE y PEDO listos,
+  cargando o en recarga con segundos, y el reloj se pone rojo y late
+  en los últimos 15 segundos del partido.
+- La pausa muestra estadio, clima, modo y dificultad actuales.
 - Al terminar se muestra la figura del partido (MVP) con sus números.
 - Repetición automática de los goles en cámara lenta (X para saltar).
 - Trosky el perro (modelo 3D animado) entra a robar la pelota. Los
