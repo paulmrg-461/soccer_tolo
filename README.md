@@ -17,6 +17,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
 - **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y más comba. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo.
+- **Control de pelota**: al correr, la pelota queda al pie (más adelante si esprintás) y no se escapa. Al cargar el tiro se pega al pie, y el disparo sale con toda la potencia sin que la gambeta lo frene.
 - **Stamina visible**: sobre el jugador controlado aparece una barra de aire cuando corre; se pone amarilla y roja al agotarse, y no puede esprintar hasta recuperarse.
 - **Amague con LT/LB**: con la pelota, LT/LB hace un quiebre rápido hacia donde apuntás; gasta stamina y tiene una recarga corta. Defendiendo sigue sirviendo para cambiar de jugador.
 - **Primer toque**: si estás parado y llega una pelota de tu equipo, la domás en vez de que rebote.

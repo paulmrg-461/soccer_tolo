@@ -39,6 +39,8 @@ JUGADORES
 - Si estás parado y te llega una pelota de tu equipo, la domás
   con un primer toque.
 - Al usar un objeto, apuntá con el stick hacia dónde querés pegar.
+- Al correr, la pelota queda al pie: no se escapa. Si esprintás
+  se adelanta un poco, y al cargar el tiro se pega al pie.
 - Sobre tu jugador aparece una barra de stamina cuando sprintás;
   si se vacía, no puede esprintar hasta recuperarse.
 - La tarjeta de cada jugador muestra una ayuda corta: qué botón usar

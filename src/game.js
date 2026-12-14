@@ -1204,7 +1204,7 @@ export class Game {
 
   updatePossession(dt) {
     const ball = this.ball;
-    let owner = null, best = 1.5;
+    let owner = null, best = 1.65;
     if (ball.pos.y < 1.6) {
       for (const p of this.players) {
         if (p.dead || p.stunTimer > 0) continue;
@@ -1416,6 +1416,7 @@ export class Game {
         continue;
       }
       if (p.stunTimer > 0) continue;
+      const justKicked = ball.lastKick === p && this.time - (p.lastKickAt ?? -10) < 0.24;
       // plancha: además de barrer rivales, pica la pelota suelta una vez
       if (p.tackleTimer > 0 && !p._tackleBallHit && d < 1.3 && ball.pos.y < 0.9) {
         p._tackleBallHit = true;
@@ -1428,6 +1429,8 @@ export class Game {
         this.audio.bounce(0.4);
         this.fx.dust(ball.pos, { x: f.x, z: f.z }, 0xbfae94);
       }
+      // El que acaba de patear no se choca con su propio disparo.
+      if (justKicked) continue;
       if (d < 0.78) {
         const incoming = Math.hypot(ball.vel.x, ball.vel.z);
         const towardOwn = ball.vel.x * -p.team.attack > 1;
@@ -1459,6 +1462,10 @@ export class Game {
           this.fx.dust(p.pos, { x: -nx, z: -nz }, 0xbfae94);
           continue;
         }
+        // Si ya es su posesión y la pelota va a su ritmo, no la empuja:
+        // el bloque de gambeta la mantiene pegada al pie.
+        const relSpeed = Math.hypot(ball.vel.x - p.vel.x, ball.vel.z - p.vel.z);
+        if (p === this.possessionOwner && relSpeed < 4.5) continue;
         const push = Math.max(1.4, p.speed2 * 1.1);
         ball.pos.x += nx * (0.78 - d);
         ball.pos.z += nz * (0.78 - d);
@@ -1486,20 +1493,27 @@ export class Game {
       }
     }
 
-    // control / gambeta
+    // control / gambeta: la pelota queda al pie, no se escapa al correr
     const owner = this.possessionOwner;
-    if (owner && owner.stunTimer <= 0 && ball.pos.y < 1.0) {
+    if (owner && !owner.dead && owner.stunTimer <= 0 && ball.pos.y < 1.05) {
+      const justKicked = ball.lastKick === owner && this.time - (owner.lastKickAt ?? -10) < 0.24;
       const d = dist2(owner.pos, ball.pos);
-      if (d < 1.15) {
+      const relSpeed = Math.hypot(ball.vel.x - owner.vel.x, ball.vel.z - owner.vel.z);
+      if (!justKicked && d < 1.8 && (relSpeed < 14 || d < 0.95)) {
         const f = owner.forward;
-        const sp = Math.max(0.5, owner.speed2);
-        if (owner.speed2 > 0.55) {
-          const desiredX = f.x * (sp * 1.12 + 1.0) + owner.vel.x * 0.15;
-          const desiredZ = f.z * (sp * 1.12 + 1.0) + owner.vel.z * 0.15;
-          ball.vel.x = damp(ball.vel.x, desiredX, 9, dt);
-          ball.vel.z = damp(ball.vel.z, desiredZ, 9, dt);
-          ball.lastTouch = owner;
-        }
+        const sp = owner.speed2;
+        // más rápido = pelota un poco más adelante, pero siempre al alcance.
+        const targetDist = owner.charging ? 0.6 : 0.58 + Math.min(0.5, sp * 0.055);
+        const tx = owner.pos.x + f.x * targetDist;
+        const tz = owner.pos.z + f.z * targetDist;
+        const k = owner.charging ? 24 : (sp > 6 ? 14 : 18);
+        const follow = 1 - Math.exp(-k * dt);
+        ball.pos.x += (tx - ball.pos.x) * follow;
+        ball.pos.z += (tz - ball.pos.z) * follow;
+        ball.vel.x = damp(ball.vel.x, owner.vel.x + (tx - ball.pos.x) * 5, 14, dt);
+        ball.vel.z = damp(ball.vel.z, owner.vel.z + (tz - ball.pos.z) * 5, 14, dt);
+        if (ball.pos.y < 0.34) ball.vel.y = 0;
+        ball.lastTouch = owner;
       }
     }
   }
