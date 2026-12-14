@@ -15,6 +15,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadRiggedAssets } from './rigged.js';
+import { loadCreatureAssets } from './creatures.js';
 
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -36,11 +37,12 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 async function boot() {
-  // Cargar los personajes 3D embebidos antes de crear la partida.
-  try {
-    await loadRiggedAssets();
-  } catch (e) {
-    console.warn('No se pudieron cargar los personajes 3D; se usan los procedurales:', e);
+  // Cargar los personajes 3D, el perro y los pájaros embebidos antes de crear la partida.
+  const loaded = await Promise.allSettled([loadRiggedAssets(), loadCreatureAssets()]);
+  for (const r of loaded) {
+    if (r.status === 'rejected') {
+      console.warn('No se pudieron cargar modelos 3D; se usan los procedurales:', r.reason);
+    }
   }
 
 let renderer;

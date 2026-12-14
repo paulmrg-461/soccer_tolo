@@ -167,6 +167,24 @@ export class FX {
 
     // relámpagos
     this.bolts = [];
+    // aura de electrocución (arcos alrededor del jugador alcanzado)
+    this.shockAuras = [];
+    for (let i = 0; i < 3; i++) {
+      const makeArc = (n) => {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0xc8f4ff, transparent: true, opacity: 0, depthWrite: false });
+        const line = new THREE.Line(geo, mat);
+        line.frustumCulled = false;
+        line.visible = false;
+        scene.add(line);
+        return line;
+      };
+      this.shockAuras.push({ target: null, time: 0, max: 1, sparkT: 0, arcA: makeArc(9), arcB: makeArc(7) });
+    }
+    this.shockLight = new THREE.PointLight(0x9be8ff, 0, 14, 2);
+    scene.add(this.shockLight);
+    this._shockT = 0;
     // estelas
     this.trails = [];
   }
@@ -373,6 +391,123 @@ export class FX {
     }
   }
 
+  lightningStrike(x, z, color = 0xe8f7ff) {
+    const top = new THREE.Vector3(x + rand(-2.2, 2.2), 17, z + rand(-2.2, 2.2));
+    const bottom = new THREE.Vector3(x, 1.0, z);
+    const mkBolt = (a, b, segs, jitter, life, opacity, col) => {
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const env = Math.sin(t * Math.PI);
+        pts.push(
+          a.x + (b.x - a.x) * t + rand(-jitter, jitter) * env,
+          a.y + (b.y - a.y) * t + rand(-jitter * 0.35, jitter * 0.35) * env,
+          a.z + (b.z - a.z) * t + rand(-jitter, jitter) * env
+        );
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({
+        color: col, transparent: true, opacity, depthWrite: false,
+      }));
+      line.frustumCulled = false;
+      this.scene.add(line);
+      this.bolts.push({ line, life, maxLife: life });
+      return pts;
+    };
+    const mainPts = mkBolt(top, bottom, 14, 0.75, 0.3, 1, color);
+    mkBolt(top, bottom, 12, 1.25, 0.2, 0.35, 0x6fd0ff);
+    for (let k = 0; k < 4; k++) {
+      const idx = 2 + ((Math.random() * 10) | 0);
+      const p0 = new THREE.Vector3(mainPts[idx * 3], mainPts[idx * 3 + 1], mainPts[idx * 3 + 2]);
+      const p1 = p0.clone().add(new THREE.Vector3(rand(-2.3, 2.3), rand(-2.6, -0.6), rand(-2.3, 2.3)));
+      mkBolt(p0, p1, 4, 0.35, 0.17, 0.72, 0xb8ecff);
+    }
+    this.burst({ x, y: 1.05, z }, 0xbfefff, 42, {
+      speed: 7.5, up: 5.0, size: 0.17, life: 0.75, gravity: -7, drag: 1.0,
+    });
+    this.burst({ x, y: 0.18, z }, 0xfff2a0, 26, {
+      speed: 5.2, up: 2.6, size: 0.12, life: 0.55, gravity: -13, drag: 0.9,
+    });
+    this.wave({ x, y: 0, z }, 0x9be8ff, 5.5, 0.05);
+    this.wave({ x, y: 0, z }, 0xffffff, 3.2, 0.03);
+    this.smoke({ x, y: 0.3, z }, null, 6, 0xbfd4e8);
+  }
+
+  electricShock(target, duration = 1.15) {
+    let slot = this.shockAuras.find((a) => a.time <= 0) || this.shockAuras[0];
+    slot.target = target;
+    slot.time = slot.max = Math.max(0.2, duration);
+    slot.sparkT = 0;
+    slot.arcA.visible = true;
+    slot.arcB.visible = true;
+    slot.arcA.material.color.setHex(0xc8f4ff);
+    slot.arcB.material.color.setHex(0x7fe0ff);
+    const p = target.pos || { x: 0, z: 0 };
+    this.burst({ x: p.x, y: 1.1, z: p.z }, 0xbfefff, 22, {
+      speed: 4.5, up: 2.8, size: 0.13, life: 0.55, gravity: -5, drag: 1.2,
+    });
+    this.wave({ x: p.x, y: 0.02, z: p.z }, 0x9be8ff, 3.2, 0.04);
+  }
+
+  _updateShock(dt) {
+    this._shockT += dt;
+    let active = null;
+    for (const a of this.shockAuras) {
+      if (a.time <= 0) {
+        if (a.arcA.visible) {
+          a.arcA.visible = false;
+          a.arcB.visible = false;
+          a.target = null;
+        }
+        continue;
+      }
+      a.time -= dt;
+      if (a.time <= 0 || !a.target) {
+        a.arcA.visible = false;
+        a.arcB.visible = false;
+        a.target = null;
+        continue;
+      }
+      const t = a.target;
+      const px = t.pos ? t.pos.x : (t.x || 0);
+      const pz = t.pos ? t.pos.z : (t.z || 0);
+      const writeArc = (line, phase, radius, speed) => {
+        const posAttr = line.geometry.attributes.position;
+        const n = posAttr.count;
+        for (let i = 0; i < n; i++) {
+          const f = i / (n - 1);
+          const y = 0.12 + f * 1.78;
+          const ang = f * 8 + phase + Math.sin((f * 12 + phase) * 1.7) * 1.3;
+          const rr = radius * (0.55 + Math.random() * 0.5) * (0.7 + Math.sin(f * Math.PI) * 0.5);
+          posAttr.setXYZ(i, px + Math.cos(ang) * rr, y + rand(-0.08, 0.08), pz + Math.sin(ang) * rr);
+        }
+        posAttr.needsUpdate = true;
+        const k = Math.min(1, (a.time / a.max) * 2.4);
+        line.material.opacity = (0.55 + 0.45 * Math.abs(Math.sin(this._shockT * speed + phase))) * k;
+      };
+      writeArc(a.arcA, this._shockT * 6.5, 0.3, 42);
+      writeArc(a.arcB, this._shockT * -4.4 + 1.7, 0.2, 36);
+      a.sparkT -= dt;
+      if (a.sparkT <= 0) {
+        a.sparkT = 0.055;
+        this.spawn(2, {
+          x: px + rand(-0.28, 0.28), y: rand(0.35, 1.75), z: pz + rand(-0.28, 0.28),
+        }, Math.random() < 0.5 ? 0x9be8ff : 0xfff2a0, {
+          speed: 2.4, up: 1.4, size: 0.09, life: 0.35, gravity: -4, drag: 1.6, jitter: 0.08,
+        });
+      }
+      if (!active || a.time > active.time) active = a;
+    }
+    if (active && active.target && active.target.pos) {
+      const p = active.target.pos;
+      this.shockLight.position.set(p.x, 1.15, p.z);
+      this.shockLight.intensity = 16 + Math.random() * 18;
+    } else {
+      this.shockLight.intensity = 0;
+    }
+  }
+
   goalConfetti(center, teamColor) {
     const colors = [teamColor, 0xffd23f, 0xffffff, 0x38e8ff, 0xff4b8a];
     for (let i = 0; i < 90; i++) {
@@ -522,6 +657,8 @@ export class FX {
       const grow = 1 + (1 - t) * (d.big ? 0.22 : 0.12);
       d.sprite.scale.set((d.big ? 1.35 : 0.95) * grow, (d.big ? 0.68 : 0.48) * grow, 1);
     }
+
+    this._updateShock(dt);
 
     // relámpagos
     for (let i = this.bolts.length - 1; i >= 0; i--) {

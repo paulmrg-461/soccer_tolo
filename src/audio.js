@@ -359,6 +359,19 @@ export class GameAudio {
     this._noise(0.2, { gain: 0.05, freq: 900, q: 1, filter: 'bandpass', sweep: 0.5 });
   }
 
+  thunder(delay = 0, power = 1) {
+    if (!this.ready) return;
+    const p = clamp(power, 0.3, 1.5);
+    // chispazo e impacto del rayo
+    this._noise(0.16, { gain: 0.22 * p, freq: 2400, q: 0.6, filter: 'highpass', attack: 0.001, delay, sweep: 0.4 });
+    this._noise(0.34, { gain: 0.19 * p, freq: 950, q: 0.7, filter: 'bandpass', attack: 0.003, delay: delay + 0.01, sweep: 0.25 });
+    // trueno grave retumbando
+    this._tone(42, 1.9, { type: 'sine', gain: 0.28 * p, slide: 0.42, delay: delay + 0.04 });
+    this._tone(63, 1.25, { type: 'triangle', gain: 0.13 * p, slide: 0.5, delay: delay + 0.08 });
+    this._noise(2.15, { gain: 0.34 * p, freq: 72, q: 0.5, filter: 'lowpass', attack: 0.035, delay: delay + 0.05, sweep: 0.35 });
+    this._noise(1.45, { gain: 0.13 * p, freq: 165, q: 0.4, filter: 'lowpass', attack: 0.12, delay: delay + 0.18, sweep: 0.5 });
+  }
+
   fart() {
     if (!this.ready) return;
     const now = performance.now();
@@ -406,6 +419,10 @@ export class GameAudio {
 
   commentLowHealth(name, now) {
     return this.voice ? this.voice.lowHealth(name, now) : false;
+  }
+
+  commentLightning(name, now) {
+    return this.voice ? this.voice.lightning(name, now) : false;
   }
 
   commentPickup(name, item, now, type = null) {

@@ -49,8 +49,12 @@ JUGADORES
 - COPA DEL BARRIO: torneo de 4 equipos con semifinal y final.
   El rival de cada ronda se sortea y se muestra en el menú; si ganás
   pasás a la siguiente ronda y al final podés jugar una copa nueva.
-- Clima: LLUVIA agrega lluvia animada y cancha mojada; ATARDECER
-  cambia el cielo y las luces; AUTO sortea el clima en cada partido.
+- Clima: LLUVIA agrega lluvia animada, cancha mojada y una tormenta
+  con rayos y truenos. El rayo electrocuta a un jugador, le baja vida
+  y puede tirarlo; el comentarista avisa con frases como "¡Ay, mira
+  ese rempalago!" o "¡Le cayó un rempalago a [jugador] y lo dejó
+  achichorronado!". ATARDECER cambia el cielo y las luces; AUTO sortea
+  el clima en cada partido.
 - Enter o START para empezar.
 - Si estás parado y te llega una pelota de tu equipo, la domás
   con un primer toque.
@@ -190,7 +194,8 @@ BANDAS / EXTRAS
   o "¡Sácalo, marrano!".
 - Al terminar se muestra la figura del partido (MVP) con sus números.
 - Repetición automática de los goles en cámara lenta (X para saltar).
-- Trosky el perro entra a robar la pelota. Tiene vida y barra:
+- Trosky el perro (modelo 3D animado) entra a robar la pelota. Los
+  pájaros que cruzan el cielo también son modelos 3D. Tiene vida y barra:
   se le puede pegar con objetos, planchas o taser hasta matarlo.
   Dice "¡Cojan al Trosky!", "¡Perro desgraciado!", "¡Perro infeliz!",
   "¡Sueltala perro care caballo!" y "¡Tragatela toda perra!".

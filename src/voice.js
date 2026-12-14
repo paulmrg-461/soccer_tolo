@@ -80,6 +80,15 @@ const GOAL_TAUNTS = [
   '¡Si Dios fuera negro mi compai!',
 ];
 
+const LIGHTNING_LINES = [
+  '¡Ay, mira ese rempalago!',
+  '¡Le cayó un rempalago a {p} y lo dejó achichorronado!',
+  '¡Pobre {p}, le cayó un rayo en las polainas!',
+  '¡Al {p} le cayó un rempalago en el ortencio!',
+  '¡Le cayó un rayo a {p} y quedó frito!',
+  '¡Rayos y centellas, {p} se electrocutó!',
+];
+
 const CHANCLA_LINES = [
   '¡Es que uste le pega muy duro con esa chancla!',
   '¡Es que uste le pega muy duro con esa chancla!',
@@ -180,6 +189,7 @@ export class Commentator {
     this.lastSave = -99;
     this.lastStreaker = -99;
     this.lastBird = -99;
+    this.lastLightning = -99;
     this._watchdog = null;
     this._voiceRetry = null;
     this._voicePolls = 0;
@@ -519,6 +529,14 @@ export class Commentator {
     if (now - this.lastStreaker < 5.0) return false;
     const ok = this.say(this._pick(STREAKER_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
     if (ok) this.lastStreaker = now;
+    return ok;
+  }
+
+  lightning(name, now) {
+    if (now - this.lastLightning < 1.2) return false;
+    const line = this._pick(LIGHTNING_LINES).replace('{p}', name || 'ALGUIEN');
+    const ok = this.say(line, { priority: 3, rate: 1.12, pitch: 0.74 });
+    if (ok) this.lastLightning = now;
     return ok;
   }
 

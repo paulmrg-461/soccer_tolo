@@ -17,6 +17,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Ajustes de partido**: modo **Amistoso** o **Copa del Barrio**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
+- **Tormenta eléctrica**: cuando llueve caen **rayos y truenos**. El rayo le pega a un jugador al azar, lo deja **electrocutado** con arcos eléctricos, chispas y tembleque, le baja vida (**18 a 28 de daño**) y puede mandarlo al piso. El comentarista suelta **“¡Ay, mira ese rempalago!”**, **“¡Le cayó un rempalago a [jugador] y lo dejó achichorronado!”**, **“¡Pobre [jugador], le cayó un rayo en las polainas!”** o **“¡Al [jugador] le cayó un rempalago en el ortencio!”**.
 - **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo y sacudida de cámara; botón **PROBAR SONIDO**. Se guardan y también se abren desde la pausa.
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
@@ -24,6 +25,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 ![Copa del Barrio](capturas/copa.png)
 
 ![Partido bajo la lluvia](capturas/clima.png)
+
+![Rayo electrocutando a un jugador](capturas/rayo.png)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
 - **Objetos**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo** y **pepino cohombro grande**. Cada uno pega distinto.
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás tirado en la cancha **estorbando** y solo te mueve un jugador vivo empujándote.
@@ -53,8 +56,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
 - **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API** y, si el sistema no tiene voces, cae automáticamente a una voz interna en español (meSpeak) incluida en el bundle.
 - **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
-- **Pájaros del barrio**: bandadas que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
-- **Trosky el perro**: entra a la cancha a robar la pelota y llevársela. Se le puede pegar con objetos, planchas o taser; tiene vida, barra y se puede matar. Dice **“¡Cojan al Trosky!”**, **“¡Perro desgraciado!”**, **“¡Perro infeliz!”**, **“¡Sueltala perro care caballo!”**, **“¡No vas a romper la bola que mas no hay!”**, **“¡Tragatela toda perra!”**, **“¡Mordele el ortencio al [jugador]!”** y **“¡Ojalá le muerda las polainas a [jugador]!”**.
+- **Pájaros del barrio**: bandadas con **modelo 3D de pájaro jay** (Quaternius, CC0) que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
+- **Trosky el perro**: entra a la cancha a robar la pelota y llevársela. Ahora es un **Shiba Inu 3D animado** (Quaternius, CC0) con animaciones de correr (`Gallop`), idle, reacción a golpes y muerte. Se le puede pegar con objetos, planchas o taser; tiene vida, barra y se puede matar. Dice **“¡Cojan al Trosky!”**, **“¡Perro desgraciado!”**, **“¡Perro infeliz!”**, **“¡Sueltala perro care caballo!”**, **“¡No vas a romper la bola que mas no hay!”**, **“¡Tragatela toda perra!”**, **“¡Mordele el ortencio al [jugador]!”** y **“¡Ojalá le muerda las polainas a [jugador]!”**.
 
 ![Trosky el perro](capturas/perro.png)
 - Perro callejero, tribuna que reacciona, comentarios, humo, chispas, screen shake, hit-stop y audio 100 % procedural.
@@ -284,6 +287,7 @@ soccer_tolo/
 │   ├── ai.js              # arqueros y jugadores IA
 │   ├── models.js          # personajes (GLB con respaldo procedural), objetos, pelota, iconos SVG
 │   ├── rigged.js          # carga de GLB, esqueleto, ropa, animaciones y peinados
+│   ├── creatures.js       # perro Shiba Inu animado y pájaro 3D con sus animaciones
 │   ├── world.js           # cancha, rejas, arcos, tribuna, ciudad, luces
 │   ├── camera.js          # cámara CALLE / FIFA STREET / TV
 │   ├── fx.js              # partículas, humo, rayos, ondas, estelas
@@ -292,7 +296,7 @@ soccer_tolo/
 │   ├── ui.js              # menú, HUD, pausa, fin, confeti
 │   ├── const.js           # constantes, roster, objetos, teclas
 │   └── utils.js           # matemática y helpers
-├── assets/models/         # personajes y animaciones GLB (Quaternius, CC0)
+├── assets/models/         # personajes, perro, pájaro y animaciones GLB (Quaternius, CC0)
 ├── build.mjs              # build de esbuild que embebe los GLB en el bundle
 ├── game.bundle.js         # build listo para jugar (Three.js + modelos incluidos)
 ├── JUGAR.bat              # lanzador Windows
@@ -339,7 +343,7 @@ Este proyecto se construyó usando las skills de `awesome-gamedev-agent-skills` 
 Hecho por **DevPaul** con Three.js, WebAudio y ganas de romper todo.  
 Inspirado en el fútbol callejero y en FIFA Street.
 
-**Personajes 3D y animaciones:** [Quaternius](https://quaternius.com) — *Universal Base Characters* y *Universal Animation Library*, licencia **CC0 1.0**. Ver `THIRD_PARTY_NOTICES.md` y `assets/models/LICENSE.txt`.
+**Personajes, perro, pájaro y animaciones:** [Quaternius](https://quaternius.com) — *Universal Base Characters*, *Universal Animation Library*, *Ultimate Animated Animal Pack* y *Bird*, licencia **CC0 1.0**. Ver `THIRD_PARTY_NOTICES.md` y `assets/models/LICENSE.txt`.
 
 
 ## Voz interna

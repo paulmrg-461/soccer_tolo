@@ -4,10 +4,16 @@
 // ============================================================
 import * as THREE from 'three';
 import { rand, TAU } from './utils.js';
+import { makeBirdModel } from './creatures.js';
 
 const BIRD_COLORS = [0x171a21, 0x242832, 0x3a3f4a, 0x4a3f35];
 
 function makeBird(withShoes = false) {
+  const model = makeBirdModel(withShoes);
+  if (model) {
+    model.userData.wings = [];
+    return model;
+  }
   const g = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({
     color: BIRD_COLORS[Math.floor(rand(0, BIRD_COLORS.length))],
@@ -100,12 +106,21 @@ export class BirdFlock {
       for (const w of bird.userData.wings) {
         w.pivot.rotation.z = w.sx * flap;
       }
+      if (bird.userData.creatureModel && bird.userData.birdRoot) {
+        const root = bird.userData.birdRoot;
+        const wing = Math.sin(this.t * 12 + bird.userData.phase);
+        root.rotation.z = wing * 0.16;
+        root.rotation.x = Math.sin(this.t * 2.2 + bird.userData.phase) * 0.07;
+        root.scale.z = 1.35 * (0.8 + 0.28 * Math.abs(wing));
+      }
       if (Math.abs(bird.position.x) > 38) {
         this.scene.remove(bird);
-        bird.traverse((o) => {
-          if (o.geometry) o.geometry.dispose();
-          if (o.material) o.material.dispose();
-        });
+        if (!bird.userData.creatureModel) {
+          bird.traverse((o) => {
+            if (o.geometry) o.geometry.dispose();
+            if (o.material) o.material.dispose();
+          });
+        }
       } else {
         alive++;
       }
@@ -117,10 +132,12 @@ export class BirdFlock {
     for (const bird of this.birds) {
       if (!bird.parent) continue;
       this.scene.remove(bird);
-      bird.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) o.material.dispose();
-      });
+      if (!bird.userData.creatureModel) {
+        bird.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) o.material.dispose();
+        });
+      }
     }
     this.birds.length = 0;
   }

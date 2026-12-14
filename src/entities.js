@@ -8,6 +8,9 @@ import { applyRigKick } from './rigged.js';
 import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
 
 const P_RADIUS = 0.46;
+const SHOCK_AXIS_X = new THREE.Vector3(1, 0, 0);
+const SHOCK_AXIS_Z = new THREE.Vector3(0, 0, 1);
+const SHOCK_Q = new THREE.Quaternion();
 
 export class Player {
   constructor({ cfg, teamId, index, humanSlot, scene }) {
@@ -188,6 +191,7 @@ export class Player {
     this.isHuman = humanSlot >= 0;
     this.inputLabel = '';
     this.hitFlash = 0;
+    this.shockTimer = 0;
     this.switchFlash = 0;
     this.pendingFace = null;
     this.footstep = 0;
@@ -201,6 +205,7 @@ export class Player {
   reset(x, z, face) {
     this.dead = false;
     this.hp = this.maxHp;
+    this.shockTimer = 0;
     if (this.rig) this.rig.reset();
     this.lowHealthSaid = false;
     this.cover = false;
@@ -228,6 +233,7 @@ export class Player {
     this.group.rotation.y = face;
     this.stunTimer = 0;
     this.slowTimer = 0;
+    this.shockTimer = 0;
     this.helmet = 0;
     this.ballLock = 0;
     this.charge = 0;
@@ -389,6 +395,7 @@ export class Player {
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt);
+    this.shockTimer = Math.max(0, this.shockTimer - dt);
     this.switchFlash = Math.max(0, this.switchFlash - dt);
     this.ballLock = Math.max(0, this.ballLock - dt);
     if (this.helmet > 0) this.helmet = Math.max(0, this.helmet - dt);
@@ -399,6 +406,23 @@ export class Player {
     if (this.dead) {
       this.cover = false;
       this.vel.set(0, 0, 0);
+      this._updateVisual(dt, 0);
+      return;
+    }
+
+    // electrocutado por un rayo: temblequea, no responde y pierde vida
+    if (this.shockTimer > 0) {
+      this.cover = false;
+      this.charging = false;
+      this.charge = 0;
+      this.crossMode = null;
+      this.actionCharge = 0;
+      this.fartCharge = 0;
+      this.tackleTimer = 0;
+      this._tackleActive = false;
+      this.vel.multiplyScalar(Math.exp(-8 * dt));
+      this.pos.addScaledVector(this.vel, dt);
+      this._clampPos();
       this._updateVisual(dt, 0);
       return;
     }
@@ -866,6 +890,8 @@ export class Player {
       }
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.x = 0;
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
       rig.mixer.update(dt);
       parts.stars.visible = false;
@@ -963,6 +989,19 @@ export class Player {
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 12, dt);
       rig.mixer.update(dt);
       applyRigKick(rig, this.kickAnim);
+      if (this.shockTimer > 0) {
+        const j = Math.sin(this.shockTimer * 82);
+        const j2 = Math.sin(this.shockTimer * 57 + 1.3);
+        parts.bodyGroup.rotation.z = j * 0.12;
+        parts.bodyGroup.position.x = j2 * 0.05;
+        parts.bodyGroup.rotation.x += j2 * 0.07;
+        if (rig.bones.spine) rig.bones.spine.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_Z, j * 0.09));
+        if (rig.bones.thighR) rig.bones.thighR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j2 * 0.14));
+        if (rig.bones.calfR) rig.bones.calfR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j * 0.16));
+      } else {
+        parts.bodyGroup.rotation.z = 0;
+        parts.bodyGroup.position.x = 0;
+      }
     }
 
     // cubrirse con X
@@ -1014,7 +1053,11 @@ export class Player {
       parts.chargeRing.rotation.z += dt * 2.5;
     }
 
-    parts.torso.material.emissiveIntensity = this.hitFlash > 0 ? this.hitFlash * 3 : 0;
+    const shocked = this.shockTimer > 0;
+    parts.torso.material.emissive.setHex(shocked ? 0x9be8ff : 0xffffff);
+    parts.torso.material.emissiveIntensity = shocked
+      ? 0.85 + Math.sin(this.shockTimer * 70) * 0.55
+      : (this.hitFlash > 0 ? this.hitFlash * 3 : 0);
     parts.shadow.material.opacity = 0.34;
   }
 
@@ -1026,6 +1069,8 @@ export class Player {
     // caído: queda en el piso estorbando, no desaparece
     if (this.dead) {
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.52, 10, dt);
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.x = 0;
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.24, 10, dt);
       parts.leftThigh.rotation.x = 0.35;
       parts.rightThigh.rotation.x = -0.12;
@@ -1191,8 +1236,24 @@ export class Player {
       parts.chargeRing.rotation.z += dt * 2.5;
     }
 
-    // flash de golpe
-    parts.torso.material.emissiveIntensity = this.hitFlash > 0 ? this.hitFlash * 3 : 0;
+    // electrocución: tembleque y brillo azul
+    if (this.shockTimer > 0) {
+      const j = Math.sin(this.shockTimer * 82);
+      const j2 = Math.sin(this.shockTimer * 57 + 1.3);
+      parts.bodyGroup.rotation.z = j * 0.12;
+      parts.bodyGroup.position.x = j2 * 0.05;
+      parts.bodyGroup.rotation.x += j2 * 0.07;
+    } else {
+      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.position.x = 0;
+    }
+
+    // flash de golpe / electrocución
+    const shocked = this.shockTimer > 0;
+    parts.torso.material.emissive.setHex(shocked ? 0x9be8ff : 0xffffff);
+    parts.torso.material.emissiveIntensity = shocked
+      ? 0.85 + Math.sin(this.shockTimer * 70) * 0.55
+      : (this.hitFlash > 0 ? this.hitFlash * 3 : 0);
     parts.shadow.material.opacity = 0.34;
   }
 }

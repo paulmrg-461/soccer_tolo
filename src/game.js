@@ -10,6 +10,7 @@ import {
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
 import { BirdFlock } from './birds.js';
+import { makeDogRig } from './creatures.js';
 import { makeNameTag, makeItemModel, mat } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
@@ -32,6 +33,8 @@ const NEUTRAL = {
 };
 
 function makeDog() {
+  const rigged = makeDogRig();
+  if (rigged) return rigged;
   const g = new THREE.Group();
   const brown = mat(0x9a5b2e, { roughness: 0.9 });
   const dark = mat(0x4a2a14, { roughness: 0.9 });
@@ -91,6 +94,7 @@ export class Game {
     this.audioSettings = { music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true };
     this.weatherMode = 'noche';
     this.resolvedWeather = 'noche';
+    this.lightningTimer = rand(4, 8);
     this.gameMode = 'friendly';
     this.tournament = null;
     this.loadSettings();
@@ -179,9 +183,11 @@ export class Game {
     this.replay = false;
 
     this.dogGroup = makeDog();
+    this.dogRig = this.dogGroup.userData.dogRig || null;
+    this._dogReplayDead = false;
     scene.add(this.dogGroup);
     this.dogTag = makeNameTag('TROSKY', '#ffd23f');
-    this.dogTag.position.y = 1.58;
+    this.dogTag.position.y = this.dogRig ? 1.42 : 1.58;
     this.dogTag.visible = false;
     this.dogGroup.add(this.dogTag);
     this.dogHpCanvas = document.createElement('canvas');
@@ -392,6 +398,65 @@ export class Game {
   weatherLabel() {
     const m = this.weatherMode === 'auto' ? this.resolvedWeather : this.weatherMode;
     return { noche: 'NOCHE', lluvia: 'LLUVIA', atardecer: 'ATARDECER' }[m] || 'NOCHE';
+  }
+
+  updateLightning(dt) {
+    if (!this.weather || this.weather.mode !== 'lluvia') return;
+    this.lightningTimer -= dt;
+    if (this.lightningTimer > 0) return;
+    this.lightningTimer = rand(4.2, 8.2);
+    this.strikeLightning();
+  }
+
+  strikeLightning() {
+    if (!this.players || !this.players.length) return null;
+    let pool = this.players.filter((p) => !p.dead && p.stunTimer <= 0 && p.shockTimer <= 0);
+    if (!pool.length) pool = this.players.filter((p) => !p.dead);
+    if (!pool.length) return null;
+    const target = pick(pool);
+    const x = target.pos.x;
+    const z = target.pos.z;
+
+    // rayo visual, destello, cámara y trueno
+    this.fx.lightningStrike(x, z);
+    this.weather?.flash?.(1.0);
+    this.ui?.flash('#dff4ff', 0.32);
+    this.camera.addTrauma(0.55);
+    this.rig.punchFov(4);
+    this.hitStop = Math.max(this.hitStop, 0.04);
+    this.audio.thunder(0.12, 1);
+    this.audio.hit('zap');
+    this.audio.crowdSwell(0.7);
+    for (const e of this.humanEntries) this.input.rumble(e.slot, 0.9, 1, 260);
+    this.haptic([60, 40, 120]);
+
+    // descarga: congela al jugador, lo electrocuta y le baja vida
+    const dmg = Math.round(rand(18, 28));
+    target.shockTimer = Math.max(target.shockTimer, 1.15);
+    target.vel.set(0, 0, 0);
+    target.cover = false;
+    target.charging = false;
+    target.charge = 0;
+    target.crossMode = null;
+    target.actionCharge = 0;
+    target.tackleTimer = 0;
+    target._tackleActive = false;
+    const killed = target.takeDamage(dmg, null, this);
+    this.fx.electricShock(target, 1.15);
+    this.fx.damage({ x, y: 2.05, z }, dmg, '#8fe8ff', true);
+    this.fx.burst({ x, y: 1.15, z }, 0xbff4ff, 18, {
+      speed: 3.6, up: 2.4, size: 0.12, life: 0.55, gravity: -4, drag: 1.2,
+    });
+    this.say(
+      `¡RAYO EN ${target.cfg.name}!`,
+      killed ? 'Quedó achichorronado en la cancha.' : `Pierde ${dmg} de vida.`,
+      'hit'
+    );
+    this.audio.commentLightning(target.cfg.full, this.time);
+    if (killed) {
+      this.onKill(target, null);
+    }
+    return target;
   }
 
   setSetting(key, value) {
@@ -825,6 +890,7 @@ export class Game {
     }
     this.assignHumans();
     this.applyWeather(true);
+    this.lightningTimer = rand(3.2, 6.5);
     this.score = [0, 0];
     this.matchTime = this.matchDuration;
     this.sudden = false;
@@ -994,6 +1060,7 @@ export class Game {
     this.dogTag.visible = false;
     this.dogHpBar.visible = false;
     if (this.dog.active) this.dogGroup.visible = true;
+    this._dogReplayDead = false;
     this.ui?.hideGoal();
     this.ui?.hideBanner();
     this.ui?.showReplay();
@@ -1075,9 +1142,21 @@ export class Game {
       dog.dead = dval(4) > 0.5;
       dog.active = true;
       this.dogGroup.visible = true;
-      this.dogGroup.position.set(dog.x, dog.dead ? 0.12 : 0, dog.z);
-      this.dogGroup.rotation.z = dog.dead ? Math.PI / 2 : 0;
+      this.dogGroup.position.set(dog.x, this.dogRig ? 0 : (dog.dead ? 0.12 : 0), dog.z);
+      this.dogGroup.rotation.z = this.dogRig ? 0 : (dog.dead ? Math.PI / 2 : 0);
       this.dogGroup.rotation.y = Math.atan2(-dog.fz, dog.fx);
+      if (this.dogRig) {
+        if (dog.dead) {
+          if (!this._dogReplayDead) {
+            this._dogReplayDead = true;
+            this.dogRig.once('Death', 0.02, 1);
+          }
+        } else {
+          this._dogReplayDead = false;
+          this.dogRig.loop('Gallop', 0.1, 1);
+        }
+        this.dogRig.update(dt);
+      }
     } else {
       this.dogGroup.visible = false;
     }
@@ -1255,6 +1334,7 @@ export class Game {
     dt = Math.min(dt, 0.05);
     this.time += dt;
     this.weather?.update?.(dt);
+    if (this.state === 'play') this.updateLightning(dt);
     if (this.state !== 'play') this.hideTargetIndicators();
 
     if (this.state === 'paused') {
@@ -2516,6 +2596,7 @@ export class Game {
     this.dogGroup.rotation.set(0, 0, 0);
     this.dogHpBar.visible = false;
     this.dogTag.visible = false;
+    if (this.dogRig) this.dogRig.reset();
     this._drawDogHp();
   }
 
@@ -2548,6 +2629,7 @@ export class Game {
     d.pos.set(d.x, 0, d.z);
     this.dogGroup.position.set(d.x, 0, d.z);
     this.dogGroup.rotation.set(0, 0, 0);
+    if (this.dogRig) this.dogRig.reset();
     this.dogHpBar.visible = true;
     this.dogTag.visible = true;
     this._drawDogHp();
@@ -2624,6 +2706,7 @@ export class Game {
     this.audio.hit(itemType === 'tackle' ? 'hit' : (def.sound || 'hit'));
     this.audio.dog();
     if (source && source.humanSlot >= 0) this.input.rumble(source.humanSlot, 0.35, 0.25, 90);
+    if (this.dogRig) this.dogRig.once(chance(0.5) ? 'Idle_HitReact_Left' : 'Idle_HitReact_Right', 0.06, 1.5);
     if (dog.lineCd <= 0) {
       this._sayDog('hit');
       dog.lineCd = 1.8;
@@ -2638,8 +2721,14 @@ export class Game {
     dog.deadTimer = 7;
     if (wasCarrying) this.dropDogBall(0, 0, true);
     dog.carrying = false;
-    this.dogGroup.rotation.z = Math.PI / 2;
-    this.dogGroup.position.y = 0.12;
+    if (this.dogRig) {
+      this.dogGroup.rotation.z = 0;
+      this.dogGroup.position.y = 0;
+      this.dogRig.once('Death', 0.08, 1);
+    } else {
+      this.dogGroup.rotation.z = Math.PI / 2;
+      this.dogGroup.position.y = 0.12;
+    }
     this.dogHpBar.visible = false;
     this.dogTag.visible = false;
     this.fx.blood({ x: dog.x, y: 0.7, z: dog.z }, { x: dog.fx, z: dog.fz }, 24, true);
@@ -2660,6 +2749,7 @@ export class Game {
     d.lineCd = Math.max(0, d.lineCd - dt);
     if (d.dead) {
       d.deadTimer -= dt;
+      if (this.dogRig) this.dogRig.update(dt);
       if (d.deadTimer <= 0) {
         d.active = false;
         this.dogGroup.visible = false;
@@ -2667,6 +2757,8 @@ export class Game {
       }
       return;
     }
+    const startX = d.x;
+    const startZ = d.z;
     d.t += dt;
     if (d.stunTimer > 0) {
       d.stunTimer -= dt;
@@ -2718,6 +2810,14 @@ export class Game {
     d.pos.set(d.x, 0, d.z);
     this.dogGroup.position.set(d.x, 0, d.z);
     if (!d.dead) this.dogGroup.rotation.y = Math.atan2(-d.fz, d.fx);
+    if (this.dogRig) {
+      const moved = Math.hypot(d.x - startX, d.z - startZ) / Math.max(dt, 0.0001);
+      if (d.stunTimer <= 0) {
+        if (moved > 0.35) this.dogRig.loop('Gallop', 0.12, Math.max(0.75, Math.min(1.8, moved / 4.8)));
+        else this.dogRig.loop('Idle', 0.18, 1);
+      }
+      this.dogRig.update(dt);
+    }
 
     // mordiscos y planchas contra el perro
     for (const p of this.players) {

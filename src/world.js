@@ -1011,6 +1011,30 @@ export function makeWeather(scene, sky, arena, renderer) {
   scene.add(rain);
 
   let current = 'noche';
+  let presetNow = PRESETS.noche;
+  let flashVal = 0;
+  const baseBg = new THREE.Color(0x070a13);
+  const flashWhite = new THREE.Color(0xdff4ff);
+  const flashBg = new THREE.Color(0x070a13);
+  const baseHor = new THREE.Color(0x3a2338);
+
+  function applyFlash() {
+    const p = presetNow || PRESETS.noche;
+    const k = clamp(flashVal, 0, 1.4);
+    if (renderer) renderer.toneMappingExposure = (p.exposure || 1.2) + k * 1.15;
+    if (arena) {
+      if (arena.hemi) arena.hemi.intensity = p.hemiInt * (1 + k * 1.8);
+      if (arena.dir) arena.dir.intensity = p.dirInt * (1 + k * 2.6);
+      if (arena.ambient) arena.ambient.intensity = p.ambientInt * (1 + k * 2.2);
+    }
+    if (scene.background && scene.background.isColor) {
+      flashBg.copy(baseBg).lerp(flashWhite, Math.min(0.72, k * 0.85));
+      scene.background.copy(flashBg);
+    }
+    if (skyMat) {
+      skyMat.uniforms.hor.value.copy(baseHor).lerp(flashWhite, Math.min(0.65, k * 0.75));
+    }
+  }
 
   function writeDrop(i, d) {
     const o = i * 6;
@@ -1028,6 +1052,10 @@ export function makeWeather(scene, sky, arena, renderer) {
   function set(mode) {
     const p = PRESETS[mode] || PRESETS.noche;
     current = PRESETS[mode] ? mode : 'noche';
+    presetNow = p;
+    flashVal = 0;
+    baseBg.setHex(p.bg);
+    baseHor.setHex(p.hor);
     if (skyMat) {
       skyMat.uniforms.top.value.setHex(p.top);
       skyMat.uniforms.mid.value.setHex(p.mid);
@@ -1072,9 +1100,19 @@ export function makeWeather(scene, sky, arena, renderer) {
     rainMat.opacity = current === 'lluvia' ? 0.34 : 0;
   }
 
+  function flash(strength = 1) {
+    if (current !== 'lluvia') return;
+    flashVal = Math.max(flashVal, Math.min(1.4, strength));
+    applyFlash();
+  }
+
   function update(dt) {
-    if (!rain.visible) return;
     const d = Math.min(dt, 0.05);
+    if (flashVal > 0) {
+      flashVal = Math.max(0, flashVal - d * 4.6);
+      applyFlash();
+    }
+    if (!rain.visible) return;
     for (let i = 0; i < rainCount; i++) {
       const drop = drops[i];
       drop.y -= drop.speed * d;
@@ -1086,5 +1124,5 @@ export function makeWeather(scene, sky, arena, renderer) {
   }
 
   set('noche');
-  return { set, update, get mode() { return current; } };
+  return { set, update, flash, get mode() { return current; } };
 }

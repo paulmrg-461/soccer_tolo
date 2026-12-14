@@ -19,6 +19,8 @@ Los personajes humanoides y las animaciones incluidos en `game.bundle.js` provie
 
 - **Universal Base Characters (Standard)** — https://quaternius.com/packs/universalbasecharacters.html
 - **Universal Animation Library (Standard)** — https://quaternius.com/packs/universalanimationlibrary.html
+- **Ultimate Animated Animal Pack** (perro Shiba Inu) — https://quaternius.com/packs/ultimateanimatedanimals.html
+- **Bird** (pájaro jay, vía Poly Pizza) — https://poly.pizza/m/gYYC0gYMnw
 
 Autor: **Quaternius** (https://quaternius.com)
 
@@ -26,7 +28,7 @@ Licencia: **CC0 1.0 Universal (Public Domain Dedication)**
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Archivos fuente optimizados incluidos en `assets/models/`:
-`player_male.glb`, `player_female.glb`, `player_anims.glb`.
-Las licencias originales están en `assets/models/LICENSE_Universal_Base_Characters.txt` y `assets/models/LICENSE_Universal_Animation_Library.txt`.
+`player_male.glb`, `player_female.glb`, `player_anims.glb`, `dog_shiba.glb`, `bird_jay.glb`.
+Las licencias originales están en `assets/models/LICENSE_Universal_Base_Characters.txt`, `assets/models/LICENSE_Universal_Animation_Library.txt`, `assets/models/LICENSE_Quaternius_Ultimate_Animated_Animals.txt` y `assets/models/LICENSE_Quaternius_Bird.txt`.
 
 Cambios realizados para el juego: texturas reducidas y convertidas, mapas normales/roughness eliminados, animaciones recortadas a las usadas en partida, y ropa de equipo, peinados, números, nombres y escudos agregados por código sobre el esqueleto original.
