@@ -227,6 +227,29 @@ export class Game {
       return ring;
     });
 
+    // Flecha flotante sobre el jugador al que cambiarías con LT
+    const switchTex = canvasTexture(64, 64, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(5,8,14,0.72)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(9, 13); ctx.lineTo(55, 13); ctx.lineTo(32, 53); ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+    this.targetArrows = SLOT_COLORS.map((color) => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: switchTex, color, transparent: true, opacity: 0.9,
+        depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      sprite.scale.set(0.62, 0.62, 1);
+      sprite.visible = false;
+      sprite.renderOrder = 5;
+      scene.add(sprite);
+      return sprite;
+    });
+
     // Mira de tiro (en la boca del arco) y cono de barrido/objeto para los humanos
     const aimTex = canvasTexture(128, 128, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
@@ -1230,6 +1253,7 @@ export class Game {
 
   updateTargetIndicators() {
     for (const ring of this.targetRings) ring.visible = false;
+    for (const arrow of this.targetArrows) arrow.visible = false;
     for (const mark of this.aimMarks) mark.visible = false;
     for (const cone of this.aimCones) cone.visible = false;
     if (this.state !== 'play') return;
@@ -1237,6 +1261,7 @@ export class Game {
       const p = e.player;
       if (!p || p.dead) continue;
       let target = null;
+      let isSwitch = false;
       if (this.possessionTeam === p.teamId) {
         // Con pelota: el receptor del pase.
         if (!p.charging && this.ballNear(p, 1.95)) {
@@ -1245,6 +1270,7 @@ export class Game {
       } else {
         // Defendiendo o pelota suelta: a quién pasaría el control con LT.
         target = this.findSwitchTarget(e.slot);
+        isSwitch = true;
       }
       if (target) {
         const ring = this.targetRings[e.slot];
@@ -1253,6 +1279,13 @@ export class Game {
         const pulse = Math.sin(this.time * 5 + e.slot);
         ring.material.opacity = 0.42 + pulse * 0.12;
         ring.scale.setScalar(1 + pulse * 0.05);
+        if (isSwitch) {
+          const arrow = this.targetArrows[e.slot];
+          arrow.visible = true;
+          arrow.position.set(target.pos.x, 3.05 + Math.sin(this.time * 6 + e.slot) * 0.09, target.pos.z);
+          arrow.material.opacity = 0.78 + pulse * 0.14;
+          arrow.scale.set(0.62, 0.62, 1);
+        }
       }
 
       // Mira de tiro mientras cargás X con la pelota.
@@ -1302,6 +1335,7 @@ export class Game {
 
   hideTargetIndicators() {
     for (const ring of this.targetRings) ring.visible = false;
+    for (const arrow of this.targetArrows) arrow.visible = false;
     for (const mark of this.aimMarks) mark.visible = false;
     for (const cone of this.aimCones) cone.visible = false;
   }
@@ -4258,6 +4292,7 @@ export class Game {
     const kicker = pn.kicker;
     const keeper = pn.keeper;
     const humanEntry = this.humanEntries.find((e) => e.team === turn);
+    this.rig.updatePenalty?.(dt, this.ball.pos, goalX, attack);
     this.updatePenaltyAim(pn, goalX, attack, humanEntry);
 
     if (pn.phase === 'ready') {

@@ -41,6 +41,31 @@ export class CameraRig {
     return this.mode;
   }
 
+  updatePenalty(dt, ball, goalX, attack) {
+    this.time += dt;
+    this.camera.up.set(0, 1, 0);
+    this.trauma = Math.max(0, this.trauma - dt * 1.35);
+    this.fovKick = damp(this.fovKick, 0, 5, dt);
+    const dir = attack || Math.sign(goalX) || 1;
+    const bz = ball?.z || 0;
+    const by = ball?.y || 0.225;
+    this.desiredPos.set(
+      goalX - dir * 13.0,
+      3.25 + by * 0.1,
+      2.9 + bz * 0.12
+    );
+    this.desiredTarget.set(
+      goalX - dir * 0.6,
+      1.15 + by * 0.22,
+      clamp(bz * 0.55, -2.5, 2.5)
+    );
+    this._follow(dt, 2.8);
+    const targetFov = 56 + this.fovKick + this.trauma * 2.5;
+    this.camera.fov = damp(this.camera.fov, targetFov, 3.2, dt);
+    this.camera.updateProjectionMatrix();
+    this._applyShake(dt);
+  }
+
   snap(pos, target) {
     this.pos.copy(pos);
     this.target.copy(target);
