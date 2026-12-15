@@ -47,7 +47,13 @@ async function openPage(query = '?low=1&t=' + Date.now()) {
     if (m.type() === 'error' && !m.text().includes('Permissions policy') && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text());
   });
   await p.goto(base + '/index.html' + query, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await p.waitForFunction('window.__TOLO__ && window.__TOLO__.game', { timeout: 40000 });
+  try {
+    await p.waitForFunction('window.__TOLO__ && window.__TOLO__.game', { timeout: 60000 });
+  } catch (e) {
+    // Reintento único por si Chromium tarda en arrancar bajo carga.
+    await p.goto(base + '/index.html' + query, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await p.waitForFunction('window.__TOLO__ && window.__TOLO__.game', { timeout: 60000 });
+  }
   await sleep(300);
   return p;
 }
@@ -293,6 +299,8 @@ const cameraModes = await p.evaluate(() => {
     names.push(document.getElementById('cameraTag').textContent);
   }
   rig.setMode(0); T.ui.setCameraMode(0);
+  game.audioSettings.camMode = 'auto';
+  game.saveSettings();
   return { modes, names };
 });
 check('4 modos de cámara incluye BANDA', cameraModes.modes.join(',') === '1,2,3,0' && cameraModes.names[2].includes('BANDA') && cameraModes.names[0].includes('FIFA'), JSON.stringify(cameraModes));
@@ -376,10 +384,18 @@ const moreSettings = await p.evaluate(() => {
   const sub = document.getElementById('subtitle');
   T.ui.showSubtitle('Prueba de subtítulo');
   const subtitle = { text: sub.textContent, visible: !sub.classList.contains('hidden') };
+  setSel('optCamera', '3');
+  const camSel = { mode: T.rig.mode, tag: document.getElementById('cameraTag').textContent, setting: game.audioSettings.camMode };
+  const autoSw = document.getElementById('optAutoSwitch');
+  autoSw.checked = false; autoSw.dispatchEvent(new Event('change', { bubbles: true }));
+  const autoSwitchOff = game.audioSettings.autoSwitch === false;
+  autoSw.checked = true; autoSw.dispatchEvent(new Event('change', { bubbles: true }));
+  setSel('optCamera', 'auto');
   setSel('optQuality', 'auto'); setSel('optFpsLimit', '0'); setRange('camZoom', 100);
-  return { bajo, fpsLimit, camZoom, subtitle, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles') };
+  return { bajo, fpsLimit, camZoom, subtitle, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles'), camSel, autoSwitchOff };
 });
 check('perfiles de calidad, límite FPS, zoom y subtítulos', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.optVoice && moreSettings.optSubtitles, JSON.stringify(moreSettings));
+check('cámara seleccionable y auto-cambio configurable', moreSettings.camSel.mode === 3 && moreSettings.camSel.tag.includes('BANDA') && moreSettings.camSel.setting === '3' && moreSettings.autoSwitchOff, JSON.stringify({ camSel: moreSettings.camSel, autoSwitchOff: moreSettings.autoSwitchOff }));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
 const resetSets = await p.evaluate(() => {
   const T = window.__TOLO__, { game, ui } = T;
@@ -612,6 +628,35 @@ check('tiempo agotado sin empate no va a penales', pen.nonTie);
 check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, ${pen.nurseLine}`);
 check('comentaristas dicen frases de la enfermera', !!pen.nurseLine && pen.nurseBanner.includes(pen.nurseLine), pen.nurseLine);
 check('penales solo con empate y reviven a los caídos', pen.inPen && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
+const nurseHit = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  game.state = 'play';
+  const pl = game.humanEntries[0].player;
+  const victim = game.players.find((pl2) => pl2 !== pl && !pl2.isGK);
+  victim.pos.set(0, 0, 0); victim.group.position.set(0, 0, 0); victim.die(null, game);
+  victim.reviveIn = 0.05;
+  T.step(0.1);
+  const nurse = game.nurses[0];
+  const spawned = !!nurse;
+  if (nurse) game.hitPlayer(nurse, pl, 'chancla', 1, 0, 1);
+  const scared = !!(nurse && nurse.scared && nurse.phase === 'leave');
+  const rev = victim.reviveIn;
+  let steps = 0;
+  while (game.nurses.length && steps < 160) { T.step(0.05); steps++; }
+  const out = {
+    spawned, scared, reviveIn: rev,
+    stillDead: victim.dead,
+    nurseGone: game.nurses.length === 0,
+    banner: document.getElementById('bannerText').textContent,
+  };
+  game.toMenu();
+  return out;
+});
+check('se puede golpear a la enfermera para que no cure', nurseHit.spawned && nurseHit.scared && nurseHit.reviveIn >= 20 && nurseHit.stillDead && nurseHit.nurseGone && nurseHit.banner.includes('ENFERMERA ASUSTADA'), JSON.stringify(nurseHit));
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

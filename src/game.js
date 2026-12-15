@@ -161,7 +161,7 @@ export class Game {
     this.audioSettings = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
-      performance: false, quality: 'auto', fpsLimit: 0, camZoom: 1, subtitles: true, voiceName: '',
+      performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1, subtitles: true, voiceName: '',
       colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     this.keyRemaps = {};
@@ -674,6 +674,10 @@ export class Game {
     this.audio?.setVolumes?.(s.music, s.sfx, s.voice);
     this.audio?.voice?.setPreferredVoice?.(s.voiceName || '');
     if (this.rig?.setZoom) this.rig.setZoom(Number(s.camZoom) || 1);
+    if (this.rig?.setMode && s.camMode !== 'auto' && s.camMode !== '' && s.camMode !== undefined) {
+      const cm = Number(s.camMode);
+      if (Number.isInteger(cm) && cm >= 0 && cm < CAMERA_MODES.length) this.rig.setMode(cm);
+    }
     if (this.fx) {
       this.fx.bloodEnabled = !!s.blood;
       this.fx.particlesEnabled = !!s.particles && !s.reducedMotion;
@@ -1185,6 +1189,7 @@ export class Game {
   //   al jugador de campo más cercano a la pelota, con histéresis para
   //   que no parpadee entre jugadores. LT/LB sigue funcionando manual.
   maybeAutoControl() {
+    if (this.audioSettings && this.audioSettings.autoSwitch === false) return;
     for (let team = 0; team < 2; team++) {
       const humans = this.humanEntries.filter((e) => e.team === team);
       if (humans.length !== 1) continue;
@@ -1470,7 +1475,11 @@ export class Game {
     this.clearPickups();
     this.spawnInitialItems();
 
-    this.rig.setMode(this.input.joinedCount <= 2 ? 1 : 0);
+    const savedCam = this.audioSettings?.camMode;
+    const savedCamNum = savedCam === 'auto' || savedCam === '' || savedCam === undefined ? NaN : Number(savedCam);
+    this.rig.setMode(Number.isInteger(savedCamNum) && savedCamNum >= 0 && savedCamNum < CAMERA_MODES.length
+      ? savedCamNum
+      : (this.input.joinedCount <= 2 ? 1 : 0));
     this.ui?.setCameraMode(this.rig.mode);
     this.ui?.hideMenu();
     this.ui?.hideEnd();
@@ -2000,7 +2009,10 @@ export class Game {
 
   cycleCamera() {
     this.rig.cycleMode();
+    this.audioSettings.camMode = String(this.rig.mode);
+    this.saveSettings();
     this.ui?.setCameraMode(this.rig.mode);
+    this.ui?.refreshSettingsPanel?.();
     this.ui?.toast(`CÁMARA: ${CAMERA_MODES[this.rig.mode]?.name || 'CALLE'}`);
     this.audio.ui();
   }
@@ -2793,6 +2805,7 @@ export class Game {
 
   hitPlayer(target, source, itemType, nx, nz, charge = 1) {
     if (target.isDog) { this.hitDog(target, source, itemType, nx, nz, charge); return; }
+    if (target.isNurse) { this.hitNurse(target, source, itemType, nx, nz, charge); return; }
     if (target.dead || target.stunTimer > 0) return;
     if (this.gameMode === 'practice' && source && source.humanSlot >= 0 && itemType !== 'tackle') {
       this.onChallengeEvent('objetos', 1);
@@ -3382,6 +3395,9 @@ export class Game {
     const candidates = this.players.slice();
     if (this.streaker && !this.streaker.dead) candidates.push(this.streaker);
     if (this.dog.active && !this.dog.dead) candidates.push(this.dog);
+    for (const n of this.nurses || []) {
+      if (n.model && !n.scared && n.phase !== 'leave') candidates.push(n);
+    }
     const targets = candidates.filter((o) => {
       if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) return false;
       const d = dist2(o.pos, player.pos);
@@ -3536,6 +3552,7 @@ export class Game {
         if (zapped >= 2) break;
         zapped++;
         if (t.isDog) { this.hitDog(t, player, 'taser', f.x, f.z, mult); continue; }
+        if (t.isNurse) { this.hitNurse(t, player, 'taser', f.x, f.z, mult); continue; }
         const hadHelmet = t.helmet > 0;
         t.stun(def.stun * (1 + charge * 0.3), 0, 0, 1, this);
         this.fx.lightning(
@@ -4400,8 +4417,12 @@ export class Game {
     this.scene.add(model);
     const nurse = {
       model, target, x: startX, z: startZ, side,
+      pos: new THREE.Vector3(startX, 0, startZ),
       exitX: startX, exitZ: startZ,
       phase: 'walk', timer: 0, fxTimer: 0, speed: 6.4,
+      teamId: -1, isNurse: true, dead: false, stunTimer: 0,
+      hp: 35, maxHp: 35, scared: false, item: null, itemUses: 0,
+      cfg: { name: 'ENFERMERA', full: 'La Enfermera' },
     };
     const firstNurse = this.nurses.length === 0;
     this.nurses.push(nurse);
@@ -4417,6 +4438,42 @@ export class Game {
     return nurse;
   }
 
+  hitNurse(nurse, source, itemType = 'tackle', nx = 0, nz = 0, charge = 1) {
+    if (!nurse || nurse.scared || nurse.phase === 'leave' || !nurse.model) return false;
+    nurse.scared = true;
+    nurse.hp = 0;
+    nurse.phase = 'leave';
+    nurse.timer = 4.0;
+    nurse.exitX = nurse.x;
+    nurse.exitZ = nurse.side * (COURT.wallZ + 3.2);
+    const target = nurse.target;
+    if (target && target.dead) target.reviveIn = Math.max(target.reviveIn || 0, 25);
+    const def = itemType === 'tackle' ? { damage: 16, sound: 'hit' } : (ITEMS[itemType] || { damage: 10, sound: 'hit' });
+    this.fx.hit({ x: nurse.x, y: 1.1, z: nurse.z }, 0xff7fa8, true);
+    this.fx.wave({ x: nurse.x, z: nurse.z }, 0xff7fa8, 3.2);
+    this.fx.dust({ x: nurse.x, y: 0.1, z: nurse.z }, { x: -nx, z: -nz }, 0xf7d6e0);
+    this.audio?.hit?.(itemType === 'tackle' ? 'hit' : (def.sound || 'hit'));
+    this.audio?.stun?.();
+    this.camera?.addTrauma?.(0.25);
+    if (source && source.humanSlot >= 0) {
+      this.input.rumble(source.humanSlot, 0.4, 0.3, 120);
+      source.stats.hits = (source.stats.hits || 0) + 1;
+    }
+    this.haptic?.(45);
+    this.say(
+      '¡ENFERMERA ASUSTADA!',
+      `Salió corriendo sin curar a ${target?.cfg?.full || 'nadie'}`,
+      'save'
+    );
+    this.audio?.voice?.say(
+      `¡Enfermera asustada! No curó a ${target?.cfg?.full || 'nadie'}.`,
+      { priority: 3, rate: 1.08, pitch: 0.94 }
+    );
+    this.audio?.crowdSwell?.(0.55);
+    this.excitement = Math.min(1, this.excitement + 0.3);
+    return true;
+  }
+
   updateNurses(dt) {
     if (!this.nurses.length) return;
     for (let i = this.nurses.length - 1; i >= 0; i--) {
@@ -4424,6 +4481,17 @@ export class Game {
       const model = n.model;
       const target = n.target;
       const ud = model.userData?.nurse;
+      if (!n.scared && n.phase !== 'leave') {
+        for (const p of this.players) {
+          if (p.dead || p.stunTimer > 0 || p.tackleTimer <= 0) continue;
+          const d = Math.hypot(p.pos.x - n.x, p.pos.z - n.z);
+          if (d < 1.25 && !(p.tackleHit && p.tackleHit.has(n))) {
+            p.tackleHit?.add(n);
+            this.hitNurse(n, p, 'tackle', (n.x - p.pos.x) / (d || 1), (n.z - p.pos.z) / (d || 1), p.tacklePower || 1);
+            break;
+          }
+        }
+      }
       if (n.phase === 'walk') {
         const tx = target ? target.pos.x : n.x;
         const tz = target ? target.pos.z : n.z;
@@ -4497,6 +4565,7 @@ export class Game {
           this.nurses.splice(i, 1);
         }
       }
+      if (n.pos) n.pos.set(n.x, 0, n.z);
     }
   }
 

@@ -127,7 +127,9 @@ JUGADORES
 - Los caidos muestran en su tarjeta cuanto falta para que llegue la
   enfermera (o "ENFERMERA EN CAMINO..." cuando ya viene).
 - ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con
-  jeringa y botiquin, te revive y se va. Los comentaristas dicen frases
+  jeringa y botiquin, te revive y se va.
+  Se le puede pegar con objetos, taser o plancha: se asusta, sale
+  corriendo sin curar y el chumado espera 25s para la proxima enfermera. Los comentaristas dicen frases
   como "Si como camina picha, que dicha pa mi salchicha", "Uy que curvas
   y yo sin frenos", "Que delicia para que me azucare el churro",
   "Que rico el burro", "Quisiera ser baldosa para verte esa babosa",
@@ -140,6 +142,9 @@ JUGADORES
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
   hacen estirada animada al atajar.
+- En Ajustes podes elegir camara fija (CALLE, FIFA STREET, TV o BANDA) o
+  automatica, y activar/desactivar AUTO-CAMBIO DE JUGADOR (la eleccion de
+  camara tambien se guarda al cambiar con C).
 - Boton LOGROS en el menu: lista completa de los 11 logros con su
   descripcion y cuales estan bloqueados o desbloqueados.
 - Récords locales en el menu: partidos, victorias, goles, mejor racha,

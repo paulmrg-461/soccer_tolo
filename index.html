@@ -337,6 +337,13 @@
             <option value="60">60 FPS</option>
             <option value="120">120 FPS</option>
           </select></label>
+          <label class="setting-slider"><span>CÁMARA</span><select id="optCamera">
+            <option value="auto">AUTO (SEGÚN JUGADORES)</option>
+            <option value="0">CALLE</option>
+            <option value="1">FIFA STREET</option>
+            <option value="2">TV</option>
+            <option value="3">BANDA</option>
+          </select></label>
           <label class="setting-slider"><span>ZOOM CÁMARA</span><input type="range" id="camZoom" min="80" max="130" value="100"><b id="camZoomVal">100%</b></label>
         </div>
         <div class="settings-toggles">
@@ -355,6 +362,7 @@
         </div>
         <div class="settings-toggles">
           <label><input type="checkbox" id="optLefty"><span>MODO ZURDO (JOYSTICK DERECHA)</span></label>
+          <label><input type="checkbox" id="optAutoSwitch" checked><span>AUTO-CAMBIO DE JUGADOR</span></label>
         </div>
         <div class="test-sound-row">
           <button type="button" id="remapBtn" class="test-sound-btn">REMAPEAR TECLAS</button>

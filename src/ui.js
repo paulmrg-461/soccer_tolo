@@ -123,6 +123,8 @@ export class UI {
     this.optSubtitles = $('optSubtitles');
     this.optQuality = $('optQuality');
     this.optFpsLimit = $('optFpsLimit');
+    this.optCamera = $('optCamera');
+    this.optAutoSwitch = $('optAutoSwitch');
     this.camZoom = $('camZoom');
     this.camZoomVal = $('camZoomVal');
     this.subtitleEl = $('subtitle');
@@ -393,6 +395,18 @@ export class UI {
     bindToggle(this.optReduceMotion, 'reducedMotion');
     bindToggle(this.optLefty, 'lefty');
     bindToggle(this.optSubtitles, 'subtitles');
+    bindToggle(this.optAutoSwitch, 'autoSwitch');
+    if (this.optCamera) this.optCamera.addEventListener('change', () => {
+      this.game.setSetting('camMode', this.optCamera.value);
+      if (this.optCamera.value !== 'auto') {
+        const cm = Number(this.optCamera.value);
+        if (Number.isInteger(cm)) {
+          this.game.rig.setMode(cm);
+          this.setCameraMode(cm);
+        }
+      }
+      this.game.audio.ui();
+    });
     if (this.optQuality) this.optQuality.addEventListener('change', () => {
       this.game.setSetting('quality', this.optQuality.value);
       this.game.audio.ui();
@@ -794,6 +808,8 @@ export class UI {
     if (this.optSubtitles) this.optSubtitles.checked = s.subtitles !== false;
     if (this.optQuality) this.optQuality.value = s.quality || 'auto';
     if (this.optFpsLimit) this.optFpsLimit.value = String(s.fpsLimit || 0);
+    if (this.optCamera) this.optCamera.value = s.camMode === 'auto' || s.camMode === undefined ? 'auto' : String(s.camMode);
+    if (this.optAutoSwitch) this.optAutoSwitch.checked = s.autoSwitch !== false;
     if (this.camZoom) {
       this.camZoom.value = String(Math.round((s.camZoom ?? 1) * 100));
       if (this.camZoomVal) this.camZoomVal.textContent = `${this.camZoom.value}%`;
@@ -869,7 +885,7 @@ export class UI {
     const defaults = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!this.game.input?.touchDevice, batterySaver: false, showFps: false,
-      haptics: true, performance: false, quality: 'auto', fpsLimit: 0, camZoom: 1,
+      haptics: true, performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1,
       subtitles: true, voiceName: '', colorblind: false, reducedMotion: false,
       touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
