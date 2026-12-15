@@ -106,10 +106,10 @@ Los cinco carteles también aparecen en la reja del fondo de la cancha.
 - **Rojos Abericanos:** Vitor Tolo, Jorge Nitales, Juanca Corrales, Edgar Gajo y Lola Mera (arquera).
 - **Verdes Panaderas:** Hetor Toleado Rico, Juan Erexion, Larry Capija, Larry Canonga y Mari Conazo (arquera).
 - **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
-- **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Pinto Pintolas y La Changa.
-- **Naranjas Callejeras:** Tono Tolete, Mona Lisa, Cachaco Rojas, La Chispa y Dona Berta (arquera).
-- **Morados del Barrio:** Tito Morado, La Sombra, Brayan Bloque, Camilo Colmillo y Doña Violeta (arquera).
-- **Dorados del Chocó:** El Dorado, Mina de Oro, Chocoano Rojas, Lucho Brillante y La Pantera (arquera).
+- **Rosadas Paisa Fe:** Benito Camelo, Robert Galarga, Elsa Capunta (arquera), Yositoko Tukuka y Ailen Tejas.
+- **Naranjas Callejeras:** Alma Marcela Gozo, Ema Maria Rico, Ana Lisa Melano, Cesar Noso y Debora Melo (arquera).
+- **Morados del Barrio:** Elba Ginon, Elvio Lao, Kerry Copito, Zoila Cerda y Monica Galindo (arquera).
+- **Dorados del Chocó:** Paco Gerte, Rosa Melpito, Susana Oria, Teodoro Elano y Rosa Melcacho (arquera).
 
 **Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 
