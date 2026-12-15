@@ -159,14 +159,27 @@ if (!lowQuality) {
 }
 
 let perfLevel = 0;
+function performanceModeOn() {
+  return !!(game && game.audioSettings && game.audioSettings.performance);
+}
 function applyQuality() {
   const saver = !!(game && game.audioSettings && game.audioSettings.batterySaver);
-  const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1;
+  const perf = performanceModeOn();
+  const perfScale = perf ? 0.75 : (perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1);
   const pr = saver ? 1 : Math.max(0.5, basePixelRatio * perfScale);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
     renderer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  const wantShadows = !lowQuality && !perf && perfLevel < 2;
+  if (renderer.shadowMap.enabled !== wantShadows) {
+    renderer.shadowMap.enabled = wantShadows;
+    scene.traverse((o) => {
+      if (!o.material) return;
+      if (Array.isArray(o.material)) o.material.forEach((m) => { m.needsUpdate = true; });
+      else o.material.needsUpdate = true;
+    });
   }
 }
 game.onSettingsChanged = applyQuality;
@@ -223,11 +236,12 @@ function loop() {
   recorder.update();
   input.endFrame();
   const saver = !!game.audioSettings.batterySaver;
-  if (composer && !saver && perfLevel === 0) composer.render();
+  const perfMode = performanceModeOn();
+  if (composer && !saver && !perfMode && perfLevel === 0) composer.render();
   else renderer.render(scene, rig.camera);
   recorder.capture();
   // En escritorio, si la PC no aguanta el bloom/sombras, baja calidad sola.
-  if (!lowQuality) {
+  if (!lowQuality && !perfMode) {
     perfFrames++;
     const now = performance.now();
     if (!perfSince) perfSince = now;

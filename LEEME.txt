@@ -111,7 +111,10 @@ JUGADORES
   objetos y Ahuienta a Trosky. El panel muestra tiempo, progreso y medalla.
 - PENALES: solo si el partido termina empatado. Se cobran 5 tiros por
   equipo (y muerte subita si sigue empatado); los caidos reviven al
-  instante para cobrar. Si no hay empate, el partido termina normal.
+  instante para cobrar. El panel muestra turno, marcador de tiros y barra
+  de potencia al cargar el disparo. Si no hay empate, termina normal.
+- Los caidos muestran en su tarjeta cuanto falta para que llegue la
+  enfermera (o "ENFERMERA EN CAMINO..." cuando ya viene).
 - ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con
   jeringa y botiquin, te revive y se va. Los comentaristas dicen frases
   como "Si como camina picha, que dicha pa mi salchicha", "Uy que curvas
@@ -126,7 +129,8 @@ JUGADORES
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - Récords locales en el menu: partidos, victorias, goles, mejor racha y copas.
 - Ajustes ampliados: asistencia de tiro, ahorro de bateria, mostrar FPS,
-  vibracion, alto contraste, reducir movimiento, controles tactiles
+  modo rendimiento (sin bloom/sombras y menor resolucion), vibracion,
+  alto contraste, reducir movimiento, controles tactiles
   (tamaño/opacidad/modo zurdo), remapear teclas P1-P4 y borrar récords.
   Se navegan con teclado (flechas/Enter) o mando (stick/A/B).
 - Si dejás atrás a un rival con la pelota, el comentarista grita

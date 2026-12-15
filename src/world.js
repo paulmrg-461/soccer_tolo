@@ -921,7 +921,11 @@ export function makeArena(scene, renderer, sky = null) {
     frame.position.set(0, 6.1, -COURT.wallZ - 0.85);
     arena.add(frame);
 
+    let lastScoreKey = '';
     function updateScore(scoreA, scoreB, time, state) {
+      const key = `${scoreA}|${scoreB}|${time}|${state}|${TEAMS[0].short}|${TEAMS[1].short}`;
+      if (key === lastScoreKey) return;
+      lastScoreKey = key;
       const ctx = scoreCanvas.getContext('2d');
       const w = scoreCanvas.width, h = scoreCanvas.height;
       ctx.clearRect(0, 0, w, h);
@@ -951,13 +955,19 @@ export function makeArena(scene, renderer, sky = null) {
     }
 
     let dustT = 0;
+    let crowdAcc = 0;
     function update(dt, excitement, cameraZ = 0) {
       dustT += dt;
       dust.rotation.y = dustT * 0.01;
       dust.position.y = Math.sin(dustT * 0.2) * 0.15;
       if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
       if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
-      crowd.update(dt, excitement);
+      // La hinchada tranquila se anima a 30 Hz; en plena emoción, todos los frames.
+      crowdAcc += dt;
+      if (excitement > 0.05 || crowdAcc >= 1 / 30) {
+        crowd.update(crowdAcc, excitement);
+        crowdAcc = 0;
+      }
     }
 
     function updateTeamColors() {

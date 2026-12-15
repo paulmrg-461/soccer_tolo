@@ -12,6 +12,7 @@ export class CameraRig {
     this.target = new THREE.Vector3(0, 1, 0);
     this.desiredPos = new THREE.Vector3();
     this.desiredTarget = new THREE.Vector3();
+    this._look = new THREE.Vector3();
     this.trauma = 0;
     this.shakeEnabled = true;
     this.time = 0;
@@ -188,7 +189,7 @@ export class CameraRig {
     this.camera.position.x += ox;
     this.camera.position.y += oy;
     this.camera.position.z += oz;
-    const look = new THREE.Vector3(
+    const look = this._look.set(
       this.target.x + Math.sin(t * 1.9) * 0.22 * s,
       this.target.y + Math.sin(t * 2.7) * 0.16 * s,
       this.target.z + Math.cos(t * 2.1) * 0.22 * s

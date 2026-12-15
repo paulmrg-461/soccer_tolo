@@ -2403,6 +2403,25 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 .pp-mark.atajada, .pp-mark.afuera, .pp-mark.fallado { background: #ff4b55; border-color: #ff4b55; }
 .pp-turn { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
 .pp-turn b { font-weight: 900; }
+.pp-power {
+  height: 6px;
+  margin: 7px auto 2px;
+  width: min(100%, 260px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.pp-power.active { opacity: 1; }
+.pp-power i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: #7dff6a;
+  transition: width 0.04s linear;
+}
 .pp-hint { margin-top: 5px; font-size: 11px; line-height: 1.35; opacity: 0.82; }
 @media (max-width: 720px) {
   .penalty-panel { top: 64px; min-width: 270px; padding: 9px 12px 10px; }

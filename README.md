@@ -23,7 +23,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
 - **Tormenta eléctrica**: cuando llueve caen **rayos y truenos**. El rayo le pega a un jugador al azar, lo deja **electrocutado** con arcos eléctricos, chispas y tembleque, le baja vida (**18 a 28 de daño**) y puede mandarlo al piso. El comentarista suelta **“¡Ay, mira ese rempalago!”**, **“¡Le cayó un rempalago a [jugador] y lo dejó achichorronado!”**, **“¡Pobre [jugador], le cayó un rayo en las polainas!”** o **“¡Al [jugador] le cayó un rempalago en el ortencio!”**.
-- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo, sacudida de cámara, **asistencia de tiro**, **ahorro de batería**, **mostrar FPS**, **vibración**, **alto contraste (daltonismo)** y **reducir movimiento**; **tamaño y opacidad de controles táctiles**, **modo zurdo**; **remapeo de teclas P1–P4**; botón **PROBAR SONIDO** y borrar récords. Se guardan y también se abren desde la pausa. La pantalla de carga inicial muestra el progreso de precarga de modelos.
+- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo, sacudida de cámara, **asistencia de tiro**, **ahorro de batería**, **mostrar FPS**, **modo rendimiento** (sin bloom/sombras y menor resolución para PCs modestas), **vibración**, **alto contraste (daltonismo)** y **reducir movimiento**; **tamaño y opacidad de controles táctiles**, **modo zurdo**; **remapeo de teclas P1–P4**; botón **PROBAR SONIDO** y borrar récords. Se guardan y también se abren desde la pausa. La pantalla de carga inicial muestra el progreso de precarga de modelos.
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 
@@ -39,7 +39,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
-- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar los penales, con panel en el HUD, marcador de tiros y resultado final. Si no hay empate, el partido termina normal.
+- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar los penales, con panel en el HUD, marcador de tiros, barra de potencia de disparo y resultado final. Si no hay empate, el partido termina normal.
+- **Optimización de rendimiento**: se reutilizan vectores temporales en el bucle de juego, se omiten actualizaciones de partículas/texturas cuando no cambiaron, la hinchada se anima a 30 Hz cuando está tranquila y se reducen subidas de buffers; la tarjeta de un caído muestra la cuenta regresiva de la enfermera.
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
@@ -404,7 +405,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 35 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 36 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

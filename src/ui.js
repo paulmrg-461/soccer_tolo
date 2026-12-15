@@ -132,6 +132,7 @@ export class UI {
     this.optAimAssist = $('optAimAssist');
     this.optBattery = $('optBattery');
     this.optFps = $('optFps');
+    this.optPerf = $('optPerf');
     this.optHaptics = $('optHaptics');
     this.optColorblind = $('optColorblind');
     this.optReduceMotion = $('optReduceMotion');
@@ -166,6 +167,7 @@ export class UI {
     this.ppMarks = $('ppMarks');
     this.ppTurn = $('ppTurn');
     this.ppHint = $('ppHint');
+    this.ppPower = $('ppPower');
     this._penaltyKey = '';
     this.netTeamA = $('netTeamA');
     this.netTeamB = $('netTeamB');
@@ -351,6 +353,7 @@ export class UI {
     bindToggle(this.optAimAssist, 'aimAssist');
     bindToggle(this.optBattery, 'batterySaver');
     bindToggle(this.optFps, 'showFps');
+    bindToggle(this.optPerf, 'performance');
     bindToggle(this.optHaptics, 'haptics');
     bindToggle(this.optColorblind, 'colorblind');
     bindToggle(this.optReduceMotion, 'reducedMotion');
@@ -705,6 +708,7 @@ export class UI {
     if (this.optAimAssist) this.optAimAssist.checked = !!s.aimAssist;
     if (this.optBattery) this.optBattery.checked = !!s.batterySaver;
     if (this.optFps) this.optFps.checked = !!s.showFps;
+    if (this.optPerf) this.optPerf.checked = !!s.performance;
     if (this.optHaptics) this.optHaptics.checked = s.haptics !== false;
     if (this.optColorblind) this.optColorblind.checked = !!s.colorblind;
     if (this.optReduceMotion) this.optReduceMotion.checked = !!s.reducedMotion;
@@ -1638,7 +1642,17 @@ export class UI {
   }
 
   _tipFor(p, game) {
-    if (p.dead) return { text: 'CAÍDO · TE EMPUJAN', warn: true };
+    if (p.dead) {
+      if (game.gameMode === 'practice') {
+        const left = Math.max(0, Math.ceil(2.2 - (p._reviveT || 0)));
+        return { text: `CAÍDO · VOLVÉS EN ${left}s`, warn: true };
+      }
+      if (game.nurses?.some((n) => n.target === p)) {
+        return { text: 'ENFERMERA EN CAMINO...', warn: false };
+      }
+      const left = Math.max(0, Math.ceil(p.reviveIn ?? 60));
+      return { text: `CAÍDO · ENFERMERA EN ${left}s`, warn: true };
+    }
     if (p.stunTimer > 0) return { text: 'ATURDIDO...', warn: true };
     if (p.fartCharge > 0.02) {
       const pct = Math.min(99, Math.round((p.fartCharge / 0.85) * 100));
@@ -1695,8 +1709,12 @@ export class UI {
     }
     this.powerMeters.classList.toggle('hidden', !anyPower);
 
-    this.scoreA.textContent = game.score[0];
-    this.scoreB.textContent = game.score[1];
+    const scoreKey = `${game.score[0]}|${game.score[1]}`;
+    if (scoreKey !== this._lastScore) {
+      this.scoreA.textContent = game.score[0];
+      this.scoreB.textContent = game.score[1];
+      this._lastScore = scoreKey;
+    }
     const practice = game.gameMode === 'practice';
     const timeStr = practice ? 'PRÁCTICA' : formatTime(game.matchTime);
     if (timeStr !== this._lastClock) {
@@ -1797,6 +1815,15 @@ export class UI {
         c.lastTip = tip.text;
         c.lastTipWarn = warn;
       }
+    }
+
+    // barra de potencia del penal en curso
+    if (this.ppPower) {
+      const pn = game.state === 'penalties' ? game.penalty : null;
+      const v = pn && pn.phase === 'ready' ? clamp(pn.charge || 0, 0, 1) : 0;
+      this.ppPower.style.width = `${v * 100}%`;
+      this.ppPower.style.background = v > 0.85 ? '#ff3b3b' : v > 0.55 ? '#ffd23f' : '#7dff6a';
+      this.ppPower.parentElement?.classList.toggle('active', !!pn && v > 0.01);
     }
 
     // panel de desafío en entrenamiento

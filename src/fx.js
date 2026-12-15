@@ -98,6 +98,8 @@ export class FX {
     scene.add(this.points);
     this.geo = geo;
     this._free = this.max - 1;
+    this._hadParticles = false;
+    this._particleDirty = false;
     this.bloodEnabled = true;
     this.particlesEnabled = true;
 
@@ -213,6 +215,7 @@ export class FX {
       p.gravity = gravity;
       p.drag = drag;
     }
+    if (spawned > 0) this._particleDirty = true;
   }
 
   burst(pos, color, count = 18, opts = {}) {
@@ -522,6 +525,7 @@ export class FX {
       p.gravity = -3.2;
       p.drag = 0.6;
     }
+    this._particleDirty = true;
   }
 
   _alloc() {
@@ -575,48 +579,49 @@ export class FX {
   }
 
   update(dt) {
-    // partículas
-    for (let i = 0; i < this.max; i++) {
-      const p = this.particles[i];
-      const i3 = i * 3;
-      if (!p.alive) {
-        this.alphaArr[i] = 0;
-        this.sizeArr[i] = 0;
-        this.posArr[i3 + 1] = -50;
-        continue;
+    // partículas: si no hay ninguna activa, no tocamos ni subimos el buffer
+    if (this._particleDirty || this._hadParticles) {
+      let any = false;
+      for (let i = 0; i < this.max; i++) {
+        const p = this.particles[i];
+        const i3 = i * 3;
+        if (!p.alive) continue;
+        p.life -= dt;
+        if (p.life <= 0) {
+          p.alive = false;
+          this.alphaArr[i] = 0;
+          this.sizeArr[i] = 0;
+          this.posArr[i3 + 1] = -50;
+          continue;
+        }
+        any = true;
+        const k = Math.max(0, 1 - p.drag * dt);
+        p.vel.multiplyScalar(k);
+        p.vel.y += p.gravity * dt;
+        p.pos.addScaledVector(p.vel, dt);
+        if (p.pos.y < 0.03) {
+          p.pos.y = 0.03;
+          p.vel.y *= -0.35;
+          p.vel.x *= 0.7;
+          p.vel.z *= 0.7;
+        }
+        const t = p.life / p.maxLife;
+        this.posArr[i3] = p.pos.x;
+        this.posArr[i3 + 1] = p.pos.y;
+        this.posArr[i3 + 2] = p.pos.z;
+        this.colArr[i3] = p.color.r;
+        this.colArr[i3 + 1] = p.color.g;
+        this.colArr[i3 + 2] = p.color.b;
+        this.sizeArr[i] = p.size * (0.4 + t * 0.8);
+        this.alphaArr[i] = Math.min(1, t * 1.6);
       }
-      p.life -= dt;
-      if (p.life <= 0) {
-        p.alive = false;
-        this.alphaArr[i] = 0;
-        this.sizeArr[i] = 0;
-        this.posArr[i3 + 1] = -50;
-        continue;
-      }
-      const k = Math.max(0, 1 - p.drag * dt);
-      p.vel.multiplyScalar(k);
-      p.vel.y += p.gravity * dt;
-      p.pos.addScaledVector(p.vel, dt);
-      if (p.pos.y < 0.03) {
-        p.pos.y = 0.03;
-        p.vel.y *= -0.35;
-        p.vel.x *= 0.7;
-        p.vel.z *= 0.7;
-      }
-      const t = p.life / p.maxLife;
-      this.posArr[i3] = p.pos.x;
-      this.posArr[i3 + 1] = p.pos.y;
-      this.posArr[i3 + 2] = p.pos.z;
-      this.colArr[i3] = p.color.r;
-      this.colArr[i3 + 1] = p.color.g;
-      this.colArr[i3 + 2] = p.color.b;
-      this.sizeArr[i] = p.size * (0.4 + t * 0.8);
-      this.alphaArr[i] = Math.min(1, t * 1.6);
+      this.geo.attributes.position.needsUpdate = true;
+      this.geo.attributes.aColor.needsUpdate = true;
+      this.geo.attributes.aSize.needsUpdate = true;
+      this.geo.attributes.aAlpha.needsUpdate = true;
+      this._hadParticles = any;
+      this._particleDirty = false;
     }
-    this.geo.attributes.position.needsUpdate = true;
-    this.geo.attributes.aColor.needsUpdate = true;
-    this.geo.attributes.aSize.needsUpdate = true;
-    this.geo.attributes.aAlpha.needsUpdate = true;
 
     // humo
     for (const s of this.smokes) {

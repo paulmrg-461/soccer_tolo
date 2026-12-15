@@ -19,6 +19,7 @@ import {
 } from './utils.js';
 
 const CONE_SEGS = 18;
+const _camDir = new THREE.Vector3();
 function updateConeMesh(mesh, range, arc) {
   const cache = mesh.userData;
   if (cache.arc === arc && Math.abs((cache.range || 0) - range) < 0.05) return;
@@ -137,6 +138,7 @@ export class Game {
     this.audioSettings = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
+      performance: false,
       colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     this.keyRemaps = {};
@@ -2134,7 +2136,7 @@ export class Game {
   // Convierte el stick/teclas (pantalla) a dirección del mundo según la cámara.
   toCameraRelative(it) {
     if (!it || (it.mx === 0 && it.mz === 0)) return;
-    const dir = new THREE.Vector3();
+    const dir = _camDir;
     this.rig.camera.getWorldDirection(dir);
     let fx = dir.x, fz = dir.z;
     let l = Math.hypot(fx, fz);

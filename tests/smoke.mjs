@@ -246,6 +246,17 @@ check('navegación de ajustes con teclado', navFocus === 2, 'focus=' + navFocus)
 check('modo alto contraste/zurdo/reducir movimiento', settings.bodyCls.includes('colorblind') && settings.bodyCls.includes('lefty') && settings.bodyCls.includes('reduce-motion'));
 check('tamaño táctil y asistencia de tiro', settings.scale === '1.3' && settings.aim === true);
 check('ahorro de batería baja pixel ratio', settings.battery === true && settings.pr === 1);
+const perfMode = await p.evaluate(() => {
+  const T = window.__TOLO__;
+  const el = document.getElementById('optPerf');
+  el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true }));
+  T.game.setSetting('batterySaver', false);
+  const on = { perf: T.game.audioSettings.performance, pr: T.renderer.getPixelRatio(), shadows: T.renderer.shadowMap.enabled };
+  el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true }));
+  const off = { perf: T.game.audioSettings.performance, pr: T.renderer.getPixelRatio() };
+  return { on, off };
+});
+check('modo rendimiento baja resolución y sombras', perfMode.on.perf && perfMode.on.pr < 1 && perfMode.on.shadows === false && !perfMode.off.perf && perfMode.off.pr === 1, JSON.stringify(perfMode));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
 await p.evaluate(() => { document.getElementById('remapDone').click(); document.getElementById('settingsDone').click(); });
 const rec = await p.evaluate(() => {
