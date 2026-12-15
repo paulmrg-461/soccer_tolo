@@ -413,7 +413,7 @@ const cupSave = await p.evaluate(() => {
   game.saveSettings();
   const raw = JSON.parse(localStorage.getItem('tolo-settings') || '{}');
   const out = {
-    saved: !!(raw.tournament && Array.isArray(raw.tournament.rivals) && raw.tournament.rivals.length === 3),
+    saved: !!(raw.tournament && Array.isArray(raw.tournament.rivals) && raw.tournament.rivals.length === 7 && Number.isInteger(raw.tournament.sfOpp) && Number.isInteger(raw.tournament.finalOpp)),
     stage: raw.tournament?.stage,
     sideSaved: Array.isArray(raw.sideTeamIds) && raw.sideTeamIds.length === 2,
     lastHost: (() => { try { localStorage.setItem('tolo-last-host', '192.168.0.5:8765'); return localStorage.getItem('tolo-last-host'); } catch (e) { return null; } })(),
@@ -422,7 +422,7 @@ const cupSave = await p.evaluate(() => {
   game.toMenu();
   return out;
 });
-check('copa y lado guardados en almacenamiento', cupSave.saved && cupSave.sideSaved && ['semi', 'final'].includes(cupSave.stage) && cupSave.lastHost === '192.168.0.5:8765', JSON.stringify(cupSave));
+check('copa de 8 equipos y lado guardados en almacenamiento', cupSave.saved && cupSave.sideSaved && cupSave.stage === 'quarter' && cupSave.lastHost === '192.168.0.5:8765', JSON.stringify(cupSave));
 const tut = await p.evaluate(() => {
   const T = window.__TOLO__, { game, ui } = T;
   const started = game.startTutorial();

@@ -179,7 +179,8 @@ JUGADORES
     Palo Grande  el arbol y palo gigante, la cancha del palo
   Cada uno tiene su propia cancha, mural, carteles, fondo 3D, sonidos
   de ambiente y nombre en el marcador. El estadio se guarda y se ve en el HUD.
-- COPA DEL BARRIO: torneo de 4 equipos con semifinal y final.
+- COPA DEL BARRIO: torneo de 8 equipos con cuartos de final, semifinal
+  y final.
   El rival de cada ronda se sortea y se muestra en el menú; si ganás
   pasás a la siguiente ronda y al final podés jugar una copa nueva.
 - Clima: LLUVIA agrega lluvia animada, cancha mojada y una tormenta

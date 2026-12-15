@@ -1474,26 +1474,29 @@ export class UI {
     this.cupInfo.classList.remove('hidden');
     const t = g.tournament;
     if (!t) {
-      this.cupInfo.innerHTML = '<div class="cup-title">COPA DEL BARRIO</div><div class="cup-line">4 EQUIPOS · SEMIFINAL Y FINAL · ENTRÁ PARA SORTEAR EL CUADRO</div>';
+      this.cupInfo.innerHTML = '<div class="cup-title">COPA DEL BARRIO</div><div class="cup-line">8 EQUIPOS · CUARTOS, SEMIFINAL Y FINAL · ENTRÁ PARA SORTEAR EL CUADRO</div>';
       return;
     }
     const human = TEAM_PRESETS[t.humanPreset];
     const opp = TEAM_PRESETS[g.cupOpponent()];
-    const rivalNames = t.rivals.slice(1).map((id) => TEAM_PRESETS[id].short).join(' vs ');
-    const finalName = TEAM_PRESETS[t.otherWinner].short;
+    const stageLabel = { quarter: 'CUARTOS DE FINAL', semi: 'SEMIFINAL', final: 'FINAL' }[t.stage] || 'CUARTOS DE FINAL';
     if (t.done) {
       let line;
       if (t.result === 'champion') line = '¡CAMPEÓN DE LA COPA DEL BARRIO!';
-      else if (t.result === 'runnerup') line = `SUBCAMPEÓN · LA COPA SE LA LLEVÓ ${TEAM_PRESETS[t.otherWinner].short}`;
-      else line = `ELIMINADO EN SEMIFINAL · PASÓ ${TEAM_PRESETS[t.rivals[0]].short}`;
+      else if (t.result === 'runnerup') line = `SUBCAMPEÓN · LA COPA SE LA LLEVÓ ${TEAM_PRESETS[t.finalOpp].short}`;
+      else {
+        const lastStage = t.lastMatch?.stage || 'quarter';
+        const label = lastStage === 'quarter' ? 'CUARTOS DE FINAL' : 'SEMIFINAL';
+        line = `ELIMINADO EN ${label} · PASÓ ${TEAM_PRESETS[g.cupOpponent()].short}`;
+      }
       this.cupInfo.innerHTML = `<div class="cup-title">COPA DEL BARRIO · ${human.short}</div><div class="cup-line">${line}</div><small>JUGÁ OTRA COPA PARA REVANCHA</small>`;
       return;
     }
-    const stage = t.stage === 'semi' ? 'SEMIFINAL' : 'FINAL';
-    const extra = t.stage === 'semi'
-      ? `OTRA SEMI: ${rivalNames} → ${finalName}`
-      : `TU EQUIPO ${human.short} VS ${opp.short} · A TODO O NADA`;
-    this.cupInfo.innerHTML = `<div class="cup-title">COPA DEL BARRIO · ${stage}</div><div class="cup-line"><b style="color:${human.css}">${human.short}</b> VS <b style="color:${opp.css}">${opp.short}</b></div><small>${extra}</small>`;
+    let extra;
+    if (t.stage === 'quarter') extra = `8 EQUIPOS · SI GANÁS VAS A SEMIFINALES`;
+    else if (t.stage === 'semi') extra = `SI GANÁS VAS A LA FINAL · RIVAL: ${TEAM_PRESETS[t.finalOpp].short}`;
+    else extra = `TU EQUIPO ${human.short} VS ${opp.short} · A TODO O NADA`;
+    this.cupInfo.innerHTML = `<div class="cup-title">COPA DEL BARRIO · ${stageLabel}</div><div class="cup-line"><b style="color:${human.css}">${human.short}</b> VS <b style="color:${opp.css}">${opp.short}</b></div><small>${extra}</small>`;
   }
 
   showMenu() {
@@ -2112,9 +2115,10 @@ export class UI {
     const cup = data.cup || null;
     if (cup) {
       const rivalShort = TEAMS[1 - cup.humanSide]?.short || 'RIVAL';
+      const cupStageLabel = { quarter: 'CUARTOS DE FINAL', semi: 'SEMIFINAL', final: 'FINAL' }[cup.stage] || 'COPA';
       if (cup.result === 'advanced') {
-        this.endKicker.textContent = 'COPA DEL BARRIO · SEMIFINAL';
-        this.endTitle.textContent = '¡A LA FINAL!';
+        this.endKicker.textContent = `COPA DEL BARRIO · ${cupStageLabel}`;
+        this.endTitle.textContent = cup.nextStage === 'semi' ? '¡A SEMIFINALES!' : '¡A LA FINAL!';
       } else if (cup.result === 'champion') {
         this.endKicker.textContent = 'COPA DEL BARRIO · CAMPEÓN';
         this.endTitle.textContent = '¡CAMPEÓN DE LA COPA!';
@@ -2122,12 +2126,12 @@ export class UI {
         this.endKicker.textContent = 'COPA DEL BARRIO · FINAL';
         this.endTitle.textContent = `SUBCAMPEÓN · GANA ${rivalShort}`;
       } else {
-        this.endKicker.textContent = 'COPA DEL BARRIO · SEMIFINAL';
+        this.endKicker.textContent = `COPA DEL BARRIO · ${cupStageLabel}`;
         this.endTitle.textContent = `AFUERA · GANA ${rivalShort}`;
       }
       if (this.rematchBtn) {
         this.rematchBtn.textContent = cup.result === 'advanced'
-          ? 'JUGAR LA FINAL'
+          ? (cup.nextStage === 'semi' ? 'JUGAR SEMIFINAL' : 'JUGAR LA FINAL')
           : cup.result === 'eliminated' ? 'REINTENTAR COPA' : 'NUEVA COPA';
       }
     } else if (data.penalty) {
@@ -2184,10 +2188,13 @@ export class UI {
     }
     if (cup) {
       let note = '';
-      if (cup.result === 'advanced') note = `PRÓXIMO RIVAL EN LA FINAL: ${cup.nextOpponent || 'A SORTEAR'}`;
-      else if (cup.result === 'champion') note = `¡${cup.humanTeam} LEVANTA LA COPA DEL BARRIO!`;
+      const stageLabel = { quarter: 'CUARTOS DE FINAL', semi: 'SEMIFINAL', final: 'FINAL' }[cup.stage] || 'LA COPA';
+      if (cup.result === 'advanced') {
+        const nextLabel = cup.nextStage === 'semi' ? 'SEMIFINAL' : 'FINAL';
+        note = `PRÓXIMO RIVAL EN ${nextLabel}: ${cup.nextOpponent || 'A SORTEAR'}`;
+      } else if (cup.result === 'champion') note = `¡${cup.humanTeam} LEVANTA LA COPA DEL BARRIO!`;
       else if (cup.result === 'runnerup') note = `LA COPA SE LA LLEVÓ ${cup.opponentTeam}`;
-      else note = `TE ELIMINÓ ${cup.opponentTeam} EN SEMIFINAL`;
+      else note = `TE ELIMINÓ ${cup.opponentTeam} EN ${stageLabel}`;
       this.endStats.innerHTML += `<div class="cup-end-note">${note}</div>`;
     }
   }

@@ -607,11 +607,13 @@ export class Game {
       }
       const t = data.tournament;
       if (this.gameMode === 'copa' && t && Number.isInteger(t.humanSide) && Number.isInteger(t.humanPreset) &&
-          Array.isArray(t.rivals) && t.rivals.length === 3 && Number.isInteger(t.otherWinner) &&
-          (t.stage === 'semi' || t.stage === 'final') && !!(TEAM_PRESETS[t.humanPreset])) {
+          Array.isArray(t.rivals) && t.rivals.length === 7 &&
+          t.rivals.every((id) => Number.isInteger(id) && id >= 0 && id < TEAM_PRESETS.length) &&
+          Number.isInteger(t.sfOpp) && Number.isInteger(t.finalOpp) &&
+          ['quarter', 'semi', 'final'].includes(t.stage) && !!(TEAM_PRESETS[t.humanPreset])) {
         this.tournament = {
-          humanSide: t.humanSide, humanPreset: t.humanPreset, rivals: t.rivals.slice(0, 3),
-          otherWinner: t.otherWinner, stage: t.stage, done: !!t.done,
+          humanSide: t.humanSide, humanPreset: t.humanPreset, rivals: t.rivals.slice(0, 7),
+          sfOpp: t.sfOpp, finalOpp: t.finalOpp, stage: t.stage, done: !!t.done,
           result: t.result || null, lastMatch: t.lastMatch || null,
         };
       }
@@ -857,7 +859,9 @@ export class Game {
   cupOpponent() {
     const t = this.tournament;
     if (!t) return null;
-    return t.stage === 'semi' ? t.rivals[0] : t.otherWinner;
+    if (t.stage === 'quarter') return t.rivals[0];
+    if (t.stage === 'semi') return t.sfOpp;
+    return t.finalOpp;
   }
 
   refreshCup(reset = true) {
@@ -894,11 +898,14 @@ export class Game {
       const j = (Math.random() * (i + 1)) | 0;
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    const rivals = pool.slice(0, 3);
-    const otherWinner = rivals[1 + ((Math.random() * 2) | 0)];
+    // Copa de 8 equipos: cuartos -> semifinal -> final.
+    const rivals = pool.slice(0, 7);
+    const pickWinner = (a, b) => (Math.random() < 0.5 ? a : b);
+    const sfOpp = pickWinner(rivals[1], rivals[2]);
+    const finalOpp = pickWinner(pickWinner(rivals[3], rivals[4]), pickWinner(rivals[5], rivals[6]));
     this.tournament = {
-      humanSide: hs, humanPreset, rivals, otherWinner,
-      stage: 'semi', done: false, result: null, lastMatch: null,
+      humanSide: hs, humanPreset, rivals, sfOpp, finalOpp,
+      stage: 'quarter', done: false, result: null, lastMatch: null,
     };
     this.syncCupTeams(reset);
     this.saveSettings();
@@ -1756,9 +1763,9 @@ export class Game {
       const opponentTeamName = TEAMS[1 - t.humanSide]?.name || 'RIVAL';
       const humanWon = winner === t.humanSide;
       let result;
-      if (wasStage === 'semi') {
+      if (wasStage === 'quarter' || wasStage === 'semi') {
         if (humanWon) {
-          t.stage = 'final';
+          t.stage = wasStage === 'quarter' ? 'semi' : 'final';
           t.done = false;
           t.result = 'advanced';
           result = 'advanced';
@@ -1776,11 +1783,12 @@ export class Game {
       this.saveSettings();
       cup = {
         stage: wasStage,
+        nextStage: result === 'advanced' ? t.stage : null,
         result,
         humanSide: t.humanSide,
         humanTeam: humanTeamName,
         opponentTeam: opponentTeamName,
-        nextOpponent: result === 'advanced' ? (TEAM_PRESETS[t.otherWinner]?.name || null) : null,
+        nextOpponent: result === 'advanced' ? (TEAM_PRESETS[this.cupOpponent()]?.name || null) : null,
         champion: result === 'champion',
       };
     }
