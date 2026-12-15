@@ -58,6 +58,9 @@ const ACHIEVEMENTS = [
   { id: 'muro', name: 'MURO', desc: 'Ganá un partido con la valla invicta' },
   { id: 'renacido', name: 'RENACIDO', desc: 'Que te reviva la enfermera' },
   { id: 'viajero', name: 'VIAJERO', desc: 'Jugá en los 8 estadios' },
+  { id: 'resbalon', name: 'RESBALÓN', desc: 'Hacé resbalar a un rival con una cáscara de plátano' },
+  { id: 'planchero', name: 'PLANCHERO', desc: 'Acertá 3 planchas en un partido' },
+  { id: 'asistidor', name: 'ASISTIDOR', desc: 'Dá 3 asistencias en un partido' },
 ];
 
 const TUTORIAL_STEPS = [
@@ -1522,6 +1525,7 @@ export class Game {
         this.time - this.lastPass.at < 8) {
       const passer = this.lastPass.player;
       passer.stats.assists = (passer.stats.assists || 0) + 1;
+      if (passer.humanSlot >= 0 && passer.stats.assists >= 3) this.unlockAchievement('asistidor');
       this.say('¡ASISTENCIA!', `${passer.cfg.name} se la puso a ${scorer.cfg.name}`, 'info');
       this.audio?.voice?.say(`¡Asistencia de ${passer.cfg.full} para ${scorer.cfg.full}!`, { priority: 2, rate: 1.08, pitch: 0.86 });
     }
@@ -2716,13 +2720,21 @@ export class Game {
           a.tackleHit.add(b);
           a.tackleHits = (a.tackleHits || 0) + 1;
           this.hitPlayer(b, a, 'tackle', nx, nz, a.tacklePower || 1);
-          if (a.humanSlot >= 0 && a.teamId === this.humanEntries[0]?.team) this.onChallengeEvent?.('planchas', 1);
+          a.stats.tackles = (a.stats.tackles || 0) + 1;
+          if (a.humanSlot >= 0 && a.teamId === this.humanEntries[0]?.team) {
+            this.onChallengeEvent?.('planchas', 1);
+            if (a.stats.tackles >= 3) this.unlockAchievement('planchero');
+          }
         }
         if (b.tackleTimer > 0 && b.stunTimer <= 0 && !b.tackleHit.has(a) && a.stunTimer <= 0) {
           b.tackleHit.add(a);
           b.tackleHits = (b.tackleHits || 0) + 1;
           this.hitPlayer(a, b, 'tackle', -nx, -nz, b.tacklePower || 1);
-          if (b.humanSlot >= 0 && b.teamId === this.humanEntries[0]?.team) this.onChallengeEvent?.('planchas', 1);
+          b.stats.tackles = (b.stats.tackles || 0) + 1;
+          if (b.humanSlot >= 0 && b.teamId === this.humanEntries[0]?.team) {
+            this.onChallengeEvent?.('planchas', 1);
+            if (b.stats.tackles >= 3) this.unlockAchievement('planchero');
+          }
         }
       }
     }
@@ -3105,6 +3117,7 @@ export class Game {
         this.fx.dust({ x: p.pos.x, y: 0.15, z: p.pos.z }, null, 0xf5df8a);
         this.fx.hit({ x: p.pos.x, y: 0.6, z: p.pos.z }, 0xffe14a, false);
         this.audio.hit('hit');
+        if (z.owner && z.owner.humanSlot >= 0 && p.teamId !== z.owner.teamId) this.unlockAchievement('resbalon');
         this.say('¡RESBALÓN!', `${p.cfg.name} pisó la cáscara de plátano`, 'hit');
         this.audio?.voice?.say(`${p.cfg.full} se resbaló con la cáscara de plátano!`, { priority: 2, rate: 1.08, pitch: 0.86 });
         if (p.humanSlot >= 0) this.input.rumble(p.humanSlot, 0.4, 0.3, 120);

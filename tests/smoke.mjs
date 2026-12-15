@@ -364,9 +364,9 @@ const ach = await p.evaluate(() => {
   const b = game.unlockAchievement('renacido');
   ui.refreshRecords();
   const raw = JSON.parse(localStorage.getItem('tolo-settings') || '{}');
-  return { a, b, saved: !!raw.records?.achievements?.renacido, text: document.getElementById('records').textContent };
+  return { a, b, saved: !!raw.records?.achievements?.renacido, total: game.achievementsList.length, text: document.getElementById('records').textContent };
 });
-check('logros persistentes y visibles en récords', ach.a && !ach.b && ach.saved && ach.text.includes('LOGROS'), ach.text.slice(-42));
+check('logros persistentes y visibles en récords', ach.a && !ach.b && ach.saved && ach.total === 11 && ach.text.includes('LOGROS'), ach.text.slice(-42));
 const edit = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   game.toMenu();

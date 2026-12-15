@@ -938,7 +938,7 @@ export class UI {
     }
     const medals = Object.keys(r.medals || {}).length;
     const ach = Object.keys(r.achievements || {}).length;
-    const achTotal = this.game.achievementsList?.length || 8;
+    const achTotal = this.game.achievementsList?.length || 11;
     this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/5 MEDALLAS · <b>${ach}</b>/${achTotal} LOGROS`;
     if (this.matchHistoryEl) {
       const hist = (r.history || []).slice(0, 4);
