@@ -968,6 +968,14 @@ function buildBomba(g) {
   }
 }
 
+// Libera solo las geometrías (los materiales/texturas se comparten en caché).
+export function disposeItemModel(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (o.geometry && typeof o.geometry.dispose === 'function') o.geometry.dispose();
+  });
+}
+
 export function makeItemModel(type, scale = 1) {
   const g = new THREE.Group();
   const builders = {

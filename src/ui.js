@@ -118,6 +118,7 @@ export class UI {
     this.testSound = $('testSound');
     this.testVoice = $('testVoice');
     this.voiceStatus = $('voiceStatus');
+    this.gpuStatus = $('gpuStatus');
     this.settingsOpen = false;
     this.volMusic = $('volMusic');
     this.volSfx = $('volSfx');
@@ -319,9 +320,9 @@ export class UI {
       const voice = this.game.audio.voice;
       this.game.audio.unlock();
       const info = voice.getVoiceInfo();
-      if (info.native || (info.web && info.system > 0) || info.fallback) {
-        voice.say('Probando la voz del comentarista.', { priority: 3, rate: 1.05, pitch: 0.82 });
-        this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.fallback && !(info.web && info.system > 0) ? 'INTERNA' : info.voice || 'SISTEMA'}`);
+      if (info.native || info.spanish || info.fallback) {
+        voice.say('Probando la voz del comentarista en español.', { priority: 3, rate: 1.05, pitch: 0.82 });
+        this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.spanish ? (info.voice || 'SISTEMA EN ESPAÑOL') : 'INTERNA EN ESPAÑOL'}`);
       } else {
         this.toast('SIN VOCES DISPONIBLES');
       }
@@ -721,15 +722,26 @@ export class UI {
       if (info.native) {
         this.voiceStatus.textContent = 'VOZ: TTS NATIVO DE ANDROID';
         this.voiceStatus.classList.remove('warn');
-      } else if (info.web && info.system > 0) {
-        this.voiceStatus.textContent = `VOZ: ${info.voice || 'SISTEMA'} · ${info.system} VOCES`;
+      } else if (info.spanish) {
+        this.voiceStatus.textContent = `VOZ: ${info.voice} · ${info.lang || 'ES'}`;
         this.voiceStatus.classList.remove('warn');
       } else if (info.fallback) {
         this.voiceStatus.textContent = 'VOZ: INTERNA EN ESPAÑOL (RESPALDO)';
         this.voiceStatus.classList.remove('warn');
       } else {
-        this.voiceStatus.textContent = 'SIN VOCES DEL SISTEMA';
+        this.voiceStatus.textContent = 'SIN VOCES DISPONIBLES';
         this.voiceStatus.classList.add('warn');
+      }
+    }
+    if (this.gpuStatus) {
+      const gpu = this.game.gpuInfo || null;
+      if (gpu && gpu.renderer) {
+        const label = String(gpu.renderer).replace(/^ANGLE \(/, '').replace(/\)$/, '');
+        const soft = /swiftshader|basic render|llvmpipe|software/i.test(label);
+        this.gpuStatus.textContent = `GPU: ${label}`;
+        this.gpuStatus.classList.toggle('warn', soft);
+      } else {
+        this.gpuStatus.textContent = 'GPU: SIN DATOS';
       }
     }
   }

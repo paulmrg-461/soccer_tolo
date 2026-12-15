@@ -11,8 +11,25 @@ app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId('com.devpaul.tolocallejero');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'Translate');
+// Forzar la GPU dedicada (en Windows con Nvidia/AMD + integrada, Chromium a
+// veces elige la integrada y el juego se traba). En una RTX se usa la RTX.
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+if (process.platform === 'win32') {
+  app.commandLine.appendSwitch('force_high_performance_gpu');
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+  app.commandLine.appendSwitch('use-angle', 'd3d11');
+} else {
+  app.commandLine.appendSwitch('enable-gpu-rasterization');
+}
 
 let mainWindow = null;
+let lastRecover = 0;
+function recoverWindow() {
+  const now = Date.now();
+  if (!mainWindow || now - lastRecover < 8000) return;
+  lastRecover = now;
+  try { mainWindow.reload(); } catch (e) { /* noop */ }
+}
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -72,15 +89,9 @@ if (!gotLock) {
 
     // Si el renderer se cuelga o se cae, recuperar la ventana automáticamente
     // (evita que en algunas PCs con GPU integrada la app quede trabada).
-    let lastRecover = 0;
-    const recoverWindow = () => {
-      const now = Date.now();
-      if (!mainWindow || now - lastRecover < 8000) return;
-      lastRecover = now;
-      try { mainWindow.reload(); } catch (e) { /* noop */ }
-    };
     mainWindow.on('unresponsive', recoverWindow);
     mainWindow.webContents.on('render-process-gone', recoverWindow);
+    mainWindow.webContents.on('crashed', recoverWindow);
 
     mainWindow.on('closed', () => {
       mainWindow = null;
@@ -97,5 +108,12 @@ if (!gotLock) {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+
+  // Recuperar también si el proceso de GPU se reinicia o falla.
+  app.on('child-process-gone', (event, details) => {
+    if (details && details.type === 'GPU' && details.reason !== 'clean-exit') {
+      setTimeout(recoverWindow, 400);
+    }
   });
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { TAU, rand, clamp } from './utils.js';
 import { TEAMS, ITEMS } from './const.js';
 import { makeRiggedCharacter } from './rigged.js';
-export { makeItemModel } from './items3d.js';
+export { makeItemModel, disposeItemModel } from './items3d.js';
 
 const matCache = new Map();
 

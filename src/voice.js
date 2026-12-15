@@ -207,6 +207,7 @@ export class Commentator {
     this._voiceRetry = null;
     this._voicePolls = 0;
     this.voiceCount = 0;
+    this.hasSpanishVoice = false;
     this._ttsFailures = 0;
     this.meSpeak = null;
     this.meSpeakReady = false;
@@ -241,18 +242,37 @@ export class Commentator {
     this.voiceCount = voices.length;
     if (!voices.length) {
       this.voice = null;
+      this.hasSpanishVoice = false;
       return;
     }
-    const spanish = voices.filter((v) => /^es([-_]|$)/i.test(v.lang || ''));
-    if (spanish.length) {
-      // Preferimos una voz latina y, si se puede, masculina de narrador.
-      const latin = spanish.find((v) => /(mex|méx|latam|us|419|ar|co|cl|pe)/i.test(`${v.lang} ${v.name}`));
-      const male = spanish.find((v) => /(jorge|diego|raúl|raul|pablo|miguel|carlos|enrique|hombre|male)/i.test(v.name || ''));
-      this.voice = latin || male || spanish[0];
-    } else {
-      // Si el sistema solo tiene voces en otro idioma, usarlas igual antes que quedarse mudo.
-      this.voice = voices[0];
+    const norm = (v) => String(v || '').toLowerCase().replace(/_/g, '-');
+    const isSpanish = (v) => /^es([-]|$)/.test(norm(v.lang))
+      || /(spanish|español|espanol|castellano)/.test(norm(v.name));
+    const spanish = voices.filter(isSpanish);
+    if (!spanish.length) {
+      // En Windows/Electron a veces solo aparecen voces en inglés aunque el
+      // sistema tenga español instalado. Nunca leemos español con voz inglesa:
+      // mejor usamos la voz interna es-LA (meSpeak), que siempre es español.
+      this.voice = null;
+      this.hasSpanishVoice = false;
+      return;
     }
+    const rank = (v) => {
+      const lang = norm(v.lang);
+      const name = norm(v.name);
+      let score = 0;
+      if (/^es-(mx|us|419)([-]|$)/.test(lang)) score += 100;
+      else if (/^es-(co|ar|cl|pe|ve|ec|gt|cr|pa|do|pr|uy|py|bo|ni|sv|hn)([-]|$)/.test(lang)) score += 85;
+      else if (/^es([-]|$)/.test(lang)) score += 60;
+      if (/(jorge|diego|raul|raúl|pablo|miguel|carlos|enrique|jesus|jesús|hombre|male)/.test(name)) score += 30;
+      if (/(sabina|helena|laura|monica|mónica|paulina|female|mujer)/.test(name)) score += 5;
+      if (/(natural|neural)/.test(name)) score += 8;
+      if (/desktop/.test(name)) score += 4;
+      return score;
+    };
+    spanish.sort((a, b) => rank(b) - rank(a));
+    this.voice = spanish[0];
+    this.hasSpanishVoice = true;
   }
 
   _initMeSpeak() {
@@ -272,20 +292,22 @@ export class Commentator {
 
   _shouldFallback() {
     if (this.native) return false;
-    if (this.web && this.voiceCount > 0 && this._ttsFailures < 2) return false;
+    if (this.web && this.hasSpanishVoice && this.voice && this._ttsFailures < 2) return false;
     return this._initMeSpeak();
   }
 
   getVoiceInfo() {
     let system = this.voiceCount;
     try { system = this.web ? (window.speechSynthesis.getVoices() || []).length : 0; } catch (e) { /* noop */ }
-    const fallback = (!this.native && system === 0) ? this._initMeSpeak() : false;
+    const spanish = !this.native && this.hasSpanishVoice && !!this.voice;
+    const fallback = (!this.native && !spanish) ? this._initMeSpeak() : false;
     return {
       native: !!this.native,
       web: !!this.web,
       system,
-      voice: this.voice ? this.voice.name : null,
-      lang: this.voice ? this.voice.lang : null,
+      spanish,
+      voice: spanish ? this.voice.name : null,
+      lang: spanish ? this.voice.lang : null,
       fallback,
     };
   }
@@ -307,7 +329,7 @@ export class Commentator {
     try {
       if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       const u = new window.SpeechSynthesisUtterance(' ');
-      u.lang = this.voice?.lang || 'es-MX';
+      u.lang = this.voice?.lang || 'es-419';
       u.volume = 0.01;
       u.rate = 2;
       window.speechSynthesis.speak(u);
@@ -369,6 +391,7 @@ export class Commentator {
 
   say(text, opts = {}) {
     if (this.muted || !text) return false;
+    if (this.web && !this.native && !this.hasSpanishVoice) this._loadVoices();
     const {
       priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
     } = opts;
@@ -401,6 +424,11 @@ export class Commentator {
     }
     if (!this.web) return;
     if (!this.voice) this._loadVoices();
+    if (!this.hasSpanishVoice || !this.voice) {
+      const item = this.queue.shift();
+      if (item) this._pumpMeSpeak(item);
+      return;
+    }
     const item = this.queue.shift();
     const Utter = window.SpeechSynthesisUtterance;
     let u;
@@ -410,7 +438,7 @@ export class Commentator {
       return;
     }
     if (this.voice) u.voice = this.voice;
-    u.lang = this.voice?.lang || (typeof navigator !== 'undefined' && navigator.language) || 'es-MX';
+    u.lang = this.voice?.lang || 'es-419';
     try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) { /* noop */ }
     u.rate = item.rate;
     u.pitch = item.pitch;

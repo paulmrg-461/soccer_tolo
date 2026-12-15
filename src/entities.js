@@ -3,7 +3,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { COURT, ITEMS, TEAMS, SLOT_COLORS, SIZE_PROFILES } from './const.js';
-import { makeCharacter, makeBall, makeItemModel, makeNameTag, mat } from './models.js';
+import { makeCharacter, makeBall, makeItemModel, disposeItemModel, makeNameTag, mat } from './models.js';
 import { applyRigKick } from './rigged.js';
 import { clamp, damp, dampAngle, rand, TAU } from './utils.js';
 
@@ -412,6 +412,7 @@ export class Player {
   setItem(type) {
     if (this._heldModel) {
       this.group.userData.parts.itemAnchor.remove(this._heldModel);
+      disposeItemModel(this._heldModel);
       this._heldModel = null;
     }
     this.item = type;
@@ -1715,6 +1716,14 @@ export class Pickup {
 
   dispose(scene) {
     scene.remove(this.group);
+    // El modelo usa materiales compartidos, pero sus geometrías son propias.
+    disposeItemModel(this.model);
+    try {
+      this.ring.geometry.dispose();
+      this.ring.material.dispose();
+      this.beam.geometry.dispose();
+      this.beam.material.dispose();
+    } catch (e) { /* noop */ }
     this.active = false;
   }
 }

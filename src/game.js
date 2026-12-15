@@ -12,7 +12,7 @@ import { Streaker } from './streaker.js';
 import { BirdFlock } from './birds.js';
 import { makeDogRig } from './creatures.js';
 import { makeNurseModel } from './nurse.js';
-import { makeNameTag, makeItemModel, mat, canvasTexture } from './models.js';
+import { makeNameTag, makeItemModel, disposeItemModel, mat, canvasTexture } from './models.js';
 import { computeAI, updateAITimers } from './ai.js';
 import {
   clamp, damp, dampAngle, dist2, fmt, pick, rand, randInt, chance, choice, TAU, formatTime,
@@ -3228,6 +3228,7 @@ export class Game {
     const parts = p.group.userData.parts;
     if (p._helmetMesh) {
       parts.head.remove(p._helmetMesh);
+      disposeItemModel(p._helmetMesh);
       p._helmetMesh = null;
     }
     const m = makeItemModel('casco', 0.78);
@@ -3280,13 +3281,7 @@ export class Game {
         this.audio.hit('hit');
       }
       this.scene.remove(pr.mesh);
-      pr.mesh.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) {
-          if (o.material.map) o.material.map.dispose();
-          o.material.dispose();
-        }
-      });
+      disposeItemModel(pr.mesh);
       this.projectiles.splice(i, 1);
     }
   }
@@ -3294,13 +3289,7 @@ export class Game {
   clearProjectiles() {
     for (const pr of this.projectiles) {
       this.scene.remove(pr.mesh);
-      pr.mesh.traverse((o) => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) {
-          if (o.material.map) o.material.map.dispose();
-          o.material.dispose();
-        }
-      });
+      disposeItemModel(pr.mesh);
     }
     this.projectiles = [];
   }
@@ -3679,6 +3668,7 @@ export class Game {
   updateHelmet(p) {
     if (p._helmetMesh && p.helmet <= 0) {
       p.group.userData.parts.head.remove(p._helmetMesh);
+      disposeItemModel(p._helmetMesh);
       p._helmetMesh = null;
     }
   }

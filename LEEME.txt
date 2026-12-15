@@ -17,8 +17,12 @@ WINDOWS (APP NATIVA INSTALABLE)
 - Para actualizar despues de un git pull: ejecuta de nuevo el
   windows/TOLO-CALLEJERO-3D-Setup.exe actualizado. El instalador
   reemplaza la app instalada y conserva tus ajustes y records.
-- Si la PC va lenta, el juego baja solo la calidad grafica
-  (bloom, sombras y resolucion) y se recupera si se cuelga.
+- Usa la GPU dedicada (Nvidia/AMD): en Ajustes se muestra la GPU activa.
+  Si la PC va lenta, el juego baja solo la calidad grafica (bloom, sombras
+  y resolucion) y se recupera si se cuelga.
+- La voz del comentarista usa el speech en espanol de Windows. Si Windows
+  solo entrega voces en ingles, usa automaticamente la voz interna en
+  espanol (es-LA) para no leer espanol con acento ingles.
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
   Configuración > Aplicaciones.
 
@@ -46,6 +50,7 @@ ANDROID (APK)
 - Requiere Android 7.0 o superior.
 - No necesita internet. Arranca en horizontal y con controles tactiles.
 - La voz en espanol usa el TTS nativo del telefono (funciona dentro del APK).
+- El APK se regenera en cada entrega con las ultimas mejoras.
 - Atras: pausa. Atras otra vez en menos de 2 segundos: sale.
 - APK firmado como release con la clave estable del proyecto.
 - En Ajustes se puede tamañar/opacidad de controles tactiles, modo zurdo,

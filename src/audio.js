@@ -132,6 +132,9 @@ export class GameAudio {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
     g.connect(dest);
+    osc.onended = () => {
+      try { osc.disconnect(); g.disconnect(); } catch (e) { /* noop */ }
+    };
     osc.start(t0);
     osc.stop(t0 + dur + 0.02);
   }
@@ -160,6 +163,9 @@ export class GameAudio {
     src.connect(f);
     f.connect(g);
     g.connect(dest);
+    src.onended = () => {
+      try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) { /* noop */ }
+    };
     src.start(t0, rand(0, 1.5));
     src.stop(t0 + dur + 0.05);
   }

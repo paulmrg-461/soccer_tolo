@@ -73,6 +73,38 @@ try {
   throw err;
 }
 
+function readGpuInfo() {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const vendor = ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+    const rendererName = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return {
+      vendor: String(vendor || ''),
+      renderer: String(rendererName || ''),
+      maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+const gpuInfo = readGpuInfo();
+if (gpuInfo) console.log(`GPU activa: ${gpuInfo.vendor} · ${gpuInfo.renderer}`);
+
+// Si el contexto WebGL se pierde (driver/GPU), recargar para no quedar trabado.
+let contextLostAt = 0;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  const now = Date.now();
+  if (now - contextLostAt < 12000) return;
+  contextLostAt = now;
+  console.warn('Contexto WebGL perdido; recargando...');
+  setTimeout(() => {
+    try { location.reload(); } catch (err) { /* noop */ }
+  }, 700);
+});
+
 const basePixelRatio = lowQuality ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(basePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -96,6 +128,7 @@ const input = new InputManager((slot) => {
 });
 
 game = new Game({ scene, renderer, rig, fx, audio, input, arena, weather });
+game.gpuInfo = gpuInfo;
 applyKeyRemaps(game.keyRemaps);
 const ui = new UI(game);
 game.ui = ui;
@@ -250,7 +283,7 @@ if (auto > 0) {
 
 // API de depuración
 window.__TOLO__ = {
-  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, net, recorder, THREE, lowQuality, composer,
+  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, net, recorder, THREE, lowQuality, composer, gpuInfo,
   step(seconds, dt = 1 / 60) {
     const n = Math.max(1, Math.ceil(seconds / dt));
     for (let i = 0; i < n; i++) {

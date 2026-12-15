@@ -65,6 +65,46 @@ check('arranque y pantalla de carga', boot.loadingHidden);
 check('8 estadios incluye Palo Grande', boot.venues.length === 8 && boot.venues.includes('palogrande'));
 check('modos incluye Entrenamiento', boot.modes.includes('practice'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
+const voiceCheck = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  if (!v.web || !window.speechSynthesis) return { skipped: true };
+  const ss = window.speechSynthesis;
+  const orig = ss.getVoices;
+  const setVoices = (fn) => {
+    try { ss.getVoices = fn; } catch (e) { /* probar defineProperty */ }
+    try { Object.defineProperty(ss, 'getVoices', { value: fn, configurable: true }); } catch (e) { /* noop */ }
+  };
+  try {
+    setVoices(() => [
+      { name: 'Microsoft David - English (United States)', lang: 'en-US' },
+      { name: 'Microsoft Zira - English (United States)', lang: 'en-US' },
+    ]);
+    v._loadVoices();
+    const english = {
+      voice: v.voice?.name || null,
+      hasSpanish: v.hasSpanishVoice,
+      fallback: v._shouldFallback(),
+    };
+    setVoices(() => [
+      { name: 'Microsoft David - English (United States)', lang: 'en-US' },
+      { name: 'Microsoft Sabina - Spanish (Mexico)', lang: 'es-MX' },
+      { name: 'Microsoft Helena - Spanish (Spain)', lang: 'es-ES' },
+    ]);
+    v._loadVoices();
+    const spanish = {
+      voice: v.voice?.name || null,
+      lang: v.voice?.lang || null,
+      hasSpanish: v.hasSpanishVoice,
+      info: v.getVoiceInfo(),
+    };
+    return { english, spanish };
+  } finally {
+    try { ss.getVoices = orig; } catch (e) { /* noop */ }
+    try { Object.defineProperty(ss, 'getVoices', { value: orig, configurable: true }); } catch (e) { /* noop */ }
+    v._loadVoices();
+  }
+});
+check('voz en español: no usa inglés y elige la voz española', voiceCheck.skipped || (!voiceCheck.english.hasSpanish && voiceCheck.english.voice === null && voiceCheck.english.fallback && voiceCheck.spanish.hasSpanish && voiceCheck.spanish.voice.includes('Sabina') && voiceCheck.spanish.lang === 'es-MX' && voiceCheck.spanish.info.spanish), JSON.stringify(voiceCheck));
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {
