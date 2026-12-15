@@ -235,6 +235,25 @@ const dog = await p.evaluate(() => {
 check('perro escapa y no traba la pelota', dog.escape.carrying === false && dog.escape.t < 5 && dog.escape.ballV > 1);
 check('perro fácil de matar (32 vida, sartén)', dog.maxHp === 32 && dog.killed && dog.dropped);
 check('chillido al golpear al perro', dog.yelps === 1);
+const streaker = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.state = 'play';
+  const ok = game.spawnStreaker();
+  const s = game.streaker;
+  const x0 = s.pos.x, z0 = s.pos.z;
+  const mixer0 = s.rig?.mixer?.time || 0;
+  T.step(0.5);
+  const moved = Math.hypot(s.pos.x - x0, s.pos.z - z0);
+  const out = {
+    ok, rigged: !!s.rig, moved: +moved.toFixed(2),
+    anim: s.rig?.currentName || null,
+    mixerAdv: +((s.rig?.mixer?.time || 0) - mixer0).toFixed(2),
+    bodyY: +s.group.userData.parts.bodyGroup.position.y.toFixed(3),
+  };
+  game.clearStreaker();
+  return out;
+});
+check('pelado corre con animación y sin flotar', streaker.ok && streaker.rigged && streaker.moved > 1 && streaker.anim === 'Sprint_Loop' && streaker.mixerAdv > 0.1 && Math.abs(streaker.bodyY) < 0.001, JSON.stringify(streaker));
 await p.close();
 
 // 5) Ajustes, remap, récords y navegación
