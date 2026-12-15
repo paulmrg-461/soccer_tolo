@@ -2535,3 +2535,186 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   .tutorial-box { top: 64px; padding: 9px 12px; }
   .end-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* ================= LOGROS ================= */
+.ach-panel { width: min(720px, 94vw); }
+.ach-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  text-align: left;
+}
+.ach-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 210, 63, 0.42);
+  background: rgba(255, 210, 63, 0.08);
+}
+.ach-item .ach-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 210, 63, 0.18);
+  font-size: 18px;
+}
+.ach-item .ach-name { font-size: 12px; font-weight: 900; color: #ffe07a; letter-spacing: 0.03em; }
+.ach-item .ach-desc { font-size: 10px; opacity: 0.76; line-height: 1.3; margin-top: 2px; }
+.ach-item.locked {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.58;
+}
+.ach-item.locked .ach-icon { background: rgba(255, 255, 255, 0.07); }
+.ach-item.locked .ach-name { color: #cbd8ee; }
+.ach-progress { font-size: 11px; letter-spacing: 0.08em; opacity: 0.78; margin-bottom: 4px; }
+@media (max-width: 720px) {
+  .ach-list { grid-template-columns: 1fr; }
+}
+
+
+/* ================= LOGO MEJORADO ================= */
+.hero-logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  margin: 0 auto;
+  font-family: Impact, "Arial Black", sans-serif;
+  text-transform: uppercase;
+  transform: skew(-4deg) rotate(-1deg);
+}
+.hero-logo .logo-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08em;
+  line-height: 0.82;
+}
+.hero-logo .logo-ball {
+  display: inline-block;
+  width: 0.58em;
+  height: 0.58em;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0.06em 0 #000) drop-shadow(0 0 0.18em rgba(56, 232, 255, 0.45));
+  transform: rotate(-10deg);
+}
+.hero-logo .logo-ball svg { width: 100%; height: 100%; display: block; }
+.hero-logo .logo-word {
+  display: block;
+  font-size: 1em;
+  line-height: 0.82;
+  color: #fff;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 0.035em #070a13;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.05em 0 #111,
+    0 0.1em 0 #000,
+    0 0 0.34em rgba(56, 232, 255, 0.38);
+}
+.hero-logo .logo-sub {
+  display: block;
+  font-size: 0.72em;
+  line-height: 0.9;
+  color: var(--amarillo);
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 0.028em #3b2200;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.055em 0 #6b3c00,
+    0 0.11em 0 #000,
+    0 0 0.3em rgba(255, 210, 63, 0.45);
+}
+.hero-logo .logo-sub::after {
+  content: "";
+  display: block;
+  height: 0.075em;
+  width: 86%;
+  margin: 0.09em auto 0;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, #38e8ff 0 0.22em, #070a13 0.22em 0.34em, #ffd23f 0.34em 0.56em, #070a13 0.56em 0.68em);
+  transform: skewX(-22deg);
+  box-shadow: 0 0.03em 0 #000;
+  opacity: 0.92;
+}
+.hero-logo .logo-3d {
+  position: absolute;
+  right: -0.12em;
+  top: 0.04em;
+  display: block;
+  font-size: 0.2em;
+  line-height: 1;
+  padding: 0.16em 0.34em 0.12em;
+  border-radius: 0.22em;
+  color: #070a13;
+  background: linear-gradient(180deg, #8ff4ff, #38e8ff);
+  border: 0.04em solid #070a13;
+  box-shadow: 0.12em 0.14em 0 #070a13, 0 0 0.5em rgba(56, 232, 255, 0.5);
+  letter-spacing: 0.06em;
+  transform: rotate(9deg);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.load-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: Impact, "Arial Black", sans-serif;
+  text-transform: uppercase;
+  transform: skew(-4deg);
+}
+.load-logo-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 0.85;
+}
+.load-logo .logo-ball {
+  width: 0.56em;
+  height: 0.56em;
+  display: inline-block;
+  filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 16px rgba(56, 232, 255, 0.5));
+  animation: logo-float 2.4s ease-in-out infinite;
+}
+.load-logo .logo-ball svg { width: 100%; height: 100%; display: block; }
+@keyframes logo-float {
+  0%, 100% { transform: translateY(-2px) rotate(-10deg); }
+  50% { transform: translateY(2px) rotate(-4deg); }
+}
+.load-logo-word {
+  font-size: 1em;
+  line-height: 0.85;
+  color: #fff;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 0.035em #070a13;
+  paint-order: stroke fill;
+  text-shadow: 0 0.055em 0 #111, 0 0.11em 0 #000, 0 0 0.35em rgba(56, 232, 255, 0.4);
+}
+.load-logo-sub {
+  font-size: 0.72em;
+  line-height: 0.9;
+  color: var(--amarillo);
+  letter-spacing: 0.05em;
+  -webkit-text-stroke: 0.025em #3b2200;
+  paint-order: stroke fill;
+  text-shadow: 0 0.055em 0 #6b3c00, 0 0.11em 0 #000, 0 0 0.3em rgba(255, 210, 63, 0.45);
+}
+.load-logo-stripe {
+  display: block;
+  width: 82%;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, #38e8ff 0 16px, #070a13 16px 24px, #ffd23f 24px 40px, #070a13 40px 48px);
+  transform: skewX(-22deg);
+  opacity: 0.9;
+}

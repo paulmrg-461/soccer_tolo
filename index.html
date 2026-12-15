@@ -8,12 +8,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>TOLO CALLEJERO 3D — por DevPaul</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23f4f2ea'/%3E%3Cpath d='M50 22l17 12-6 20H39l-6-20z' fill='%2320242b'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23070a13'/%3E%3Ccircle cx='50' cy='50' r='39' fill='%23f4f2ea' stroke='%23ffd23f' stroke-width='5'/%3E%3Cpath d='M50 25l15 11-6 18H41l-6-18z' fill='%23141a26'/%3E%3Cpath d='M50 11v14M22 37l12 6M78 37l-12 6M33 80l8-13M67 80l-8-13' stroke='%23141a26' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='39' fill='none' stroke='%2338e8ff' stroke-width='2' stroke-dasharray='7 9'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/estilo.css" />
 </head>
 <body>
   <div id="loading">
-    <div class="load-logo">TOLO<span>CALLEJERO</span></div>
+    <div class="load-logo">
+      <div class="load-logo-line">
+        <span class="logo-ball" aria-hidden="true">
+          <svg viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="44" fill="#f4f2ea" stroke="#070a13" stroke-width="6"/><path d="M50 21l17 12-7 20H40l-7-20z" fill="#141a26"/><path d="M50 7v14M18 35l13 6M82 35l-13 6M33 82l8-14M67 82l-8-14" stroke="#141a26" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="44" fill="none" stroke="#38e8ff" stroke-width="2.5" stroke-dasharray="7 9"/></svg>
+        </span>
+        <span class="load-logo-word">TOLO</span>
+      </div>
+      <span class="load-logo-sub">CALLEJERO</span>
+      <i class="load-logo-stripe"></i>
+    </div>
     <div class="load-spinner"></div>
     <div id="loadingText">CARGANDO MODELOS 3D Y ESTADIOS...</div>
   </div>
@@ -135,7 +144,16 @@
       <div class="menu-inner">
         <header class="hero">
           <div class="hero-badge">3D · STREET SOCCER · SE VALE TODO</div>
-          <h1>TOLO<span>CALLEJERO</span></h1>
+          <h1 class="hero-logo">
+            <span class="logo-line">
+              <span class="logo-ball" aria-hidden="true">
+                <svg viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="44" fill="#f4f2ea" stroke="#070a13" stroke-width="6"/><path d="M50 21l17 12-7 20H40l-7-20z" fill="#141a26"/><path d="M50 7v14M18 35l13 6M82 35l-13 6M33 82l8-14M67 82l-8-14" stroke="#141a26" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="44" fill="none" stroke="#38e8ff" stroke-width="2.5" stroke-dasharray="7 9"/></svg>
+              </span>
+              <span class="logo-word">TOLO</span>
+            </span>
+            <span class="logo-sub">CALLEJERO</span>
+            <span class="logo-3d">3D</span>
+          </h1>
           <div class="hero-sub">FÚTBOL DE BARRIO <b>·</b> 1 A 4 JUGADORES <b>·</b> 2 POR EQUIPO</div>
           <div class="hero-credit">creado por <b>DEVPAUL</b></div>
         </header>
@@ -160,6 +178,7 @@
               <button type="button" id="teamsBtn" class="mini-btn">EQUIPOS Y ALINEACIONES</button>
               <button type="button" id="helpBtn" class="mini-btn">CÓMO JUGAR</button>
               <button type="button" id="tutorialBtn" class="mini-btn">TUTORIAL</button>
+              <button type="button" id="achievementsBtn" class="mini-btn">LOGROS</button>
               <button type="button" id="netBtn" class="mini-btn">JUGAR EN RED</button>
               <button type="button" id="settingsBtn" class="mini-btn">AJUSTES</button>
             </div>
@@ -453,6 +472,19 @@
           <button type="button" id="helpDone" class="big-btn">ENTENDIDO</button>
         </div>
         <div class="start-hint"><kbd>H</kbd> o <kbd>ESC</kbd> para cerrar</div>
+      </div>
+    </div>
+
+    <!-- ================= LOGROS ================= -->
+    <div id="achievementsModal" class="overlay hidden">
+      <div class="panel teams-panel ach-panel">
+        <button type="button" id="achievementsClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">PROGRESO DEL BARRIO</div>
+        <h2>LOGROS</h2>
+        <div id="achievementsList" class="ach-list"></div>
+        <div class="teams-actions">
+          <button type="button" id="achievementsDone" class="big-btn">LISTO</button>
+        </div>
       </div>
     </div>
 

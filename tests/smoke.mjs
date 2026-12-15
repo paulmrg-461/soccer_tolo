@@ -394,6 +394,19 @@ const ach = await p.evaluate(() => {
   return { a, b, saved: !!raw.records?.achievements?.renacido, total: game.achievementsList.length, text: document.getElementById('records').textContent };
 });
 check('logros persistentes y visibles en récords', ach.a && !ach.b && ach.saved && ach.total === 11 && ach.text.includes('LOGROS'), ach.text.slice(-42));
+const achModal = await p.evaluate(() => {
+  const { ui } = window.__TOLO__;
+  ui.openAchievements();
+  const modal = document.getElementById('achievementsModal');
+  const items = modal.querySelectorAll('.ach-item');
+  const unlocked = modal.querySelectorAll('.ach-item:not(.locked)');
+  const text = document.getElementById('achievementsList').textContent;
+  const out = { open: !modal.classList.contains('hidden'), items: items.length, unlocked: unlocked.length, hasProgress: text.includes('DESBLOQUEADOS:'), hasLocked: text.includes('BLOQUEADO') };
+  ui.closeAchievements();
+  out.closed = modal.classList.contains('hidden');
+  return out;
+});
+check('modal de logros con bloqueados y desbloqueados', achModal.open && achModal.closed && achModal.items === 11 && achModal.unlocked >= 1 && achModal.hasProgress && achModal.hasLocked, JSON.stringify(achModal));
 const edit = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   game.toMenu();

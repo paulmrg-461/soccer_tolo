@@ -133,6 +133,12 @@ export class UI {
     this.tbBar = $('tbBar');
     this.tbSkip = $('tbSkip');
     this.tutorialBtn = $('tutorialBtn');
+    this.achievementsBtn = $('achievementsBtn');
+    this.achievementsModal = $('achievementsModal');
+    this.achievementsClose = $('achievementsClose');
+    this.achievementsDone = $('achievementsDone');
+    this.achievementsListEl = $('achievementsList');
+    this.achievementsOpen = false;
     this.quickChat = $('quickChat');
     this.endSummary = $('endSummary');
     this.matchHistoryEl = $('matchHistory');
@@ -265,6 +271,14 @@ export class UI {
     this._onTeamsKey = (e) => this.handleTeamsKey(e);
     window.addEventListener('keydown', this._onTeamsKey, true);
     this._onSettingsKey = (e) => {
+      if (this.achievementsOpen) {
+        if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.closeAchievements();
+        }
+        return;
+      }
       if (this.remapOpen) {
         this._handleRemapKey(e);
         return;
@@ -400,6 +414,10 @@ export class UI {
     if (this.tutorialBtn) this.tutorialBtn.addEventListener('click', () => {
       if (this.game.startTutorial()) this.game.audio.ui();
     });
+    if (this.achievementsBtn) this.achievementsBtn.addEventListener('click', () => this.openAchievements());
+    if (this.achievementsClose) this.achievementsClose.addEventListener('click', () => this.closeAchievements());
+    if (this.achievementsDone) this.achievementsDone.addEventListener('click', () => this.closeAchievements());
+    if (this.achievementsModal) this.achievementsModal.addEventListener('click', (e) => { if (e.target === this.achievementsModal) this.closeAchievements(); });
     if (this.tbSkip) this.tbSkip.addEventListener('click', () => this.game.stopTutorial?.());
     if (this.quickChat) {
       this.quickChat.addEventListener('click', (e) => {
@@ -815,6 +833,36 @@ export class UI {
         this.gpuStatus.textContent = 'GPU: SIN DATOS';
       }
     }
+  }
+
+  openAchievements() {
+    if (!this.achievementsModal || !this.achievementsListEl) return;
+    this.achievementsOpen = true;
+    const defs = this.game.achievementsList || [];
+    const unlocked = this.game.records?.achievements || {};
+    const total = defs.length;
+    const have = defs.filter((d) => unlocked[d.id]).length;
+    const icons = {
+      primerGol: '⚽', hatTrick: '🎩', maton: '💥', campeon: '🏆', penalero: '🥅',
+      muro: '🧱', renacido: '💉', viajero: '🗺️', resbalon: '🍌', planchero: '🛝', asistidor: '🤝',
+      // compatibilidad por si se agregan más
+    };
+    this.achievementsListEl.innerHTML = `<div class="ach-progress">DESBLOQUEADOS: ${have}/${total}</div>` + defs.map((d) => {
+      const ok = !!unlocked[d.id];
+      return `<div class="ach-item ${ok ? '' : 'locked'}">
+        <span class="ach-icon">${ok ? (icons[d.id] || '🏅') : '🔒'}</span>
+        <div><div class="ach-name">${ok ? '' : 'BLOQUEADO · '}${d.name}</div><div class="ach-desc">${d.desc}</div></div>
+      </div>`;
+    }).join('');
+    this.achievementsModal.classList.remove('hidden');
+    this.game.audio.ui();
+  }
+
+  closeAchievements() {
+    if (!this.achievementsOpen) return;
+    this.achievementsOpen = false;
+    if (this.achievementsModal) this.achievementsModal.classList.add('hidden');
+    this.game.audio.ui();
   }
 
   resetSettings() {
@@ -1508,6 +1556,7 @@ export class UI {
   }
 
   showMenu() {
+    this.closeAchievements();
     this.hidePowerMeters();
     this.refreshRecords();
     this.applyVisualSettings();

@@ -140,6 +140,8 @@ JUGADORES
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
   hacen estirada animada al atajar.
+- Boton LOGROS en el menu: lista completa de los 11 logros con su
+  descripcion y cuales estan bloqueados o desbloqueados.
 - Récords locales en el menu: partidos, victorias, goles, mejor racha,
   copas, medallas, 11 logros (Primer gol, Hat-trick, Maton, Campeon,
   Penalero, Muro, Renacido, Viajero, Resbalon, Planchero, Asistidor) y
