@@ -49,6 +49,17 @@ function shadeHex(hex, factor) {
   return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
+const ACHIEVEMENTS = [
+  { id: 'primerGol', name: 'PRIMER GOL', desc: 'Meté tu primer gol' },
+  { id: 'hatTrick', name: 'HAT-TRICK', desc: 'Meté 3 goles con un mismo jugador' },
+  { id: 'maton', name: 'MATÓN', desc: 'Hacé 3 bajas con un mismo jugador' },
+  { id: 'campeon', name: 'CAMPEÓN', desc: 'Ganá la Copa del Barrio' },
+  { id: 'penalero', name: 'PENALERO', desc: 'Ganá una tanda de penales' },
+  { id: 'muro', name: 'MURO', desc: 'Ganá un partido con la valla invicta' },
+  { id: 'renacido', name: 'RENACIDO', desc: 'Que te reviva la enfermera' },
+  { id: 'viajero', name: 'VIAJERO', desc: 'Jugá en los 8 estadios' },
+];
+
 const TUTORIAL_STEPS = [
   { id: 'move', title: 'MOVETE', desc: 'Usá WASD / stick / joystick para correr por la cancha' },
   { id: 'shot', title: 'DISPARÁ', desc: 'Acercate a la pelota y mantené X / DISPARO para cargar y soltar' },
@@ -152,7 +163,8 @@ export class Game {
     };
     this.keyRemaps = {};
     this.customTeams = [null, null];
-    this.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {} };
+    this.achievementsList = ACHIEVEMENTS;
+    this.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {}, achievements: {}, venuesVisited: [] };
     this.challenge = null;
     this.challengeIndex = 0;
     this.onSettingsChanged = null;
@@ -604,6 +616,8 @@ export class Game {
       }
       if (this.records && !this.records.medals) this.records.medals = {};
       if (this.records && !Array.isArray(this.records.history)) this.records.history = [];
+      if (this.records && !this.records.achievements) this.records.achievements = {};
+      if (this.records && !Array.isArray(this.records.venuesVisited)) this.records.venuesVisited = [];
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -1424,6 +1438,12 @@ export class Game {
     } else {
       this.audio?.voice?.venue?.(this.venue);
     }
+    if (!Array.isArray(this.records.venuesVisited)) this.records.venuesVisited = [];
+    if (!this.records.venuesVisited.includes(this.venue)) {
+      this.records.venuesVisited.push(this.venue);
+      if (this.records.venuesVisited.length >= VENUES.length) this.unlockAchievement('viajero');
+      this.saveSettings();
+    }
     if (practice && !this.tutorial) this.startChallenge(0);
     else { this.challenge = null; this.ui?.updateChallenge?.(null); }
     if (this.tutorial) this.ui?.updateTutorial?.(this.tutorial);
@@ -1507,6 +1527,20 @@ export class Game {
     const named = own ? `¡GOL EN PROPIA DE ${name}!` : `¡GOOOL DE ${name}!`;
     const text = own ? '¡QUÉ DESASTRE!' : pick(GOAL_PHRASES);
     this.say(text, named, 'goal');
+    if (scorer && !own) {
+      const g = scorer.stats.goals;
+      if (g === 2) {
+        this.say('¡DOBLETE!', `${scorer.cfg.full} va por el hat-trick`, 'goal');
+        this.audio?.voice?.say(`¡Doblete de ${scorer.cfg.full}!`, { priority: 3, rate: 1.06, pitch: 0.86 });
+      } else if (g >= 3) {
+        this.say('¡HAT-TRICK!', `${scorer.cfg.full} se despachó con tres`, 'goal');
+        this.audio?.voice?.say(`¡Hat-trick de ${scorer.cfg.full}!`, { priority: 3, rate: 1.08, pitch: 0.9 });
+      }
+      if (scorer.humanSlot >= 0) {
+        this.unlockAchievement('primerGol');
+        if (g >= 3) this.unlockAchievement('hatTrick');
+      }
+    }
 
     this.audio.goal();
     let goalTaunt = null;
@@ -1747,7 +1781,13 @@ export class Game {
         champion: result === 'champion',
       };
     }
-    if (this.gameMode !== 'practice') this.updateRecords(winner, cup);
+    if (this.gameMode !== 'practice') {
+      const humanTeam = this.humanEntries[0]?.team ?? 0;
+      if (cup?.result === 'champion') this.unlockAchievement('campeon');
+      if (penalty && winner === humanTeam) this.unlockAchievement('penalero');
+      if (winner === humanTeam && this.score[1 - humanTeam] === 0) this.unlockAchievement('muro');
+      this.updateRecords(winner, cup);
+    }
     const stats = this.players
       .filter((p) => p.humanSlot >= 0)
       .map((p) => ({
@@ -1774,6 +1814,18 @@ export class Game {
     this.audio.whistle(true);
     this.audio.crowdSwell(0.8);
     this.ui?.confetti();
+  }
+
+  unlockAchievement(id) {
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!def) return false;
+    this.records.achievements = this.records.achievements || {};
+    if (this.records.achievements[id]) return false;
+    this.records.achievements[id] = true;
+    this.saveSettings();
+    this.ui?.toast?.(`LOGRO DESBLOQUEADO · ${def.name}`);
+    this.ui?.refreshRecords?.();
+    return true;
   }
 
   updateRecords(winner, cup) {
@@ -2715,6 +2767,7 @@ export class Game {
 
   onKill(victim, killer) {
     if (killer) killer.stats.kills++;
+    if (killer && killer.humanSlot >= 0 && killer.stats.kills >= 3) this.unlockAchievement('maton');
     this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'queda tirado en la cancha', 'death');
     this.audio.hit('chair');
     this.audio.stun();
@@ -4309,6 +4362,7 @@ export class Game {
         if (n.timer <= 0) {
           if (target && target.dead) {
             target.revive(target.pos.x, target.pos.z, target.face, 0.65);
+            if (target.humanSlot >= 0) this.unlockAchievement('renacido');
             this.ui?.toast(`${target.cfg.full} REVIVIÓ · JERINGA Y BOTIQUÍN`);
             this.say('¡REVIVIÓ!', `${target.cfg.full} volvió con jeringa y botiquín`, 'save');
             this.audio?.crowdSwell?.(0.7);

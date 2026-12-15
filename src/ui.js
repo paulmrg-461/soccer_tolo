@@ -284,15 +284,16 @@ export class UI {
       }
       const active = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
       const isRange = active && active.tagName === 'INPUT' && active.type === 'range';
+      const isSelect = active && active.tagName === 'SELECT';
       let handled = true;
       if (e.code === 'ArrowDown' || e.code === 'KeyS' || (e.code === 'Tab' && !e.shiftKey)) {
         this._focusSettings(this.settingsFocus + 1);
       } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || (e.code === 'Tab' && e.shiftKey)) {
         this._focusSettings(this.settingsFocus - 1);
       } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-        if (isRange) this._adjustFocusedSetting(-5); else this._focusSettings(this.settingsFocus - 1);
+        if (isRange) this._adjustFocusedSetting(-5); else if (isSelect) this._adjustFocusedSetting(-1); else this._focusSettings(this.settingsFocus - 1);
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-        if (isRange) this._adjustFocusedSetting(5); else this._focusSettings(this.settingsFocus + 1);
+        if (isRange) this._adjustFocusedSetting(5); else if (isSelect) this._adjustFocusedSetting(1); else this._focusSettings(this.settingsFocus + 1);
       } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
         this._activateFocusedSetting();
       } else {
@@ -432,7 +433,7 @@ export class UI {
     });
     if (this.remapModal) this.remapModal.addEventListener('click', (e) => { if (e.target === this.remapModal) this.closeRemap(); });
     if (this.resetRecordsBtn) this.resetRecordsBtn.addEventListener('click', () => {
-      this.game.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0 };
+      this.game.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {}, history: [], achievements: {}, venuesVisited: [] };
       this.game.saveSettings();
       this.refreshRecords();
       this.toast('RÉCORDS BORRADOS');
@@ -851,7 +852,19 @@ export class UI {
   _adjustFocusedSetting(delta) {
     const nav = this._settingsNavables();
     const el = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
-    if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return;
+    if (!el) return;
+    if (el.tagName === 'SELECT') {
+      const opts = el.options;
+      if (!opts || !opts.length) return;
+      const step = delta > 0 ? 1 : -1;
+      const next = (el.selectedIndex + step + opts.length) % opts.length;
+      if (next === el.selectedIndex) return;
+      el.selectedIndex = next;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      this.game.audio.ui();
+      return;
+    }
+    if (el.tagName !== 'INPUT' || el.type !== 'range') return;
     const min = Number(el.min || 0), max = Number(el.max || 100);
     const val = Math.max(min, Math.min(max, Number(el.value) + delta));
     if (val === Number(el.value)) return;
@@ -867,6 +880,9 @@ export class UI {
     if (el.tagName === 'INPUT' && el.type === 'checkbox') {
       el.checked = !el.checked;
       el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (el.tagName === 'SELECT') {
+      this._adjustFocusedSetting(1);
+      return;
     } else if (el.tagName === 'BUTTON') {
       el.click();
     }
@@ -895,7 +911,9 @@ export class UI {
       return;
     }
     const medals = Object.keys(r.medals || {}).length;
-    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/5 MEDALLAS`;
+    const ach = Object.keys(r.achievements || {}).length;
+    const achTotal = this.game.achievementsList?.length || 8;
+    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/5 MEDALLAS · <b>${ach}</b>/${achTotal} LOGROS`;
     if (this.matchHistoryEl) {
       const hist = (r.history || []).slice(0, 4);
       this.matchHistoryEl.classList.toggle('hidden', hist.length === 0);
@@ -1365,12 +1383,14 @@ export class UI {
     if (!nav.length) return;
     const active = nav[Math.max(0, Math.min(nav.length - 1, this.settingsFocus))];
     const isRange = active && active.tagName === 'INPUT' && active.type === 'range';
+    const isSelect = active && active.tagName === 'SELECT';
     const x = Math.abs(it.mx) > 0.55 ? Math.sign(it.mx) : 0;
     const y = Math.abs(it.mz) > 0.55 ? Math.sign(it.mz) : 0;
     this._navTimer = Math.max(0, this._navTimer - dt);
     if (x || y) {
       if (this._navTimer <= 0 || x !== this._navLastX || y !== this._navLastY) {
         if (isRange && x) this._adjustFocusedSetting(x * 5);
+        else if (isSelect && x) this._adjustFocusedSetting(x);
         else if (y || x) this._focusSettings(this.settingsFocus + (y || x));
         this._navTimer = 0.2;
         this.game.audio.ui();
@@ -2020,7 +2040,7 @@ export class UI {
       this.pauseStats.innerHTML = game.humanEntries.map((e) => {
         const st = e.player.stats;
         return `<span class="pause-stat" style="--slot-color:${SLOT_CSS[e.slot]}">
-          <b>P${e.slot + 1}</b> ${st.goals} G · ${st.hits} GOLPES${st.kills ? ` · ${st.kills} BAJAS` : ''}
+          <b>P${e.slot + 1}</b> ${st.goals} G${st.assists ? ` · ${st.assists} ASIST` : ''} · ${st.hits} GOLPES${st.kills ? ` · ${st.kills} BAJAS` : ''}
         </span>`;
       }).join('');
     }

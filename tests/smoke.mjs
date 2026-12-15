@@ -317,6 +317,15 @@ const rec = await p.evaluate(() => {
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
 check('resumen final con posesión/tiros y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS'), rec.summary.slice(0, 90));
+const ach = await p.evaluate(() => {
+  const { game, ui } = window.__TOLO__;
+  const a = game.unlockAchievement('renacido');
+  const b = game.unlockAchievement('renacido');
+  ui.refreshRecords();
+  const raw = JSON.parse(localStorage.getItem('tolo-settings') || '{}');
+  return { a, b, saved: !!raw.records?.achievements?.renacido, text: document.getElementById('records').textContent };
+});
+check('logros persistentes y visibles en récords', ach.a && !ach.b && ach.saved && ach.text.includes('LOGROS'), ach.text.slice(-42));
 const edit = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   game.toMenu();
@@ -497,7 +506,7 @@ const netCfg = await host.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeam
 check('configuración de red host→invitado', netCfg.host.teamA === 2 && netCfg.host.teamB === 3 && netCfg.client.teamA === 2 && netCfg.client.teamB === 3 && netCfg.client.duration === 120 && netCfg.client.weather === 'atardecer' && typeof netCfg.host.ping === 'number' && netCfg.host.tag.includes('ms'), JSON.stringify(netCfg));
 const beforePos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
 await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true })));
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 12; i++) {
   await client.evaluate(() => window.__TOLO__.step(0.05)); await sleep(25);
   await host.evaluate(() => window.__TOLO__.step(0.05)); await sleep(15);
 }

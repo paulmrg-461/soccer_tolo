@@ -17,7 +17,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Ajustes de partido**: modo **Amistoso**, **Copa del Barrio** o **Entrenamiento**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Modo Entrenamiento con desafíos y medallas**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido. Incluye panel de desafíos (Goles al arco, Amague callejero, Guerra de objetos, Ahuyentá a Trosky y Planchas callejeras) con tiempos, barra de progreso y medallas **Bronce / Plata / Oro** que se guardan en los récords.
 - **Editor de equipos**: desde **EQUIPOS Y ALINEACIONES → EDITOR DE EQUIPO** podés cambiar nombre, nombre corto, color principal, color de acento y escudo (pelota, estrella, rayo, calavera, fuego, corona, corazón) para el Equipo A y el B. Se guarda en el dispositivo y se aplica a camisetas, escudos, HUD y cancha.
-- **Récords locales**: partidos jugados, victorias, goles, mejor racha, copas ganadas y medallas de entrenamiento se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes.
+- **Récords y logros locales**: partidos jugados, victorias, goles, mejor racha, copas ganadas, medallas de entrenamiento, **8 logros** (Primer gol, Hat-trick, Matón, Campeón, Penalero, Muro, Renacido, Viajero) e historial se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes. Los dobletes y hat-tricks se cantan en pantalla y por voz.
 - **Repeticiones grabables y compartibles**: cada repetición de gol se graba automáticamente como video WebM desde el canvas; con **COMPARTIR GOL** (pausa o final) se comparte con el menú de Android o se descarga en PC/Linux/navegador.
 - **Tutorial interactivo**: botón **TUTORIAL** en el menú; enseña en 5 pasos moverte, disparar, pasar, agarrar un objeto y cambiar de jugador, con barra de progreso y opción de saltarlo.
 - **Resumen y historial**: al terminar se muestra posesión, tiros, atajadas y bajas de cada equipo; el menú guarda los últimos 4 resultados. La **Copa del Barrio** también se guarda y continúa al volver a abrir el juego.
@@ -409,7 +409,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 45 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 46 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```
