@@ -484,6 +484,10 @@ export class GameAudio {
     return this.voice ? this.voice.bird(now) : false;
   }
 
+  commentNurse(now) {
+    return this.voice ? this.voice.nurse(now) : null;
+  }
+
   commentGoal(name, own, now, taunt = null) {
     return this.voice ? this.voice.goal(name, own, now, taunt) : false;
   }

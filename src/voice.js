@@ -64,6 +64,16 @@ const STREAKER_LINES = [
   '¡Un hombre desnudo en la cancha, metanle el bolillo por el ortega!',
 ];
 
+const NURSE_LINES = [
+  '¡Si como camina picha, qué dicha pa mi salchicha!',
+  '¡Uy, qué curvas y yo sin frenos!',
+  '¡Qué delicia para que me azucare el churro!',
+  '¡Qué rico el burro!',
+  '¡Quisiera ser baldosa para verte esa babosa!',
+  '¡Qué delicia profesor, qué delicia!',
+  '¡Está más buena que una quincena de un magistrado!',
+];
+
 const GOAL_TAUNTS = [
   '¡Manos de mantequilla!',
   '¡Se chumó hasta la pecueca!',
@@ -191,6 +201,8 @@ export class Commentator {
     this.lastBird = -99;
     this.lastLightning = -99;
     this.lastDribble = -99;
+    this.lastNurse = -99;
+    this._nurseDeck = [];
     this._watchdog = null;
     this._voiceRetry = null;
     this._voicePolls = 0;
@@ -348,6 +360,7 @@ export class Commentator {
     this.lastStreaker = -99;
     this.lastBird = -99;
     this.lastDribble = -99;
+    this.lastNurse = -99;
   }
 
   _pick(arr) {
@@ -532,6 +545,17 @@ export class Commentator {
     const ok = this.say(this._pick(STREAKER_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
     if (ok) this.lastStreaker = now;
     return ok;
+  }
+
+  nurse(now) {
+    if (now - this.lastNurse < 3.0) return null;
+    if (!this._nurseDeck || !this._nurseDeck.length) {
+      this._nurseDeck = NURSE_LINES.slice().sort(() => Math.random() - 0.5);
+    }
+    const line = this._nurseDeck.pop();
+    const ok = this.say(line, { priority: 2, rate: 1.05, pitch: 0.72 });
+    if (ok) this.lastNurse = now;
+    return ok ? line : null;
   }
 
   lightning(name, now) {

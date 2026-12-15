@@ -17,6 +17,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadRiggedAssets } from './rigged.js';
 import { loadCreatureAssets } from './creatures.js';
 import { NetManager } from './net.js';
+import { ReplayRecorder } from './replay.js';
 
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -103,6 +104,8 @@ const net = new NetManager(game);
 game.net = net;
 net.onStatus = (st) => ui.setNetStatus(st);
 net.onConnected = () => ui.onNetConnected();
+const recorder = new ReplayRecorder(game, canvas);
+game.recorder = recorder;
 
 // Postprocesado suave: bloom para las luces y el neón de la cancha.
 let composer = null;
@@ -122,9 +125,11 @@ if (!lowQuality) {
   }
 }
 
+let perfLevel = 0;
 function applyQuality() {
   const saver = !!(game && game.audioSettings && game.audioSettings.batterySaver);
-  const pr = saver ? 1 : basePixelRatio;
+  const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1;
+  const pr = saver ? 1 : Math.max(0.5, basePixelRatio * perfScale);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
     renderer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -165,7 +170,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && ['play', 'countdown', 'goal', 'replay'].includes(game.state)) game.togglePause();
+  if (document.hidden && ['play', 'countdown', 'goal', 'replay', 'penalties'].includes(game.state)) game.togglePause();
 });
 
 // ------------------------------------------------------------
@@ -173,6 +178,7 @@ document.addEventListener('visibilitychange', () => {
 // ------------------------------------------------------------
 const clock = new THREE.Clock();
 let fpsFrames = 0, fpsTimer = 0;
+let perfFrames = 0, perfSince = 0;
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -181,10 +187,36 @@ function loop() {
   game.processInput();
   game.update(dt);
   net.update(dt);
+  recorder.update();
   input.endFrame();
   const saver = !!game.audioSettings.batterySaver;
-  if (composer && !saver) composer.render();
+  if (composer && !saver && perfLevel === 0) composer.render();
   else renderer.render(scene, rig.camera);
+  recorder.capture();
+  // En escritorio, si la PC no aguanta el bloom/sombras, baja calidad sola.
+  if (!lowQuality) {
+    perfFrames++;
+    const now = performance.now();
+    if (!perfSince) perfSince = now;
+    if (now - perfSince >= 2200) {
+      const realFps = (perfFrames * 1000) / (now - perfSince);
+      perfFrames = 0;
+      perfSince = now;
+      if (realFps < 27 && perfLevel < 2) {
+        perfLevel++;
+        if (perfLevel >= 2 && renderer.shadowMap.enabled) {
+          renderer.shadowMap.enabled = false;
+          scene.traverse((o) => {
+            if (o.material) {
+              if (Array.isArray(o.material)) o.material.forEach((m) => { m.needsUpdate = true; });
+              else o.material.needsUpdate = true;
+            }
+          });
+        }
+        applyQuality();
+      }
+    }
+  }
   fpsFrames++;
   fpsTimer += dt;
   if (fpsTimer >= 0.5) {
@@ -218,7 +250,7 @@ if (auto > 0) {
 
 // API de depuración
 window.__TOLO__ = {
-  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, net, THREE, lowQuality, composer,
+  game, ui, input, scene, renderer, camera: rig.camera, rig, arena, sky, weather, audio, fx, net, recorder, THREE, lowQuality, composer,
   step(seconds, dt = 1 / 60) {
     const n = Math.max(1, Math.ceil(seconds / dt));
     for (let i = 0; i < n; i++) {
@@ -226,6 +258,7 @@ window.__TOLO__ = {
       game.processInput();
       game.update(dt);
       net.update(dt);
+      recorder.update();
       input.endFrame();
     }
   },

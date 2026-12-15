@@ -207,6 +207,7 @@ export class Player {
     this.footstep = 0;
     this.reaction = rand(0.12, 0.28);
     this.deathTwist = 0;
+    this.reviveIn = 0;
   }
 
   get pos2() { return { x: this.pos.x, z: this.pos.z }; }
@@ -218,6 +219,7 @@ export class Player {
     this.hp = this.maxHp;
     this.shockTimer = 0;
     this.deathTwist = 0;
+    this.reviveIn = 0;
     this.celebrateTimer = 0;
     this.headerCd = 0;
     this.oneTwo = null;
@@ -234,6 +236,44 @@ export class Player {
     this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.setItem(null);
     this.itemUses = 0;
+  }
+
+  // Revivir para penales conservando estadísticas del partido
+  revive(x, z, face, hpRatio = 1) {
+    this.dead = false;
+    this.hp = Math.max(1, Math.round(this.maxHp * Math.max(0.25, Math.min(1, hpRatio))));
+    this.reviveIn = 0;
+    this.cover = false;
+    this.coverShield.visible = false;
+    this.helmet = 0;
+    this.shockTimer = 0;
+    this.stunTimer = 0;
+    this.slowTimer = 0;
+    this.deathTwist = 0;
+    this.celebrateTimer = 0;
+    this.headerCd = 0;
+    this.oneTwo = null;
+    this.charging = false;
+    this.charge = 0;
+    this.crossMode = null;
+    this.actionCharge = 0;
+    this.fartCharge = 0;
+    this.tackleTimer = 0;
+    this.tackleCd = 0;
+    this.dashTimer = 0;
+    this.ballLock = 0;
+    this._reviveT = 0;
+    this.vel.set(0, 0, 0);
+    this.deadMark.visible = false;
+    this.hpBar.visible = false;
+    this.stamBar.visible = false;
+    this.setItem(null);
+    if (this.rig) this.rig.reset();
+    this._drawHp();
+    this.place(x, z, face);
+    this.group.userData.parts.bodyGroup.rotation.set(0, 0, 0);
+    this.group.userData.parts.bodyGroup.position.set(0, 0, 0);
+    this.group.userData.parts.stars.visible = false;
   }
 
   // Reposicionar sin borrar estadísticas, vida ni objetos (para el saque del medio)
@@ -361,6 +401,7 @@ export class Player {
     this.setItem(null);
     this.itemUses = 0;
     this.stats.deaths++;
+    this.reviveIn = 60;
     // pose tirada distinta para cada caído (giro sobre el piso)
     this.deathTwist = rand(-0.62, 0.62);
     if (game) {

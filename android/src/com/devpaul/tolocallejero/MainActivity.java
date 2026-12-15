@@ -24,6 +24,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private WebView gameView;
     private NetBridge netBridge;
+    private MediaBridge mediaBridge;
     private long lastBackAt = 0L;
 
     private TextToSpeech tts;
@@ -80,6 +81,8 @@ public class MainActivity extends Activity {
         gameView.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         netBridge = new NetBridge(this, gameView);
         gameView.addJavascriptInterface(netBridge, "AndroidNet");
+        mediaBridge = new MediaBridge(this);
+        gameView.addJavascriptInterface(mediaBridge, "AndroidMedia");
         gameView.setWebViewClient(new WebViewClient());
         gameView.setWebChromeClient(new WebChromeClient());
         setContentView(gameView);

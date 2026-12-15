@@ -15,8 +15,10 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: modo **Amistoso**, **Copa del Barrio** o **Entrenamiento**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
-- **Modo Entrenamiento**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido para practicar tiros, amagues, objetos, pedo y cabezazos sin presión.
-- **Récords locales**: partidos jugados, victorias, goles, mejor racha y copas ganadas se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes.
+- **Modo Entrenamiento con desafíos y medallas**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido. Incluye panel de desafíos (Goles al arco, Amague callejero, Guerra de objetos, Ahuyentá a Trosky) con tiempos, barra de progreso y medallas **Bronce / Plata / Oro** que se guardan en los récords.
+- **Editor de equipos**: desde **EQUIPOS Y ALINEACIONES → EDITOR DE EQUIPO** podés cambiar nombre, nombre corto, color principal, color de acento y escudo (pelota, estrella, rayo, calavera, fuego, corona, corazón) para el Equipo A y el B. Se guarda en el dispositivo y se aplica a camisetas, escudos, HUD y cancha.
+- **Récords locales**: partidos jugados, victorias, goles, mejor racha, copas ganadas y medallas de entrenamiento se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes.
+- **Repeticiones grabables y compartibles**: cada repetición de gol se graba automáticamente como video WebM desde el canvas; con **COMPARTIR GOL** (pausa o final) se comparte con el menú de Android o se descarga en PC/Linux/navegador.
 - **8 estadios de barrio**: elegí en el menú **ESTADIO** entre **MercaYork** (rascacielos, taxis y deli 24h), **PopaYork** (ciudad blanca, iglesia y pan de bono), **Caucanistan** (montañas y casas de colores), **Guatarilla** (fiestas de mi pueblo), **Tuquerres** (tierra de volcanes y nevado), **Pichinguillo** (casas de madera junto al río, palmas y pescao frito), **El Chochal** (finca, guadua, vacas y colinas verdes) y **Palo Grande** (el árbol y el palo gigante, la cancha del palo). Cada lugar tiene su propia cancha, mural, carteles, fondo 3D, sonidos de ambiente y nombre en el marcador; el estadio elegido se guarda y aparece en el HUD. En **Palo Grande** el comentarista dice **“A [jugador] le gusta jugar en el Palo Grande”**.
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
@@ -36,7 +38,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Objetos 3D detallados (18)**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua** y **bomba de humo**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo.
 
 ![Objetos 3D del juego](capturas/objetos.png)
-- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio.
+- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
+- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar los penales, con panel en el HUD, marcador de tiros y resultado final. Si no hay empate, el partido termina normal.
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
@@ -70,9 +73,9 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Sonidos de ambiente por estadio**: tráfico y bocina en MercaYork, campanas en PopaYork, cielo/viento y pájaros en Caucanistan, fiesta en Guatarilla, viento frío en Tuquerres, río en Pichinguillo, vacas/gallos en El Chochal y brisa del palo en Palo Grande, todo sintetizado con WebAudio.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara cinematográfica, **cámara lenta** cerca de la definición y las animaciones completas de brazos y piernas.
-- **Muerte súbita** si hay empate al final del tiempo reglamentario.
+- **Penales** si hay empate al final del tiempo reglamentario; los caídos reviven para cobrar. La **enfermera** revive a los caídos a los 60 s con jeringa y botiquín.
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, golpes, bajas y atajadas.
-- **Comentarista de voz en español**: dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API** y, si el sistema no tiene voces, cae automáticamente a una voz interna en español (meSpeak) incluida en el bundle.
+- **Comentarista de voz en español**: cuando entra la enfermera dice frases como **“¡Si como camina picha, qué dicha pa mi salchicha!”**, **“¡Uy, qué curvas y yo sin frenos!”**, **“¡Qué delicia para que me azucare el churro!”**, **“¡Qué rico el burro!”**, **“¡Quisiera ser baldosa para verte esa babosa!”**, **“¡Qué delicia profesor, qué delicia!”** o **“¡Está más buena que una quincena de un magistrado!”**. También dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en navegador usa **Web Speech API** y, si el sistema no tiene voces, cae automáticamente a una voz interna en español (meSpeak) incluida en el bundle.
 - **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
 - **Pájaros del barrio**: bandadas con **modelo 3D de pájaro jay** (Quaternius, CC0) que cruzan el cielo durante el partido; una lleva zapatillas. El comentarista avisa con frases como **“¡Se metió el Pájaro Quema Maíz!”**, **“¡el pájaro que mea garras!”**, **“¡el pájaro que mea brasas!”** o **“¡el pájaro con suelas!”**.
 - **Trosky el perro**: entra a la cancha a robar la pelota y llevársela, pero ahora corre hacia afuera y **suelta la pelota al escapar** (no se queda trabado con la pelota). Es más fácil de matar: tiene **32 de vida** (cae de un sartenazo, ladrillazo, sillazo o martillazo, o con 2–3 golpes más suaves). Al golpearlo suena un **chillido de perro estilo remix** sintetizado en WebAudio, además de soltar la pelota. Es un **Shiba Inu 3D animado** (Quaternius, CC0) con animaciones de correr (`Gallop`), idle, reacción a golpes y muerte. Dice **“¡Cojan al Trosky!”**, **“¡Perro desgraciado!”**, **“¡Perro infeliz!”**, **“¡Sueltala perro care caballo!”**, **“¡No vas a romper la bola que mas no hay!”**, **“¡Tragatela toda perra!”**, **“¡Mordele el ortencio al [jugador]!”** y **“¡Ojalá le muerda las polainas a [jugador]!”**.
@@ -110,6 +113,8 @@ Cada estadio tiene sus propios letreros en la reja y en las paredes: **SML**, **
 Cuando alguien hace un gol, además del nombre del goleador suena uno de los letreros: **¡Sacalo marrano!**, **¡Yo ya me chume!**, **¡Bienvenidos a la Patria Milagro!**, **¡Hoy me emborracho, picho y peleo!**, **¡Te comiste ese gol con papas a la francesa y salsa rosada!**, **¡Sacale la una!**, **¡Hetor Tolazo...!**, **¡Tócámela a ver, Gabriel!**, **¡Sácamela a ver, Gabriel!**, **¡Pónemela a ver, Gabriel!**, **¡Muéstramela a ver, Gabriel!**, **¡Métemela a ver, Gabriel!**, **¡Ven a Mbappé y se hacen popó!**, **¡Manos de mantequilla!**, **¡Se chumó hasta la pecueca!**, **¡Le rebota una mortadela en las patas!**, **¡Cristo Lolaver!**, **¡Verdad de Cristo!**, **¡Un diablo se cayó al agua!**, **¡Messi Medio sin Chumar!**, **¡Messi Medio sin Campurrear!** o **¡Boris el Animal!**.
 
 ## Cómo jugar en Windows (app nativa instalable)
+
+> **Actualizar en Windows:** después de `git pull`, volvé a ejecutar el **`windows/TOLO-CALLEJERO-3D-Setup.exe`** actualizado. El código fuente por sí solo no cambia la app instalada: el instalador reemplaza los archivos de la aplicación y conserva tus ajustes/récords guardados. Si la PC tiene una GPU integrada o va lenta, el juego ahora **baja solo la calidad gráfica** (bloom/sombras/resolución) y la ventana se recupera automáticamente si el renderer se cuelga.
 
 Hay un instalador nativo listo para Windows 10/11 de 64 bits:
 
@@ -167,7 +172,8 @@ Desde el menú **JUGAR EN RED** dos celulares Android pueden jugar un partido en
 1. Conectá ambos celulares al **mismo WiFi**.
 2. Uno toca **JUGAR EN RED → WIFI / LAN → CREAR PARTIDA (HOST)**; se muestra su IP local, por ejemplo `192.168.1.23:8765`.
 3. El otro escribe esa IP y toca **UNIRSE**.
-4. Cuando conectan, el host toca **INICIAR PARTIDA EN RED**.
+4. Antes de iniciar, el host puede elegir **Equipo A, Equipo B, Estadio, Clima y Duración** para la partida en red.
+5. Cuando conectan, el host toca **INICIAR PARTIDA EN RED**.
 
 ### Por Bluetooth
 1. Emparejá ambos celulares desde **Ajustes de Android → Bluetooth**.
@@ -178,7 +184,9 @@ Desde el menú **JUGAR EN RED** dos celulares Android pueden jugar un partido en
 - **Host = P1 (equipo A)** · **Invitado = P2 (equipo B)**.
 - El host corre la simulación y manda el estado; el invitado manda sus controles (joystick y botones táctiles). Ambos ven la misma cancha, estadio, marcador, objetos, perro y festejos.
 - Se juega **en la misma red WiFi local o por Bluetooth**, no por internet entre redes distintas.
-- Si se corta la conexión, ambos vuelven al menú. En Android 12+ aceptá el permiso de **Bluetooth** al abrir la app.
+- **Ping en pantalla**: arriba a la derecha se muestra `RED · XX ms` mientras estás conectado.
+- **Reconexión automática**: si se corta la conexión, la partida se pausa y el invitado reintenta conectarse durante ~18 s; si vuelve, se reanuda donde estaba. Si no vuelve, ambos vuelven al menú.
+- En Android 12+ aceptá el permiso de **Bluetooth** al abrir la app.
 - En navegador/escritorio el botón de red funciona en **modo demo local** entre pestañas del mismo equipo para probar la interfaz; la red real WiFi/Bluetooth usa el puente nativo del APK (`AndroidNet`).
 
 ### APK para Android (instalación directa)
@@ -195,6 +203,7 @@ Hay un APK listo para instalar:
 - Requiere **Android 7.0 o superior** (API 24).
 - Está firmado como **release** con la clave estable del proyecto (`android/tolo-release.keystore`; se puede cambiar con variables de entorno `TOLO_RELEASE_STORE`, `TOLO_RELEASE_PASS`, etc.).
 - En Android 12+ pedirá permiso de **Bluetooth** para el multijugador local; el WiFi/LAN funciona con ambos equipos en la misma red.
+- Las repeticiones se guardan/comparten con **AndroidMedia** (`MediaBridge.java`) en `Movies/TOLO CALLEJERO 3D` (Android 10+).
 - No necesita internet: el juego, los assets y el bundle van adentro del APK.
 - Arranca en horizontal, pantalla completa y con los controles táctiles activados.
 - La voz en español usa el motor de habla del teléfono.
@@ -301,7 +310,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Ayuda contextual**: la tarjeta de cada jugador te dice qué puede hacer en ese momento (tirar, pasar, centro, plancha, cubrirse, usar objeto o soltar el sprint si se quedó sin aire). Cambia sola según la situación.
 - **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, el estadio/clima/modo/dificultad, las estadísticas de tus jugadores, el botón **GUÍA** y un recordatorio de todos los controles.
 - **Indicadores en el HUD**: la tarjeta de cada jugador muestra **AMAGUE** (LT) y **PEDO** (LT+RT) listos, cargando o en recarga con segundos; el reloj se pone rojo y late en los últimos 15 segundos.
-- **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño.
+- **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño. Si te dejan caído, a los 60 s viene la enfermera con jeringa y botiquín a revivirte.
 - **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.
 - **Sangre de cartoon**: cada golpe deja salpicaduras rojas y manchas en la cancha. Se limpian al empezar otro partido.
@@ -314,7 +323,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Balón**: física 3D con gravedad, rebote, **efecto Magnus real** según el palo elegido, estela y paredes. Es imposible que salga del recinto.
 - **Repetición más completa**: el replay muestra también al perro Trosky y conserva la sangre y los aros del pedo en la cancha.
 - **IA reactiva**: los rivales se apartan de las zonas apestosas, atacan al perro si les roba la pelota y se alejan si anda cerca; el perro también se espanta con el pedo.
-- **Partido**: 3 minutos; empate → muerte súbita.
+- **Partido**: 3 minutos (2 o 5 opcionales); empate → penales. Los caídos reviven para cobrar y también tras 60 s con la enfermera.
 
 ### Objetos y daño
 
@@ -355,7 +364,7 @@ soccer_tolo/
 ├── css/estilo.css         # HUD, menú, pausa, fin, carteles
 ├── src/
 │   ├── main.js            # arranque, loop, resize, teclas globales
-│   ├── game.js            # estados, reglas, goles, repeticiones, daño
+│   ├── game.js            # estados, reglas, goles, penales, enfermera, repeticiones, daño
 │   ├── entities.js        # jugador, pelota, pickups, vida/muerte
 │   ├── ai.js              # arqueros y jugadores IA
 │   ├── models.js          # personajes (GLB con respaldo procedural), objetos, pelota, iconos SVG
@@ -366,7 +375,9 @@ soccer_tolo/
 │   ├── camera.js          # cámara CALLE / FIFA STREET / TV
 │   ├── fx.js              # partículas, humo, rayos, ondas, estelas
 │   ├── audio.js           # WebAudio procedural (SFX, música, tribuna, ambientes por estadio)
-│   ├── net.js             # multijugador local: host/snapshots, WiFi y Bluetooth
+│   ├── net.js             # multijugador local: host/snapshots, ping, reconexión, WiFi y Bluetooth
+│   ├── replay.js          # grabación de repeticiones WebM desde el canvas
+│   ├── nurse.js           # modelo 3D de la enfermera con jeringa y botiquín
 │   ├── input.js           # teclado 4P + gamepads Xbox
 │   ├── ui.js              # menú, HUD, pausa, fin, confeti
 │   ├── const.js           # constantes, roster, objetos, teclas y estadios
@@ -393,7 +404,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 26 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 34 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

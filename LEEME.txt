@@ -14,6 +14,11 @@ WINDOWS (APP NATIVA INSTALABLE)
 - No necesita internet ni Edge/Chrome. Requiere Windows 10/11 de 64 bits.
 - F11 cambia entre pantalla completa y ventana.
 - Alt+F4 cierra el juego.
+- Para actualizar despues de un git pull: ejecuta de nuevo el
+  windows/TOLO-CALLEJERO-3D-Setup.exe actualizado. El instalador
+  reemplaza la app instalada y conserva tus ajustes y records.
+- Si la PC va lenta, el juego baja solo la calidad grafica
+  (bloom, sombras y resolucion) y se recupera si se cuelga.
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
   Configuración > Aplicaciones.
 
@@ -52,13 +57,17 @@ JUGAR EN RED EN ANDROID (WIFI O BLUETOOTH)
 - WiFi/local: conecta ambos al mismo WiFi. Uno toca
   JUGAR EN RED > WIFI/LAN > CREAR PARTIDA (HOST) y lee su IP local
   (ej. 192.168.1.23:8765). El otro escribe esa IP y toca UNIRSE.
-  Cuando conectan, el host toca INICIAR PARTIDA EN RED.
+  El host elige Equipo A, Equipo B, Estadio, Clima y Duracion, y toca
+  INICIAR PARTIDA EN RED. Se muestra el ping (RED · XX ms).
+  Si se corta la conexion se pausa y se intenta reconectar por ~18s.
 - Bluetooth: empareja ambos celulares en Ajustes de Android > Bluetooth.
   Uno toca CREAR PARTIDA (BLUETOOTH); el otro toca BUSCAR EMPAREJADOS
   y elige el dispositivo del host.
 - Es red local (misma WiFi o Bluetooth), no internet entre redes distintas.
 - En Android 12+ acepta el permiso de Bluetooth al abrir la app.
-- Si se corta la conexion, ambos vuelven al menu.
+- Las repeticiones compartidas se guardan en Movies/TOLO CALLEJERO 3D.
+- Si se corta la conexion se pausa y se reconecta solo por ~18s;
+  si no vuelve, ambos vuelven al menu.
 
 CÓMO JUGAR EN WINDOWS SIN INSTALAR (ALTERNATIVA)
 1. Descomprimí esta carpeta si vino en ZIP.
@@ -92,7 +101,24 @@ JUGADORES
   bomba de humo, etc.).
 - En Palo Grande el comentarista dice: "A [jugador] le gusta jugar en el Palo Grande".
 - Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
-  ataja y los caidos vuelven solos a los 2.2 segundos.
+  ataja y los caidos vuelven solos a los 2.2 segundos. Tiene desafios con
+  medallas Bronce/Plata/Oro: Goles al arco, Amague callejero, Guerra de
+  objetos y Ahuienta a Trosky. El panel muestra tiempo, progreso y medalla.
+- PENALES: solo si el partido termina empatado. Se cobran 5 tiros por
+  equipo (y muerte subita si sigue empatado); los caidos reviven al
+  instante para cobrar. Si no hay empate, el partido termina normal.
+- ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con
+  jeringa y botiquin, te revive y se va. Los comentaristas dicen frases
+  como "Si como camina picha, que dicha pa mi salchicha", "Uy que curvas
+  y yo sin frenos", "Que delicia para que me azucare el churro",
+  "Que rico el burro", "Quisiera ser baldosa para verte esa babosa",
+  "Que delicia profesor, Que delicia" o
+  "Esta mas buena que una quincena de un magistrado".
+- Editor de equipo en EQUIPOS Y ALINEACIONES > EDITOR DE EQUIPO: cambia
+  nombre, nombre corto, color principal, color de acento y escudo para
+  Equipo A y Equipo B. Se guarda en el dispositivo.
+- Cada repeticion de gol se graba como video WebM. En pausa o al final
+  toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - Récords locales en el menu: partidos, victorias, goles, mejor racha y copas.
 - Ajustes ampliados: asistencia de tiro, ahorro de bateria, mostrar FPS,
   vibracion, alto contraste, reducir movimiento, controles tactiles

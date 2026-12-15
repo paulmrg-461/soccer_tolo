@@ -2172,3 +2172,241 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 }
 
 #remapModal, #netModal { z-index: 72; }
+
+/* ============================================================
+   RED: PING, CONFIG, DESAFÍOS DE ENTRENAMIENTO Y EDITOR DE EQUIPO
+   ============================================================ */
+#netTag {
+  position: absolute;
+  right: 18px;
+  top: 72px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #9be8ff;
+  font-weight: 800;
+  font-family: "Courier New", monospace;
+}
+.challenge {
+  position: absolute;
+  left: 18px;
+  top: 150px;
+  width: 244px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(20, 28, 18, 0.94), rgba(8, 12, 8, 0.9));
+  border: 1px solid rgba(155, 255, 90, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  color: #eaf7df;
+  z-index: 11;
+  pointer-events: auto;
+}
+.challenge.hidden { display: none; }
+.ch-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #c8ff9b;
+}
+#chTime { color: #ffd23f; font-family: "Courier New", monospace; font-size: 12px; }
+.ch-desc { margin-top: 4px; font-size: 8px; line-height: 1.35; letter-spacing: 0.04em; color: #c7d8bd; text-transform: uppercase; font-weight: 700; }
+.ch-bar { margin-top: 6px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.1); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); }
+.ch-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #9bff5a, #ffd23f); transition: width 0.15s; }
+.ch-foot { display: flex; justify-content: space-between; margin-top: 5px; font-size: 8px; font-weight: 900; letter-spacing: 0.08em; color: #ffd23f; text-transform: uppercase; }
+.ch-next {
+  width: 100%;
+  margin-top: 7px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(155, 255, 90, 0.32);
+  background: rgba(155, 255, 90, 0.1);
+  color: #d6ffc0;
+  font-family: "Arial Black", sans-serif;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.ch-next:hover { filter: brightness(1.2); }
+body.touch .challenge { left: 12px; top: 178px; width: 188px; padding: 6px 8px; }
+body.touch .ch-head { font-size: 10px; }
+body.touch .ch-desc { font-size: 6.5px; }
+body.touch .ch-next { font-size: 6px; padding: 3px; }
+
+.net-config {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  max-width: 680px;
+  margin: 8px auto 10px;
+}
+.net-config label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+  color: #9fb0c8;
+  text-align: left;
+  text-transform: uppercase;
+}
+.net-config select {
+  width: 100%;
+  padding: 5px 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 232, 255, 0.3);
+  background: rgba(5, 8, 14, 0.85);
+  color: #eaf1ff;
+  font-size: 8px;
+  font-family: "Arial Black", sans-serif;
+}
+
+.team-editor-panel {
+  width: min(650px, 95vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  text-align: center;
+  position: relative;
+}
+#teamEditorModal { z-index: 74; }
+.team-editor-panel h2 { font-size: clamp(24px, 4vw, 42px); }
+.team-editor-grid {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  margin: 10px 0 12px;
+}
+.team-editor-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.team-editor-preview .preview-name {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-align: center;
+}
+.team-editor-fields { display: flex; flex-direction: column; gap: 7px; }
+.team-editor-fields label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  font-weight: 800;
+  color: #9fb0c8;
+  text-transform: uppercase;
+}
+.team-editor-fields input[type="text"], .team-editor-fields select {
+  width: 200px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 232, 255, 0.3);
+  background: rgba(5, 8, 14, 0.85);
+  color: #fff;
+  font-size: 10px;
+  font-family: "Arial Black", sans-serif;
+}
+.team-editor-fields input[type="color"] {
+  width: 60px;
+  height: 28px;
+  padding: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+.team-editor-fields select { width: 200px; }
+.pause-row button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+@media (max-width: 760px) {
+  .net-config { grid-template-columns: repeat(2, 1fr); }
+  .team-editor-grid { grid-template-columns: 1fr; }
+  .team-editor-preview { justify-content: center; }
+}
+@media (max-height: 560px) {
+  .challenge { top: 120px; width: 190px; padding: 5px 7px; }
+  .ch-desc { font-size: 6px; }
+  .net-config { gap: 3px; margin: 4px auto 6px; }
+  .net-config select { padding: 2px; font-size: 6px; }
+  .team-editor-panel { padding: 8px 10px; }
+  .team-editor-panel h2 { font-size: 20px; margin-bottom: 4px; }
+  .team-editor-grid { gap: 6px; margin: 4px 0 6px; }
+  .team-editor-fields { gap: 3px; }
+  .team-editor-fields label { font-size: 6.5px; }
+  .team-editor-fields input[type="text"], .team-editor-fields select { padding: 3px 5px; font-size: 8px; width: 150px; }
+}
+
+/* ================= PENALES ================= */
+.penalty-panel {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  transform: translateX(-50%);
+  min-width: 330px;
+  max-width: min(92vw, 520px);
+  padding: 12px 18px 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 210, 63, 0.42);
+  background: linear-gradient(180deg, rgba(7, 10, 19, 0.92), rgba(10, 15, 29, 0.88));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  color: #f4f2ea;
+  text-align: center;
+  pointer-events: none;
+  z-index: 24;
+}
+.penalty-panel.hidden { display: none; }
+.pp-title {
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  font-weight: 900;
+  color: #ffd23f;
+}
+.pp-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.05;
+  margin: 2px 0 6px;
+}
+.pp-score small { font-size: 22px; opacity: 0.55; }
+.pp-marks { display: grid; gap: 5px; margin-bottom: 8px; }
+.pp-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.pp-side { font-size: 11px; font-weight: 900; opacity: 0.7; width: 12px; }
+.pp-mark {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+}
+.pp-mark.gol { background: #63ff8a; border-color: #63ff8a; box-shadow: 0 0 8px rgba(99, 255, 138, 0.65); }
+.pp-mark.atajada, .pp-mark.afuera, .pp-mark.fallado { background: #ff4b55; border-color: #ff4b55; }
+.pp-turn { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
+.pp-turn b { font-weight: 900; }
+.pp-hint { margin-top: 5px; font-size: 11px; line-height: 1.35; opacity: 0.82; }
+@media (max-width: 720px) {
+  .penalty-panel { top: 64px; min-width: 270px; padding: 9px 12px 10px; }
+  .pp-score { font-size: 27px; }
+  .pp-turn { font-size: 11px; }
+  .pp-hint { font-size: 10px; }
+}

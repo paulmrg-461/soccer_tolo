@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT } from './const.js';
+import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT, VENUES } from './const.js';
 import { itemIcon } from './models.js';
 import { applyKeyRemaps, resetKeyRemaps, keyLabel } from './input.js';
 import { formatTime, clamp, rand } from './utils.js';
@@ -150,6 +150,45 @@ export class UI {
     this.remapDone = $('remapDone');
     this.recordsEl = $('records');
     this.fpsTag = $('fpsTag');
+    this.netTag = $('netTag');
+    this.challengeEl = $('challenge');
+    this.chTitle = $('chTitle');
+    this.chDesc = $('chDesc');
+    this.chBar = $('chBar');
+    this.chProgress = $('chProgress');
+    this.chTime = $('chTime');
+    this.chMedal = $('chMedal');
+    this.chNext = $('chNext');
+    this.penaltyEl = $('penaltyPanel');
+    this.ppA = $('ppA');
+    this.ppB = $('ppB');
+    this.ppMarks = $('ppMarks');
+    this.ppTurn = $('ppTurn');
+    this.ppHint = $('ppHint');
+    this._penaltyKey = '';
+    this.netTeamA = $('netTeamA');
+    this.netTeamB = $('netTeamB');
+    this.netVenue = $('netVenue');
+    this.netWeather = $('netWeather');
+    this.netDuration = $('netDuration');
+    this.teamEditorBtn = $('teamEditorBtn');
+    this.teamEditorModal = $('teamEditorModal');
+    this.teamEditorClose = $('teamEditorClose');
+    this.teamEditorTabs = $('teamEditorTabs');
+    this.teamEditorPreview = $('teamEditorPreview');
+    this.teamEditorApply = $('teamEditorApply');
+    this.teamEditorReset = $('teamEditorReset');
+    this.teamEditorDone = $('teamEditorDone');
+    this.editTeamName = $('editTeamName');
+    this.editTeamShort = $('editTeamShort');
+    this.editTeamColor = $('editTeamColor');
+    this.editTeamAccent = $('editTeamAccent');
+    this.editTeamCrest = $('editTeamCrest');
+    this.shareReplayBtn = $('shareReplayBtn');
+    this.shareReplayEndBtn = $('shareReplayEndBtn');
+    this.teamEditorOpen = false;
+    this.teamEditorSide = 0;
+    this.netPing = null;
     this.netBtn = $('netBtn');
     this.netModal = $('netModal');
     this.netClose = $('netClose');
@@ -348,6 +387,13 @@ export class UI {
       this.game.audio.ui();
     });
     this._bindNet();
+    if (this.chNext) this.chNext.addEventListener('click', () => {
+      this.game.nextChallenge?.();
+    });
+    if (this.shareReplayBtn) this.shareReplayBtn.addEventListener('click', () => this.shareLastReplay());
+    if (this.shareReplayEndBtn) this.shareReplayEndBtn.addEventListener('click', () => this.shareLastReplay());
+    this._bindTeamEditor();
+    this.populateNetConfig();
 
     this.endMvp = $('endMvp');
     this.endKicker = $('endKicker');
@@ -534,7 +580,22 @@ export class UI {
     const accent = '#' + (team.accent >>> 0).toString(16).padStart(6, '0');
     const label = String(team.short || '').slice(0, 3);
     let icon = '';
-    if (String(team.short).includes('AZUL')) {
+    const crest = team.crest && team.crest !== 'auto' ? team.crest : null;
+    if (crest === 'ball') {
+      icon = `<circle cx="32" cy="46" r="11" fill="#fff"/><path d="M32 36l5 4-2 6h-6l-2-6z" fill="#1b2436"/><path d="M21 44l4 2M43 44l-4 2M27 56l2-4M37 56l-2-4" stroke="#1b2436" stroke-width="2"/>`;
+    } else if (crest === 'star') {
+      icon = `<path d="M32 34l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" fill="#fff"/>`;
+    } else if (crest === 'bolt') {
+      icon = `<path d="M36 33L23 49h8l-3 11 14-18h-8z" fill="#fff"/>`;
+    } else if (crest === 'skull') {
+      icon = `<circle cx="32" cy="44" r="10" fill="#fff"/><rect x="27" y="51" width="10" height="7" rx="2" fill="#fff"/><circle cx="28" cy="44" r="2.2" fill="#1b2436"/><circle cx="36" cy="44" r="2.2" fill="#1b2436"/><path d="M30 51h4" stroke="#1b2436" stroke-width="1.6"/>`;
+    } else if (crest === 'fire') {
+      icon = `<path d="M32 33c5 6 10 8 8 16-1 5-5 8-8 8s-7-3-8-8c-1-5 2-7 4-11 1 4 3 5 4 7 2-4 2-8 0-12z" fill="#ffd23f"/><path d="M32 45c2 3 4 4 3 7-1 3-2 4-3 4s-3-1-3-4c0-2 1-3 2-4 1 1 1 2 1 2 1-2 1-3 0-5z" fill="#ff7a1a"/>`;
+    } else if (crest === 'crown') {
+      icon = `<path d="M20 54l-2-14 8 6 6-10 6 10 8-6-2 14z" fill="#ffd23f"/><circle cx="32" cy="38" r="2" fill="#fff"/>`;
+    } else if (crest === 'heart') {
+      icon = `<path d="M32 58C20 48 14 42 14 35a9 9 0 0 1 18-2 9 9 0 0 1 18 2c0 7-6 13-18 23z" fill="#fff"/>`;
+    } else if (String(team.short).includes('AZUL')) {
       icon = `<path d="M12 46q8-7 16 0t16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M12 53q8-7 16 0t16 0" fill="none" stroke="#e8fbff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;
     } else if (String(team.short).includes('ROJO')) {
       icon = `<path d="M32 36l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" fill="#fff"/>`;
@@ -754,7 +815,8 @@ export class UI {
       this.recordsEl.innerHTML = 'RÉCORDS: <b>JUGÁ TU PRIMER PARTIDO</b> · SE GUARDAN EN ESTE DISPOSITIVO';
       return;
     }
-    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'}`;
+    const medals = Object.keys(r.medals || {}).length;
+    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/4 MEDALLAS`;
   }
 
   refreshKeyboardHelp() {
@@ -890,7 +952,7 @@ export class UI {
     });
     if (this.netRefreshBt) this.netRefreshBt.addEventListener('click', () => this.refreshNetBtList());
     if (this.netStartBtn) this.netStartBtn.addEventListener('click', () => {
-      if (this.game.net && this.game.net.startHostMatch()) this.closeNet();
+      if (this.game.net && this.game.net.startHostMatch(this.getNetConfig())) this.closeNet();
     });
     if (this.netStopBtn) this.netStopBtn.addEventListener('click', () => {
       if (this.game.net) this.game.net.stop(true);
@@ -902,6 +964,7 @@ export class UI {
   openNet() {
     if (!this.netModal) return;
     this.netOpen = true;
+    this.populateNetConfig();
     this.netModal.classList.remove('hidden');
     if (this.netIpInfo) {
       const ip = this.game.net?.localIp?.() || '---';
@@ -922,6 +985,181 @@ export class UI {
 
   setNetStatus(text) {
     if (this.netStatus) this.netStatus.textContent = text || 'DESCONECTADO';
+  }
+
+  setNetPing(ms) {
+    this.netPing = ms;
+    if (!this.netTag) return;
+    if (ms == null) this.netTag.classList.add('hidden');
+    else {
+      this.netTag.textContent = `RED · ${ms} ms`;
+      this.netTag.classList.remove('hidden');
+    }
+  }
+
+  populateNetConfig() {
+    if (this.netTeamA) {
+      this.netTeamA.innerHTML = TEAM_PRESETS.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+      this.netTeamA.value = String(this.game.sideTeamIds?.[0] ?? 1);
+    }
+    if (this.netTeamB) {
+      this.netTeamB.innerHTML = TEAM_PRESETS.map((t, i) => `<option value="${i}">${t.name}</option>`).join('');
+      this.netTeamB.value = String(this.game.sideTeamIds?.[1] ?? 0);
+      if (this.netTeamB.value === this.netTeamA?.value && this.netTeamA) {
+        this.netTeamB.value = String((Number(this.netTeamA.value) + 1) % TEAM_PRESETS.length);
+      }
+    }
+    if (this.netVenue) {
+      this.netVenue.innerHTML = VENUES.map((v) => `<option value="${v.id}">${v.full}</option>`).join('');
+      this.netVenue.value = this.game.venue || VENUES[0].id;
+    }
+    if (this.netWeather) this.netWeather.value = this.game.weatherMode || 'noche';
+    if (this.netDuration) this.netDuration.value = String(this.game.matchDuration || 180);
+  }
+
+  getNetConfig() {
+    return {
+      teamA: parseInt(this.netTeamA?.value ?? this.game.sideTeamIds[0], 10),
+      teamB: parseInt(this.netTeamB?.value ?? this.game.sideTeamIds[1], 10),
+      venue: this.netVenue?.value || this.game.venue,
+      weather: this.netWeather?.value || this.game.weatherMode,
+      duration: parseInt(this.netDuration?.value || this.game.matchDuration, 10),
+    };
+  }
+
+  updateChallenge(ch) {
+    if (!this.challengeEl) return;
+    if (!ch || this.game.gameMode !== 'practice') {
+      this.challengeEl.classList.add('hidden');
+      return;
+    }
+    this.challengeEl.classList.remove('hidden');
+    if (this.chTitle) this.chTitle.textContent = ch.title;
+    if (this.chDesc) this.chDesc.textContent = ch.desc;
+  }
+
+  _bindTeamEditor() {
+    if (this.teamEditorBtn) this.teamEditorBtn.addEventListener('click', () => this.openTeamEditor(0));
+    if (this.teamEditorClose) this.teamEditorClose.addEventListener('click', () => this.closeTeamEditor());
+    if (this.teamEditorDone) this.teamEditorDone.addEventListener('click', () => this.closeTeamEditor());
+    if (this.teamEditorModal) this.teamEditorModal.addEventListener('click', (e) => { if (e.target === this.teamEditorModal) this.closeTeamEditor(); });
+    if (this.teamEditorTabs) {
+      this.teamEditorTabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        this.loadTeamEditorFields(parseInt(b.dataset.side, 10));
+      }));
+    }
+    const onField = () => this.updateTeamEditorPreview();
+    [this.editTeamName, this.editTeamShort, this.editTeamColor, this.editTeamAccent, this.editTeamCrest].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('input', onField);
+      el.addEventListener('change', onField);
+    });
+    if (this.teamEditorApply) this.teamEditorApply.addEventListener('click', () => this.applyTeamEditor());
+    if (this.teamEditorReset) this.teamEditorReset.addEventListener('click', () => {
+      this.game.resetCustomTeam(this.teamEditorSide);
+      this.loadTeamEditorFields(this.teamEditorSide);
+      this.toast(`EQUIPO ${this.teamEditorSide === 0 ? 'A' : 'B'} RESTABLECIDO`);
+      this.game.audio.ui();
+    });
+  }
+
+  openTeamEditor(side = 0) {
+    if (!this.teamEditorModal) return;
+    this.teamEditorOpen = true;
+    this.teamEditorModal.classList.remove('hidden');
+    this.loadTeamEditorFields(side);
+    this.game.audio.ui();
+  }
+
+  closeTeamEditor() {
+    if (!this.teamEditorOpen) return;
+    this.teamEditorOpen = false;
+    if (this.teamEditorModal) this.teamEditorModal.classList.add('hidden');
+    this.game.audio.ui();
+  }
+
+  loadTeamEditorFields(side) {
+    this.teamEditorSide = side === 1 ? 1 : 0;
+    if (this.teamEditorTabs) {
+      this.teamEditorTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', Number(b.dataset.side) === this.teamEditorSide));
+    }
+    const team = TEAMS[this.teamEditorSide];
+    const custom = this.game.customTeams?.[this.teamEditorSide];
+    if (this.editTeamName) this.editTeamName.value = team.name;
+    if (this.editTeamShort) this.editTeamShort.value = team.short;
+    if (this.editTeamColor) this.editTeamColor.value = /^#[0-9a-f]{6}$/i.test(team.css) ? team.css : '#ff4b42';
+    if (this.editTeamAccent) this.editTeamAccent.value = '#' + (team.accent >>> 0).toString(16).padStart(6, '0');
+    if (this.editTeamCrest) this.editTeamCrest.value = custom?.crest || team.crest || 'auto';
+    this.updateTeamEditorPreview();
+  }
+
+  teamEditorData() {
+    return {
+      name: this.editTeamName?.value || '',
+      short: this.editTeamShort?.value || '',
+      color: this.editTeamColor?.value || '#ff4b42',
+      accent: this.editTeamAccent?.value || '#ffd23f',
+      crest: this.editTeamCrest?.value || 'auto',
+    };
+  }
+
+  updateTeamEditorPreview() {
+    if (!this.teamEditorPreview) return;
+    const d = this.teamEditorData();
+    const color = /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#ff4b42';
+    const accent = /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : '#ffd23f';
+    const accentNum = parseInt(accent.slice(1), 16);
+    const previewTeam = { name: d.name || 'EQUIPO', short: d.short || d.name || 'EQUIPO', css: color, accent: accentNum, crest: d.crest };
+    this.teamEditorPreview.innerHTML = `${this.teamCrest(previewTeam, 94)}<div class="preview-name" style="color:${color}">${d.name || 'EQUIPO'}</div>`;
+  }
+
+  applyTeamEditor() {
+    const d = this.teamEditorData();
+    if (!d.name.trim()) { this.toast('PONELE UN NOMBRE AL EQUIPO'); return; }
+    this.game.setCustomTeam(this.teamEditorSide, d);
+    this.toast(`EQUIPO ${this.teamEditorSide === 0 ? 'A' : 'B'} ACTUALIZADO`);
+    this.game.audio.ui();
+  }
+
+  shareLastReplay() {
+    const rep = this.game.lastReplay;
+    if (!rep || !rep.blob) { this.toast('TODAVÍA NO HAY REPETICIÓN GRABADA'); return; }
+    const filename = rep.filename || 'tolo-gol.webm';
+    const bridge = window.AndroidMedia;
+    if (bridge && bridge.shareReplay) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const b64 = String(reader.result || '').split(',')[1] || '';
+          bridge.shareReplay(b64, filename);
+          this.toast('ABRIENDO COMPARTIR...');
+        } catch (e) { this.toast('NO SE PUDO COMPARTIR'); }
+      };
+      reader.readAsDataURL(rep.blob);
+      return;
+    }
+    try {
+      const file = new File([rep.blob], filename, { type: rep.blob.type || 'video/webm' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'TOLO CALLEJERO 3D', text: '¡Gol callejero!' })
+          .then(() => this.toast('REPETICIÓN COMPARTIDA'))
+          .catch(() => {});
+        return;
+      }
+    } catch (e) { /* seguimos con descarga */ }
+    const a = document.createElement('a');
+    a.href = rep.url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    this.toast(`REPETICIÓN DESCARGADA: ${filename}`);
+  }
+
+  onReplayReady() {
+    if (this.shareReplayBtn) this.shareReplayBtn.disabled = false;
+    if (this.shareReplayEndBtn) this.shareReplayEndBtn.disabled = false;
+    this.toast('REPETICIÓN LISTA · COMPARTIR GOL');
   }
 
   onNetConnected() {
@@ -1134,6 +1372,7 @@ export class UI {
     this.goalOverlay.classList.add('hidden');
     this.replayTag.classList.add('hidden');
     this.countdown.classList.add('hidden');
+    this.updatePenalty(null);
     this.banner.classList.add('hidden');
     this.bannerTimer = 0;
     this.toastEl.classList.add('hidden');
@@ -1548,6 +1787,23 @@ export class UI {
       }
     }
 
+    // panel de desafío en entrenamiento
+    if (this.challengeEl) {
+      const ch = game.challenge;
+      const show = game.gameMode === 'practice' && !!ch && !this.hud.classList.contains('hidden') &&
+        ['play', 'paused', 'countdown', 'goal'].includes(game.state);
+      this.challengeEl.classList.toggle('hidden', !show);
+      if (ch && show) {
+        if (this.chTitle && this.chTitle.textContent !== ch.title) this.chTitle.textContent = ch.title;
+        if (this.chDesc && this.chDesc.textContent !== ch.desc) this.chDesc.textContent = ch.desc;
+        if (this.chTime) this.chTime.textContent = ch.done ? (ch.won ? '✔ LISTO' : '✖ TIEMPO') : `${Math.ceil(ch.timeLeft)}s`;
+        if (this.chProgress) this.chProgress.textContent = `${ch.progress}/${ch.target}`;
+        if (this.chBar) this.chBar.style.width = `${clamp(ch.progress / ch.target, 0, 1) * 100}%`;
+        if (this.chMedal) this.chMedal.textContent = ch.done ? (ch.won ? `MEDALLA ${ch.medal.toUpperCase()}` : 'FALLÓ') : (ch.id === 'perro' ? 'GOLPEÁ A TROSKY' : 'EN JUEGO');
+        if (this.chNext) this.chNext.textContent = ch.done ? 'SIGUIENTE DESAFÍO ▶' : 'SALTAR DESAFÍO ▶';
+      }
+    }
+
     // charge visual en la tarjeta
     for (const c of this.cards) {
       const p = c.player;
@@ -1617,6 +1873,7 @@ export class UI {
 
   showPause() {
     this.hidePowerMeters();
+    if (this.shareReplayBtn) this.shareReplayBtn.disabled = !this.game.lastReplay?.blob;
     this.setMuted(this.game.audio.muted);
     this.setCameraMode(this.game.rig.mode);
 
@@ -1671,6 +1928,8 @@ export class UI {
   showEnd(data) {
     this.hidePowerMeters();
     this.closeHelp();
+    this.refreshRecords();
+    if (this.shareReplayEndBtn) this.shareReplayEndBtn.disabled = !this.game.lastReplay?.blob;
     this.showHud(false);
     this.end.classList.remove('hidden');
     const cup = data.cup || null;
@@ -1694,12 +1953,18 @@ export class UI {
           ? 'JUGAR LA FINAL'
           : cup.result === 'eliminated' ? 'REINTENTAR COPA' : 'NUEVA COPA';
       }
+    } else if (data.penalty) {
+      this.endKicker.textContent = 'DEFINIDO EN PENALES';
+      this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
+      if (this.rematchBtn) this.rematchBtn.textContent = 'REVANCHA';
     } else {
       this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';
       this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
       if (this.rematchBtn) this.rematchBtn.textContent = 'REVANCHA';
     }
-    this.endScore.textContent = `${data.score[0]} - ${data.score[1]}`;
+    this.endScore.textContent = data.penalty
+      ? `${data.score[0]} - ${data.score[1]} · PENALES ${data.penalty.score[0]} - ${data.penalty.score[1]}`
+      : `${data.score[0]} - ${data.score[1]}`;
 
     const value = (s) => s.goals * 6 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
     const mvp = data.stats.length
@@ -1723,6 +1988,9 @@ export class UI {
         <span class="sr-stat"><b>${s.goals}</b> GOL · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
       </div>`).join('');
     if (!data.stats.length) this.endStats.innerHTML = '';
+    if (data.penalty) {
+      this.endStats.innerHTML += `<div class="cup-end-note">PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]} · LOS CAÍDOS REVIVIERON PARA COBRAR</div>`;
+    }
     if (cup) {
       let note = '';
       if (cup.result === 'advanced') note = `PRÓXIMO RIVAL EN LA FINAL: ${cup.nextOpponent || 'A SORTEAR'}`;
@@ -1738,6 +2006,48 @@ export class UI {
     this.end.classList.add('hidden');
     this.showHud(true);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  updatePenalty(pn) {
+    if (!this.penaltyEl) return;
+    if (!pn) {
+      if (!this.penaltyEl.classList.contains('hidden')) this.penaltyEl.classList.add('hidden');
+      this._penaltyKey = '';
+      return;
+    }
+    this.penaltyEl.classList.remove('hidden');
+    const scored = pn.scored || [0, 0];
+    const kicks = pn.kicksTaken || pn.kicks || [0, 0];
+    const history = pn.history || [[], []];
+    const key = `${scored.join('-')}|${kicks.join('-')}|${pn.turn}|${pn.phase}|${pn.kicker?.cfg?.full || ''}|${history.map((h) => h.join(',')).join(';')}|${pn.sudden ? 1 : 0}`;
+    if (key === this._penaltyKey) return;
+    this._penaltyKey = key;
+    this.ppA.textContent = scored[0];
+    this.ppB.textContent = scored[1];
+    const total = Math.max(5, kicks[0], kicks[1], ...[0, 1].map((t) => history[t].length));
+    const markHtml = (side) => {
+      const marks = [];
+      for (let i = 0; i < total; i++) {
+        const h = history[side][i];
+        const cls = h === 'gol' ? 'gol' : h === 'atajada' ? 'atajada' : h === 'afuera' ? 'afuera' : (i < (kicks[side] || 0) ? 'fallado' : 'pend');
+        marks.push(`<i class="pp-mark ${cls}"></i>`);
+      }
+      return marks.join('');
+    };
+    this.ppMarks.innerHTML = `<div class="pp-row"><span class="pp-side">A</span>${markHtml(0)}</div><div class="pp-row"><span class="pp-side">B</span>${markHtml(1)}</div>`;
+    const team = TEAMS[pn.turn || 0];
+    const kicker = pn.kicker?.cfg?.full || 'PATEADOR';
+    const phaseTxt = pn.phase === 'result'
+      ? (pn.result === 'goal' ? '¡GOL!' : pn.result === 'save' ? '¡ATAJADA!' : '¡AFUERA!')
+      : (pn.phase === 'flight' ? 'EN EL AIRE...' : 'PREPARANDO DISPARO...');
+    this.ppTurn.innerHTML = `<b style="color:${team.css}">${team.name}</b> · ${kicker} · ${phaseTxt}${pn.sudden ? ' · MUERTE SÚBITA' : ''}`;
+    if (pn.phase === 'result') {
+      this.ppHint.textContent = pn.result === 'goal' ? 'GOL EN PENALES' : pn.result === 'save' ? 'EL ARQUERO DIJO NO' : 'SE FUE POR UN PELO';
+    } else {
+      this.ppHint.textContent = this.touchDevice
+        ? 'Mové el joystick para apuntar · mantené DISPARO para cargar · soltá para patear'
+        : 'Mové ←/→ para apuntar · mantené DISPARO para cargar · soltá para patear';
+    }
   }
 
   setScore(score, time, sudden) {
@@ -1791,7 +2101,7 @@ export class UI {
     if (this.touchDevice && this.touchEl) {
       const input = this.game.input;
       const hasTouch = input.slots.some((s) => s && s.type === 'touch');
-      const show = hasTouch && ['play', 'countdown', 'goal', 'replay'].includes(this.game.state);
+      const show = hasTouch && ['play', 'countdown', 'goal', 'replay', 'penalties'].includes(this.game.state);
       this.touchEl.classList.toggle('hidden', !show);
       if (!show && this._touchWasVisible) {
         input.clearTouch();

@@ -70,6 +70,18 @@ if (!gotLock) {
       }
     });
 
+    // Si el renderer se cuelga o se cae, recuperar la ventana automáticamente
+    // (evita que en algunas PCs con GPU integrada la app quede trabada).
+    let lastRecover = 0;
+    const recoverWindow = () => {
+      const now = Date.now();
+      if (!mainWindow || now - lastRecover < 8000) return;
+      lastRecover = now;
+      try { mainWindow.reload(); } catch (e) { /* noop */ }
+    };
+    mainWindow.on('unresponsive', recoverWindow);
+    mainWindow.webContents.on('render-process-gone', recoverWindow);
+
     mainWindow.on('closed', () => {
       mainWindow = null;
     });

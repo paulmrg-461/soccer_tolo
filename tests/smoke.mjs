@@ -98,6 +98,23 @@ const practice = await p.evaluate(() => {
 });
 check('modo entrenamiento sin reloj', practice.state === 'play' && practice.mode === 'practice' && practice.matchTime === 0 && practice.clock === 'PRÁCTICA' && !practice.clockCls.includes('clock-low'));
 check('rivales de campo pasivos en entrenamiento', practice.passive);
+const chal = await p.evaluate(() => {
+  const { game, ui } = window.__TOLO__;
+  game.onChallengeEvent('goles', 3);
+  ui.frame(game);
+  const out = {
+    id: game.challenge.id,
+    done: game.challenge.done,
+    medal: game.challenge.medal,
+    saved: game.records.medals?.goles,
+    panel: !document.getElementById('challenge').classList.contains('hidden'),
+    medalTxt: document.getElementById('chMedal').textContent,
+  };
+  game.nextChallenge();
+  out.next = game.challenge.id;
+  return out;
+});
+check('desafío de entrenamiento con medalla', chal.id === 'goles' && chal.done && chal.medal === 'oro' && chal.saved === 'oro' && chal.panel && chal.medalTxt.includes('ORO') && chal.next === 'dribles');
 
 // 3) Mecánicas: efecto, cabezazo, globo, festejo
 const mech = await p.evaluate(() => {
@@ -202,6 +219,97 @@ const rec = await p.evaluate(() => {
   return { records: { ...game.records }, text: document.getElementById('records').textContent };
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
+const edit = await p.evaluate(() => {
+  const { game, ui } = window.__TOLO__;
+  game.toMenu();
+  ui.openTeams();
+  ui.openTeamEditor(0);
+  document.getElementById('editTeamName').value = 'LOS TOLOS';
+  document.getElementById('editTeamShort').value = 'TOLOS';
+  document.getElementById('editTeamColor').value = '#00ff88';
+  document.getElementById('editTeamAccent').value = '#ff00ff';
+  document.getElementById('editTeamCrest').value = 'star';
+  ui.updateTeamEditorPreview();
+  ui.applyTeamEditor();
+  const out = {
+    name: game.players[0].team.name,
+    shirt: '#' + (game.players[0].cfg.shirt >>> 0).toString(16).padStart(6, '0'),
+    crest: game.players[0].team.crest,
+    matchName: document.getElementById('matchNameA').textContent,
+    preview: document.getElementById('teamEditorPreview').innerHTML.includes('M32 34'),
+  };
+  ui.applyTeamEditorReset ? null : null;
+  game.resetCustomTeam(0);
+  ui.closeTeamEditor();
+  ui.closeTeams();
+  out.reset = game.players[0].team.name;
+  return out;
+});
+check('editor de equipo aplica color/escudo/nombre', edit.name === 'LOS TOLOS' && edit.shirt === '#00ff88' && edit.crest === 'star' && edit.matchName === 'LOS TOLOS' && edit.preview && edit.reset === 'ROJOS ABERICANOS');
+
+// 5b) Enfermera revive caídos tras 1 min y penales solo si quedan empatados
+const pen = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui, audio, renderer } = T;
+  renderer.setAnimationLoop(null);
+  const said = [];
+  audio.voice.say = (text) => { said.push(text); return true; };
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch();
+  T.step(3.4);
+  // Si no están empatados, el tiempo termina el partido sin penales
+  game.score = [2, 1]; game.matchTime = 0.05; T.step(0.2);
+  const nonTie = game.state === 'ended' && !game.penalty;
+  ui.hideEnd(); game.rematch(); T.step(3.4);
+  // Todos caídos con empate: esperan a la enfermera (no saltan directo a penales)
+  game.score = [1, 1];
+  for (const pl of game.players) { pl.pos.set(0, 0, 0); pl.group.position.set(0, 0, 0); pl.die(null, game); }
+  T.step(0.2);
+  const waitNurse = game.state === 'play' && !game.penalty;
+  for (const pl of game.players) pl.reviveIn = 0.05;
+  T.step(0.1);
+  const nurses = game.nurses.length;
+  const visible = !!game.nurses[0]?.model?.visible;
+  const nurseLine = said.find((t) => /salchicha|frenos|churro|el burro|baldosa|profesor|magistrado/.test(t)) || '';
+  const nurseBanner = document.getElementById('bannerSub').textContent;
+  let steps = 0;
+  while ((game.players.some((pl) => pl.dead) || game.nurses.length) && steps < 400) { T.step(0.05); steps++; }
+  const allRevived = game.players.every((pl) => !pl.dead && pl.hp > 0);
+  // Tiempo agotado en empate -> penales, reviviendo a todos para cobrar
+  game.score = [1, 1];
+  game.ball.reset();
+  game.matchTime = 0.02; T.step(0.05);
+  const inPen = game.state === 'penalties' && !document.getElementById('penaltyPanel').classList.contains('hidden');
+  const revivedForPen = game.players.every((pl) => !pl.dead && pl.hp > 0);
+  let guard = 0;
+  while (game.state === 'penalties' && guard < 12) {
+    const pn = game.penalty;
+    game.finishPenaltyKick(pn.turn === 0 ? 'goal' : 'miss');
+    pn.resultTimer = 0.01;
+    T.step(0.05);
+    guard++;
+  }
+  const out = {
+    nonTie, waitNurse, nurses, visible, allRevived,
+    nurseLine, nurseBanner, nurseGone: game.nurses.length === 0,
+    inPen, revivedForPen,
+    stateEnd: game.state,
+    endTitle: document.getElementById('endTitle').textContent,
+    endKicker: document.getElementById('endKicker').textContent,
+    endScore: document.getElementById('endScore').textContent,
+    endNote: document.querySelector('#endStats .cup-end-note')?.textContent || '',
+    panelHidden: document.getElementById('penaltyPanel').classList.contains('hidden'),
+    winner: game.penaltyResult?.winner,
+  };
+  ui.hideEnd();
+  game.toMenu();
+  return out;
+});
+check('tiempo agotado sin empate no va a penales', pen.nonTie);
+check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, ${pen.nurseLine}`);
+check('comentaristas dicen frases de la enfermera', !!pen.nurseLine && pen.nurseBanner.includes(pen.nurseLine), pen.nurseLine);
+check('penales solo con empate y reviven a los caídos', pen.inPen && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)
@@ -212,7 +320,14 @@ await sleep(200);
 await client.evaluate(() => { const T = window.__TOLO__; T.renderer.setAnimationLoop(null); T.net.joinLan('demo'); });
 await sleep(350);
 const connected = await host.evaluate(() => window.__TOLO__.net.connected) && await client.evaluate(() => window.__TOLO__.net.connected);
-await host.evaluate(() => window.__TOLO__.net.startHostMatch());
+await host.evaluate(() => {
+  document.getElementById('netTeamA').value = '2';
+  document.getElementById('netTeamB').value = '3';
+  document.getElementById('netVenue').value = 'palogrande';
+  document.getElementById('netWeather').value = 'atardecer';
+  document.getElementById('netDuration').value = '120';
+  window.__TOLO__.net.startHostMatch(window.__TOLO__.ui.getNetConfig());
+});
 for (let i = 0; i < 26; i++) {
   await host.evaluate(() => window.__TOLO__.step(0.15));
   await sleep(15);
@@ -225,6 +340,9 @@ const netState = await host.evaluate(() => {
 }).then(async (h) => ({ host: h, client: await client.evaluate(() => ({ state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient, venue: window.__TOLO__.game.venue })) }));
 check('conexión red local host/invitado', connected);
 check('partida en red sincronizada', netState.host.state === 'play' && netState.client.state === 'play' && netState.host.netHost && netState.client.netClient && netState.client.venue === 'palogrande');
+const netCfg = await host.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, ping: window.__TOLO__.net.ping, tag: document.getElementById('netTag').textContent }))
+  .then(async (h) => ({ host: h, client: await client.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, weather: window.__TOLO__.game.weatherMode })) }));
+check('configuración de red host→invitado', netCfg.host.teamA === 2 && netCfg.host.teamB === 3 && netCfg.client.teamA === 2 && netCfg.client.teamB === 3 && netCfg.client.duration === 120 && netCfg.client.weather === 'atardecer' && typeof netCfg.host.ping === 'number' && netCfg.host.tag.includes('ms'), JSON.stringify(netCfg));
 const beforePos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
 await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true })));
 for (let i = 0; i < 6; i++) {
@@ -234,6 +352,18 @@ for (let i = 0; i < 6; i++) {
 await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })));
 const afterPos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
 check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[1] - afterPos[1]) > 0.1));
+// simular corte y reconexión automática
+await client.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));
+await host.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));
+const lost = await host.evaluate(() => ({ state: window.__TOLO__.game.state, waiting: window.__TOLO__.net._pausedForReconnect }));
+for (let i = 0; i < 14; i++) {
+  await client.evaluate(() => window.__TOLO__.step(0.15)); await sleep(30);
+  await host.evaluate(() => window.__TOLO__.step(0.15)); await sleep(25);
+  if (i === 5) await sleep(220);
+}
+const resumed = await host.evaluate(() => ({ connected: window.__TOLO__.net.connected, state: window.__TOLO__.game.state, waiting: window.__TOLO__.net._pausedForReconnect }))
+  .then(async (h) => ({ host: h, client: await client.evaluate(() => ({ connected: window.__TOLO__.net.connected, state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient })) }));
+check('reconexión automática reanuda la partida', lost.state === 'paused' && lost.waiting && resumed.host.connected && resumed.client.connected && resumed.host.state === 'play' && resumed.client.state === 'play' && !resumed.host.waiting);
 await host.evaluate(() => window.__TOLO__.net.stop(true));
 await sleep(200);
 const clientAfter = await client.evaluate(() => ({ state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient }));

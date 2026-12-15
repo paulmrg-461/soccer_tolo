@@ -61,6 +61,22 @@
       <div id="cameraTag">CÁMARA: CALLE</div>
       <div id="venueTag">ESTADIO: MERCA YORK</div>
       <div id="fpsTag" class="hidden">60 FPS</div>
+      <div id="netTag" class="hidden">RED · -- ms</div>
+      <div id="challenge" class="challenge hidden">
+        <div class="ch-head"><span id="chTitle">DESAFÍO</span><span id="chTime">50s</span></div>
+        <div id="chDesc" class="ch-desc"></div>
+        <div class="ch-bar"><i id="chBar"></i></div>
+        <div class="ch-foot"><span id="chProgress">0/3</span><span id="chMedal"></span></div>
+        <button type="button" id="chNext" class="ch-next">SIGUIENTE DESAFÍO ▶</button>
+      </div>
+
+      <div id="penaltyPanel" class="penalty-panel hidden">
+        <div class="pp-title">PENALES</div>
+        <div class="pp-score"><span id="ppA">0</span><small>-</small><span id="ppB">0</span></div>
+        <div id="ppMarks" class="pp-marks"></div>
+        <div id="ppTurn" class="pp-turn">TURNO: --</div>
+        <div id="ppHint" class="pp-hint">Mové para apuntar · mantené DISPARO para cargar · soltá para patear</div>
+      </div>
     </div>
 
     <!-- ================= overlays ================= -->
@@ -244,6 +260,7 @@
         </div>
         <div id="lineupsPreview" class="lineups-preview"></div>
         <div class="teams-actions">
+          <button type="button" id="teamEditorBtn" class="test-sound-btn">EDITOR DE EQUIPO (COLORES / ESCUDO)</button>
           <button type="button" id="teamsDone" class="big-btn">LISTO</button>
         </div>
         <div class="start-hint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar<br><small>Teclado: <kbd>←↑→↓</kbd> mover · <kbd>ENTER</kbd> elegir · <kbd>ESC</kbd> volver</small></div>
@@ -324,6 +341,7 @@
           <button id="pauseMenuBtn">MENÚ</button>
           <button id="pauseSettingsBtn">AJUSTES</button>
           <button id="pauseHelpBtn">GUÍA</button>
+          <button id="shareReplayBtn" disabled>COMPARTIR GOL</button>
           <button id="muteBtn">SONIDO: ON</button>
           <button id="camBtn">CÁMARA: CALLE</button>
           <button id="fullBtn">PANTALLA COMPLETA</button>
@@ -398,6 +416,46 @@
       </div>
     </div>
 
+    <!-- ================= EDITOR DE EQUIPO ================= -->
+    <div id="teamEditorModal" class="overlay hidden">
+      <div class="panel team-editor-panel">
+        <button type="button" id="teamEditorClose" class="modal-close" aria-label="Cerrar">✕</button>
+        <div class="panel-kicker">EDITOR DE EQUIPO</div>
+        <h2>COLORES Y ESCUDO</h2>
+        <div class="remap-tabs" id="teamEditorTabs">
+          <button type="button" class="test-sound-btn active" data-side="0">EQUIPO A</button>
+          <button type="button" class="test-sound-btn" data-side="1">EQUIPO B</button>
+        </div>
+        <div class="team-editor-grid">
+          <div class="team-editor-preview" id="teamEditorPreview"></div>
+          <div class="team-editor-fields">
+            <label>NOMBRE <input id="editTeamName" type="text" maxlength="26"></label>
+            <label>NOMBRE CORTO <input id="editTeamShort" type="text" maxlength="10"></label>
+            <label>COLOR PRINCIPAL <input id="editTeamColor" type="color"></label>
+            <label>COLOR ACENTO <input id="editTeamAccent" type="color"></label>
+            <label>ESCUDO
+              <select id="editTeamCrest">
+                <option value="auto">AUTOMÁTICO</option>
+                <option value="ball">PELOTA</option>
+                <option value="star">ESTRELLA</option>
+                <option value="bolt">RAYO</option>
+                <option value="skull">CALAVERA</option>
+                <option value="fire">FUEGO</option>
+                <option value="crown">CORONA</option>
+                <option value="heart">CORAZÓN</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="teams-actions remap-actions">
+          <button type="button" id="teamEditorApply" class="big-btn">APLICAR</button>
+          <button type="button" id="teamEditorReset" class="test-sound-btn">RESTABLECER</button>
+          <button type="button" id="teamEditorDone" class="test-sound-btn">LISTO</button>
+        </div>
+        <div class="start-hint">Los cambios se guardan en este dispositivo y se aplican al equipo activo.</div>
+      </div>
+    </div>
+
     <!-- ================= REMAPEAR TECLAS ================= -->
     <div id="remapModal" class="overlay hidden">
       <div class="panel remap-panel">
@@ -424,6 +482,22 @@
         <div class="net-tabs">
           <button type="button" id="netTabWifi" class="test-sound-btn active">WIFI / LAN</button>
           <button type="button" id="netTabBt" class="test-sound-btn">BLUETOOTH</button>
+        </div>
+        <div id="netConfig" class="net-config">
+          <label>EQUIPO A <select id="netTeamA"></select></label>
+          <label>EQUIPO B <select id="netTeamB"></select></label>
+          <label>ESTADIO <select id="netVenue"></select></label>
+          <label>CLIMA <select id="netWeather">
+            <option value="noche">NOCHE</option>
+            <option value="atardecer">ATARDECER</option>
+            <option value="lluvia">LLUVIA</option>
+            <option value="auto">AUTO</option>
+          </select></label>
+          <label>DURACIÓN <select id="netDuration">
+            <option value="120">2:00</option>
+            <option value="180" selected>3:00</option>
+            <option value="300">5:00</option>
+          </select></label>
         </div>
         <div id="netWifiPane" class="net-pane">
           <div class="net-row">
@@ -463,6 +537,7 @@
         <div id="endStats"></div>
         <div class="pause-row">
           <button id="rematchBtn" class="big-btn">REVANCHA</button>
+          <button id="shareReplayEndBtn" disabled>COMPARTIR GOL</button>
           <button id="endMenuBtn">MENÚ</button>
         </div>
         <div class="start-hint"><kbd>ENTER</kbd> revancha · <kbd>ESC</kbd> menú</div>

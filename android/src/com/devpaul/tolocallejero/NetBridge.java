@@ -138,17 +138,31 @@ public class NetBridge {
             @Override public void run() {
                 try {
                     serverSocket = new ServerSocket(port);
-                    socket = serverSocket.accept();
-                    if (!running) { try { socket.close(); } catch (Exception e) {} return; }
-                    socket.setTcpNoDelay(true);
-                    out = socket.getOutputStream();
-                    emit("status", "RIVAL CONECTADO POR WIFI");
-                    emit("open", "host");
-                    startReader(socket.getInputStream());
+                    while (running) {
+                        Socket s = serverSocket.accept();
+                        if (!running) { try { s.close(); } catch (Exception e) {} break; }
+                        socket = s;
+                        socket.setTcpNoDelay(true);
+                        out = socket.getOutputStream();
+                        emit("status", "RIVAL CONECTADO POR WIFI");
+                        emit("open", "host");
+                        try {
+                            BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), "UTF-8"));
+                            String line;
+                            while (running && (line = reader.readLine()) != null) emit("line", line);
+                        } catch (Exception e) { /* peer closed */ }
+                        try { if (out != null) out.close(); } catch (Exception e) {}
+                        out = null;
+                        try { if (socket != null) socket.close(); } catch (Exception e) {}
+                        socket = null;
+                        if (running) emit("closed", "peer");
+                    }
                 } catch (Exception e) {
-                    running = false;
-                    emit("error", "WIFI: " + (e.getMessage() != null ? e.getMessage() : "sin conexión"));
-                    emit("closed", "");
+                    if (running) {
+                        running = false;
+                        emit("error", "WIFI: " + (e.getMessage() != null ? e.getMessage() : "sin conexión"));
+                        emit("closed", "");
+                    }
                 }
             }
         });
@@ -195,16 +209,30 @@ public class NetBridge {
                     if (adapter == null) throw new Exception("Bluetooth no disponible");
                     if (!adapter.isEnabled()) throw new Exception("Activá Bluetooth en Android");
                     btServer = adapter.listenUsingRfcommWithServiceRecord("TOLO CALLEJERO 3D", BT_UUID);
-                    btSocket = btServer.accept();
-                    if (btSocket == null || !running) return;
-                    out = btSocket.getOutputStream();
-                    emit("status", "RIVAL CONECTADO POR BLUETOOTH");
-                    emit("open", "host");
-                    startReader(btSocket.getInputStream());
+                    while (running) {
+                        BluetoothSocket s = btServer.accept();
+                        if (s == null || !running) break;
+                        btSocket = s;
+                        out = btSocket.getOutputStream();
+                        emit("status", "RIVAL CONECTADO POR BLUETOOTH");
+                        emit("open", "host");
+                        try {
+                            BufferedReader reader = new BufferedReader(new InputStreamReader(btSocket.getInputStream(), "UTF-8"));
+                            String line;
+                            while (running && (line = reader.readLine()) != null) emit("line", line);
+                        } catch (Exception e) { /* peer closed */ }
+                        try { if (out != null) out.close(); } catch (Exception e) {}
+                        out = null;
+                        try { if (btSocket != null) btSocket.close(); } catch (Exception e) {}
+                        btSocket = null;
+                        if (running) emit("closed", "peer");
+                    }
                 } catch (Exception e) {
-                    running = false;
-                    emit("error", "BLUETOOTH: " + (e.getMessage() != null ? e.getMessage() : "error"));
-                    emit("closed", "");
+                    if (running) {
+                        running = false;
+                        emit("error", "BLUETOOTH: " + (e.getMessage() != null ? e.getMessage() : "error"));
+                        emit("closed", "");
+                    }
                 }
             }
         });
