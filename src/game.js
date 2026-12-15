@@ -1863,6 +1863,19 @@ export class Game {
       ts: Date.now(),
     });
     if (r.history.length > 8) r.history.length = 8;
+    r.career = r.career || { assists: 0, saves: 0, kills: 0, cleanSheets: 0, penaltiesWon: 0 };
+    let matchAssists = 0, matchSaves = 0, matchKills = 0;
+    for (const p of this.players) {
+      if (p.teamId !== humanTeam) continue;
+      matchAssists += p.stats.assists || 0;
+      matchSaves += p.stats.saves || 0;
+      matchKills += p.stats.kills || 0;
+    }
+    r.career.assists += matchAssists;
+    r.career.saves += matchSaves;
+    r.career.kills += matchKills;
+    if (winner === humanTeam && this.score[1 - humanTeam] === 0) r.career.cleanSheets++;
+    if (this.penaltyResult && this.penaltyResult.winner === humanTeam) r.career.penaltiesWon++;
     this.saveSettings();
     this.ui?.refreshRecords?.();
   }

@@ -141,8 +141,10 @@ JUGADORES
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
   hacen estirada animada al atajar.
 - Récords locales en el menu: partidos, victorias, goles, mejor racha,
-  copas, medallas y 8 logros (Primer gol, Hat-trick, Maton, Campeon,
-  Penalero, Muro, Renacido, Viajero). Los dobletes y hat-tricks se cantan.
+  copas, medallas, 8 logros (Primer gol, Hat-trick, Maton, Campeon,
+  Penalero, Muro, Renacido, Viajero) y estadisticas de carrera (asistencias,
+  atajadas, bajas, vallas invictas, penales ganados). Los dobletes y
+  hat-tricks se cantan. La Copa de 8 equipos se guarda al reabrir el juego.
 - Ajustes ampliados: asistencia de tiro, ahorro de bateria, mostrar FPS,
   modo rendimiento (sin bloom/sombras y menor resolucion), vibracion,
   alto contraste, reducir movimiento, controles tactiles

@@ -136,6 +136,7 @@ export class UI {
     this.quickChat = $('quickChat');
     this.endSummary = $('endSummary');
     this.matchHistoryEl = $('matchHistory');
+    this.careerLine = $('careerLine');
     this.settingsOpen = false;
     this.volMusic = $('volMusic');
     this.volSfx = $('volSfx');
@@ -434,7 +435,7 @@ export class UI {
     });
     if (this.remapModal) this.remapModal.addEventListener('click', (e) => { if (e.target === this.remapModal) this.closeRemap(); });
     if (this.resetRecordsBtn) this.resetRecordsBtn.addEventListener('click', () => {
-      this.game.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {}, history: [], achievements: {}, venuesVisited: [] };
+      this.game.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {}, history: [], achievements: {}, venuesVisited: [], career: { assists: 0, saves: 0, kills: 0, cleanSheets: 0, penaltiesWon: 0 } };
       this.game.saveSettings();
       this.refreshRecords();
       this.toast('RÉCORDS BORRADOS');
@@ -931,6 +932,8 @@ export class UI {
     const r = this.game.records || {};
     if (!r.played) {
       this.recordsEl.innerHTML = 'RÉCORDS: <b>JUGÁ TU PRIMER PARTIDO</b> · SE GUARDAN EN ESTE DISPOSITIVO';
+      if (this.matchHistoryEl) { this.matchHistoryEl.classList.add('hidden'); this.matchHistoryEl.innerHTML = ''; }
+      if (this.careerLine) { this.careerLine.classList.add('hidden'); this.careerLine.innerHTML = ''; }
       return;
     }
     const medals = Object.keys(r.medals || {}).length;
@@ -947,6 +950,11 @@ export class UI {
         };
         this.matchHistoryEl.innerHTML = hist.map(fmtRes).join('<br>');
       }
+    }
+    if (this.careerLine) {
+      const c = r.career || { assists: 0, saves: 0, kills: 0, cleanSheets: 0, penaltiesWon: 0 };
+      this.careerLine.classList.remove('hidden');
+      this.careerLine.innerHTML = `CARRERA: <b>${c.assists || 0}</b> ASIST · <b>${c.saves || 0}</b> ATAJADAS · <b>${c.kills || 0}</b> BAJAS · <b>${c.cleanSheets || 0}</b> VALLAS INVICTAS${c.penaltiesWon ? ` · <b>${c.penaltiesWon}</b> PENALES GANADOS` : ''}`;
     }
   }
 

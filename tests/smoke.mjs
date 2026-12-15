@@ -352,10 +352,12 @@ const rec = await p.evaluate(() => {
     history: game.records.history?.length || 0,
     summary: document.getElementById('endSummary').innerHTML,
     summaryVisible: !document.getElementById('endSummary').classList.contains('hidden'),
+    career: document.getElementById('careerLine')?.textContent || '',
   };
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
 check('resumen final con posesión/tiros y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS'), rec.summary.slice(0, 90));
+check('estadísticas de carrera visibles', rec.career.includes('CARRERA'), rec.career.slice(0, 70));
 const ach = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   const a = game.unlockAchievement('renacido');
@@ -423,6 +425,33 @@ const cupSave = await p.evaluate(() => {
   return out;
 });
 check('copa de 8 equipos y lado guardados en almacenamiento', cupSave.saved && cupSave.sideSaved && cupSave.stage === 'quarter' && cupSave.lastHost === '192.168.0.5:8765', JSON.stringify(cupSave));
+const cupPage = await openPage();
+const cupFlow = await cupPage.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  T.renderer.setAnimationLoop(null);
+  const loaded = {
+    mode: game.gameMode, stage: game.tournament?.stage,
+    rivals: game.tournament?.rivals?.length, hasSfOpp: Number.isInteger(game.tournament?.sfOpp),
+    hasFinalOpp: Number.isInteger(game.tournament?.finalOpp),
+  };
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0);
+  game.startMatch(); T.step(3.2);
+  const ht = game.humanEntries[0].team;
+  const win = () => { game.score = ht === 0 ? [2, 0] : [0, 2]; game.endMatch(); };
+  win();
+  const q = { stage: game.tournament?.stage, kicker: document.getElementById('endKicker').textContent, title: document.getElementById('endTitle').textContent, note: document.querySelector('#endStats .cup-end-note')?.textContent || '', btn: document.getElementById('rematchBtn').textContent };
+  game.ui.hideEnd(); game.rematch(); T.step(3.2);
+  win();
+  const s = { stage: game.tournament?.stage, title: document.getElementById('endTitle').textContent, btn: document.getElementById('rematchBtn').textContent };
+  game.ui.hideEnd(); game.rematch(); T.step(3.2);
+  win();
+  const f = { done: !!game.tournament?.done, result: game.tournament?.result, title: document.getElementById('endTitle').textContent, cups: game.records.cups || 0, ach: !!game.records.achievements?.campeon };
+  return { loaded, q, s, f, ops: { oppQ: q.note.includes('SEMIFINAL'), oppS: s.btn === 'JUGAR LA FINAL' } };
+});
+check('copa guardada se carga al reabrir', cupFlow.loaded.mode === 'copa' && cupFlow.loaded.stage === 'quarter' && cupFlow.loaded.rivals === 7 && cupFlow.loaded.hasSfOpp && cupFlow.loaded.hasFinalOpp, JSON.stringify(cupFlow.loaded));
+check('copa avanza cuartos → semifinal → final → campeón', cupFlow.q.stage === 'semi' && cupFlow.q.title.includes('SEMIFINALES') && cupFlow.q.note.includes('SEMIFINAL') && cupFlow.s.stage === 'final' && cupFlow.s.btn === 'JUGAR LA FINAL' && cupFlow.f.done && cupFlow.f.result === 'champion' && cupFlow.f.title.includes('CAMPEÓN') && cupFlow.f.cups >= 1 && cupFlow.f.ach, JSON.stringify(cupFlow));
+await cupPage.close();
 const tut = await p.evaluate(() => {
   const T = window.__TOLO__, { game, ui } = T;
   const started = game.startTutorial();
