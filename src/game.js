@@ -2882,6 +2882,8 @@ export class Game {
         if (p.isGK && incoming > 10 && towardOwn && Math.abs(ball.pos.z) < COURT.goalW + 1 && this.time - (p.lastSaveAt || -10) > 1.1) {
           p.lastSaveAt = this.time;
           p.stats.saves = (p.stats.saves || 0) + 1;
+          p.saveAnim = 0.55;
+          p.saveDir = Math.sign(ball.pos.z - p.pos.z) || (Math.random() < 0.5 ? -1 : 1);
           this.audio.save();
           this.say(fmt(pick(BANNERS.save), { p: p.cfg.name }), '', 'save');
           this.audio.commentSave(p.cfg.full, this.time);

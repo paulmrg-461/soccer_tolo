@@ -107,6 +107,8 @@ export class Player {
     this.fartCharge = 0;
     this.fartCd = 0;
     this.celebrateTimer = 0;
+    this.saveAnim = 0;
+    this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
     this.tackleDirX = 0;
@@ -221,6 +223,8 @@ export class Player {
     this.deathTwist = 0;
     this.reviveIn = 0;
     this.celebrateTimer = 0;
+    this.saveAnim = 0;
+    this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
     if (this.rig) this.rig.reset();
@@ -251,6 +255,8 @@ export class Player {
     this.slowTimer = 0;
     this.deathTwist = 0;
     this.celebrateTimer = 0;
+    this.saveAnim = 0;
+    this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
     this.charging = false;
@@ -298,6 +304,8 @@ export class Player {
     this.fartCharge = 0;
     this.fartCd = 0;
     this.celebrateTimer = 0;
+    this.saveAnim = 0;
+    this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
     this.tackleDirX = 0;
@@ -468,6 +476,7 @@ export class Player {
     this.dribbleCd = Math.max(0, this.dribbleCd - dt);
     this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
     this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
+    this.saveAnim = Math.max(0, this.saveAnim - dt);
     this.headerCd = Math.max(0, this.headerCd - dt);
     const wasTackling = this.tackleTimer > 0;
     this.tackleTimer = Math.max(0, this.tackleTimer - dt);
@@ -1233,6 +1242,11 @@ export class Player {
         if (rig.bones.spine) rig.bones.spine.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_Z, j * 0.09));
         if (rig.bones.thighR) rig.bones.thighR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j2 * 0.14));
         if (rig.bones.calfR) rig.bones.calfR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j * 0.16));
+      } else if (this.saveAnim > 0) {
+        const phase = clamp(1 - this.saveAnim / 0.55, 0, 1);
+        const tilt = Math.sin(phase * Math.PI);
+        parts.bodyGroup.rotation.z = -this.saveDir * tilt * 1.25;
+        parts.bodyGroup.position.x = this.saveDir * tilt * 0.36;
       } else {
         parts.bodyGroup.rotation.z = 0;
         parts.bodyGroup.position.x = 0;
@@ -1501,13 +1515,18 @@ export class Player {
       parts.chargeRing.rotation.z += dt * 2.5;
     }
 
-    // electrocución: tembleque y brillo azul
+    // electrocución: tembleque y brillo azul; estirada del arquero al atajar
     if (this.shockTimer > 0) {
       const j = Math.sin(this.shockTimer * 82);
       const j2 = Math.sin(this.shockTimer * 57 + 1.3);
       parts.bodyGroup.rotation.z = j * 0.12;
       parts.bodyGroup.position.x = j2 * 0.05;
       parts.bodyGroup.rotation.x += j2 * 0.07;
+    } else if (this.saveAnim > 0) {
+      const phase = clamp(1 - this.saveAnim / 0.55, 0, 1);
+      const tilt = Math.sin(phase * Math.PI);
+      parts.bodyGroup.rotation.z = -this.saveDir * tilt * 1.25;
+      parts.bodyGroup.position.x = this.saveDir * tilt * 0.36;
     } else {
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.x = 0;

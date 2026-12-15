@@ -2060,7 +2060,15 @@ export class UI {
       this.pauseMeta.textContent = `${game.venueLabel()} · ${game.weatherLabel()} · ${modeLabel} · ${game.difficulty.toUpperCase()}`;
     }
     if (this.pauseStats) {
-      this.pauseStats.innerHTML = game.humanEntries.map((e) => {
+      const teamStats = [0, 1].map((t) => ({
+        shots: game.players.filter((p) => p.teamId === t).reduce((a, p) => a + (p.stats.shots || 0), 0),
+        saves: game.players.filter((p) => p.teamId === t).reduce((a, p) => a + (p.stats.saves || 0), 0),
+      }));
+      const poss = game.possessionSeconds || [1, 1];
+      const totalPoss = poss[0] + poss[1];
+      const pct = totalPoss > 0 ? [Math.round((poss[0] / totalPoss) * 100), Math.round((poss[1] / totalPoss) * 100)] : [50, 50];
+      const teamRow = `<span class="pause-stat"><b>EQUIPOS</b> POSESIÓN ${pct[0]}%-${pct[1]}% · TIROS ${teamStats[0].shots}-${teamStats[1].shots} · ATAJADAS ${teamStats[0].saves}-${teamStats[1].saves}</span>`;
+      this.pauseStats.innerHTML = teamRow + game.humanEntries.map((e) => {
         const st = e.player.stats;
         return `<span class="pause-stat" style="--slot-color:${SLOT_CSS[e.slot]}">
           <b>P${e.slot + 1}</b> ${st.goals} G${st.assists ? ` · ${st.assists} ASIST` : ''} · ${st.hits} GOLPES${st.kills ? ` · ${st.kills} BAJAS` : ''}

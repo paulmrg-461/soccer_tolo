@@ -138,6 +138,8 @@ JUGADORES
   Equipo A y Equipo B. Se guarda en el dispositivo.
 - Cada repeticion de gol se graba como video WebM. En pausa o al final
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
+- En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
+  hacen estirada animada al atajar.
 - Récords locales en el menu: partidos, victorias, goles, mejor racha,
   copas, medallas y 8 logros (Primer gol, Hat-trick, Maton, Campeon,
   Penalero, Muro, Renacido, Viajero). Los dobletes y hat-tricks se cantan.
