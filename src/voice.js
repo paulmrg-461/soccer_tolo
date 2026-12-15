@@ -136,6 +136,7 @@ const LOW_HEALTH_LINES = [
   '¡{p} le rompieron el rasca y huele!',
   '¡{p} le rompieron el sin esquinas!',
   '¡{p} le rompieron el anuel doble a!',
+  '¡Ya parece que no puede más, {p} está todo desfrangullao!',
 ];
 
 const HIT_LINES = [
@@ -143,6 +144,8 @@ const HIT_LINES = [
   '¡Bruusco animal!',
   '¡Estúpida, me pegaste duro!',
   '¡Chooo niño, así tan brusco no!',
+  '¡Chooo niño, estarís caliente!',
+  '¡Me asombra tu yegüismo!',
   '¡Me descalabraste el cerebelo!',
   '¡Quedé caminando con las BasHue!',
   '¡Me dejaste viringo!',
