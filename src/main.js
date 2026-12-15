@@ -132,6 +132,7 @@ game.gpuInfo = gpuInfo;
 applyKeyRemaps(game.keyRemaps);
 const ui = new UI(game);
 game.ui = ui;
+audio.voice.onSay = (text) => ui.showSubtitle(text);
 game.init();
 const net = new NetManager(game);
 game.net = net;
@@ -159,20 +160,45 @@ if (!lowQuality) {
 }
 
 let perfLevel = 0;
+let composerActive = false;
 function performanceModeOn() {
   return !!(game && game.audioSettings && game.audioSettings.performance);
 }
+function qualityProfile() {
+  if (performanceModeOn()) return 'bajo';
+  const q = game?.audioSettings?.quality || 'auto';
+  return ['auto', 'alto', 'medio', 'bajo'].includes(q) ? q : 'auto';
+}
 function applyQuality() {
   const saver = !!(game && game.audioSettings && game.audioSettings.batterySaver);
-  const perf = performanceModeOn();
-  const perfScale = perf ? 0.75 : (perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1);
-  const pr = saver ? 1 : Math.max(0.5, basePixelRatio * perfScale);
+  const profile = qualityProfile();
+  let pr, wantShadows, wantComposer;
+  if (profile === 'bajo') {
+    pr = Math.min(basePixelRatio, 1) * 0.75;
+    wantShadows = false;
+    wantComposer = false;
+  } else if (profile === 'medio') {
+    pr = Math.min(basePixelRatio, 1.25);
+    wantShadows = !lowQuality;
+    wantComposer = false;
+  } else if (profile === 'alto') {
+    pr = basePixelRatio;
+    wantShadows = !lowQuality;
+    wantComposer = !lowQuality;
+  } else {
+    const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1;
+    pr = basePixelRatio * perfScale;
+    wantShadows = !lowQuality && perfLevel < 2;
+    wantComposer = !lowQuality && perfLevel === 0;
+  }
+  if (saver) { pr = Math.min(pr, 1); wantComposer = false; }
+  pr = Math.max(0.5, pr);
+  composerActive = !!(composer && wantComposer);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
     renderer.setPixelRatio(pr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     if (composer) composer.setSize(window.innerWidth, window.innerHeight);
   }
-  const wantShadows = !lowQuality && !perf && perfLevel < 2;
   if (renderer.shadowMap.enabled !== wantShadows) {
     renderer.shadowMap.enabled = wantShadows;
     scene.traverse((o) => {
@@ -213,6 +239,13 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (e.code === 'KeyM') game.handleGlobalKey(e);
   if (e.code === 'KeyC') game.handleGlobalKey(e);
+  if (net && net.connected && game.state !== 'menu') {
+    const chatIdx = { Digit1: 0, Digit2: 1, Digit3: 2 }[e.code];
+    if (chatIdx !== undefined) {
+      const msgs = ['¡Pasala!', '¡Vamos!', '¡Buena!'];
+      net.sendChat(msgs[chatIdx]);
+    }
+  }
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -225,8 +258,17 @@ document.addEventListener('visibilitychange', () => {
 const clock = new THREE.Clock();
 let fpsFrames = 0, fpsTimer = 0;
 let perfFrames = 0, perfSince = 0;
+let lastFrameAt = 0;
+const perfStatusEl = document.getElementById('perfStatus');
 
 function loop() {
+  const fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
+  if (fpsLimit > 0) {
+    const nowMs = performance.now();
+    const minInterval = 1000 / fpsLimit;
+    if (lastFrameAt && nowMs - lastFrameAt < minInterval - 1.5) return;
+    lastFrameAt = nowMs;
+  }
   const dt = Math.min(clock.getDelta(), 0.05);
 
   input.update();
@@ -235,13 +277,11 @@ function loop() {
   net.update(dt);
   recorder.update();
   input.endFrame();
-  const saver = !!game.audioSettings.batterySaver;
-  const perfMode = performanceModeOn();
-  if (composer && !saver && !perfMode && perfLevel === 0) composer.render();
+  if (composerActive) composer.render();
   else renderer.render(scene, rig.camera);
   recorder.capture();
   // En escritorio, si la PC no aguanta el bloom/sombras, baja calidad sola.
-  if (!lowQuality && !perfMode) {
+  if (!lowQuality && qualityProfile() === 'auto' && !game.audioSettings.batterySaver) {
     perfFrames++;
     const now = performance.now();
     if (!perfSince) perfSince = now;
@@ -251,15 +291,6 @@ function loop() {
       perfSince = now;
       if (realFps < 27 && perfLevel < 2) {
         perfLevel++;
-        if (perfLevel >= 2 && renderer.shadowMap.enabled) {
-          renderer.shadowMap.enabled = false;
-          scene.traverse((o) => {
-            if (o.material) {
-              if (Array.isArray(o.material)) o.material.forEach((m) => { m.needsUpdate = true; });
-              else o.material.needsUpdate = true;
-            }
-          });
-        }
         applyQuality();
       }
     }
@@ -271,6 +302,12 @@ function loop() {
     if (ui.fpsTag) {
       ui.fpsTag.textContent = `${fps} FPS`;
       ui.fpsTag.classList.toggle('hidden', !game.audioSettings.showFps);
+    }
+    if (perfStatusEl) {
+      const mem = performance.memory?.usedJSHeapSize
+        ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`
+        : '--';
+      perfStatusEl.textContent = `RENDIMIENTO: ${fps} FPS · ${mem} · ${renderer.info.render.calls} DRAW`;
     }
     fpsFrames = 0;
     fpsTimer = 0;

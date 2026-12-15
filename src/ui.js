@@ -119,6 +119,23 @@ export class UI {
     this.testVoice = $('testVoice');
     this.voiceStatus = $('voiceStatus');
     this.gpuStatus = $('gpuStatus');
+    this.optVoice = $('optVoice');
+    this.optSubtitles = $('optSubtitles');
+    this.optQuality = $('optQuality');
+    this.optFpsLimit = $('optFpsLimit');
+    this.camZoom = $('camZoom');
+    this.camZoomVal = $('camZoomVal');
+    this.subtitleEl = $('subtitle');
+    this.subtitleTimer = 0;
+    this.tutorialBox = $('tutorialBox');
+    this.tbStep = $('tbStep');
+    this.tbDesc = $('tbDesc');
+    this.tbBar = $('tbBar');
+    this.tbSkip = $('tbSkip');
+    this.tutorialBtn = $('tutorialBtn');
+    this.quickChat = $('quickChat');
+    this.endSummary = $('endSummary');
+    this.matchHistoryEl = $('matchHistory');
     this.settingsOpen = false;
     this.volMusic = $('volMusic');
     this.volSfx = $('volSfx');
@@ -358,6 +375,37 @@ export class UI {
     bindToggle(this.optColorblind, 'colorblind');
     bindToggle(this.optReduceMotion, 'reducedMotion');
     bindToggle(this.optLefty, 'lefty');
+    bindToggle(this.optSubtitles, 'subtitles');
+    if (this.optQuality) this.optQuality.addEventListener('change', () => {
+      this.game.setSetting('quality', this.optQuality.value);
+      this.game.audio.ui();
+    });
+    if (this.optFpsLimit) this.optFpsLimit.addEventListener('change', () => {
+      this.game.setSetting('fpsLimit', parseInt(this.optFpsLimit.value, 10) || 0);
+      this.game.audio.ui();
+    });
+    if (this.optVoice) this.optVoice.addEventListener('change', () => {
+      this.game.setSetting('voiceName', this.optVoice.value || '');
+      this.game.audio.voice?.say('Voz en español seleccionada.', { priority: 3, rate: 1.05, pitch: 0.82 });
+      this.game.audio.ui();
+    });
+    if (this.camZoom) this.camZoom.addEventListener('input', () => {
+      const val = clamp(parseInt(this.camZoom.value, 10) / 100, 0.8, 1.3);
+      this.game.setSetting('camZoom', val);
+      if (this.camZoomVal) this.camZoomVal.textContent = `${Math.round(val * 100)}%`;
+    });
+    if (this.tutorialBtn) this.tutorialBtn.addEventListener('click', () => {
+      if (this.game.startTutorial()) this.game.audio.ui();
+    });
+    if (this.tbSkip) this.tbSkip.addEventListener('click', () => this.game.stopTutorial?.());
+    if (this.quickChat) {
+      this.quickChat.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chat]');
+        if (!btn) return;
+        const msgs = ['¡Pasala!', '¡Vamos!', '¡Buena!'];
+        this.game.net?.sendChat?.(msgs[parseInt(btn.dataset.chat, 10)] || msgs[0]);
+      });
+    }
     const bindTouchSlider = (el, label, key, min, max, def) => {
       if (!el) return;
       el.value = String(Math.round((this.game.audioSettings[key] ?? def) * 100));
@@ -721,6 +769,21 @@ export class UI {
       this.touchOpacityEl.value = String(Math.round((s.touchOpacity ?? 0.75) * 100));
       if (this.touchOpacityVal) this.touchOpacityVal.textContent = `${this.touchOpacityEl.value}%`;
     }
+    if (this.optSubtitles) this.optSubtitles.checked = s.subtitles !== false;
+    if (this.optQuality) this.optQuality.value = s.quality || 'auto';
+    if (this.optFpsLimit) this.optFpsLimit.value = String(s.fpsLimit || 0);
+    if (this.camZoom) {
+      this.camZoom.value = String(Math.round((s.camZoom ?? 1) * 100));
+      if (this.camZoomVal) this.camZoomVal.textContent = `${this.camZoom.value}%`;
+    }
+    if (this.optVoice) {
+      const voice = this.game.audio.voice;
+      const list = voice.getSpanishVoices?.() || [];
+      const cur = s.voiceName || '';
+      this.optVoice.innerHTML = '<option value="">AUTOMÁTICA (ESPAÑOL)</option>' +
+        list.map((v) => `<option value="${String(v.name).replace(/"/g, '&quot;')}">${v.name} · ${v.lang}</option>`).join('');
+      this.optVoice.value = cur;
+    }
     if (this.voiceStatus) {
       const info = this.game.audio.voice.getVoiceInfo();
       if (info.native) {
@@ -772,7 +835,7 @@ export class UI {
 
   _settingsNavables() {
     if (!this.settingsModal) return [];
-    return Array.from(this.settingsModal.querySelectorAll('input, button:not(.modal-close)'))
+    return Array.from(this.settingsModal.querySelectorAll('input, select, button:not(.modal-close)'))
       .filter((el) => !el.disabled && el.offsetParent !== null && !el.closest('.hidden'));
   }
 
@@ -833,6 +896,17 @@ export class UI {
     }
     const medals = Object.keys(r.medals || {}).length;
     this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/4 MEDALLAS`;
+    if (this.matchHistoryEl) {
+      const hist = (r.history || []).slice(0, 4);
+      this.matchHistoryEl.classList.toggle('hidden', hist.length === 0);
+      if (hist.length) {
+        const fmtRes = (h) => {
+          const res = h.winner < 0 ? 'EMPATE' : `GANA ${h.winner === 0 ? h.teams[0] : h.teams[1]}`;
+          return `ÚLTIMOS: <b>${h.teams[0]} ${h.score[0]} - ${h.score[1]} ${h.teams[1]}</b> (${res}${h.mode === 'copa' ? ' · COPA' : ''})`;
+        };
+        this.matchHistoryEl.innerHTML = hist.map(fmtRes).join('<br>');
+      }
+    }
   }
 
   refreshKeyboardHelp() {
@@ -961,7 +1035,9 @@ export class UI {
       if (this.game.net) this.game.net.hostLan(8765);
     });
     if (this.netJoinWifi) this.netJoinWifi.addEventListener('click', () => {
-      if (this.game.net) this.game.net.joinLan(this.netHostAddr ? this.netHostAddr.value : '');
+      const addr = this.netHostAddr ? this.netHostAddr.value.trim() : '';
+      try { if (addr) localStorage.setItem('tolo-last-host', addr); } catch (e) { /* noop */ }
+      if (this.game.net) this.game.net.joinLan(addr);
     });
     if (this.netHostBt) this.netHostBt.addEventListener('click', () => {
       if (this.game.net) this.game.net.hostBt();
@@ -980,6 +1056,10 @@ export class UI {
   openNet() {
     if (!this.netModal) return;
     this.netOpen = true;
+    try {
+      const last = localStorage.getItem('tolo-last-host');
+      if (last && this.netHostAddr) this.netHostAddr.value = last;
+    } catch (e) { /* noop */ }
     this.populateNetConfig();
     this.netModal.classList.remove('hidden');
     if (this.netIpInfo) {
@@ -1393,6 +1473,10 @@ export class UI {
     this.bannerTimer = 0;
     this.toastEl.classList.add('hidden');
     this.toastTimer = 0;
+    if (this.subtitleEl) this.subtitleEl.classList.add('hidden');
+    if (this.endSummary) this.endSummary.classList.add('hidden');
+    if (this.quickChat) this.quickChat.classList.add('hidden');
+    this.updateTutorial(null);
     this.renderLobby(this.game.lobbyInfo());
     this.setMuted(this.game.audio.muted);
     this.setCameraMode(this.game.rig.mode);
@@ -2004,6 +2088,20 @@ export class UI {
     this.endScore.textContent = data.penalty
       ? `${data.score[0]} - ${data.score[1]} · PENALES ${data.penalty.score[0]} - ${data.penalty.score[1]}`
       : `${data.score[0]} - ${data.score[1]}`;
+    if (this.endSummary) {
+      const ts = data.teamStats;
+      if (ts) {
+        this.endSummary.classList.remove('hidden');
+        this.endSummary.innerHTML = `
+          <div class="es-item"><b>POSESIÓN</b><span>${ts.possessionPct[0]}% - ${ts.possessionPct[1]}%</span></div>
+          <div class="es-item"><b>TIROS</b><span>${ts.shots[0]} - ${ts.shots[1]}</span></div>
+          <div class="es-item"><b>ATAJADAS</b><span>${ts.saves[0]} - ${ts.saves[1]}</span></div>
+          <div class="es-item"><b>BAJAS</b><span>${ts.kills[0]} - ${ts.kills[1]}</span></div>`;
+      } else {
+        this.endSummary.classList.add('hidden');
+        this.endSummary.innerHTML = '';
+      }
+    }
 
     const value = (s) => s.goals * 6 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
     const mvp = data.stats.length
@@ -2135,8 +2233,46 @@ export class UI {
     }
   }
 
+  showSubtitle(text) {
+    if (!this.subtitleEl || !text) return;
+    if (this.game.audioSettings && this.game.audioSettings.subtitles === false) return;
+    this.subtitleEl.textContent = text;
+    this.subtitleEl.classList.remove('hidden');
+    this.subtitleTimer = Math.min(4.2, 1.8 + String(text).length * 0.045);
+  }
+
+  updateTutorial(tut) {
+    if (!this.tutorialBox) return;
+    if (!tut) {
+      this.tutorialBox.classList.add('hidden');
+      return;
+    }
+    const steps = [
+      ['1/5 · MOVETE', 'Usá WASD / stick / joystick para correr por la cancha'],
+      ['2/5 · DISPARÁ', 'Acercate a la pelota y mantené X / DISPARO para cargar y soltar'],
+      ['3/5 · PASÁ', 'Con la pelota, tocá A / PASE para dársela a un compañero'],
+      ['4/5 · AGARRÁ UN OBJETO', 'Caminá sobre un objeto brillante para juntarlo'],
+      ['5/5 · CAMBIÁ DE JUGADOR', 'Pulsá LT / CAMBIO para cambiar de jugador en defensa'],
+    ];
+    const st = steps[Math.max(0, Math.min(steps.length - 1, tut.step))];
+    this.tutorialBox.classList.remove('hidden');
+    if (this.tbStep) this.tbStep.textContent = st[0];
+    if (this.tbDesc) this.tbDesc.textContent = st[1];
+    const pct = tut.step === 0 ? Math.min(1, (tut.move || 0) / 2.5) : 1;
+    if (this.tbBar) this.tbBar.style.width = `${((tut.step + pct) / steps.length) * 100}%`;
+  }
+
   update(dt) {
     this._pollMenuNav(dt);
+    if (this.subtitleTimer > 0) {
+      this.subtitleTimer -= dt;
+      if (this.subtitleTimer <= 0 && this.subtitleEl) this.subtitleEl.classList.add('hidden');
+    }
+    if (this.quickChat) {
+      const show = !!(this.game.net && this.game.net.connected);
+      this.quickChat.classList.toggle('hidden', !show);
+    }
+    if (this.game.tutorial) this.updateTutorial(this.game.tutorial);
     if (this.touchDevice && this.touchEl) {
       const input = this.game.input;
       const hasTouch = input.slots.some((s) => s && s.type === 'touch');

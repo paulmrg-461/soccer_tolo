@@ -76,6 +76,14 @@ export class NetManager {
 
   send(obj) { this._sendRaw(obj); }
 
+  sendChat(text) {
+    const clean = String(text || '').trim().slice(0, 60);
+    if (!clean || !this.connected) return false;
+    this.send({ type: 'chat', text: clean });
+    this.game?.ui?.toast?.(`P1: ${clean}`);
+    return true;
+  }
+
   hostLan(port = NET_PORT) {
     this._closeTransport();
     this.role = 'host';
@@ -243,11 +251,11 @@ export class NetManager {
     if (g?.netHost) {
       this._wasDisconnected = true;
       this._pausedForReconnect = true;
-      this.reconnectLeft = 20;
+      this.reconnectLeft = 15;
       if (['play', 'countdown', 'goal', 'replay'].includes(g.state)) {
         g.togglePause();
       }
-      this.setStatus('RIVAL DESCONECTADO · ESPERANDO RECONEXIÓN (20s)...');
+      this.setStatus('RIVAL DESCONECTADO · ESPERANDO RECONEXIÓN (15s)...');
       g.ui?.toast?.('RIVAL DESCONECTADO · RECONECTANDO...');
     } else {
       this.setStatus('ESPERANDO RIVAL EN WIFI...');
@@ -265,7 +273,7 @@ export class NetManager {
       return;
     }
     this._wasDisconnected = true;
-    this.reconnectLeft = 18;
+    this.reconnectLeft = 14;
     this.reconnectTimer = 0;
     this.setStatus('CONEXIÓN PERDIDA · RECONECTANDO...');
     g.ui?.toast?.('RECONECTANDO AL HOST...');
@@ -306,6 +314,11 @@ export class NetManager {
         this.ping = Math.max(0, Math.round(performance.now() - msg.t));
         this.game?.ui?.setNetPing?.(this.ping);
       }
+      return;
+    }
+    if (msg.type === 'chat') {
+      const who = this.role === 'host' ? 'P2' : 'P1';
+      this.game?.ui?.toast?.(`${who}: ${String(msg.text || '').slice(0, 60)}`);
       return;
     }
     if (this.role === 'host') {

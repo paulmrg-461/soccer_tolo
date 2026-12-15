@@ -18,6 +18,7 @@ export class CameraRig {
     this.time = 0;
     this.fovKick = 0;
     this.roll = 0;
+    this.zoom = 1;
     this._initialized = false;
     this.orbitTime = 0;
     this.lastAttack = 1;
@@ -27,6 +28,10 @@ export class CameraRig {
 
   setMode(mode) {
     this.mode = ((mode % 3) + 3) % 3;
+  }
+
+  setZoom(z) {
+    this.zoom = clamp(Number(z) || 1, 0.78, 1.35);
   }
 
   cycleMode() {
@@ -155,6 +160,16 @@ export class CameraRig {
       this._follow(dt, 2.6);
     }
 
+    if (Math.abs(this.zoom - 1) > 0.001) {
+      const dx = this.desiredPos.x - this.desiredTarget.x;
+      const dy = this.desiredPos.y - this.desiredTarget.y;
+      const dz = this.desiredPos.z - this.desiredTarget.z;
+      this.desiredPos.set(
+        this.desiredTarget.x + dx * this.zoom,
+        this.desiredTarget.y + dy * this.zoom,
+        this.desiredTarget.z + dz * this.zoom
+      );
+    }
     // no meterse abajo del piso ni fuera del mundo
     this.desiredPos.y = Math.max(2.2, this.desiredPos.y);
     this.desiredPos.x = clamp(this.desiredPos.x, -34, 34);

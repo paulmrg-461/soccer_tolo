@@ -49,6 +49,14 @@ function shadeHex(hex, factor) {
   return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
+const TUTORIAL_STEPS = [
+  { id: 'move', title: 'MOVETE', desc: 'Usá WASD / stick / joystick para correr por la cancha' },
+  { id: 'shot', title: 'DISPARÁ', desc: 'Acercate a la pelota y mantené X / DISPARO para cargar y soltar' },
+  { id: 'pass', title: 'PASÁ', desc: 'Con la pelota, tocá A / PASE para dársela a un compañero' },
+  { id: 'item', title: 'AGARRÁ UN OBJETO', desc: 'Caminá sobre un objeto brillante para juntarlo' },
+  { id: 'switch', title: 'CAMBIÁ DE JUGADOR', desc: 'Pulsá LT / CAMBIO para cambiar de jugador en defensa' },
+];
+
 const CHALLENGES = [
   { id: 'goles', title: 'GOLES AL ARCO', desc: 'Meté 3 goles con tu equipo', target: 3, timeLimit: 50, thresholds: [22, 11] },
   { id: 'dribles', title: 'AMAGUE CALLEJERO', desc: 'Superá 3 rivales con amague o carrera', target: 3, timeLimit: 55, thresholds: [22, 11] },
@@ -138,7 +146,7 @@ export class Game {
     this.audioSettings = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
-      performance: false,
+      performance: false, quality: 'auto', fpsLimit: 0, camZoom: 1, subtitles: true, voiceName: '',
       colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     this.keyRemaps = {};
@@ -153,6 +161,7 @@ export class Game {
     this.lightningTimer = rand(4, 8);
     this.gameMode = 'friendly';
     this.tournament = null;
+    this.sideTeamIds = [1, 0];
     this.loadSettings();
     this.arena?.setVenue?.(this.venue);
     this.audio?.setVenueAmbience?.(this.venue);
@@ -179,6 +188,8 @@ export class Game {
     this.penaltyResult = null;
     this.penaltyWinner = null;
     this.nurses = [];
+    this.possessionSeconds = [0, 0];
+    this.tutorial = null;
 
     this.ball = new Ball(scene);
     this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
@@ -228,6 +239,14 @@ export class Game {
       scene.add(sprite);
       return sprite;
     });
+    this.penaltyAim = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: aimTex, color: 0xffd23f, transparent: true, opacity: 0.95,
+      depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    this.penaltyAim.scale.set(1.05, 1.05, 1);
+    this.penaltyAim.visible = false;
+    this.penaltyAim.renderOrder = 6;
+    scene.add(this.penaltyAim);
     this.aimCones = SLOT_COLORS.map((color) => {
       const geo = new THREE.BufferGeometry();
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
@@ -261,7 +280,6 @@ export class Game {
       this.fartRings.push(ring);
     }
 
-    this.sideTeamIds = [1, 0];
     this.applyActiveTeams();
     this.players = [];
     this.teams = [[], []];
@@ -380,8 +398,37 @@ export class Game {
     this.arena?.updateTeamColors?.();
   }
 
+  disposePlayer(p) {
+    if (!p) return;
+    if (p._heldModel) { disposeItemModel(p._heldModel); p._heldModel = null; }
+    if (p._helmetMesh) { disposeItemModel(p._helmetMesh); p._helmetMesh = null; }
+    this.scene.remove(p.group);
+    const owned = p.group.userData?.owned;
+    if (owned) {
+      for (const g of owned.geometries) { try { g?.dispose?.(); } catch (e) { /* noop */ } }
+      for (const m of owned.materials) { try { m?.dispose?.(); } catch (e) { /* noop */ } }
+      for (const t of owned.textures) { try { t?.dispose?.(); } catch (e) { /* noop */ } }
+      owned.geometries.length = 0;
+      owned.materials.length = 0;
+      owned.textures.length = 0;
+    }
+    // Recursos propios creados por Player (anillos, barras, escudo, cartel)
+    const extras = [p.selectorRing, p.selectorArrow, p.coverShield, p.hpBar, p.stamBar, p.deadMark];
+    for (const obj of extras) {
+      if (!obj) continue;
+      try {
+        if (obj.geometry && !(owned?.geometries?.includes(obj.geometry))) obj.geometry.dispose();
+        const m = obj.material;
+        if (m) {
+          if (m.map && !(owned?.textures?.includes(m.map))) m.map.dispose?.();
+          m.dispose?.();
+        }
+      } catch (e) { /* noop */ }
+    }
+  }
+
   buildPlayers() {
-    for (const p of this.players) this.scene.remove(p.group);
+    for (const p of this.players) this.disposePlayer(p);
     this.players = [];
     this.teams = [[], []];
     this.humanEntries = [];
@@ -514,6 +561,7 @@ export class Game {
     this.ui?.refreshTeamSelects();
     this.ui?.setTeamNames();
     if (this.gameMode === 'copa') this.refreshCup(true);
+    this.saveSettings();
     this.ui?.toast(`EQUIPO ${side === 0 ? 'A' : 'B'}: ${TEAMS[side].name}`);
     this.audio.ui();
     return true;
@@ -537,7 +585,22 @@ export class Game {
       if (Array.isArray(data.customTeams)) {
         this.customTeams = [data.customTeams[0] || null, data.customTeams[1] || null];
       }
+      if (Array.isArray(data.sideTeamIds) && data.sideTeamIds.length === 2 &&
+          data.sideTeamIds.every((v) => Number.isInteger(v) && v >= 0 && v < TEAM_PRESETS.length)) {
+        this.sideTeamIds = [data.sideTeamIds[0], data.sideTeamIds[1]];
+      }
+      const t = data.tournament;
+      if (this.gameMode === 'copa' && t && Number.isInteger(t.humanSide) && Number.isInteger(t.humanPreset) &&
+          Array.isArray(t.rivals) && t.rivals.length === 3 && Number.isInteger(t.otherWinner) &&
+          (t.stage === 'semi' || t.stage === 'final') && !!(TEAM_PRESETS[t.humanPreset])) {
+        this.tournament = {
+          humanSide: t.humanSide, humanPreset: t.humanPreset, rivals: t.rivals.slice(0, 3),
+          otherWinner: t.otherWinner, stage: t.stage, done: !!t.done,
+          result: t.result || null, lastMatch: t.lastMatch || null,
+        };
+      }
       if (this.records && !this.records.medals) this.records.medals = {};
+      if (this.records && !Array.isArray(this.records.history)) this.records.history = [];
     } catch (e) { /* sin almacenamiento */ }
   }
 
@@ -552,6 +615,8 @@ export class Game {
         settings: this.audioSettings,
         keyRemaps: this.keyRemaps,
         customTeams: this.customTeams,
+        sideTeamIds: this.sideTeamIds,
+        tournament: this.tournament,
         records: this.records,
       }));
     } catch (e) { /* sin almacenamiento */ }
@@ -560,6 +625,8 @@ export class Game {
   applySettings() {
     const s = this.audioSettings;
     this.audio?.setVolumes?.(s.music, s.sfx, s.voice);
+    this.audio?.voice?.setPreferredVoice?.(s.voiceName || '');
+    if (this.rig?.setZoom) this.rig.setZoom(Number(s.camZoom) || 1);
     if (this.fx) {
       this.fx.bloodEnabled = !!s.blood;
       this.fx.particlesEnabled = !!s.particles && !s.reducedMotion;
@@ -782,7 +849,7 @@ export class Game {
     }
     const hasHumans = this.lobbyTeams.some((t) => t !== null);
     if (!hasHumans) {
-      this.tournament = null;
+      // Sin jugadores todavía: conservar la copa guardada si existe.
       this.ui?.refreshCup?.();
       return;
     }
@@ -816,6 +883,7 @@ export class Game {
       stage: 'semi', done: false, result: null, lastMatch: null,
     };
     this.syncCupTeams(reset);
+    this.saveSettings();
     this.ui?.refreshCup?.();
   }
 
@@ -876,7 +944,10 @@ export class Game {
     const counts = [0, 0];
     this.lobbyTeams.forEach((t) => { if (t !== null) counts[t]++; });
     let team;
-    if (this.gameMode === 'copa' && this.lobbyTeams.some((t) => t !== null)) {
+    const anyHuman = this.lobbyTeams.some((t) => t !== null);
+    if (this.gameMode === 'copa' && !anyHuman && this.tournament) {
+      team = this.tournament.humanSide;
+    } else if (this.gameMode === 'copa' && anyHuman) {
       const hs = this.cupHumanSide();
       if (counts[hs] < MAX_PER_TEAM) team = hs;
       else if (counts[1 - hs] < MAX_PER_TEAM) team = 1 - hs;
@@ -1219,6 +1290,12 @@ export class Game {
     tag.scale.set(1.35, 0.5, 1);
     p.group.add(tag);
     parts.tag = tag;
+    const owned = p.group.userData?.owned;
+    if (owned) {
+      if (tag.geometry) owned.geometries.push(tag.geometry);
+      owned.materials.push(tag.material);
+      if (tag.material?.map) owned.textures.push(tag.material.map);
+    }
   }
 
   // ---------------------------------------------------------
@@ -1315,6 +1392,8 @@ export class Game {
     this.penalty = null;
     this.penaltyResult = null;
     this.penaltyWinner = null;
+    this.possessionSeconds = [0, 0];
+    this.penaltyAim.visible = false;
     this.ui?.updatePenalty?.(null);
 
     for (const p of this.players) p.reset(0, 0, p.face);
@@ -1338,8 +1417,9 @@ export class Game {
       this.say(line, 'PALO GRANDE · LA CANCHA DEL PALO', 'info');
       this.audio?.voice?.say(`${line}.`, { priority: 2, rate: 1.05, pitch: 0.82 });
     }
-    if (practice) this.startChallenge(0);
+    if (practice && !this.tutorial) this.startChallenge(0);
     else { this.challenge = null; this.ui?.updateChallenge?.(null); }
+    if (this.tutorial) this.ui?.updateTutorial?.(this.tutorial);
   }
 
   kickoff(first = false) {
@@ -1640,6 +1720,7 @@ export class Game {
         result = t.result;
       }
       t.lastMatch = { score: this.score.slice(), result, stage: wasStage };
+      this.saveSettings();
       cup = {
         stage: wasStage,
         result,
@@ -1660,8 +1741,16 @@ export class Game {
         saves: p.stats.saves || 0, shots: p.stats.shots || 0,
         hp: Math.round(p.hp), dead: p.dead,
       }));
+    const poss = this.possessionSeconds || [0, 0];
+    const possTotal = poss[0] + poss[1];
+    const teamStats = {
+      possessionPct: possTotal > 1 ? [Math.round((poss[0] / possTotal) * 100), Math.round((poss[1] / possTotal) * 100)] : [50, 50],
+      shots: [0, 1].map((t) => this.players.filter((p) => p.teamId === t).reduce((a, p) => a + (p.stats.shots || 0), 0)),
+      saves: [0, 1].map((t) => this.players.filter((p) => p.teamId === t).reduce((a, p) => a + (p.stats.saves || 0), 0)),
+      kills: [0, 1].map((t) => this.players.filter((p) => p.teamId === t).reduce((a, p) => a + (p.stats.kills || 0), 0)),
+    };
     this.ui?.showEnd({
-      winner, score: this.score, stats, sudden: false, cup, penalty,
+      winner, score: this.score, stats, sudden: false, cup, penalty, teamStats,
     });
     this.penalty = null;
     this.ui?.updatePenalty?.(null);
@@ -1684,6 +1773,16 @@ export class Game {
     }
     r.goals = (r.goals || 0) + this.score[humanTeam];
     if (cup?.result === 'champion') r.cups = (r.cups || 0) + 1;
+    r.history = Array.isArray(r.history) ? r.history : [];
+    r.history.unshift({
+      teams: [TEAMS[0].short, TEAMS[1].short],
+      score: this.score.slice(),
+      winner,
+      venue: this.venue,
+      mode: cup ? 'copa' : 'amistoso',
+      ts: Date.now(),
+    });
+    if (r.history.length > 8) r.history.length = 8;
     this.saveSettings();
     this.ui?.refreshRecords?.();
   }
@@ -1710,9 +1809,12 @@ export class Game {
     this.clearBirds();
     this.audio.startMusic();
     this.clearNurses();
+    this.tutorial = null;
+    this.ui?.updateTutorial?.(null);
     this.penalty = null;
     this.penaltyResult = null;
     this.penaltyWinner = null;
+    this.penaltyAim.visible = false;
     this.ui?.updatePenalty?.(null);
     this.ui?.hideEnd();
     this.ui?.hideGoal();
@@ -2253,6 +2355,7 @@ export class Game {
 
     // reloj (en entrenamiento no corre, pero sí el desafío)
     this.playClock += dt;
+    if (this.tutorial) this.updateTutorialProgress(dt);
     if (practice) {
       this.matchTime = 0;
       this.sudden = false;
@@ -2318,7 +2421,10 @@ export class Game {
         continue;
       }
       const it = this.input.get(e.slot);
-      if (it.switchPressed && !(it.switchHeld && it.sprint)) this.switchPlayer(e.slot);
+      if (it.switchPressed && !(it.switchHeld && it.sprint)) {
+        this.switchPlayer(e.slot);
+        this.onTutorialEvent?.('switch');
+      }
     }
     this.maybeAutoControl();
 
@@ -2446,6 +2552,7 @@ export class Game {
       if (owner.teamId !== this.possessionTeam) this.possessionHold = 0;
       this.possessionHold += dt;
       this.possessionTeam = owner.teamId;
+      if (this.gameMode !== 'practice' && this.state === 'play') this.possessionSeconds[owner.teamId] += dt;
       if (this.possessionHold > 0.18) {
         this.attackDir = this.teams[owner.teamId].attack;
       }
@@ -2789,6 +2896,7 @@ export class Game {
         if (p.item || p.stunTimer > 0 || p.dead) continue;
         if (dist2(p.pos, pk.pos) < 1.0) {
           p.addItem(pk.type);
+          if (p.humanSlot >= 0) this.onTutorialEvent?.('item');
           p.itemCooldown = 0.1;
           pk.dispose(this.scene);
           this.pickups.splice(i, 1);
@@ -2964,6 +3072,7 @@ export class Game {
     this.audio.pass();
     this.camera.addTrauma(0.05);
     player.kickAnim = 0.18;
+    if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 
   longPass(player, intent = null) {
@@ -2986,6 +3095,7 @@ export class Game {
     this.audio.kick(0.8);
     this.camera.addTrauma(0.1);
     player.kickAnim = 0.22;
+    if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 
   crossBall(player) {
@@ -3009,6 +3119,7 @@ export class Game {
     this.camera.addTrauma(0.08);
     this.excitement = Math.min(1, this.excitement + 0.15);
     player.kickAnim = 0.24;
+    if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 
   clearBall(player) {
@@ -3711,6 +3822,7 @@ export class Game {
     this.audio?.crowdSwell?.(0.8);
     this.audio?.stopMusic?.();
     this.say('¡A PENALES!', 'Empate: se define desde el punto penal', 'go');
+    this.audio?.voice?.say('¡Se terminó el tiempo y nos vamos a la tanda de penales!', { priority: 2, rate: 1.06, pitch: 0.82 });
     // Los caídos reviven para poder cobrar los penales
     for (const p of this.players) {
       const x = -p.team.attack * 4.5 + (p.index - 2) * 1.1;
@@ -3750,6 +3862,7 @@ export class Game {
     pn.resultTimer = 0;
     pn.keeperTargetZ = 0;
     pn.keeperDive = false;
+    pn.keeperKickZ = 0;
     pn.resolved = false;
     pn.flightTimer = 0;
     const attack = team.attack;
@@ -3764,6 +3877,7 @@ export class Game {
       } else if (p === keeper) {
         p.place(goalX - attack * 0.72, 0, Math.atan2(-attack, 0));
         p.dead = false; p.cover = false;
+        pn.keeperKickZ = p.pos.z;
       } else {
         const z = clamp(-8 + p.index * 3.4 + (p.teamId === 0 ? -0.8 : 0.8), -9.2, 9.2);
         p.place(-p.team.attack * 4.5 + (p.index - 2) * 0.9, z, Math.atan2(p.team.attack, 0));
@@ -3842,6 +3956,7 @@ export class Game {
       pn.scored[pn.turn]++;
       pn.history[pn.turn].push('gol');
       this.say('¡GOL EN PENALES!', `${kicker?.cfg?.full || 'ALGUIEN'} · ${TEAMS[pn.turn].name}`, 'goal');
+      this.audio?.voice?.say('¡Gol en la tanda de penales!', { priority: 3, rate: 1.08, pitch: 0.88 });
       this.audio.goal?.();
       this.fx.goalConfetti(
         { x: this.teams[pn.turn].attack * (COURT.halfL - 0.8), y: 1.2, z: 0 },
@@ -3852,12 +3967,14 @@ export class Game {
     } else if (result === 'save') {
       pn.history[pn.turn].push('atajada');
       this.say(`¡ATAJÓ ${pn.keeper?.cfg?.full || 'EL ARQUERO'}!`, `PENAL PARA ${TEAMS[pn.turn].name}`, 'save');
+      this.audio?.voice?.say('¡Atajada del arquero en los penales!', { priority: 3, rate: 1.08, pitch: 0.92 });
       this.audio.hit?.('hit');
       this.audio.crowdSwell?.(0.6);
       this.rig.punchFov?.(3);
     } else {
       pn.history[pn.turn].push('afuera');
       this.say('¡AFUERA!', `${kicker?.cfg?.full || 'ALGUIEN'} la mandó a pasear`, 'info');
+      this.audio?.voice?.say('¡Afuera! Se le fue el penal.', { priority: 3, rate: 1.08, pitch: 0.8 });
       this.audio.ui?.();
       this.audio.crowdSwell?.(0.3);
     }
@@ -3926,6 +4043,7 @@ export class Game {
     const kicker = pn.kicker;
     const keeper = pn.keeper;
     const humanEntry = this.humanEntries.find((e) => e.team === turn);
+    this.updatePenaltyAim(pn, goalX, attack, humanEntry);
 
     if (pn.phase === 'ready') {
       if (humanEntry) {
@@ -3952,6 +4070,7 @@ export class Game {
       }
       if (pn.phase === 'ready') {
         for (const p of this.players) p.update(dt, this, NEUTRAL);
+        this.applyPenaltyKeeperPose(keeper, pn);
         this.ball.group.position.copy(this.ball.pos);
         this.ui?.frame(this);
         this.ui?.update(dt);
@@ -3989,6 +4108,7 @@ export class Game {
       }
       if (pn.phase === 'result') {
         for (const p of this.players) p.update(dt, this, NEUTRAL);
+        this.applyPenaltyKeeperPose(keeper, pn);
         this.ui?.frame(this);
         this.ui?.update(dt);
         return;
@@ -3997,6 +4117,7 @@ export class Game {
 
     if (pn.phase === 'result') {
       for (const p of this.players) p.update(dt, this, NEUTRAL);
+      this.applyPenaltyKeeperPose(keeper, pn);
       this.ball.update(dt, this);
       pn.resultTimer -= dt;
       if (pn.resultTimer <= 0) {
@@ -4139,6 +4260,108 @@ export class Game {
       }
     }
     this.nurses.length = 0;
+  }
+
+  // ---------------------------------------------------------
+  //  Tutorial interactivo
+  // ---------------------------------------------------------
+  startTutorial() {
+    if (this.netHost || this.netClient) return false;
+    if (this.input.touchDevice && !this.input.slots.some((s) => s && s.type === 'touch')) {
+      this.enableTouchPlayer(true);
+    }
+    if (!this.input.touchDevice && !this.input.slots[0]) {
+      this.input.slots[0] = { type: 'key', km: 0 };
+      this.onJoin(0);
+    }
+    if (this.input.joinedCount === 0) this.onJoin(0);
+    if (this.input.joinedCount === 0) return false;
+    this.gameMode = 'practice';
+    this.tutorial = { step: 0, move: 0, done: false };
+    this.ui?.refreshSettings?.();
+    this.startMatch();
+    this.audio.unlock();
+    this.audio.ui();
+    return true;
+  }
+
+  stopTutorial() {
+    if (!this.tutorial) return;
+    this.tutorial = null;
+    this.ui?.updateTutorial?.(null);
+    this.ui?.toast('TUTORIAL SALTADO · SEGUÍ JUGANDO LIBRE');
+    this.audio.ui();
+  }
+
+  advanceTutorial() {
+    const tut = this.tutorial;
+    if (!tut || tut.done) return;
+    tut.step++;
+    tut.move = 0;
+    if (tut.step >= TUTORIAL_STEPS.length) {
+      tut.done = true;
+      this.tutorial = null;
+      this.ui?.updateTutorial?.(null);
+      this.ui?.showBanner('¡TUTORIAL COMPLETADO!', 'Ya sabés moverte, disparar, pasar, usar objetos y cambiar de jugador', 'goal');
+      this.audio.crowdSwell(0.8);
+      this.audio.whistle(true);
+      this.audio.voice?.say('¡Tutorial completado! Ahora a jugar callejero.', { priority: 2, rate: 1.05, pitch: 0.82 });
+      this.ui?.refreshRecords?.();
+      return;
+    }
+    const st = TUTORIAL_STEPS[tut.step];
+    this.ui?.toast(`TUTORIAL ${tut.step + 1}/${TUTORIAL_STEPS.length} · ${st.title}`);
+    this.ui?.updateTutorial?.(tut);
+    this.audio.ui();
+  }
+
+  onTutorialEvent(type) {
+    const tut = this.tutorial;
+    if (!tut || tut.done) return;
+    const step = TUTORIAL_STEPS[tut.step];
+    if (!step || step.id !== type) return;
+    this.advanceTutorial();
+  }
+
+  updateTutorialProgress(dt) {
+    const tut = this.tutorial;
+    if (!tut || tut.done || tut.step !== 0) return;
+    const hp = this.humanEntries[0]?.player;
+    if (!hp || hp.dead) return;
+    if (Math.hypot(hp.vel.x, hp.vel.z) > 0.8) {
+      tut.move += dt;
+      if (tut.move >= 2.5) this.advanceTutorial();
+    }
+  }
+
+  // ---------------------------------------------------------
+  //  Penalty aim marker + keeper dive pose
+  // ---------------------------------------------------------
+  updatePenaltyAim(pn, goalX, attack, humanEntry) {
+    const sprite = this.penaltyAim;
+    if (!sprite) return;
+    if (!pn || !humanEntry || !['ready', 'flight'].includes(pn.phase)) {
+      sprite.visible = false;
+      return;
+    }
+    const targetZ = clamp(pn.aim * (COURT.goalW - 0.45), -COURT.goalW + 0.3, COURT.goalW - 0.3);
+    sprite.visible = true;
+    sprite.position.set(goalX - attack * 0.08, 1.25, targetZ);
+    const pulse = 1 + Math.sin(this.time * 9) * 0.06;
+    sprite.scale.setScalar(1.05 * pulse);
+    sprite.material.opacity = pn.phase === 'flight' ? 0.35 : 0.92;
+  }
+
+  applyPenaltyKeeperPose(keeper, pn) {
+    if (!keeper || !pn) return;
+    const parts = keeper.group?.userData?.parts;
+    if (!parts?.bodyGroup) return;
+    const dive = pn.phase === 'ready' ? 0 : (pn.phase === 'flight' ? clamp(pn.flightTimer / 0.34, 0, 1) : 1);
+    if (dive <= 0) return;
+    const dir = Math.sign(pn.keeperTargetZ - (pn.keeperKickZ ?? 0)) || (pn.keeperTargetZ >= 0 ? 1 : -1);
+    parts.bodyGroup.rotation.z = -dir * dive * 1.12;
+    parts.bodyGroup.position.x = dir * dive * 0.34;
+    parts.bodyGroup.position.y = -dive * 0.26;
   }
 
   handleGlobalKey(e) {

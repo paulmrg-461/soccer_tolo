@@ -208,6 +208,8 @@ export class Commentator {
     this._voicePolls = 0;
     this.voiceCount = 0;
     this.hasSpanishVoice = false;
+    this.preferredVoice = '';
+    this.onSay = null;
     this._ttsFailures = 0;
     this.meSpeak = null;
     this.meSpeakReady = false;
@@ -271,8 +273,46 @@ export class Commentator {
       return score;
     };
     spanish.sort((a, b) => rank(b) - rank(a));
-    this.voice = spanish[0];
+    const pref = this.preferredVoice ? spanish.find((v) => v.name === this.preferredVoice) : null;
+    this.voice = pref || spanish[0];
     this.hasSpanishVoice = true;
+  }
+
+  _spanishVoices() {
+    if (!this.web) return [];
+    let voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { return []; }
+    const norm = (v) => String(v || '').toLowerCase().replace(/_/g, '-');
+    const rank = (v) => {
+      const lang = norm(v.lang);
+      const name = norm(v.name);
+      let sc = 0;
+      if (/^es-(mx|us|419)([-]|$)/.test(lang)) sc += 100;
+      else if (/^es-(co|ar|cl|pe|ve|ec|gt|cr|pa|do|pr|uy|py|bo|ni|sv|hn)([-]|$)/.test(lang)) sc += 85;
+      else if (/^es([-]|$)/.test(lang)) sc += 60;
+      if (/(jorge|diego|raul|raúl|pablo|miguel|carlos|enrique|jesus|jesús|hombre|male)/.test(name)) sc += 30;
+      if (/(natural|neural)/.test(name)) sc += 8;
+      return sc;
+    };
+    return voices
+      .filter((v) => /^es([-]|$)/.test(norm(v.lang)) || /(spanish|español|espanol|castellano)/.test(norm(v.name)))
+      .sort((a, b) => rank(b) - rank(a));
+  }
+
+  getSpanishVoices() {
+    return this._spanishVoices().map((v) => ({ name: v.name, lang: v.lang || 'es' }));
+  }
+
+  setPreferredVoice(name) {
+    this.preferredVoice = String(name || '');
+    if (this.web) {
+      this._loadVoices();
+      if (this.preferredVoice && this.voice && this.voice.name !== this.preferredVoice) {
+        const match = this._spanishVoices().find((v) => v.name === this.preferredVoice);
+        if (match) this.voice = match;
+      }
+    }
+    return true;
   }
 
   _initMeSpeak() {
@@ -392,6 +432,9 @@ export class Commentator {
   say(text, opts = {}) {
     if (this.muted || !text) return false;
     if (this.web && !this.native && !this.hasSpanishVoice) this._loadVoices();
+    if (typeof this.onSay === 'function') {
+      try { this.onSay(text); } catch (e) { /* noop */ }
+    }
     const {
       priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
     } = opts;

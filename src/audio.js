@@ -28,6 +28,7 @@ export class GameAudio {
     this.volMusic = 0.7;
     this.volSfx = 0.85;
     this.volVoice = 0.95;
+    this._ducked = false;
     this.voice = new Commentator();
   }
 
@@ -82,7 +83,7 @@ export class GameAudio {
     this.volSfx = clamp(Number(sfx) || 0, 0, 1);
     this.volVoice = clamp(Number(voice) || 0, 0, 1);
     if (this.sfxBus) this.sfxBus.gain.value = 0.9 * this.volSfx;
-    if (this.musicBus) this.musicBus.gain.value = 0.32 * this.volMusic;
+    if (this.musicBus) this.musicBus.gain.value = (this._ducked ? 0.17 : 0.32) * this.volMusic;
     if (this.voice && this.voice.setVolume) this.voice.setVolume(this.volVoice);
   }
 
@@ -510,6 +511,14 @@ export class GameAudio {
 
   update(dt, active) {
     if (!this.ready) return;
+    // Bajar un poco la música mientras habla el comentarista.
+    const duck = !!(this.voice && this.voice.speaking && !this.muted);
+    if (duck !== this._ducked) {
+      this._ducked = duck;
+      if (this.musicBus) {
+        this.musicBus.gain.setTargetAtTime((duck ? 0.17 : 0.32) * this.volMusic, this.ctx.currentTime, 0.08);
+      }
+    }
     this.excitement = damp(this.excitement, this.targetExcitement, 1.8, dt);
     this.targetExcitement = Math.max(0, this.targetExcitement - dt * 0.22);
     if (this._crowdGain) {

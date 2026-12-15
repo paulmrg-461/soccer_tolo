@@ -753,7 +753,21 @@ export function makeCharacter(cfg, teamId, opts = {}) {
   group.userData.isGK = isGK;
   group.userData.cfg = cfg;
   group.userData.runPhase = rand(0, TAU);
+  group.userData.owned = collectOwnedResources(group);
   return group;
+}
+
+function collectOwnedResources(root, sharedGeos = null, sharedMats = null, sharedTexs = null) {
+  const geos = new Set(), mats = new Set(), texs = new Set();
+  root.traverse((o) => {
+    if (o.geometry && !(sharedGeos && sharedGeos.has(o.geometry))) geos.add(o.geometry);
+    const list = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const m of list) {
+      if (!(sharedMats && sharedMats.has(m))) mats.add(m);
+      if (m.map && !(sharedTexs && sharedTexs.has(m.map))) texs.add(m.map);
+    }
+  });
+  return { geometries: [...geos], materials: [...mats], textures: [...texs] };
 }
 
 export function makeNameTag(text, color = '#ffffff') {

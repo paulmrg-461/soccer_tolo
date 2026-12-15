@@ -22,7 +22,10 @@ WINDOWS (APP NATIVA INSTALABLE)
   y resolucion) y se recupera si se cuelga.
 - La voz del comentarista usa el speech en espanol de Windows. Si Windows
   solo entrega voces en ingles, usa automaticamente la voz interna en
-  espanol (es-LA) para no leer espanol con acento ingles.
+  espanol (es-LA) para no leer espanol con acento ingles. En Ajustes podes
+  elegir la voz espanola, activar subtitulos y ver GPU/FPS/memoria.
+- En Ajustes tambien hay calidad grafica (Auto/Alto/Medio/Bajo), limite de
+  FPS (30/60/120) y zoom de camara.
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
   Configuración > Aplicaciones.
 
@@ -70,8 +73,10 @@ JUGAR EN RED EN ANDROID (WIFI O BLUETOOTH)
   y elige el dispositivo del host.
 - Es red local (misma WiFi o Bluetooth), no internet entre redes distintas.
 - En Android 12+ acepta el permiso de Bluetooth al abrir la app.
+- Mensajes rapidos en red: botones tactiles 1/2/3 (o teclas 1/2/3);
+  se recuerda la ultima IP del host.
 - Las repeticiones compartidas se guardan en Movies/TOLO CALLEJERO 3D.
-- Si se corta la conexion se pausa y se reconecta solo por ~18s;
+- Si se corta la conexion se pausa y se reconecta solo por ~14-15s;
   si no vuelve, ambos vuelven al menu.
 
 CÓMO JUGAR EN WINDOWS SIN INSTALAR (ALTERNATIVA)
@@ -109,10 +114,14 @@ JUGADORES
   ataja y los caidos vuelven solos a los 2.2 segundos. Tiene desafios con
   medallas Bronce/Plata/Oro: Goles al arco, Amague callejero, Guerra de
   objetos y Ahuienta a Trosky. El panel muestra tiempo, progreso y medalla.
+- TUTORIAL interactivo desde el menu: 5 pasos (moverte, disparar, pasar,
+  agarrar objeto y cambiar de jugador) con barra de progreso y boton saltar.
+- Al terminar el partido ves posesion, tiros, atajadas y bajas de cada
+  equipo; el menu guarda los ultimos resultados y la Copa en curso.
 - PENALES: solo si el partido termina empatado. Se cobran 5 tiros por
   equipo (y muerte subita si sigue empatado); los caidos reviven al
-  instante para cobrar. El panel muestra turno, marcador de tiros y barra
-  de potencia al cargar el disparo. Si no hay empate, termina normal.
+  instante para cobrar. El arquero se estira, hay mira del palo elegido,
+  barra de potencia y comentarios propios; si no hay empate, termina normal.
 - Los caidos muestran en su tarjeta cuanto falta para que llegue la
   enfermera (o "ENFERMERA EN CAMINO..." cuando ya viene).
 - ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con

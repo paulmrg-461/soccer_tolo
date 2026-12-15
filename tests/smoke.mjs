@@ -257,6 +257,23 @@ const perfMode = await p.evaluate(() => {
   return { on, off };
 });
 check('modo rendimiento baja resolución y sombras', perfMode.on.perf && perfMode.on.pr < 1 && perfMode.on.shadows === false && !perfMode.off.perf && perfMode.off.pr === 1, JSON.stringify(perfMode));
+const moreSettings = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  const setSel = (id, val) => { const el = document.getElementById(id); el.value = val; el.dispatchEvent(new Event('change', { bubbles: true })); };
+  const setRange = (id, val) => { const el = document.getElementById(id); el.value = String(val); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  setSel('optQuality', 'bajo');
+  const bajo = { q: game.audioSettings.quality, pr: T.renderer.getPixelRatio(), shadows: T.renderer.shadowMap.enabled };
+  setSel('optFpsLimit', '30');
+  const fpsLimit = game.audioSettings.fpsLimit;
+  setRange('camZoom', 120);
+  const camZoom = { z: game.audioSettings.camZoom, rig: T.rig.zoom, grad: document.getElementById('camZoomVal').textContent };
+  const sub = document.getElementById('subtitle');
+  T.ui.showSubtitle('Prueba de subtítulo');
+  const subtitle = { text: sub.textContent, visible: !sub.classList.contains('hidden') };
+  setSel('optQuality', 'auto'); setSel('optFpsLimit', '0'); setRange('camZoom', 100);
+  return { bajo, fpsLimit, camZoom, subtitle, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles') };
+});
+check('perfiles de calidad, límite FPS, zoom y subtítulos', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.optVoice && moreSettings.optSubtitles, JSON.stringify(moreSettings));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
 await p.evaluate(() => { document.getElementById('remapDone').click(); document.getElementById('settingsDone').click(); });
 const rec = await p.evaluate(() => {
@@ -267,9 +284,16 @@ const rec = await p.evaluate(() => {
   const humanTeam = game.humanEntries[0].team;
   game.score = humanTeam === 0 ? [3, 1] : [1, 3];
   game.endMatch();
-  return { records: { ...game.records }, text: document.getElementById('records').textContent };
+  return {
+    records: { ...game.records },
+    text: document.getElementById('records').textContent,
+    history: game.records.history?.length || 0,
+    summary: document.getElementById('endSummary').innerHTML,
+    summaryVisible: !document.getElementById('endSummary').classList.contains('hidden'),
+  };
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
+check('resumen final con posesión/tiros y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS'), rec.summary.slice(0, 90));
 const edit = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   game.toMenu();
@@ -297,6 +321,56 @@ const edit = await p.evaluate(() => {
   return out;
 });
 check('editor de equipo aplica color/escudo/nombre', edit.name === 'LOS TOLOS' && edit.shirt === '#00ff88' && edit.crest === 'star' && edit.matchName === 'LOS TOLOS' && edit.preview && edit.reset === 'ROJOS ABERICANOS');
+const owned = await p.evaluate(() => {
+  const g = window.__TOLO__.game;
+  const old = g.players[0];
+  const ref = old.group.userData.owned;
+  const had = ref ? ref.geometries.length : 0;
+  g.buildPlayers();
+  g.assignHumans();
+  g.placeMenuFormation();
+  return { had, after: ref ? ref.geometries.length : -1 };
+});
+check('libera recursos al reconstruir jugadores', owned.had > 0 && owned.after === 0, JSON.stringify(owned));
+const cupSave = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('copa', false);
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0);
+  game.setGameMode('copa', true);
+  game.saveSettings();
+  const raw = JSON.parse(localStorage.getItem('tolo-settings') || '{}');
+  const out = {
+    saved: !!(raw.tournament && Array.isArray(raw.tournament.rivals) && raw.tournament.rivals.length === 3),
+    stage: raw.tournament?.stage,
+    sideSaved: Array.isArray(raw.sideTeamIds) && raw.sideTeamIds.length === 2,
+    lastHost: (() => { try { localStorage.setItem('tolo-last-host', '192.168.0.5:8765'); return localStorage.getItem('tolo-last-host'); } catch (e) { return null; } })(),
+  };
+  game.setGameMode('friendly', false);
+  game.toMenu();
+  return out;
+});
+check('copa y lado guardados en almacenamiento', cupSave.saved && cupSave.sideSaved && ['semi', 'final'].includes(cupSave.stage) && cupSave.lastHost === '192.168.0.5:8765', JSON.stringify(cupSave));
+const tut = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  const started = game.startTutorial();
+  const box = document.getElementById('tutorialBox');
+  const vis = !box.classList.contains('hidden');
+  const step1 = document.getElementById('tbStep').textContent;
+  game.advanceTutorial(); // pasa de MOVETE a DISPARÁ
+  const step2 = document.getElementById('tbStep').textContent;
+  game.onTutorialEvent('shot');
+  game.onTutorialEvent('pass');
+  game.onTutorialEvent('item');
+  game.onTutorialEvent('switch');
+  const done = game.tutorial === null;
+  const banner = document.getElementById('bannerText').textContent;
+  const hiddenAfter = box.classList.contains('hidden');
+  game.toMenu();
+  return { started, vis, step1, step2, done, banner, hiddenAfter };
+});
+check('tutorial interactivo de 5 pasos', tut.started && tut.vis && tut.step1.includes('MOVETE') && tut.step2.includes('DISPARÁ') && tut.done && tut.banner.includes('TUTORIAL COMPLETADO') && tut.hiddenAfter, JSON.stringify(tut));
 
 // 5b) Enfermera revive caídos tras 1 min y penales solo si quedan empatados
 const pen = await p.evaluate(() => {
@@ -390,6 +464,10 @@ const netState = await host.evaluate(() => {
   return { state: g.state, netHost: g.netHost, remoteSlot: g.humanEntries.some((e) => e.slot === 1), venue: g.venue };
 }).then(async (h) => ({ host: h, client: await client.evaluate(() => ({ state: window.__TOLO__.game.state, netClient: window.__TOLO__.game.netClient, venue: window.__TOLO__.game.venue })) }));
 check('conexión red local host/invitado', connected);
+await host.evaluate(() => window.__TOLO__.net.sendChat('¡Vaya!'));
+await sleep(150);
+const chatToast = await client.evaluate(() => document.getElementById('toast').textContent);
+check('chat rápido en red', chatToast.includes('P1: ¡Vaya!'), chatToast);
 check('partida en red sincronizada', netState.host.state === 'play' && netState.client.state === 'play' && netState.host.netHost && netState.client.netClient && netState.client.venue === 'palogrande');
 const netCfg = await host.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, ping: window.__TOLO__.net.ping, tag: document.getElementById('netTag').textContent }))
   .then(async (h) => ({ host: h, client: await client.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, weather: window.__TOLO__.game.weatherMode })) }));

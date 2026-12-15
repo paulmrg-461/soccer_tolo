@@ -743,6 +743,34 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     group.userData.isGK = isGK;
     group.userData.cfg = cfg;
     group.userData.runPhase = Math.random() * Math.PI * 2;
+    // Recursos propios del jugador (geometrías únicas, materiales clonados y
+    // texturas de decals/tag). Las geometrías base y texturas del GLB son
+    // compartidas y NO se deben disponer al reconstruir jugadores.
+    const sharedGeos = new Set();
+    const sharedTexs = new Set();
+    const template = ASSETS.templates[gender];
+    if (template) {
+      template.traverse((o) => {
+        if (o.geometry) sharedGeos.add(o.geometry);
+        const list = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+        for (const m of list) if (m.map) sharedTexs.add(m.map);
+      });
+    }
+    const morphSet = ASSETS.morphs[gender]?.[bodyType];
+    if (morphSet) {
+      if (morphSet.bodyGeo) sharedGeos.add(morphSet.bodyGeo);
+      for (const kg of Object.values(morphSet.kitGeos || {})) sharedGeos.add(kg);
+    }
+    const geos = new Set(), mats = new Set(), texs = new Set();
+    group.traverse((o) => {
+      if (o.geometry && !sharedGeos.has(o.geometry)) geos.add(o.geometry);
+      const list = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (const m of list) {
+        mats.add(m);
+        if (m.map && !sharedTexs.has(m.map)) texs.add(m.map);
+      }
+    });
+    group.userData.owned = { geometries: [...geos], materials: [...mats], textures: [...texs] };
     return group;
   } catch (e) {
     console.warn('No se pudo construir el personaje 3D:', e);

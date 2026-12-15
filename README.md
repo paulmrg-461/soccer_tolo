@@ -19,11 +19,13 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Editor de equipos**: desde **EQUIPOS Y ALINEACIONES → EDITOR DE EQUIPO** podés cambiar nombre, nombre corto, color principal, color de acento y escudo (pelota, estrella, rayo, calavera, fuego, corona, corazón) para el Equipo A y el B. Se guarda en el dispositivo y se aplica a camisetas, escudos, HUD y cancha.
 - **Récords locales**: partidos jugados, victorias, goles, mejor racha, copas ganadas y medallas de entrenamiento se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes.
 - **Repeticiones grabables y compartibles**: cada repetición de gol se graba automáticamente como video WebM desde el canvas; con **COMPARTIR GOL** (pausa o final) se comparte con el menú de Android o se descarga en PC/Linux/navegador.
+- **Tutorial interactivo**: botón **TUTORIAL** en el menú; enseña en 5 pasos moverte, disparar, pasar, agarrar un objeto y cambiar de jugador, con barra de progreso y opción de saltarlo.
+- **Resumen y historial**: al terminar se muestra posesión, tiros, atajadas y bajas de cada equipo; el menú guarda los últimos 4 resultados. La **Copa del Barrio** también se guarda y continúa al volver a abrir el juego.
 - **8 estadios de barrio**: elegí en el menú **ESTADIO** entre **MercaYork** (rascacielos, taxis y deli 24h), **PopaYork** (ciudad blanca, iglesia y pan de bono), **Caucanistan** (montañas y casas de colores), **Guatarilla** (fiestas de mi pueblo), **Tuquerres** (tierra de volcanes y nevado), **Pichinguillo** (casas de madera junto al río, palmas y pescao frito), **El Chochal** (finca, guadua, vacas y colinas verdes) y **Palo Grande** (el árbol y el palo gigante, la cancha del palo). Cada lugar tiene su propia cancha, mural, carteles, fondo 3D, sonidos de ambiente y nombre en el marcador; el estadio elegido se guarda y aparece en el HUD. En **Palo Grande** el comentarista dice **“A [jugador] le gusta jugar en el Palo Grande”**.
 - **Copa del Barrio**: torneo de 4 equipos con semifinal y final. El cuadro se sortea entre los otros equipos, se juega con tu equipo y el rival de cada ronda se muestra en el menú. Si ganás la semi pasás a la final; si ganás la final levantás la copa. Podés reintentar o jugar una copa nueva al terminar.
 - **Clima dinámico**: noche de estadio, **atardecer** con cielo cálido, **lluvia** con gotas animadas y cancha mojada con brillo, o **Auto** para que el clima cambie en cada partido.
 - **Tormenta eléctrica**: cuando llueve caen **rayos y truenos**. El rayo le pega a un jugador al azar, lo deja **electrocutado** con arcos eléctricos, chispas y tembleque, le baja vida (**18 a 28 de daño**) y puede mandarlo al piso. El comentarista suelta **“¡Ay, mira ese rempalago!”**, **“¡Le cayó un rempalago a [jugador] y lo dejó achichorronado!”**, **“¡Pobre [jugador], le cayó un rayo en las polainas!”** o **“¡Al [jugador] le cayó un rempalago en el ortencio!”**.
-- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; interruptores para sangre, partículas/humo, sacudida de cámara, **asistencia de tiro**, **ahorro de batería**, **mostrar FPS**, **modo rendimiento** (sin bloom/sombras y menor resolución para PCs modestas), **vibración**, **alto contraste (daltonismo)** y **reducir movimiento**; **tamaño y opacidad de controles táctiles**, **modo zurdo**; **remapeo de teclas P1–P4**; botón **PROBAR SONIDO** y borrar récords. Se guardan y también se abren desde la pausa. La pantalla de carga inicial muestra el progreso de precarga de modelos.
+- **Ajustes de audio y accesibilidad**: volumen independiente de música, efectos y voz; **selector de voz en español**, **subtítulos del comentarista**, interruptores para sangre, partículas/humo, sacudida de cámara, **asistencia de tiro**, **ahorro de batería**, **mostrar FPS**, **modo rendimiento**, **calidad gráfica Auto/Alto/Medio/Bajo**, **límite de FPS (30/60/120)**, **zoom de cámara**, **vibración**, **alto contraste (daltonismo)** y **reducir movimiento**; **tamaño y opacidad de controles táctiles**, **modo zurdo**; **remapeo de teclas P1–P4**; botón **PROBAR SONIDO** y borrar récords. En Ajustes se muestran la GPU activa y el rendimiento en vivo (FPS, memoria JS y draw calls). Se guardan y también se abren desde la pausa. La pantalla de carga inicial muestra el progreso de precarga de modelos.
 
 ![Ajustes de audio y accesibilidad](capturas/ajustes.png)
 
@@ -39,8 +41,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
-- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar los penales, con panel en el HUD, marcador de tiros, barra de potencia de disparo y resultado final. Si no hay empate, el partido termina normal.
-- **Optimización de rendimiento**: se reutilizan vectores temporales en el bucle de juego, se omiten actualizaciones de partículas/texturas cuando no cambiaron, la hinchada se anima a 30 Hz cuando está tranquila y se reducen subidas de buffers; la tarjeta de un caído muestra la cuenta regresiva de la enfermera.
+- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar; arquero con **estirada animada**, **mira del palo elegido**, panel en el HUD, marcador de tiros, barra de potencia y comentarios de voz propios. Si no hay empate, el partido termina normal.
+- **Optimización de rendimiento**: se liberan geometrías/materiales/texturas propias al reconstruir jugadores (cambios de equipo/copa), se reutilizan vectores temporales, se omiten actualizaciones de partículas/texturas cuando no cambiaron, la hinchada se anima a 30 Hz cuando está tranquila, se reducen subidas de buffers y se ofrecen perfiles de calidad, límite de FPS y diagnóstico en vivo. La tarjeta de un caído muestra la cuenta regresiva de la enfermera.
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
@@ -188,7 +190,7 @@ Desde el menú **JUGAR EN RED** dos celulares Android pueden jugar un partido en
 - **Ping en pantalla**: arriba a la derecha se muestra `RED · XX ms` mientras estás conectado.
 - **Reconexión automática**: si se corta la conexión, la partida se pausa y el invitado reintenta conectarse durante ~18 s; si vuelve, se reanuda donde estaba. Si no vuelve, ambos vuelven al menú.
 - En Android 12+ aceptá el permiso de **Bluetooth** al abrir la app.
-- En navegador/escritorio el botón de red funciona en **modo demo local** entre pestañas del mismo equipo para probar la interfaz; la red real WiFi/Bluetooth usa el puente nativo del APK (`AndroidNet`).
+- En navegador/escritorio el botón de red funciona en **modo demo local** entre pestañas del mismo equipo para probar la interfaz; la red real WiFi/Bluetooth usa el puente nativo del APK (`AndroidNet`). En partida hay **mensajes rápidos** (botones táctiles o teclas 1/2/3) y se recuerda la última IP del host.
 
 ### APK para Android (instalación directa)
 
@@ -405,7 +407,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 36 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 42 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

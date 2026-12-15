@@ -2429,3 +2429,109 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   .pp-turn { font-size: 11px; }
   .pp-hint { font-size: 10px; }
 }
+
+/* ================= SUBTÍTULOS DEL COMENTARISTA ================= */
+.subtitle {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  max-width: min(86vw, 760px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(5, 8, 14, 0.84);
+  border: 1px solid rgba(255, 210, 63, 0.28);
+  color: #fff7d6;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 48;
+}
+.subtitle.hidden { display: none; }
+@media (max-width: 720px) {
+  .subtitle { bottom: 146px; font-size: 12px; padding: 6px 10px; }
+}
+
+/* ================= TUTORIAL INTERACTIVO ================= */
+.tutorial-box {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  transform: translateX(-50%);
+  width: min(92vw, 500px);
+  padding: 12px 16px 11px;
+  border-radius: 16px;
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  background: linear-gradient(180deg, rgba(7, 10, 19, 0.93), rgba(10, 15, 29, 0.9));
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  color: #f4f2ea;
+  text-align: center;
+  z-index: 26;
+}
+.tutorial-box.hidden { display: none; }
+.tb-title { font-size: 11px; letter-spacing: 0.28em; font-weight: 900; color: #38e8ff; }
+.tb-step { margin-top: 2px; font-size: 18px; font-weight: 900; }
+.tb-desc { margin-top: 3px; font-size: 12px; opacity: 0.86; line-height: 1.35; }
+.tb-bar {
+  height: 6px;
+  margin: 8px auto 7px;
+  width: min(100%, 280px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.tb-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: #38e8ff; transition: width 0.2s; }
+
+/* ================= CHAT RÁPIDO EN RED ================= */
+.quick-chat {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 27;
+}
+.quick-chat.hidden { display: none; }
+.quick-chat button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(7, 10, 19, 0.84);
+  color: #f4f2ea;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.quick-chat button:hover { border-color: #ffd23f; color: #ffd23f; }
+
+/* ================= RESUMEN FINAL E HISTORIAL ================= */
+.end-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.end-summary.hidden { display: none; }
+.es-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  text-align: center;
+}
+.es-item b { font-size: 10px; letter-spacing: 0.12em; opacity: 0.72; }
+.es-item span { font-size: 15px; font-weight: 900; color: #ffd23f; }
+.history-line { margin-top: 4px; font-size: 11px; line-height: 1.55; opacity: 0.88; }
+.history-line.hidden { display: none; }
+@media (max-width: 720px) {
+  .tutorial-box { top: 64px; padding: 9px 12px; }
+  .end-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

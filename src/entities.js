@@ -882,6 +882,7 @@ export class Player {
     this.kickAnim = 0.26;
     this.lastKickAt = game.time;
     this.stats.shots = (this.stats.shots || 0) + 1;
+    if (this.humanSlot >= 0) game.onTutorialEvent?.('shot');
   }
 
   doHeader(game, intent = null) {
@@ -918,6 +919,7 @@ export class Player {
     this.kickAnim = 0.3;
     this.lastKickAt = game.time;
     this.stats.shots = (this.stats.shots || 0) + 1;
+    if (this.humanSlot >= 0) game.onTutorialEvent?.('shot');
   }
 
   doPass(game, intent = null) {

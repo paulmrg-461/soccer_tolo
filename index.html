@@ -62,6 +62,18 @@
       <div id="venueTag">ESTADIO: MERCA YORK</div>
       <div id="fpsTag" class="hidden">60 FPS</div>
       <div id="netTag" class="hidden">RED · -- ms</div>
+      <div id="quickChat" class="quick-chat hidden">
+        <button type="button" data-chat="0">1 ¡PASALA!</button>
+        <button type="button" data-chat="1">2 ¡VAMOS!</button>
+        <button type="button" data-chat="2">3 ¡BUENA!</button>
+      </div>
+      <div id="tutorialBox" class="tutorial-box hidden">
+        <div class="tb-title">TUTORIAL INTERACTIVO</div>
+        <div id="tbStep" class="tb-step">1/5 · MOVETE</div>
+        <div id="tbDesc" class="tb-desc">Usá WASD / stick / joystick para correr por la cancha</div>
+        <div class="tb-bar"><i id="tbBar"></i></div>
+        <button type="button" id="tbSkip" class="ch-next">SALTAR TUTORIAL ▶</button>
+      </div>
       <div id="challenge" class="challenge hidden">
         <div class="ch-head"><span id="chTitle">DESAFÍO</span><span id="chTime">50s</span></div>
         <div id="chDesc" class="ch-desc"></div>
@@ -114,6 +126,7 @@
 
     <div id="replayTag" class="hidden"><span class="rec-dot"></span> REPETICIÓN <small>CÁMARA LENTA · X SALTAR</small></div>
     <div id="toast" class="hidden"></div>
+    <div id="subtitle" class="subtitle hidden"></div>
     <div id="flash"></div>
     <div id="confetti"></div>
 
@@ -146,6 +159,7 @@
             <div class="mini-row">
               <button type="button" id="teamsBtn" class="mini-btn">EQUIPOS Y ALINEACIONES</button>
               <button type="button" id="helpBtn" class="mini-btn">CÓMO JUGAR</button>
+              <button type="button" id="tutorialBtn" class="mini-btn">TUTORIAL</button>
               <button type="button" id="netBtn" class="mini-btn">JUGAR EN RED</button>
               <button type="button" id="settingsBtn" class="mini-btn">AJUSTES</button>
             </div>
@@ -200,6 +214,7 @@
             </div>
             <div id="cupInfo" class="cup-info hidden"></div>
             <div id="records" class="records"></div>
+            <div id="matchHistory" class="records history-line"></div>
 
             <div class="lobby-note">
               Hacé <b>clic en un cartel LIBRE</b> o pulsá <b>tu botón de tiro</b> para entrar
@@ -279,12 +294,31 @@
           <label class="setting-slider"><span>EFECTOS</span><input type="range" id="volSfx" min="0" max="100" value="85"><b id="volSfxVal">85%</b></label>
           <label class="setting-slider"><span>VOZ</span><input type="range" id="volVoice" min="0" max="100" value="95"><b id="volVoiceVal">95%</b></label>
         </div>
+        <div class="settings-rows">
+          <label class="setting-slider"><span>VOZ ESPAÑOL</span><select id="optVoice"><option value="">AUTOMÁTICA (ESPAÑOL)</option></select></label>
+        </div>
         <div class="settings-toggles">
+          <label><input type="checkbox" id="optSubtitles" checked><span>SUBTÍTULOS DEL COMENTARISTA</span></label>
           <label><input type="checkbox" id="optBlood" checked><span>SANGRE</span></label>
           <label><input type="checkbox" id="optParticles" checked><span>PARTÍCULAS Y HUMO</span></label>
           <label><input type="checkbox" id="optShake" checked><span>SACUDIDA DE CÁMARA</span></label>
         </div>
         <div class="settings-section-title">JUEGO Y ANDROID</div>
+        <div class="settings-rows">
+          <label class="setting-slider"><span>CALIDAD GRÁFICA</span><select id="optQuality">
+            <option value="auto">AUTO (ADAPTATIVA)</option>
+            <option value="alto">ALTO</option>
+            <option value="medio">MEDIO</option>
+            <option value="bajo">BAJO</option>
+          </select></label>
+          <label class="setting-slider"><span>LÍMITE DE FPS</span><select id="optFpsLimit">
+            <option value="0">SIN LÍMITE</option>
+            <option value="30">30 FPS</option>
+            <option value="60">60 FPS</option>
+            <option value="120">120 FPS</option>
+          </select></label>
+          <label class="setting-slider"><span>ZOOM CÁMARA</span><input type="range" id="camZoom" min="80" max="130" value="100"><b id="camZoomVal">100%</b></label>
+        </div>
         <div class="settings-toggles">
           <label><input type="checkbox" id="optAimAssist"><span>ASISTENCIA DE TIRO</span></label>
           <label><input type="checkbox" id="optBattery"><span>AHORRO DE BATERÍA</span></label>
@@ -308,6 +342,7 @@
         </div>
         <div id="voiceStatus" class="voice-status"></div>
         <div id="gpuStatus" class="voice-status"></div>
+        <div id="perfStatus" class="voice-status"></div>
         <div class="test-sound-row">
           <button type="button" id="testSound" class="test-sound-btn">PROBAR SONIDO</button>
           <button type="button" id="testVoice" class="test-sound-btn">PROBAR VOZ</button>
@@ -537,6 +572,7 @@
         <h2 id="endTitle">GANAN ROJOS ABERICANOS</h2>
         <div id="endScore">3 - 2</div>
         <div id="endMvp" class="end-mvp hidden"></div>
+        <div id="endSummary" class="end-summary hidden"></div>
         <div id="endStats"></div>
         <div class="pause-row">
           <button id="rematchBtn" class="big-btn">REVANCHA</button>
