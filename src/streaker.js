@@ -8,9 +8,19 @@ import { makeCharacter, makeNameTag } from './models.js';
 import { clamp, dist2, rand, TAU } from './utils.js';
 
 export class Streaker {
-  constructor(scene) {
+  constructor(scene, kind = 'pelado') {
     this.scene = scene;
-    this.cfg = {
+    this.kind = kind === 'abuela' ? 'abuela' : 'pelado';
+    const abuela = this.kind === 'abuela';
+    this.label = abuela ? 'ABUELA' : 'PELADO';
+    this.fullName = abuela ? 'La Abuela' : 'El Pelado';
+    this.cfg = abuela ? {
+      name: 'ABUELA', full: 'La Abuela', kind: 'streaker',
+      gender: 'female', hairStyle: 'bun', hair: 0xcfcfcf, skin: 0xd9b28a, eyeColor: 0x2a1a12,
+      shirt: 0x8e5ea8, shorts: 0x4a2d66, socks: 0xf4f4f4,
+      shoe: 0x8a2f3d, shoeAccent: 0xffd23f,
+      build: 0.98, number: 0, nude: false,
+    } : {
       name: 'PELADO', full: 'El Pelado', kind: 'streaker',
       skin: 0xd9a077, hair: 0x24170f, eyeColor: 0x2a1a12,
       shirt: 0xd9a077, shorts: 0xd9a077, socks: 0xd9a077,
@@ -27,12 +37,12 @@ export class Streaker {
     torsoMat.emissiveIntensity = 0;
     this._extraOwned.push({ material: torsoMat, texture: null });
 
-    this.nameTag = makeNameTag('PELADO', '#ffd23f');
+    this.nameTag = makeNameTag(this.label, abuela ? '#ff9f43' : '#ffd23f');
     this.nameTag.position.y = 2.34;
     this.nameTag.scale.set(1.3, 0.48, 1);
     this.group.add(this.nameTag);
 
-    this.deadMark = makeNameTag('PELADO', '#ff4b42');
+    this.deadMark = makeNameTag(this.label, '#ff4b42');
     this.deadMark.position.y = 1.2;
     this.deadMark.scale.set(1.1, 0.42, 1);
     this.deadMark.visible = false;
@@ -44,8 +54,8 @@ export class Streaker {
     this.vel = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.face = 0;
-    this.hp = 48;
-    this.maxHp = 48;
+    this.hp = abuela ? 42 : 48;
+    this.maxHp = this.hp;
     this.dead = false;
     this.stunTimer = 0;
     this.hitFlash = 0;
@@ -61,7 +71,7 @@ export class Streaker {
     this.leaving = false;
     this.remove = false;
     this.side = 1;
-    this.speed = 5.5;
+    this.speed = abuela ? 4.7 : 5.5;
     this.stepTimer = 0;
     this._deadAnim = false;
     this._stunAnim = false;

@@ -496,8 +496,8 @@ export class GameAudio {
     return this.voice ? this.voice.save(name, now) : false;
   }
 
-  commentStreaker(now) {
-    return this.voice ? this.voice.streaker(now) : false;
+  commentStreaker(now, kind = 'pelado') {
+    return this.voice ? this.voice.streaker(now, kind) : false;
   }
 
   commentBird(now) {

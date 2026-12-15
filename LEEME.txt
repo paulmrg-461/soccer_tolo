@@ -350,12 +350,13 @@ CÁMARA Y SONIDO
   interna en español (meSpeak) automáticamente.
 
 BANDAS / EXTRAS
-- Partido de 3 minutos. Si hay empate, MUERTE SÚBITA.
+- Partido de 3 minutos. Si hay empate, se define por PENALES.
 - La hinchada grita y levanta los brazos desde afuera.
 - Pasan pájaros por el cielo; uno lleva zapatillas. El comentarista
   avisa con frases como "¡Se metió el Pájaro Quema Maíz!".
-- En momentos picantes se mete un pelado a la cancha: se le puede pegar
-  y queda tirado estorbando.
+- En momentos picantes se mete un pelado o la abuela con la chancla a la
+  cancha: corren con animacion real y se les puede pegar hasta que quedan
+  tirados estorbando.
 - Los compañeros IA hacen corridas de apoyo, se desmarcan y hacen paredes.
 - El arquero IA intenta jugar corto si no lo presionan, predice el disparo
   según la dificultad y suma atajadas.

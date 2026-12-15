@@ -3637,16 +3637,21 @@ export class Game {
     this.birdFlocks = [];
   }
 
-  spawnStreaker() {
+  spawnStreaker(kind = null) {
     if (this.streaker || this.state !== 'play') return false;
-    this.streaker = new Streaker(this.scene);
+    const k = kind || (chance(0.38) ? 'abuela' : 'pelado');
+    this.streaker = new Streaker(this.scene, k);
     this.streaker.spawn(chance(0.5) ? 1 : -1);
     this.lastStreakerAt = this.time;
     this.excitement = 1;
     this.audio.crowdSwell(1);
-    this.audio.commentStreaker(this.time);
+    this.audio.commentStreaker(this.time, k);
     this.camera.addTrauma(0.35);
-    this.say(fmt(pick(BANNERS.streaker)), 'La hinchada enloqueció', 'info');
+    this.say(
+      fmt(pick(k === 'abuela' ? BANNERS.abuela : BANNERS.streaker)),
+      k === 'abuela' ? 'La abuela vino con la chancla' : 'La hinchada enloqueció',
+      'info'
+    );
     return true;
   }
 

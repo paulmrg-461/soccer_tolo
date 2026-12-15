@@ -79,6 +79,14 @@ const STREAKER_LINES = [
   '¡Un hombre desnudo en la cancha, metanle el bolillo por el ortega!',
 ];
 
+const ABUELA_STREAKER_LINES = [
+  '¡Se metió la abuela con la chancla!',
+  '¡Abuela, no me pegue con la chancla!',
+  '¡La abuela Melano se metió a la cancha!',
+  '¡Cuidado con la chancla de la abuela!',
+  '¡Hasta la abuela se armó la fiesta!',
+];
+
 const VENUE_LINES = {
   mercayork: '¡MercaYork, la capital del rebusque!',
   popayork: '¡PopaYork, ciudad blanca y pan de bono!',
@@ -658,9 +666,10 @@ export class Commentator {
     return ok;
   }
 
-  streaker(now) {
+  streaker(now, kind = 'pelado') {
     if (now - this.lastStreaker < 5.0) return false;
-    const ok = this.say(this._pick(STREAKER_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
+    const lines = kind === 'abuela' ? ABUELA_STREAKER_LINES : STREAKER_LINES;
+    const ok = this.say(this._pick(lines), { priority: 2, rate: 1.12, pitch: kind === 'abuela' ? 0.78 : 0.9 });
     if (ok) this.lastStreaker = now;
     return ok;
   }
