@@ -183,8 +183,10 @@ JUGADORES
 - Clima: LLUVIA agrega lluvia animada, cancha mojada y una tormenta
   con rayos y truenos. El rayo electrocuta a un jugador, le baja vida
   y puede tirarlo; el comentarista avisa con frases como "¡Ay, mira
-  ese rempalago!" o "¡Le cayó un rempalago a [jugador] y lo dejó
-  achichorronado!". ATARDECER cambia el cielo y las luces; AUTO sortea
+  ese rempalago!", "¡Le cayó un rempalago a [jugador] y lo dejó
+  achichorronado!", "¡Ese rempalago dejó todo desfrangullao a [jugador]!",
+  "¡Con ese rayo [jugador] quedó todo entelerido!", "¡Ese rempalago se
+  chumó a [jugador]!" o "¡Ese rempalago le rompió el ortencio a [jugador]!". ATARDECER cambia el cielo y las luces; AUTO sortea
   el clima en cada partido.
 - Enter o START para empezar.
 - Si estás parado y te llega una pelota de tu equipo, la domás

@@ -107,6 +107,10 @@ const LIGHTNING_LINES = [
   '¡Al {p} le cayó un rempalago en el ortencio!',
   '¡Le cayó un rayo a {p} y quedó frito!',
   '¡Rayos y centellas, {p} se electrocutó!',
+  '¡Ese rempalago dejó todo desfrangullao a {p}!',
+  '¡Con ese rayo {p} quedó todo entelerido!',
+  '¡Ese rempalago se chumó a {p}!',
+  '¡Ese rempalago le rompió el ortencio a {p}!',
 ];
 
 const CHANCLA_LINES = [
