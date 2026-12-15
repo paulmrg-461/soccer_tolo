@@ -174,8 +174,8 @@ export class Player {
     this._lastStaminaDraw = -1;
     this._drawStamina();
 
-    // marca de caído
-    this.deadMark = makeNameTag('CAÍDO', '#ff4b42');
+    // marca de chumado
+    this.deadMark = makeNameTag('CHUMADO', '#ff4b42');
     this.deadMark.scale.set(1.1, 0.42, 1);
     this.deadMark.position.y = 1.25 * this.bodyScale;
     this.deadMark.visible = false;

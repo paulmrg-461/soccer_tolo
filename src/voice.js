@@ -44,6 +44,14 @@ const PALO_PICKUP_LINES = [
   '¡Cuidado y les meten el palo por el Ortencio!',
 ];
 
+const PAVO_PICKUP_LINES = [
+  '¡Mamá, esta presa!',
+  '¡Mamá, la presa!',
+  '¡Llegó el pavo!',
+  '¡Mamá me lo dijo una vez!',
+  '¡Melin y Melame son 2 hermanitos! ¡Melin es el grande y Melame el chiquito!',
+];
+
 const KILL_LINES = [
   '¡{k} mandó al hospital a {p}!',
   '¡{p} no se levanta más!',
@@ -51,6 +59,7 @@ const KILL_LINES = [
   '¡{k} Le quebraron el Ortencio!',
   '¡{k} Le quebraron el sin esquinas!',
   '¡{k} Le quebraron el anormal!',
+  '¡{k} se chumó a {p}!',
 ];
 
 const BIRD_LINES = [
@@ -104,6 +113,8 @@ const GOAL_TAUNTS = [
   '¡Abelardo frente panela!',
   '¡Abelardo gonorrea, el pueblo no copea!',
   '¡Si Dios fuera negro mi compai!',
+  '¡Ese gol lo hace hasta mi abuelita en chanclas!',
+  '¡Hasta la abuela Melano mete ese gol!',
 ];
 
 const LIGHTNING_LINES = [
@@ -117,6 +128,7 @@ const LIGHTNING_LINES = [
   '¡Con ese rayo {p} quedó todo entelerido!',
   '¡Ese rempalago se chumó a {p}!',
   '¡Ese rempalago le rompió el ortencio a {p}!',
+  '¡Ese rempalago le desportilló el ortencio a {p}!',
 ];
 
 const CHANCLA_LINES = [
@@ -152,6 +164,9 @@ const HIT_LINES = [
   '¡Chooo niño, así tan brusco no!',
   '¡Chooo niño, estarís caliente!',
   '¡Me asombra tu yegüismo!',
+  '¡Calvo infeliz!',
+  '¡Chupame la tortola, cómo le vas a pegar así tan feo!',
+  '¡Le quebró el sin hueso!',
   '¡Me descalabraste el cerebelo!',
   '¡Quedé caminando con las BasHue!',
   '¡Me dejaste viringo!',
@@ -603,15 +618,16 @@ export class Commentator {
   pickup(name, item, now, type = null) {
     const special = type === 'pepino';
     const palo = type === 'palo';
-    if (!special && !palo && now - this.lastPickup < 2.5) return false;
-    const lines = palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES);
+    const pavo = type === 'pavo';
+    if (!special && !palo && !pavo && now - this.lastPickup < 2.5) return false;
+    const lines = pavo ? PAVO_PICKUP_LINES : (palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES));
     const line = this._pick(lines)
       .replace('{p}', name)
       .replace('{i}', item);
     const ok = this.say(line, {
-      priority: (special || palo) ? 2 : 1,
+      priority: (special || palo || pavo) ? 2 : 1,
       rate: 1.12,
-      pitch: special ? 0.78 : palo ? 0.82 : 0.86,
+      pitch: special ? 0.78 : pavo ? 0.86 : palo ? 0.82 : 0.86,
     });
     if (ok) this.lastPickup = now;
     return ok;

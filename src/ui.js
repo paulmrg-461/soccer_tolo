@@ -1783,13 +1783,13 @@ export class UI {
     if (p.dead) {
       if (game.gameMode === 'practice') {
         const left = Math.max(0, Math.ceil(2.2 - (p._reviveT || 0)));
-        return { text: `CAÍDO · VOLVÉS EN ${left}s`, warn: true };
+        return { text: `CHUMADO · VOLVÉS EN ${left}s`, warn: true };
       }
       if (game.nurses?.some((n) => n.target === p)) {
         return { text: 'ENFERMERA EN CAMINO...', warn: false };
       }
       const left = Math.max(0, Math.ceil(p.reviveIn ?? 60));
-      return { text: `CAÍDO · ENFERMERA EN ${left}s`, warn: true };
+      return { text: `CHUMADO · ENFERMERA EN ${left}s`, warn: true };
     }
     if (p.stunTimer > 0) return { text: 'ATURDIDO...', warn: true };
     if (p.fartCharge > 0.02) {
@@ -1897,7 +1897,7 @@ export class UI {
         } else {
           c.item.classList.add('none');
           c.item.style.borderColor = '';
-          c.item.textContent = p.dead ? 'CAÍDO' : 'SIN OBJETO';
+          c.item.textContent = p.dead ? 'CHUMADO' : 'SIN OBJETO';
         }
         c.lastItem = itemKey;
       }
@@ -2192,7 +2192,7 @@ export class UI {
       </div>`).join('');
     if (!data.stats.length) this.endStats.innerHTML = '';
     if (data.penalty) {
-      this.endStats.innerHTML += `<div class="cup-end-note">PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]} · LOS CAÍDOS REVIVIERON PARA COBRAR</div>`;
+      this.endStats.innerHTML += `<div class="cup-end-note">PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]} · LOS CHUMADOS REVIVIERON PARA COBRAR</div>`;
     }
     if (cup) {
       let note = '';

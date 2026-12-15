@@ -367,6 +367,12 @@ export const ITEMS = {
     knock: 7, stun: 0.85, damage: 22, anim: 'poke', sound: 'stick',
     desc: 'Alcance largo y castigo corto. El clásico palo grueso del patio.',
   },
+  pavo: {
+    id: 'pavo', name: 'Presa de Pavo (Muslo)', emoji: '🍗', color: '#d4924a',
+    uses: 2, cooldown: 0.55, range: 2.5, arc: Math.PI * 0.75,
+    knock: 7.5, stun: 1.0, damage: 26, anim: 'swing', sound: 'hit', ballPower: 14,
+    desc: 'Muslo de pavo bien cargado: pega como mazo y alimenta la fiesta.',
+  },
   bolillo: {
     id: 'bolillo', name: 'Bolillo de Tombo', emoji: '🪵', color: '#d0a25a',
     uses: 3, cooldown: 0.45, range: 2.7, arc: Math.PI * 0.45,
@@ -448,7 +454,7 @@ export const ITEMS = {
 };
 
 export const ITEM_POOL = [
-  'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela',
+  'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'pavo', 'taser', 'mortadela',
   'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino',
   'globo', 'bomba', 'banana',
 ];
@@ -496,6 +502,7 @@ export const BANNERS = {
   silla: ['¡SILLAZO DE {p}!', '¡{p} TIRÓ LA SILLA!', '¡SE ROMPIÓ TODA, {p}!'],
   casco: ['¡{p} SE PUSO EL CASCO!', '¡CABEZAZO CON CASCO, {p}!', '¡{p} ANDA BLINDADO!'],
   palo: ['¡PALO GRUESO DE {p}!', '¡{p} MIDIÓ EL ALCANCE!', '¡TOMA PALO GRUESO, {p}!'],
+  pavo: ['¡PRESAZO DE {p}!', '¡{p} LE METIÓ EL MUSLO DE PAVO!', '¡QUÉ PRESA, {p}!'],
   bolillo: ['¡BOLILLAZO DE {p}!', '¡{p} SACÓ EL BOLILLO!', '¡TOMA MACANA, {p}!'],
   pepino: ['¡PEPINAZO DE {p}!', '¡{p} SACÓ EL PEPINO!', '¡CUIDADO CON ESE PEPINO, {p}!'],
   taser: ['¡{p} LO ELECTROCUTÓ!', '¡BZZZT! ¡{p} ANDA CON CORRIENTE!', '¡{p} LO DEJÓ TEMBLANDO!'],
@@ -514,7 +521,7 @@ export const BANNERS = {
   sarten: ['¡SARTENAZO DE {p}!', '¡{p} LE DIO CON LA SARTÉN!', '¡SONÓ EL HIERRO, {p}!'],
   manguera: ['¡MANGUERAZO DE {p}!', '¡{p} LO MOJÓ TODO!', '¡AGUA VA, {p}!'],
   rastrillo: ['¡RASTRILLAZO DE {p}!', '¡{p} LE METIÓ EL RASTRILLO!', '¡QUEDÓ PEINADO, {p}!'],
-  killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!'],
+  killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!', '¡{k} SE CHUMÓ A {p}!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],
   gkRush: ['¡SALE EL ARQUERO!', '¡EL ARQUERO VA CON TODO!'],

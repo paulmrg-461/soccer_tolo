@@ -121,6 +121,18 @@ const paloVoice = await p.evaluate(() => {
   return { ok, line: said[0] || '' };
 });
 check('frases al agarrar el Palo Grueso', paloVoice.ok && paloVoice.line.includes('palo') && (paloVoice.line.includes('Vitor Tolo') || paloVoice.line.includes('Ortencio')), paloVoice.line);
+const pavoVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const orig = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  v.lastPickup = -99;
+  const ok = v.pickup('Vitor Tolo', 'Presa de Pavo (Muslo)', 100, 'pavo');
+  v.say = orig;
+  const line = said[0] || '';
+  return { ok, line, match: /Mamá, (esta|la) presa|Llegó el pavo|me lo dijo|Melin y Melame/.test(line) };
+});
+check('frases al agarrar la Presa de Pavo', pavoVoice.ok && pavoVoice.match, pavoVoice.line);
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {

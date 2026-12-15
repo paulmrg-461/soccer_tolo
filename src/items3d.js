@@ -510,6 +510,51 @@ function buildCasco(g) {
   }
 }
 
+function pavoTexture() {
+  return tex('item-pavo', 128, 128, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#e7a24d');
+    g.addColorStop(0.45, '#c77a2e');
+    g.addColorStop(1, '#8a4a1a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = `rgba(${rand(120, 230) | 0},${rand(60, 140) | 0},20,${rand(0.08, 0.26)})`;
+      ctx.beginPath();
+      ctx.ellipse(rand(0, w), rand(0, h), rand(2, 9), rand(1, 4), rand(0, 3), 0, TAU);
+      ctx.fill();
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(255,225,150,${rand(0.08, 0.2)})`;
+      ctx.beginPath();
+      ctx.arc(rand(0, w), rand(0, h), rand(1, 3), 0, TAU);
+      ctx.fill();
+    }
+  });
+}
+
+function buildPavo(g) {
+  const meatMat = sm(0xffffff, { roughness: 0.48, map: pavoTexture() });
+  const bone = sm(0xf2ead8, { roughness: 0.38 });
+  const white = sm(0xf7f4ec, { roughness: 0.62 });
+  const red = sm(0xd9362b, { roughness: 0.55 });
+  // muslo bulboso
+  const meat = mesh(new THREE.SphereGeometry(0.26, 18, 14), meatMat, 0, 0.17, 0);
+  meat.scale.set(0.95, 1.18, 0.88);
+  g.add(meat);
+  const lump = mesh(new THREE.SphereGeometry(0.17, 14, 10), meatMat, 0.075, 0.33, 0.015);
+  lump.scale.set(0.92, 0.86, 0.9);
+  g.add(lump);
+  // hueso
+  g.add(mesh(new THREE.CylinderGeometry(0.052, 0.068, 0.4, 10), bone, 0, -0.25, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.085, 10, 8), bone, -0.045, -0.46, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.075, 10, 8), bone, 0.055, -0.46, 0.02));
+  // papelito de la presa
+  g.add(mesh(new THREE.CylinderGeometry(0.105, 0.135, 0.12, 12, 1, true), white, 0, -0.16, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 16), red, 0, -0.12, 0, Math.PI / 2));
+  g.add(mesh(new THREE.TorusGeometry(0.125, 0.016, 6, 16), red, 0, -0.2, 0, Math.PI / 2));
+}
+
 function buildPalo(g) {
   const woodMat = sm(0xffffff, { roughness: 0.68, map: woodTexture() });
   const tape = sm(0xe8e4d8, { roughness: 0.75 });
@@ -1009,6 +1054,7 @@ export function makeItemModel(type, scale = 1) {
     silla: buildSilla,
     casco: buildCasco,
     palo: buildPalo,
+    pavo: buildPavo,
     bolillo: buildBolillo,
     pepino: buildPepino,
     mortadela: buildMortadela,

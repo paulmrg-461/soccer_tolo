@@ -15,7 +15,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
 - **Selección de equipos**: hay **8 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe, Naranjas Callejeras, Morados del Barrio y Dorados del Chocó — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: modo **Amistoso**, **Copa del Barrio** o **Entrenamiento**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
-- **Modo Entrenamiento con desafíos y medallas**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido. Incluye panel de desafíos (Goles al arco, Amague callejero, Guerra de objetos, Ahuyentá a Trosky y Planchas callejeras) con tiempos, barra de progreso y medallas **Bronce / Plata / Oro** que se guardan en los récords.
+- **Modo Entrenamiento con desafíos y medallas**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los chumados vuelven solos a los 2,2 s y el perro aparece seguido. Incluye panel de desafíos (Goles al arco, Amague callejero, Guerra de objetos, Ahuyentá a Trosky y Planchas callejeras) con tiempos, barra de progreso y medallas **Bronce / Plata / Oro** que se guardan en los récords.
 - **Editor de equipos**: desde **EQUIPOS Y ALINEACIONES → EDITOR DE EQUIPO** podés cambiar nombre, nombre corto, color principal, color de acento y escudo (pelota, estrella, rayo, calavera, fuego, corona, corazón) para el Equipo A y el B. Se guarda en el dispositivo y se aplica a camisetas, escudos, HUD y cancha.
 - **Récords y logros locales**: partidos jugados, victorias, goles, mejor racha, copas ganadas, medallas de entrenamiento, **11 logros** (Primer gol, Hat-trick, Matón, Campeón, Penalero, Muro, Renacido, Viajero, Resbalón, Planchero y Asistidor), estadísticas de carrera e historial se guardan en el dispositivo y se muestran en el menú; se pueden borrar desde Ajustes. Los dobletes y hat-tricks se cantan en pantalla y por voz.
 - **Repeticiones grabables y compartibles**: cada repetición de gol se graba automáticamente como video WebM desde el canvas; con **COMPARTIR GOL** (pausa o final) se comparte con el menú de Android o se descarga en PC/Linux/navegador.
@@ -37,12 +37,12 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Los 8 estadios de barrio](capturas/lugares.jpg)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos 3D detallados (19)**: martillo, cadena, extintor, silla, casco, **palo grueso**, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo** y **cáscara de plátano**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
+- **Objetos 3D detallados (20)**: martillo, cadena, extintor, silla, casco, **palo grueso**, **presa de pavo (muslo)**, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo** y **cáscara de plátano**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
 
 ![Objetos 3D del juego](capturas/objetos.png)
-- **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
-- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores caídos **reviven al instante** para cobrar; arquero con **estirada animada**, **mira del palo elegido**, panel en el HUD, marcador de tiros, barra de potencia y comentarios de voz propios. Si no hay empate, el partido termina normal.
-- **Optimización de rendimiento**: se liberan geometrías/materiales/texturas propias al reconstruir jugadores (cambios de equipo/copa), se congelan las matrices de todo el estadio estático, se reutilizan vectores temporales, se omiten actualizaciones de partículas/texturas cuando no cambiaron, la hinchada se anima a 30 Hz cuando está tranquila, se reducen subidas de buffers y se ofrecen perfiles de calidad, límite de FPS y diagnóstico en vivo. La tarjeta de un caído muestra la cuenta regresiva de la enfermera.
+- **Daño y chumados**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
+- **Penales solo si quedan empatados**: si el tiempo reglamentario termina empatado se define desde el punto penal (5 tiros por equipo y muerte súbita si sigue igual). Los jugadores chumados **reviven al instante** para cobrar; arquero con **estirada animada**, **mira del palo elegido**, panel en el HUD, marcador de tiros, barra de potencia y comentarios de voz propios. Si no hay empate, el partido termina normal.
+- **Optimización de rendimiento**: se liberan geometrías/materiales/texturas propias al reconstruir jugadores (cambios de equipo/copa), se congelan las matrices de todo el estadio estático, se reutilizan vectores temporales, se omiten actualizaciones de partículas/texturas cuando no cambiaron, la hinchada se anima a 30 Hz cuando está tranquila, se reducen subidas de buffers y se ofrecen perfiles de calidad, límite de FPS y diagnóstico en vivo. La tarjeta de un chumado muestra la cuenta regresiva de la enfermera.
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
@@ -76,7 +76,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Sonidos de ambiente por estadio**: tráfico y bocina en MercaYork, campanas en PopaYork, cielo/viento y pájaros en Caucanistan, fiesta en Guatarilla, viento frío en Tuquerres, río en Pichinguillo, vacas/gallos en El Chochal y brisa del palo en Palo Grande, todo sintetizado con WebAudio. El comentarista también saluda a cada estadio al arrancar el partido.
 - **Iluminación de estadio** con sombras suaves y bloom suave para las luces y el neón.
 - **Repeticiones** automáticas de los goles con cámara cinematográfica, **cámara lenta** cerca de la definición y las animaciones completas de brazos y piernas.
-- **Penales** si hay empate al final del tiempo reglamentario; los caídos reviven para cobrar. La **enfermera** revive a los caídos a los 60 s con jeringa y botiquín. En los **últimos 10 segundos** suenan tics de reloj, aviso del comentarista y corneta al terminar.
+- **Penales** si hay empate al final del tiempo reglamentario; los chumados reviven para cobrar. La **enfermera** revive a los chumados a los 60 s con jeringa y botiquín. En los **últimos 10 segundos** suenan tics de reloj, aviso del comentarista y corneta al terminar.
 - **Figura del partido**: al terminar se destaca el MVP con sus goles, asistencias, golpes, bajas y atajadas; los pases que terminan en gol cuentan asistencia y el comentarista la canta. La pausa muestra posesión, tiros y atajadas de ambos equipos, y los arqueros hacen estirada animada al atajar.
 - **Comentarista de voz en español**: cuando entra la enfermera dice frases como **“¡Si como camina picha, qué dicha pa mi salchicha!”**, **“¡Uy, qué curvas y yo sin frenos!”**, **“¡Qué delicia para que me azucare el churro!”**, **“¡Qué rico el burro!”**, **“¡Quisiera ser baldosa para verte esa babosa!”**, **“¡Qué delicia profesor, qué delicia!”** o **“¡Está más buena que una quincena de un magistrado!”**. También dice el nombre del jugador que agarra la pelota, suelta frases de golpe, canta las **atajadas**, las **bajas** y los **objetos** que agarran, y cuando alguien queda con poca vida dice **“¡Yo ya me chume, yo ya ni sé!”**, **“¡Quedé todo desfrangullao, quedé angarillo!”** o **“¡[nombre] está todo desfrangullao, entelerido!”**. En el APK usa el **TTS nativo de Android**; en Windows/navegador usa **Web Speech API** solo con voces en español (prioriza es-MX/es-CO/es-419 y voces latinas) y, si el sistema solo tiene voces en inglés o no expone ninguna en español, cae automáticamente a una voz interna en español (meSpeak es-LA) incluida en el bundle, para no leer español con acento inglés.
 - **Hinchada viva**: afuera de la cancha, con brazos y cantos; cuando la cosa se pone picante se mete un **pelado** desde el público, se le puede pegar y queda tirado como obstáculo.
@@ -315,8 +315,8 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Ayuda contextual**: la tarjeta de cada jugador te dice qué puede hacer en ese momento (tirar, pasar, centro, plancha, cubrirse, usar objeto o soltar el sprint si se quedó sin aire). Cambia sola según la situación.
 - **Pausa completa**: al pausar ves el marcador, el reloj, los escudos, el estadio/clima/modo/dificultad, las estadísticas de tus jugadores, el botón **GUÍA** y un recordatorio de todos los controles.
 - **Indicadores en el HUD**: la tarjeta de cada jugador muestra **AMAGUE** (LT) y **PEDO** (LT+RT) listos, cargando o en recarga con segundos; el reloj se pone rojo y late en los últimos 15 segundos.
-- **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño. Si te dejan caído, a los 60 s viene la enfermera con jeringa y botiquín a revivirte.
-- **Caídos**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
+- **Vida**: 120 normal, 145 los grandes y 100 los hábiles. Los objetos y las planchas hacen daño; el casco bloquea un golpe; cubrirse reduce el daño. Si te dejan chumado, a los 60 s viene la enfermera con jeringa y botiquín a revivirte.
+- **Chumados**: quedan en el suelo, bloquean pelota y jugadores, y se pueden empujar con el cuerpo. No desaparecen hasta la revancha.
 - **Pelota suelta al golpe**: si le pegás a un jugador, la pelota sale despedida con fuerza y el golpeado no la puede volver a agarrar por un segundo. Los objetos, la plancha, el taser y la mortadela la sueltan.
 - **Sangre de cartoon**: cada golpe deja salpicaduras rojas y manchas en la cancha. Se limpian al empezar otro partido.
 - **Daño visible**: cada golpe muestra un número flotante con el daño real; los golpes pesados salen más grandes y con el color del objeto.
@@ -328,7 +328,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 - **Balón**: física 3D con gravedad, rebote, **efecto Magnus real** según el palo elegido, estela y paredes. Es imposible que salga del recinto.
 - **Repetición más completa**: el replay muestra también al perro Trosky y conserva la sangre y los aros del pedo en la cancha.
 - **IA reactiva**: los rivales se apartan de las zonas apestosas, atacan al perro si les roba la pelota y se alejan si anda cerca; el perro también se espanta con el pedo.
-- **Partido**: 3 minutos (2 o 5 opcionales); empate → penales. Los caídos reviven para cobrar y también tras 60 s con la enfermera.
+- **Partido**: 3 minutos (2 o 5 opcionales); empate → penales. Los chumados reviven para cobrar y también tras 60 s con la enfermera.
 
 ### Objetos y daño
 
@@ -342,6 +342,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Pepino Cohombro Grande | 28 | 2 | Cohombro gigante, pega e incomoda |
 | Pescado | 24 | 3 | Pega y deja lento al rival |
 | Palo Grueso | 22 | 3 | Alcance largo |
+| Presa de Pavo (Muslo) | 26 | 2 | Muslo contundente |
 | Taser | 20 | 3 | Aturde y electrocuta |
 | Mortadela | 20 | 2 | Se tira a distancia |
 | Rastrillo | 18 | 3 | Alcance largo y peinada |
@@ -409,7 +410,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 54 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 55 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

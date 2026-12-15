@@ -2819,7 +2819,7 @@ export class Game {
   onKill(victim, killer) {
     if (killer) killer.stats.kills++;
     if (killer && killer.humanSlot >= 0 && killer.stats.kills >= 3) this.unlockAchievement('maton');
-    this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'queda tirado en la cancha', 'death');
+    this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'quedó chumado en la cancha', 'death');
     this.audio.hit('chair');
     this.audio.stun();
     this.audio.commentKill(victim.cfg.full, killer ? killer.cfg.full : 'La calle', this.time);
@@ -3446,7 +3446,7 @@ export class Game {
       return;
     }
 
-    const meleeTypes = ['martillo', 'silla', 'palo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino'];
+    const meleeTypes = ['martillo', 'silla', 'palo', 'pavo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino'];
     if (meleeTypes.includes(type)) {
       for (const t of targets) {
         this.hitPlayer(t, player, type, f.x, f.z, mult);

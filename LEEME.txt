@@ -112,7 +112,7 @@ JUGADORES
   en el piso y hace resbalar al que la pise; la IA intenta esquivarla.
 - En Palo Grande el comentarista dice: "A [jugador] le gusta jugar en el Palo Grande".
 - Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
-  ataja y los caidos vuelven solos a los 2.2 segundos. Tiene desafios con
+  ataja y los chumados vuelven solos a los 2.2 segundos. Tiene desafios con
   medallas Bronce/Plata/Oro: Goles al arco, Amague callejero, Guerra de
   objetos, Ahuienta a Trosky y Planchas callejeras. El panel muestra tiempo,
   progreso y medalla. Los pases que terminan en gol cuentan asistencia.
@@ -121,7 +121,7 @@ JUGADORES
 - Al terminar el partido ves posesion, tiros, atajadas y bajas de cada
   equipo; el menu guarda los ultimos resultados y la Copa en curso.
 - PENALES: solo si el partido termina empatado. Se cobran 5 tiros por
-  equipo (y muerte subita si sigue empatado); los caidos reviven al
+  equipo (y muerte subita si sigue empatado); los chumados reviven al
   instante para cobrar. El arquero se estira, hay mira del palo elegido,
   barra de potencia y comentarios propios; si no hay empate, termina normal.
 - Los caidos muestran en su tarjeta cuanto falta para que llegue la
@@ -302,7 +302,7 @@ REGLAS
 - Los arcos están abiertos: entrá con todo.
 
 OBJETOS (se recogen caminando)
-  Martillo, cadena, extintor, silla, casco, palo grueso, taser, mortadela,
+  Martillo, cadena, extintor, silla, casco, palo grueso, presa de pavo (muslo), taser, mortadela,
   chancla, ladrillo, pescado, sartén, manguera, rastrillo,
   bolillo de tombo (macana), pepino cohombro grande, globo de agua
   y bomba de humo.
@@ -320,15 +320,19 @@ OBJETOS (se recogen caminando)
     "Cuidado con [jugador] les va a meter el palo por el hojuelas",
     "[jugador] les va a incrustar el palo largo por el anuel doble a"
     o "Cuidado y les meten el palo por el Ortencio".
+  - Presa de pavo (muslo): pega fuerte. Al agarrarla el comentarista dice
+    "Mama esta presa", "Mama la presa", "Llego el pavo",
+    "Mama me lo dijo una vez" o "Melin y Melame son 2 hermanitos.
+    Melin es el grande y Melame el chiquito".
   - Taser: electrocución por un instante (bueno, dos).
   - Globo de agua: moja, empuja y deja lento al rival.
   - Bomba de humo: nube espesa que aturde a los rivales.
 
-VIDA Y CAÍDOS
+VIDA Y CHUMADOS
 - Los golpes acumulan daño. Cuando la vida llega a 0, el jugador
-  queda CAÍDO en la cancha, tirado en el piso en una pose rara y
+  queda CHUMADO en la cancha, tirado en el piso en una pose rara y
   distinta para cada uno, incluso después de las repeticiones.
-- Los caídos NO desaparecen: estorban, bloquean la pelota y solo
+- Los chumados NO desaparecen: estorban, bloquean la pelota y solo
   los puede mover un jugador vivo empujándolos con el cuerpo.
 - No hay respawn durante el partido. En la revancha vuelven todos.
 
