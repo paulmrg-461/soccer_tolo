@@ -155,6 +155,15 @@ const chal = await p.evaluate(() => {
   return out;
 });
 check('desafío de entrenamiento con medalla', chal.id === 'goles' && chal.done && chal.medal === 'oro' && chal.saved === 'oro' && chal.panel && chal.medalTxt.includes('ORO') && chal.next === 'dribles');
+const chalPlancha = await p.evaluate(() => {
+  const { game, ui } = window.__TOLO__;
+  game.startChallenge(4);
+  const id = game.challenge.id;
+  game.onChallengeEvent('planchas', 3);
+  ui.frame(game);
+  return { id, done: game.challenge.done, medal: game.challenge.medal, txt: document.getElementById('chTitle').textContent };
+});
+check('desafío de planchas callejeras', chalPlancha.id === 'planchas' && chalPlancha.done && chalPlancha.medal === 'oro' && chalPlancha.txt.includes('PLANCHAS'), JSON.stringify(chalPlancha));
 
 // 3) Mecánicas: efecto, cabezazo, globo, festejo
 const mech = await p.evaluate(() => {

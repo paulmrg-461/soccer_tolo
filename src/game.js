@@ -62,6 +62,7 @@ const CHALLENGES = [
   { id: 'dribles', title: 'AMAGUE CALLEJERO', desc: 'Superá 3 rivales con amague o carrera', target: 3, timeLimit: 55, thresholds: [22, 11] },
   { id: 'objetos', title: 'GUERRA DE OBJETOS', desc: 'Acertá 2 golpes con objetos', target: 2, timeLimit: 50, thresholds: [20, 9] },
   { id: 'perro', title: 'AHUYENTÁ A TROSKY', desc: 'Golpeá a Trosky 2 veces', target: 2, timeLimit: 45, thresholds: [18, 8] },
+  { id: 'planchas', title: 'PLANCHAS CALLEJERAS', desc: 'Acertá 3 planchas a rivales', target: 3, timeLimit: 50, thresholds: [22, 11] },
 ];
 
 const SPAWNS = [
@@ -189,6 +190,7 @@ export class Game {
     this.penaltyWinner = null;
     this.nurses = [];
     this.possessionSeconds = [0, 0];
+    this.lastPass = null;
     this.tutorial = null;
 
     this.ball = new Ball(scene);
@@ -1393,6 +1395,7 @@ export class Game {
     this.penaltyResult = null;
     this.penaltyWinner = null;
     this.possessionSeconds = [0, 0];
+    this.lastPass = null;
     this.penaltyAim.visible = false;
     this.ui?.updatePenalty?.(null);
 
@@ -1416,6 +1419,8 @@ export class Game {
       const line = `A ${who} le gusta jugar en el Palo Grande`;
       this.say(line, 'PALO GRANDE · LA CANCHA DEL PALO', 'info');
       this.audio?.voice?.say(`${line}.`, { priority: 2, rate: 1.05, pitch: 0.82 });
+    } else {
+      this.audio?.voice?.venue?.(this.venue);
     }
     if (practice && !this.tutorial) this.startChallenge(0);
     else { this.challenge = null; this.ui?.updateChallenge?.(null); }
@@ -1480,6 +1485,15 @@ export class Game {
       scorer.stats.goals++;
       scorer.celebrateTimer = 1.45;
     }
+    if (scorer && !own && this.lastPass && this.lastPass.player &&
+        this.lastPass.player !== scorer && this.lastPass.player.teamId === scorer.teamId &&
+        this.time - this.lastPass.at < 8) {
+      const passer = this.lastPass.player;
+      passer.stats.assists = (passer.stats.assists || 0) + 1;
+      this.say('¡ASISTENCIA!', `${passer.cfg.name} se la puso a ${scorer.cfg.name}`, 'info');
+      this.audio?.voice?.say(`¡Asistencia de ${passer.cfg.full} para ${scorer.cfg.full}!`, { priority: 2, rate: 1.08, pitch: 0.86 });
+    }
+    this.lastPass = null;
     if (this.gameMode === 'practice' && this.humanEntries[0]?.team === teamId) this.onChallengeEvent('goles', 1);
     const celMate = this.teams[teamId].find((p) => p !== scorer && !p.isGK && !p.dead);
     if (celMate) celMate.celebrateTimer = 1.2;
@@ -1736,7 +1750,7 @@ export class Game {
       .filter((p) => p.humanSlot >= 0)
       .map((p) => ({
         slot: p.humanSlot, name: p.cfg.name, team: p.teamId,
-        goals: p.stats.goals, hits: p.stats.hits, items: p.stats.items,
+        goals: p.stats.goals, assists: p.stats.assists || 0, hits: p.stats.hits, items: p.stats.items,
         kills: p.stats.kills || 0, deaths: p.stats.deaths || 0,
         saves: p.stats.saves || 0, shots: p.stats.shots || 0,
         hp: Math.round(p.hp), dead: p.dead,
@@ -2607,11 +2621,13 @@ export class Game {
           a.tackleHit.add(b);
           a.tackleHits = (a.tackleHits || 0) + 1;
           this.hitPlayer(b, a, 'tackle', nx, nz, a.tacklePower || 1);
+          if (a.humanSlot >= 0 && a.teamId === this.humanEntries[0]?.team) this.onChallengeEvent?.('planchas', 1);
         }
         if (b.tackleTimer > 0 && b.stunTimer <= 0 && !b.tackleHit.has(a) && a.stunTimer <= 0) {
           b.tackleHit.add(a);
           b.tackleHits = (b.tackleHits || 0) + 1;
           this.hitPlayer(a, b, 'tackle', -nx, -nz, b.tacklePower || 1);
+          if (b.humanSlot >= 0 && b.teamId === this.humanEntries[0]?.team) this.onChallengeEvent?.('planchas', 1);
         }
       }
     }
@@ -3072,6 +3088,7 @@ export class Game {
     this.audio.pass();
     this.camera.addTrauma(0.05);
     player.kickAnim = 0.18;
+    this.lastPass = { player, at: this.time };
     if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 
@@ -3095,6 +3112,7 @@ export class Game {
     this.audio.kick(0.8);
     this.camera.addTrauma(0.1);
     player.kickAnim = 0.22;
+    this.lastPass = { player, at: this.time };
     if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 
@@ -3119,6 +3137,7 @@ export class Game {
     this.camera.addTrauma(0.08);
     this.excitement = Math.min(1, this.excitement + 0.15);
     player.kickAnim = 0.24;
+    this.lastPass = { player, at: this.time };
     if (player.humanSlot >= 0) this.onTutorialEvent?.('pass');
   }
 

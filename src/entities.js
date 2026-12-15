@@ -122,7 +122,7 @@ export class Player {
     this.stepTimer = 0;
     this.lastKickAt = -10;
     this.lastSaveAt = -10;
-    this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
+    this.stats = { goals: 0, assists: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.maxHp = profile.hp;
     this.hp = this.maxHp;
     this.lowHealthSaid = false;
@@ -233,7 +233,7 @@ export class Player {
     this._drawHp();
     this.switchFlash = 0;
     this.place(x, z, face);
-    this.stats = { goals: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
+    this.stats = { goals: 0, assists: 0, hits: 0, items: 0, tackles: 0, saves: 0, kills: 0, deaths: 0 };
     this.setItem(null);
     this.itemUses = 0;
   }

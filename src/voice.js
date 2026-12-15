@@ -64,6 +64,16 @@ const STREAKER_LINES = [
   '¡Un hombre desnudo en la cancha, metanle el bolillo por el ortega!',
 ];
 
+const VENUE_LINES = {
+  mercayork: '¡MercaYork, la capital del rebusque!',
+  popayork: '¡PopaYork, ciudad blanca y pan de bono!',
+  caucanistan: '¡Caucanistan, tierra de montañas y casas de colores!',
+  guatarilla: '¡Guatarilla, fiestas de mi pueblo!',
+  tuquerres: '¡Tuquerres, tierra de volcanes y nevado!',
+  pichinguillo: '¡Pichinguillo, pescao frito junto al río!',
+  elchochal: '¡El Chochal, finca y gol entre guaduales!',
+};
+
 const NURSE_LINES = [
   '¡Si como camina picha, qué dicha pa mi salchicha!',
   '¡Uy, qué curvas y yo sin frenos!',
@@ -202,6 +212,7 @@ export class Commentator {
     this.lastLightning = -99;
     this.lastDribble = -99;
     this.lastNurse = -99;
+    this.lastVenue = '';
     this._nurseDeck = [];
     this._watchdog = null;
     this._voiceRetry = null;
@@ -423,6 +434,7 @@ export class Commentator {
     this.lastBird = -99;
     this.lastDribble = -99;
     this.lastNurse = -99;
+    this.lastVenue = '';
   }
 
   _pick(arr) {
@@ -615,6 +627,14 @@ export class Commentator {
     if (now - this.lastStreaker < 5.0) return false;
     const ok = this.say(this._pick(STREAKER_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
     if (ok) this.lastStreaker = now;
+    return ok;
+  }
+
+  venue(id) {
+    const line = VENUE_LINES[id];
+    if (!line || this.lastVenue === id) return false;
+    const ok = this.say(line, { priority: 1, rate: 1.04, pitch: 0.84 });
+    if (ok) this.lastVenue = id;
     return ok;
   }
 

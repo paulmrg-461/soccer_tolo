@@ -895,7 +895,7 @@ export class UI {
       return;
     }
     const medals = Object.keys(r.medals || {}).length;
-    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/4 MEDALLAS`;
+    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/5 MEDALLAS`;
     if (this.matchHistoryEl) {
       const hist = (r.history || []).slice(0, 4);
       this.matchHistoryEl.classList.toggle('hidden', hist.length === 0);
@@ -2103,7 +2103,7 @@ export class UI {
       }
     }
 
-    const value = (s) => s.goals * 6 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
+    const value = (s) => s.goals * 6 + (s.assists || 0) * 2 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
     const mvp = data.stats.length
       ? data.stats.slice().sort((a, b) => value(b) - value(a))[0]
       : null;
@@ -2115,14 +2115,14 @@ export class UI {
           <span class="mvp-crown">👑</span>
           <span class="mvp-label">FIGURA DEL PARTIDO</span>
           <span class="mvp-name">P${mvp.slot + 1} · ${mvp.name}</span>
-          <span class="mvp-line"><b>${mvp.goals}</b> GOLES · <b>${mvp.hits}</b> GOLPES · <b>${mvp.kills || 0}</b> BAJAS${saves}</span>`;
+          <span class="mvp-line"><b>${mvp.goals}</b> GOLES${mvp.assists ? ` · <b>${mvp.assists}</b> ASIST` : ''} · <b>${mvp.hits}</b> GOLPES · <b>${mvp.kills || 0}</b> BAJAS${saves}</span>`;
       }
     }
     this.endStats.innerHTML = data.stats.map((s) => `
       <div class="stat-row team${s.team}${s.dead ? ' dead' : ''}${s === mvp ? ' mvp' : ''}">
         <span class="sr-team"></span>
         <span class="sr-name">${s === mvp ? '👑 ' : ''}P${s.slot + 1} · ${s.name}</span>
-        <span class="sr-stat"><b>${s.goals}</b> GOL · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
+        <span class="sr-stat"><b>${s.goals}</b> GOL${s.assists ? ` · <b>${s.assists}</b> ASIST` : ''} · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
       </div>`).join('');
     if (!data.stats.length) this.endStats.innerHTML = '';
     if (data.penalty) {

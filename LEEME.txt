@@ -113,7 +113,8 @@ JUGADORES
 - Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
   ataja y los caidos vuelven solos a los 2.2 segundos. Tiene desafios con
   medallas Bronce/Plata/Oro: Goles al arco, Amague callejero, Guerra de
-  objetos y Ahuienta a Trosky. El panel muestra tiempo, progreso y medalla.
+  objetos, Ahuienta a Trosky y Planchas callejeras. El panel muestra tiempo,
+  progreso y medalla. Los pases que terminan en gol cuentan asistencia.
 - TUTORIAL interactivo desde el menu: 5 pasos (moverte, disparar, pasar,
   agarrar objeto y cambiar de jugador) con barra de progreso y boton saltar.
 - Al terminar el partido ves posesion, tiros, atajadas y bajas de cada

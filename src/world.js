@@ -979,6 +979,16 @@ export function makeArena(scene, renderer, sky = null) {
       });
     }
 
+    // Optimización: casi todo el estadio es estático; congelamos sus matrices
+    // para no recalcularlas en cada frame (solo el polvo se mueve).
+    arena.traverse((o) => {
+      if (o === dust) return;
+      if (o.matrixAutoUpdate) {
+        o.updateMatrix();
+        o.matrixAutoUpdate = false;
+      }
+    });
+
     return {
       group: arena, update, updateScore, updateTeamColors, crowd, dir, hemi, ambient, fill, rim,
       warmA, warmB, redLight, blueLight, scoreMesh, court, ground, dust,
