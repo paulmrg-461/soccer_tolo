@@ -298,7 +298,27 @@ const moreSettings = await p.evaluate(() => {
 });
 check('perfiles de calidad, límite FPS, zoom y subtítulos', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.optVoice && moreSettings.optSubtitles, JSON.stringify(moreSettings));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
+const resetSets = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  game.setSetting('fpsLimit', 60);
+  game.setSetting('camZoom', 1.2);
+  const hasBtn = !!document.getElementById('resetSettingsBtn');
+  ui.resetSettings();
+  return { hasBtn, fpsLimit: game.audioSettings.fpsLimit, camZoom: game.audioSettings.camZoom, quality: game.audioSettings.quality, toast: document.getElementById('toast').textContent };
+});
+check('restablecer ajustes a valores por defecto', resetSets.hasBtn && resetSets.fpsLimit === 0 && resetSets.camZoom === 1 && resetSets.quality === 'auto' && resetSets.toast.includes('RESTABLECIDOS'), JSON.stringify(resetSets));
 await p.evaluate(() => { document.getElementById('remapDone').click(); document.getElementById('settingsDone').click(); });
+const finalTen = await p.evaluate(async () => {
+  const T = window.__TOLO__, { game } = T;
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  game.score = [1, 1]; game.matchTime = 10.1; T.step(0.25);
+  const out = { tick: game._lastTickSecond, banner: document.getElementById('bannerText').textContent };
+  game.toMenu();
+  return out;
+});
+check('aviso y conteo de últimos 10 segundos', finalTen.tick === 10 && finalTen.banner.includes('ÚLTIMOS 10 SEGUNDOS'), JSON.stringify(finalTen));
 const rec = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.setGameMode('friendly', false);

@@ -240,6 +240,19 @@ export class GameAudio {
     this._noise(d, { gain: 0.02, freq: 3000, q: 6, filter: 'bandpass' });
   }
 
+  clockTick(sec = 10) {
+    if (sec <= 0) return;
+    const urgent = sec <= 5;
+    this._tone(urgent ? 980 : 640, 0.055, { type: 'square', gain: urgent ? 0.075 : 0.045, slide: 1.015 });
+    if (urgent) this._tone(1240, 0.045, { type: 'sine', gain: 0.045, delay: 0.065 });
+  }
+
+  horn() {
+    this._tone(110, 0.95, { type: 'sawtooth', gain: 0.075, attack: 0.06 });
+    this._tone(165, 0.95, { type: 'sawtooth', gain: 0.055, attack: 0.06, delay: 0.02 });
+    this._tone(220, 0.85, { type: 'triangle', gain: 0.04, attack: 0.06, delay: 0.04 });
+  }
+
   countdown(n) {
     if (n <= 0) {
       this._tone(880, 0.25, { type: 'square', gain: 0.09 });

@@ -354,6 +354,18 @@ function decideField(p, game) {
   if (p.item && opp && dist2(p.pos, opp.pos) < 2.6 && p.itemCooldown <= 0 && chance(0.25)) {
     int.itemPressed = true;
   }
+  // Los defensores que quedan cerca del portador también intentan robar.
+  if (!weHave && !loose && p.tackleCd <= 0) {
+    const carrier = game.carrierOf(1 - p.teamId);
+    if (carrier && !carrier.dead && dist2(p.pos, carrier.pos) < 2.0) {
+      const chanceTackle = game.difficulty === 'hard' ? 0.45 : game.difficulty === 'easy' ? 0.12 : 0.28;
+      if (chance(chanceTackle)) {
+        int.itemPressed = true;
+        int.faceX = carrier.pos.x - p.pos.x;
+        int.faceZ = carrier.pos.z - p.pos.z;
+      }
+    }
+  }
   return int;
 }
 

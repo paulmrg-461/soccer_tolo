@@ -181,6 +181,7 @@ export class Game {
     this.sudden = false;
     this.countdown = 0;
     this.lastCount = 99;
+    this._lastTickSecond = 99;
     this.sponsorAd = null;
     this.sponsorTimer = 0;
     this.fartZones = [];
@@ -1381,6 +1382,7 @@ export class Game {
     this.applyAISettings();
     this.score = [0, 0];
     this.matchTime = practice ? 0 : this.matchDuration;
+    this._lastTickSecond = 99;
     this.sudden = false;
     this.input.joinEnabled = false;
     this.time = 0;
@@ -1455,6 +1457,7 @@ export class Game {
     this.stateTime = 0;
     this.countdown = first ? 3.0 : 2.0;
     this.lastCount = 99;
+    this._lastTickSecond = 99;
     this.ui?.hideGoal();
     this.ui?.hideReplay();
     this.ui?.hideCountdown();
@@ -1812,6 +1815,7 @@ export class Game {
     this.ui?.updatePenalty?.(null);
     this.ui?.refreshCup?.();
     this.audio.whistle(true);
+    this.audio.horn?.();
     this.audio.crowdSwell(0.8);
     this.ui?.confetti();
   }
@@ -2449,6 +2453,19 @@ export class Game {
         }
         this.endMatch();
         return;
+      }
+      if (this.matchTime <= 10) {
+        const sec = Math.max(1, Math.ceil(this.matchTime));
+        if (sec !== this._lastTickSecond) {
+          this._lastTickSecond = sec;
+          this.audio.clockTick?.(sec);
+          if (sec === 10) {
+            const tied = this.score[0] === this.score[1];
+            this.say('¡ÚLTIMOS 10 SEGUNDOS!', tied ? 'Empate: si sigue así se define por penales' : 'Se define ahora mismo', 'info');
+            this.audio?.voice?.say('¡Últimos diez segundos!', { priority: 2, rate: 1.12, pitch: 0.86 });
+            this.audio?.crowdSwell?.(0.55);
+          }
+        }
       }
       this._adaptiveTimer += dt;
       if (this._adaptiveTimer >= 1) {

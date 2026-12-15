@@ -160,6 +160,7 @@ export class UI {
     this.touchOpacityVal = $('touchOpacityVal');
     this.remapBtn = $('remapBtn');
     this.resetRecordsBtn = $('resetRecordsBtn');
+    this.resetSettingsBtn = $('resetSettingsBtn');
     this.remapModal = $('remapModal');
     this.remapClose = $('remapClose');
     this.remapTabs = $('remapTabs');
@@ -439,6 +440,7 @@ export class UI {
       this.toast('RÉCORDS BORRADOS');
       this.game.audio.ui();
     });
+    if (this.resetSettingsBtn) this.resetSettingsBtn.addEventListener('click', () => this.resetSettings());
     this._bindNet();
     if (this.chNext) this.chNext.addEventListener('click', () => {
       this.game.nextChallenge?.();
@@ -812,6 +814,27 @@ export class UI {
         this.gpuStatus.textContent = 'GPU: SIN DATOS';
       }
     }
+  }
+
+  resetSettings() {
+    const defaults = {
+      music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
+      aimAssist: !!this.game.input?.touchDevice, batterySaver: false, showFps: false,
+      haptics: true, performance: false, quality: 'auto', fpsLimit: 0, camZoom: 1,
+      subtitles: true, voiceName: '', colorblind: false, reducedMotion: false,
+      touchSize: 1, touchOpacity: 0.75, lefty: false,
+    };
+    for (const k of Object.keys(this.game.audioSettings)) {
+      if (k in defaults) this.game.audioSettings[k] = defaults[k];
+    }
+    Object.assign(this.game.audioSettings, defaults);
+    this.game.applySettings();
+    this.game.saveSettings();
+    this.refreshSettings();
+    this.refreshSettingsPanel();
+    this.applyVisualSettings();
+    this.toast('AJUSTES RESTABLECIDOS');
+    this.game.audio.ui();
   }
 
   openSettings() {
