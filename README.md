@@ -37,7 +37,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Los 8 estadios de barrio](capturas/lugares.jpg)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos 3D detallados (19)**: martillo, cadena, extintor, silla, casco, palo, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo** y **cáscara de plátano**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
+- **Objetos 3D detallados (19)**: martillo, cadena, extintor, silla, casco, **palo grueso**, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo** y **cáscara de plátano**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
 
 ![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y caídos**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas.
@@ -341,7 +341,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Bolillo de Tombo | 32 | 3 | Macana policial de alcance medio |
 | Pepino Cohombro Grande | 28 | 2 | Cohombro gigante, pega e incomoda |
 | Pescado | 24 | 3 | Pega y deja lento al rival |
-| Palo | 22 | 3 | Alcance largo |
+| Palo Grueso | 22 | 3 | Alcance largo |
 | Taser | 20 | 3 | Aturde y electrocuta |
 | Mortadela | 20 | 2 | Se tira a distancia |
 | Rastrillo | 18 | 3 | Alcance largo y peinada |
@@ -409,7 +409,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 53 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 54 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

@@ -302,7 +302,7 @@ REGLAS
 - Los arcos están abiertos: entrá con todo.
 
 OBJETOS (se recogen caminando)
-  Martillo, cadena, extintor, silla, casco, palo, taser, mortadela,
+  Martillo, cadena, extintor, silla, casco, palo grueso, taser, mortadela,
   chancla, ladrillo, pescado, sartén, manguera, rastrillo,
   bolillo de tombo (macana), pepino cohombro grande, globo de agua
   y bomba de humo.
@@ -316,7 +316,10 @@ OBJETOS (se recogen caminando)
   - Extintor: nube de humo que empuja a todos.
   - Silla: sillazo brutal, se rompe.
   - Casco: aguanta un golpe y te deja cabecear.
-  - Palo: alcance largo.
+  - Palo grueso: alcance largo. Al agarrarlo el comentarista avisa
+    "Cuidado con [jugador] les va a meter el palo por el hojuelas",
+    "[jugador] les va a incrustar el palo largo por el anuel doble a"
+    o "Cuidado y les meten el palo por el Ortencio".
   - Taser: electrocución por un instante (bueno, dos).
   - Globo de agua: moja, empuja y deja lento al rival.
   - Bomba de humo: nube espesa que aturde a los rivales.

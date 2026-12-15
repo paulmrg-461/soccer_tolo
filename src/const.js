@@ -362,10 +362,10 @@ export const ITEMS = {
     desc: 'Te lo pones: aguanta un golpe y después sirve de cabezazo.',
   },
   palo: {
-    id: 'palo', name: 'Palo', emoji: '🏏', color: '#c98b4b',
+    id: 'palo', name: 'Palo Grueso', emoji: '🏏', color: '#c98b4b',
     uses: 3, cooldown: 0.4, range: 2.9, arc: Math.PI * 0.42,
     knock: 7, stun: 0.85, damage: 22, anim: 'poke', sound: 'stick',
-    desc: 'Alcance largo y castigo corto. El clásico palo del patio.',
+    desc: 'Alcance largo y castigo corto. El clásico palo grueso del patio.',
   },
   bolillo: {
     id: 'bolillo', name: 'Bolillo de Tombo', emoji: '🪵', color: '#d0a25a',
@@ -495,7 +495,7 @@ export const BANNERS = {
   extintor: ['¡{p} LO LLENÓ DE POLVO!', '¡FFFFSSHHH, {p}!', '¡{p} APAGÓ AL RIVAL!'],
   silla: ['¡SILLAZO DE {p}!', '¡{p} TIRÓ LA SILLA!', '¡SE ROMPIÓ TODA, {p}!'],
   casco: ['¡{p} SE PUSO EL CASCO!', '¡CABEZAZO CON CASCO, {p}!', '¡{p} ANDA BLINDADO!'],
-  palo: ['¡PALAZO DE {p}!', '¡{p} MIDIÓ EL ALCANCE!', '¡TOMA PALO, {p}!'],
+  palo: ['¡PALO GRUESO DE {p}!', '¡{p} MIDIÓ EL ALCANCE!', '¡TOMA PALO GRUESO, {p}!'],
   bolillo: ['¡BOLILLAZO DE {p}!', '¡{p} SACÓ EL BOLILLO!', '¡TOMA MACANA, {p}!'],
   pepino: ['¡PEPINAZO DE {p}!', '¡{p} SACÓ EL PEPINO!', '¡CUIDADO CON ESE PEPINO, {p}!'],
   taser: ['¡{p} LO ELECTROCUTÓ!', '¡BZZZT! ¡{p} ANDA CON CORRIENTE!', '¡{p} LO DEJÓ TEMBLANDO!'],

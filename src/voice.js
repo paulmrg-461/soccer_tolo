@@ -38,6 +38,12 @@ const PEPINO_PICKUP_LINES = [
   '¡Ese pepino se lo van a poner en el ortencio!',
 ];
 
+const PALO_PICKUP_LINES = [
+  '¡Cuidado con {p}, les va a meter el palo por el hojuelas!',
+  '¡{p} les va a incrustar el palo largo por el anuel doble a!',
+  '¡Cuidado y les meten el palo por el Ortencio!',
+];
+
 const KILL_LINES = [
   '¡{k} mandó al hospital a {p}!',
   '¡{p} no se levanta más!',
@@ -596,11 +602,17 @@ export class Commentator {
 
   pickup(name, item, now, type = null) {
     const special = type === 'pepino';
-    if (!special && now - this.lastPickup < 2.5) return false;
-    const line = this._pick(special ? PEPINO_PICKUP_LINES : PICKUP_LINES)
+    const palo = type === 'palo';
+    if (!special && !palo && now - this.lastPickup < 2.5) return false;
+    const lines = palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES);
+    const line = this._pick(lines)
       .replace('{p}', name)
       .replace('{i}', item);
-    const ok = this.say(line, { priority: special ? 2 : 1, rate: 1.12, pitch: special ? 0.78 : 0.86 });
+    const ok = this.say(line, {
+      priority: (special || palo) ? 2 : 1,
+      rate: 1.12,
+      pitch: special ? 0.78 : palo ? 0.82 : 0.86,
+    });
     if (ok) this.lastPickup = now;
     return ok;
   }

@@ -110,6 +110,17 @@ const voiceCheck = await p.evaluate(() => {
   }
 });
 check('voz en español: no usa inglés y elige la voz española', voiceCheck.skipped || (!voiceCheck.english.hasSpanish && voiceCheck.english.voice === null && voiceCheck.english.fallback && voiceCheck.spanish.hasSpanish && voiceCheck.spanish.voice.includes('Sabina') && voiceCheck.spanish.lang === 'es-MX' && voiceCheck.spanish.info.spanish), JSON.stringify(voiceCheck));
+const paloVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const orig = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  v.lastPickup = -99;
+  const ok = v.pickup('Vitor Tolo', 'Palo Grueso', 100, 'palo');
+  v.say = orig;
+  return { ok, line: said[0] || '' };
+});
+check('frases al agarrar el Palo Grueso', paloVoice.ok && paloVoice.line.includes('palo') && (paloVoice.line.includes('Vitor Tolo') || paloVoice.line.includes('Ortencio')), paloVoice.line);
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {
