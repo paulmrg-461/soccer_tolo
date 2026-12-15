@@ -945,6 +945,30 @@ function buildGlobo(g) {
   g.add(mesh(new THREE.TubeGeometry(tail, 8, 0.014, 6, false), knot));
 }
 
+function buildBanana(g) {
+  const yellow = sm(0xffd84a, { roughness: 0.55 });
+  const yellowDark = sm(0xd9a91e, { roughness: 0.62 });
+  const brown = sm(0x6b4a1c, { roughness: 0.78 });
+  const core = noShadowMesh(new THREE.SphereGeometry(0.11, 12, 8), yellowDark, 0, 0.05, 0);
+  core.scale.set(1, 0.62, 1);
+  g.add(core);
+  for (let i = 0; i < 3; i++) {
+    const a = i * (Math.PI * 2 / 3) + 0.3;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const curve = curve3([
+      [ca * 0.04, 0.07, sa * 0.04],
+      [ca * 0.17, 0.11, sa * 0.17],
+      [ca * 0.31, 0.085, sa * 0.31],
+      [ca * 0.45, 0.025, sa * 0.45],
+    ]);
+    g.add(mesh(new THREE.TubeGeometry(curve, 14, 0.055, 8, false), yellow));
+    g.add(mesh(new THREE.CylinderGeometry(0.056, 0.036, 0.07, 8), yellowDark,
+      ca * 0.43, 0.035, sa * 0.43, 0, -a, Math.PI / 2));
+    g.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), brown, ca * 0.47, 0.03, sa * 0.47));
+  }
+  g.add(mesh(new THREE.CylinderGeometry(0.032, 0.044, 0.17, 8), brown, 0, 0.15, 0, 0.25, 0, 0.18));
+}
+
 function buildBomba(g) {
   const dark = sm(0x2b3038, { roughness: 0.45, metalness: 0.4 });
   const gray = sm(0x6b7280, { roughness: 0.4, metalness: 0.5 });
@@ -997,6 +1021,7 @@ export function makeItemModel(type, scale = 1) {
     rastrillo: buildRastrillo,
     globo: buildGlobo,
     bomba: buildBomba,
+    banana: buildBanana,
   };
   const fn = builders[type];
   if (fn) fn(g);

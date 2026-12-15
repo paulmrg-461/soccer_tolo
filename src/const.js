@@ -412,12 +412,18 @@ export const ITEMS = {
     knock: 3.5, stun: 1.1, damage: 4, slow: 0.5, anim: 'throw', sound: 'smoke', ballPower: 5,
     desc: 'Bomba de humo: nube espesa que aturde y desorienta.',
   },
+  banana: {
+    id: 'banana', name: 'Cáscara de Plátano', emoji: '🍌', color: '#ffe14a',
+    uses: 2, cooldown: 0.55, range: 4.6, arc: Math.PI * 0.85,
+    knock: 1.5, stun: 1.25, damage: 0, slow: 0, anim: 'throw', sound: 'hit', ballPower: 2,
+    desc: 'La tirás al piso: queda ahí un rato y hace resbalar al que la pise.',
+  },
 };
 
 export const ITEM_POOL = [
   'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'taser', 'mortadela',
   'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino',
-  'globo', 'bomba',
+  'globo', 'bomba', 'banana',
 ];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:

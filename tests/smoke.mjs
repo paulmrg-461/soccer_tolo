@@ -183,15 +183,24 @@ const mech = await p.evaluate(() => {
   game.ball.pos.set(0.6, 1.35, 0); game.ball.vel.set(0, 0, 0); game.ball.lastKick = null;
   pl.update(1 / 60, game, { mx: 0, mz: 0, shootHeld: false, shootPressed: true, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false });
   const header = { kicked: game.ball.lastKick === pl, velY: +game.ball.vel.y.toFixed(2) };
+  // Cáscara de plátano: se tira al piso y hace resbalar al rival que la pisa
+  pl.place(0, 0, Math.PI / 2);
+  enemy.dead = false; enemy.hp = enemy.maxHp; enemy.stunTimer = 0; enemy.slowTimer = 0; enemy.vel.set(0, 0, 0);
+  enemy.place(3.8, 0, 0);
+  game.useItem(pl, 'banana', 1);
+  const bananaZones = game.tripZones.length;
+  T.step(0.6);
+  const banana = { zones: bananaZones, enemyStun: enemy.stunTimer > 0.2, left: game.tripZones.length };
   pl.place(-10, 0, Math.PI / 2); game.ball.lastTouch = pl; game.state = 'play';
   game.scoreGoal(pl.teamId);
   T.step(0.2);
   const cel = { timer: +pl.celebrateTimer.toFixed(2), anim: pl.rig?.currentName || null };
-  return { curve, globo, header, cel };
+  return { curve, globo, header, banana, cel };
 });
 check('efecto Magnus curva la pelota', mech.curve.velZ > 0.3 && mech.curve.curve > 0);
 check('globo de agua moja y frena', mech.globo.slow > 0.5 && mech.globo.hp < 100);
 check('cabezazo remata pelota aérea', mech.header.kicked && mech.header.velY < 0);
+check('cáscara de plátano hace resbalar rival', mech.banana.zones === 1 && mech.banana.enemyStun && mech.banana.left === 0, JSON.stringify(mech.banana));
 check('festejo de gol con Dance_Loop', mech.cel.timer > 0 && mech.cel.anim === 'Dance_Loop', mech.cel.anim);
 
 // 4) Perro: escapa con pelota, muere con sartén y suena chillido

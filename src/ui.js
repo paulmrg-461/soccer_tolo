@@ -1922,7 +1922,10 @@ export class UI {
         if (this.chTime) this.chTime.textContent = ch.done ? (ch.won ? '✔ LISTO' : '✖ TIEMPO') : `${Math.ceil(ch.timeLeft)}s`;
         if (this.chProgress) this.chProgress.textContent = `${ch.progress}/${ch.target}`;
         if (this.chBar) this.chBar.style.width = `${clamp(ch.progress / ch.target, 0, 1) * 100}%`;
-        if (this.chMedal) this.chMedal.textContent = ch.done ? (ch.won ? `MEDALLA ${ch.medal.toUpperCase()}` : 'FALLÓ') : (ch.id === 'perro' ? 'GOLPEÁ A TROSKY' : 'EN JUEGO');
+        if (this.chMedal) {
+          const hint = { perro: 'GOLPEÁ A TROSKY', planchas: 'HACÉ PLANCHAS', goles: 'METÉ GOLES', dribles: 'SUPERÁ RIVALES', objetos: 'GOLPEÁ CON OBJETOS' }[ch.id] || 'EN JUEGO';
+          this.chMedal.textContent = ch.done ? (ch.won ? `MEDALLA ${ch.medal.toUpperCase()}` : 'FALLÓ') : hint;
+        }
         if (this.chNext) this.chNext.textContent = ch.done ? 'SIGUIENTE DESAFÍO ▶' : 'SALTAR DESAFÍO ▶';
       }
     }

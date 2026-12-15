@@ -262,6 +262,7 @@ let lastFrameAt = 0;
 const perfStatusEl = document.getElementById('perfStatus');
 
 function loop() {
+  if (document.hidden) { clock.getDelta(); return; }
   const fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
   if (fpsLimit > 0) {
     const nowMs = performance.now();

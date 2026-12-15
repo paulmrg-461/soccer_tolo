@@ -172,6 +172,7 @@ export class Game {
     this.sponsorAd = null;
     this.sponsorTimer = 0;
     this.fartZones = [];
+    this.tripZones = [];
     this.hitStop = 0;
     this.excitement = 0;
     this.cameraMode = 0;
@@ -1375,6 +1376,7 @@ export class Game {
     this.sponsorTimer = practice ? 0 : 1.6;
     this.fartZones.length = 0;
     for (const ring of this.fartRings) ring.visible = false;
+    this.clearTripZones();
     this.audio.commentReset();
     this.fx.clearBlood?.();
     this.fx.clearDamage?.();
@@ -1823,6 +1825,7 @@ export class Game {
     this.clearBirds();
     this.audio.startMusic();
     this.clearNurses();
+    this.clearTripZones();
     this.tutorial = null;
     this.ui?.updateTutorial?.(null);
     this.penalty = null;
@@ -2426,6 +2429,7 @@ export class Game {
 
     this.updatePossession(dt);
     this.updateFartZones(dt);
+    this.updateTripZones(dt);
 
     // cambio de jugador en defensa con LT (Xbox) o tecla de cambio
     for (const e of this.humanEntries.slice()) {
@@ -2975,6 +2979,60 @@ export class Game {
     this.haptic([25, 30, 55]);
   }
 
+  updateTripZones(dt) {
+    for (let i = this.tripZones.length - 1; i >= 0; i--) {
+      const z = this.tripZones[i];
+      z.time -= dt;
+      z.arm = Math.max(0, z.arm - dt);
+      z.pulse += dt;
+      if (z.mesh) {
+        z.mesh.position.y = 0.04 + Math.sin(z.pulse * 4) * 0.012;
+        z.mesh.rotation.z = Math.sin(z.pulse * 2.3) * 0.08;
+      }
+      if (z.time <= 0) {
+        this.fx.dust({ x: z.x, y: 0.05, z: z.z }, null, 0xf5df8a);
+        if (z.mesh) {
+          this.scene.remove(z.mesh);
+          disposeItemModel(z.mesh);
+        }
+        this.tripZones.splice(i, 1);
+        continue;
+      }
+      for (const p of this.players) {
+        if (p.dead || p.stunTimer > 0) continue;
+        if (p === z.owner && z.arm > 0) continue;
+        if (dist2(p.pos, { x: z.x, z: z.z }) > 0.62) continue;
+        p.stunTimer = Math.max(p.stunTimer, 1.2);
+        p.charging = false; p.charge = 0;
+        p.tackleTimer = 0; p._tackleActive = false;
+        p.crossMode = null; p.actionCharge = 0;
+        p.vel.multiplyScalar(0.25);
+        p.aiIntent = NEUTRAL;
+        this.fx.dust({ x: p.pos.x, y: 0.15, z: p.pos.z }, null, 0xf5df8a);
+        this.fx.hit({ x: p.pos.x, y: 0.6, z: p.pos.z }, 0xffe14a, false);
+        this.audio.hit('hit');
+        this.say('¡RESBALÓN!', `${p.cfg.name} pisó la cáscara de plátano`, 'hit');
+        this.audio?.voice?.say(`${p.cfg.full} se resbaló con la cáscara de plátano!`, { priority: 2, rate: 1.08, pitch: 0.86 });
+        if (p.humanSlot >= 0) this.input.rumble(p.humanSlot, 0.4, 0.3, 120);
+        if (z.mesh) {
+          this.scene.remove(z.mesh);
+          disposeItemModel(z.mesh);
+        }
+        this.tripZones.splice(i, 1);
+        break;
+      }
+    }
+  }
+
+  clearTripZones() {
+    for (const z of this.tripZones) {
+      if (!z.mesh) continue;
+      this.scene.remove(z.mesh);
+      disposeItemModel(z.mesh);
+    }
+    this.tripZones.length = 0;
+  }
+
   updateFartZones(dt) {
     for (let i = this.fartZones.length - 1; i >= 0; i--) {
       const z = this.fartZones[i];
@@ -3225,6 +3283,22 @@ export class Game {
       this.audio.hit('splash');
       this.camera.addTrauma(0.2);
       this.say(`¡GLOBAZO DE ${player.cfg.name}!`, '', 'hit');
+      return;
+    }
+
+    if (type === 'banana') {
+      const dist = 3.8;
+      const px = clamp(player.pos.x + f.x * dist, -COURT.halfL + 1, COURT.halfL - 1);
+      const pz = clamp(player.pos.z + f.z * dist, -COURT.halfW + 1, COURT.halfW - 1);
+      const mesh = makeItemModel('banana', 1.05);
+      mesh.position.set(px, 0.04, pz);
+      mesh.rotation.y = rand(0, TAU);
+      this.scene.add(mesh);
+      this.tripZones.push({ mesh, x: px, z: pz, time: 8, owner: player, arm: 0.55, pulse: rand(0, TAU) });
+      this.fx.wave({ x: px, y: 0.03, z: pz }, color, 1.8);
+      this.fx.dust({ x: px, y: 0.05, z: pz }, { x: f.x, z: f.z }, 0xf5df8a);
+      this.audio.whoosh?.(0.25);
+      this.say('¡CÁSCARA DE PLÁTANO!', `${player.cfg.name} la tiró al piso`, 'hit');
       return;
     }
 

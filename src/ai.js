@@ -377,6 +377,17 @@ export function computeAI(player, game) {
   }
 
   // Perro: si roba la pelota, los que tienen objeto lo atacan; si no, se apartan.
+  // Evitar cáscaras de plátano en el piso.
+  for (const z of game.tripZones || []) {
+    const dx = player.pos.x - z.x;
+    const dz = player.pos.z - z.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= 2.4) continue;
+    const f = (2.4 - d) / 2.4;
+    int.mx += (dx / (d || 1)) * f * 2.1;
+    int.mz += (dz / (d || 1)) * f * 2.1;
+  }
+
   const dog = game.dog;
   if (dog && dog.active && !dog.dead) {
     const dx = dog.x - player.pos.x;
