@@ -3,6 +3,8 @@
 //  El host corre la simulación y manda snapshots; el invitado manda inputs.
 //  En navegador/escritorio se usa un canal local de demostración (BroadcastChannel).
 // ============================================================
+import { TEAM_PRESETS } from './const.js';
+
 export const NET_PORT = 8765;
 const DEMO_CHANNEL = 'tolo-net-demo-v1';
 
@@ -357,7 +359,7 @@ export class NetManager {
     if (!g.input.slots[0]) {
       g.input.slots[0] = g.input.touchDevice ? { type: 'touch' } : { type: 'key', km: 0 };
     }
-    const teamCount = 6;
+    const teamCount = TEAM_PRESETS.length;
     let teamA = Number.isInteger(config.teamA) ? config.teamA : g.sideTeamIds[0];
     let teamB = Number.isInteger(config.teamB) ? config.teamB : g.sideTeamIds[1];
     if (teamA < 0 || teamA >= teamCount) teamA = g.sideTeamIds[0];

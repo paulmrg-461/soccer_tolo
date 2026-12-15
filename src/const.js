@@ -208,6 +208,16 @@ const STYLE_NARANJA = {
   color: 0xff8a2a, dark: 0x8a3d00, light: 0xffc46b,
   accent: 0xffffff, css: '#ff8a2a', cssDark: '#8a3d00',
 };
+const STYLE_MORADO = {
+  name: 'MORADOS DEL BARRIO', short: 'MORADOS',
+  color: 0x8b5cf6, dark: 0x3b1d7a, light: 0xc4b5fd,
+  accent: 0x38e8ff, css: '#8b5cf6', cssDark: '#3b1d7a',
+};
+const STYLE_DORADO = {
+  name: 'DORADOS DEL CHOCO', short: 'DORADOS',
+  color: 0xffb703, dark: 0x8a5a00, light: 0xffe08a,
+  accent: 0x1b2440, css: '#ffb703', cssDark: '#8a5a00',
+};
 
 const NEW_SKINS = [0x4b2d1d, 0xffe0c8, 0x6b3f28, 0xf2c9a7, 0x3a2318, 0xc98d63, 0xffe6d0, 0x5c3622];
 const NEW_HAIRS = [0x24170f, 0x2a1a12, 0x3a2416, 0x17110c, 0x141414, 0x8a2f3d, 0xd8dce2];
@@ -250,6 +260,21 @@ const ROSA_ROSTER = [
   makeNewPlayer('Pinto Pintolas', STYLE_ROSA, { bodyType: 'fat', hairStyle: 'receding', hair: 0x0d0b0a, skin: 0x3a2418, number: 5, mustache: true, size: 'big' }),
   makeNewPlayer('La Changa', STYLE_ROSA, { bodyType: 'thin', hair: 0x18110c, skin: 0xffe4cf, number: 3, hairStyle: 'straight', size: 'normal' , gender: 'female'}),
 ];
+const MORADO_ROSTER = [
+  makeNewPlayer('Tito Morado', STYLE_MORADO, { bodyType: 'fat', hairStyle: 'afro', hair: 0x0d0b0a, skin: 0x3a2318, number: 7, mustache: true, size: 'big' }),
+  makeNewPlayer('La Sombra', STYLE_MORADO, { bodyType: 'thin', hair: 0x14100c, skin: 0x6b3f28, number: 10, hairStyle: 'long', size: 'small', gender: 'female' }),
+  makeNewPlayer('Brayan Bloque', STYLE_MORADO, { bodyType: 'normal', hairStyle: 'bald', hair: 0x1a120e, skin: 0xc98d63, number: 5, beard: true, size: 'normal' }),
+  makeNewPlayer('Camilo Colmillo', STYLE_MORADO, { bodyType: 'thin', hairStyle: 'straight', hair: 0x24170f, skin: 0xf7d2b2, number: 9, glasses: true, size: 'small' }),
+  makeNewPlayer('Dona Violeta', STYLE_MORADO, { bodyType: 'fat', hair: 0x2a1a12, skin: 0x5e3a24, number: 1, hairStyle: 'bun', size: 'big', gk: true, gender: 'female' }),
+];
+const DORADO_ROSTER = [
+  makeNewPlayer('El Dorado', STYLE_DORADO, { bodyType: 'fat', hairStyle: 'afro', hair: 0x0e0c0a, skin: 0x4b2d1d, number: 7, mustache: true, size: 'big' }),
+  makeNewPlayer('Mina de Oro', STYLE_DORADO, { bodyType: 'thin', hair: 0x120e0c, skin: 0xd9a077, number: 10, hairStyle: 'long', size: 'small', gender: 'female' }),
+  makeNewPlayer('Chocoano Rojas', STYLE_DORADO, { bodyType: 'normal', hairStyle: 'receding', hair: 0x2a1a12, skin: 0x8a5738, number: 5, beard: true, size: 'normal' }),
+  makeNewPlayer('Lucho Brillante', STYLE_DORADO, { bodyType: 'thin', hairStyle: 'bald', hair: 0x0d0b0a, skin: 0x3a2418, number: 9, size: 'small' }),
+  makeNewPlayer('La Pantera', STYLE_DORADO, { bodyType: 'fat', hair: 0x18110c, skin: 0xc98d63, number: 1, hairStyle: 'afro', size: 'big', gk: true, gender: 'female' }),
+];
+
 const NARANJA_ROSTER = [
   makeNewPlayer('Tono Tolete', STYLE_NARANJA, { bodyType: 'fat', hairStyle: 'afro', hair: 0x0e0c0a, skin: 0x5a3521, number: 7, mustache: true, size: 'big' }),
   makeNewPlayer('Mona Lisa', STYLE_NARANJA, { bodyType: 'thin', hair: 0x0c0a09, skin: 0x342017, number: 10, hairStyle: 'long', size: 'small' , gender: 'female'}),
@@ -265,6 +290,8 @@ export const TEAM_PRESETS = [
   { ...STYLE_AMARILLO, roster: AMARILLO_ROSTER },  // Amarillos Bucarachester
   { ...STYLE_ROSA, roster: ROSA_ROSTER },          // Rosadas Paisa Fe
   { ...STYLE_NARANJA, roster: NARANJA_ROSTER },    // Naranjas Callejeras
+  { ...STYLE_MORADO, roster: MORADO_ROSTER },      // Morados del Barrio
+  { ...STYLE_DORADO, roster: DORADO_ROSTER },      // Dorados del Choco
 ];
 
 export const VENUES = [

@@ -13,7 +13,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 - Hasta **4 humanos** en la misma PC, **máximo 2 por equipo**. La IA completa el resto.
 - **Cuerpos distintos**: grandotes que aguantan y pegan fuerte, y chicos hábiles que corren y controlan mejor.
-- **Selección de equipos**: hay **6 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
+- **Selección de equipos**: hay **8 equipos** — Azules SML, Rojos Abericanos, Verdes Panaderas, Amarillos Bucarachester, Rosadas Paisa Fe, Naranjas Callejeras, Morados del Barrio y Dorados del Chocó — con **escudos propios**. En el lobby abrís la grilla de equipos y alineaciones; con mando Xbox movés con el stick/D-pad, **A** elige, **Y** abre la grilla, **B** vuelve y **LB/LT** cambia de lado. Con teclado: **flechas** mover, **ENTER** elegir y **ESC** volver. No se puede repetir el mismo equipo en ambos lados.
 - **Ajustes de partido**: modo **Amistoso**, **Copa del Barrio** o **Entrenamiento**, clima **Noche / Lluvia / Atardecer / Auto**, duración de **2, 3 o 5 minutos** y dificultad **Fácil, Normal o Duro** (la IA reacciona y corre distinto). Se guardan para la próxima vez.
 - **Modo Entrenamiento con desafíos y medallas**: cancha sin reloj, rivales de campo pasivos (el arquero sigue atajando), los caídos vuelven solos a los 2,2 s y el perro aparece seguido. Incluye panel de desafíos (Goles al arco, Amague callejero, Guerra de objetos, Ahuyentá a Trosky y Planchas callejeras) con tiempos, barra de progreso y medallas **Bronce / Plata / Oro** que se guardan en los récords.
 - **Editor de equipos**: desde **EQUIPOS Y ALINEACIONES → EDITOR DE EQUIPO** podés cambiar nombre, nombre corto, color principal, color de acento y escudo (pelota, estrella, rayo, calavera, fuego, corona, corazón) para el Equipo A y el B. Se guarda en el dispositivo y se aplica a camisetas, escudos, HUD y cancha.
@@ -108,6 +108,8 @@ Los cinco carteles también aparecen en la reja del fondo de la cancha.
 - **Amarillos Bucarachester:** Elver Gadura, Steven Oso, Luchin Bolanos, Gabriel Cholillo y Yola Rayo (arquera).
 - **Rosadas Paisa Fe:** Davincho Chotas, Rosa Melano, Elba Laso (arquera), Pinto Pintolas y La Changa.
 - **Naranjas Callejeras:** Tono Tolete, Mona Lisa, Cachaco Rojas, La Chispa y Dona Berta (arquera).
+- **Morados del Barrio:** Tito Morado, La Sombra, Brayan Bloque, Camilo Colmillo y Doña Violeta (arquera).
+- **Dorados del Chocó:** El Dorado, Mina de Oro, Chocoano Rojas, Lucho Brillante y La Pantera (arquera).
 
 **Tamaños y fuerza:** cada plantel mezcla **GRANDES** y **HÁBILES**. Los **GRANDES** tienen más vida, pegan más fuerte, aguantan mejor los golpes y los empujones, pero corren un poco menos. Los **HÁBILES** son más rápidos, giran mejor, tienen más stamina, cargan el tiro más rápido y llevan la pelota más pegada al pie, pero son más fáciles de tirar. En la grilla de equipos cada jugador aparece con su etiqueta **GRANDE** o **HÁBIL**.
 
@@ -407,7 +409,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 44 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 45 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

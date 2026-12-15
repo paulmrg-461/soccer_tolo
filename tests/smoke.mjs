@@ -63,6 +63,11 @@ const boot = await p.evaluate(() => ({
 }));
 check('arranque y pantalla de carga', boot.loadingHidden);
 check('8 estadios incluye Palo Grande', boot.venues.length === 8 && boot.venues.includes('palogrande'));
+const teamsUi = await p.evaluate(() => ({
+  cards: document.querySelectorAll('#teamsGrid0 .team-card').length,
+  options: document.querySelectorAll('#netTeamA option').length,
+}));
+check('8 equipos seleccionables (incluye Morados y Dorados)', teamsUi.cards === 8 && teamsUi.options === 8, JSON.stringify(teamsUi));
 check('modos incluye Entrenamiento', boot.modes.includes('practice'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
 const voiceCheck = await p.evaluate(() => {

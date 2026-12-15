@@ -154,7 +154,8 @@ JUGADORES
   y HÁBILES (más rápidos, mejor control, stamina y carga de tiro).
   En la grilla de equipos cada uno tiene su etiqueta.
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
-  Amarillos Bucarachester, Rosadas Paisa Fe y Naranjas Callejeras.
+  Amarillos Bucarachester, Rosadas Paisa Fe, Naranjas Callejeras,
+  Morados del Barrio y Dorados del Choco.
 - Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
   y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
