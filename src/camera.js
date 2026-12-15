@@ -3,6 +3,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { damp, clamp, TAU } from './utils.js';
+import { CAMERA_MODES } from './const.js';
 
 export class CameraRig {
   constructor(aspect) {
@@ -27,7 +28,8 @@ export class CameraRig {
   }
 
   setMode(mode) {
-    this.mode = ((mode % 3) + 3) % 3;
+    const n = CAMERA_MODES.length;
+    this.mode = ((mode % n) + n) % n;
   }
 
   setZoom(z) {
@@ -150,7 +152,7 @@ export class CameraRig {
       );
       fov = 59 + Math.min(8, speed * 0.45);
       this._follow(dt, 3.2);
-    } else {
+    } else if (this.mode === 2) {
       // TV táctica: cenital amplia para ver todo el barrio
       const bx = ball.x * 0.3;
       this.camera.up.set(0, 0, -1);
@@ -158,6 +160,22 @@ export class CameraRig {
       this.desiredTarget.set(bx, 0, 0);
       fov = 55;
       this._follow(dt, 2.6);
+    } else {
+      // BANDA: cámara lateral de transmisión, sigue el balón de costado
+      const bx = clamp(ball.x, -17, 17);
+      const closeness = 1 - Math.min(1, Math.abs(ball.x) / 22) * 0.08;
+      this.desiredPos.set(
+        bx * 0.72 + vel.x * 0.04,
+        (6.3 + Math.abs(ball.x) * 0.02 + ball.y * 0.3) * closeness,
+        18.6 + ball.z * 0.07 + clamp(vel.z * 0.05, -0.8, 0.8)
+      );
+      this.desiredTarget.set(
+        bx * 0.86 + vel.x * 0.06,
+        0.9 + ball.y * 0.45,
+        ball.z * 0.35 + clamp(vel.z * 0.06, -1.2, 1.2)
+      );
+      fov = 48 + Math.min(6, speed * 0.32);
+      this._follow(dt, 3.0);
     }
 
     if (Math.abs(this.zoom - 1) > 0.001) {

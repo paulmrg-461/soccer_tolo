@@ -281,6 +281,43 @@ const streaker = await p.evaluate(() => {
 });
 const streakOk = (r) => r.ok && r.rigged && r.moved > 1 && r.anim === 'Sprint_Loop' && r.mixerAdv > 0.1 && Math.abs(r.bodyY) < 0.001;
 check('pelado y abuela corren con animación y sin flotar', streakOk(streaker.pelado) && streakOk(streaker.abuela) && streaker.pelado.label === 'PELADO' && streaker.abuela.label === 'ABUELA' && streaker.abuela.kind === 'abuela', JSON.stringify(streaker));
+
+const cameraModes = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, rig } = T;
+  rig.setMode(0);
+  T.ui.setCameraMode(0);
+  const modes = [], names = [];
+  for (let i = 0; i < 4; i++) {
+    game.cycleCamera();
+    modes.push(rig.mode);
+    names.push(document.getElementById('cameraTag').textContent);
+  }
+  rig.setMode(0); T.ui.setCameraMode(0);
+  return { modes, names };
+});
+check('4 modos de cámara incluye BANDA', cameraModes.modes.join(',') === '1,2,3,0' && cameraModes.names[2].includes('BANDA') && cameraModes.names[0].includes('FIFA'), JSON.stringify(cameraModes));
+const playerSwitch = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.state = 'play';
+  for (const pl of game.players) pl.stunTimer = 0;
+  const e = game.humanEntries.find((x) => x.slot === 0);
+  const cur = e.player;
+  const team = cur.teamId;
+  const mate = game.teams[team].find((pl) => pl !== cur && !pl.isGK && !pl.dead);
+  game.possessionTeam = team;
+  game.possessionOwner = mate;
+  game.autoSwitchLock[0] = 0;
+  const ok = game.switchPlayer(0);
+  const switched = e.player !== cur && e.player.teamId === team;
+  const lock = game.autoSwitchLock[0];
+  const blockedWithBall = (() => {
+    game.possessionOwner = e.player;
+    game.autoSwitchLock[0] = 0;
+    return game.switchPlayer(0) === false;
+  })();
+  return { ok, switched, lock, blockedWithBall };
+});
+check('selección manual de jugador y bloqueo con pelota', playerSwitch.ok && playerSwitch.switched && playerSwitch.lock > 1 && playerSwitch.blockedWithBall, JSON.stringify(playerSwitch));
 await p.close();
 
 // 5) Ajustes, remap, récords y navegación

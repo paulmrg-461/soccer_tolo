@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
-  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS, VENUES,
+  BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS, VENUES, CAMERA_MODES,
 } from './const.js';
 import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
 import { Streaker } from './streaker.js';
@@ -214,7 +214,7 @@ export class Game {
     this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
     this.targetRings = SLOT_COLORS.map((color) => {
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.63, 24),
+        new THREE.RingGeometry(0.58, 0.69, 28),
         new THREE.MeshBasicMaterial({
           color, transparent: true, opacity: 0, depthWrite: false,
           side: THREE.DoubleSide,
@@ -305,6 +305,7 @@ export class Game {
     this.buildPlayers();
 
     this.lobbyTeams = [null, null, null, null];
+    this.autoSwitchLock = [0, 0, 0, 0];
     this.humanEntries = [];
     this.pickups = [];
     this.projectiles = [];
@@ -1082,25 +1083,24 @@ export class Game {
     if (!entry || !entry.player) return null;
     const current = entry.player;
     const controlled = new Set(this.humanEntries.map((e) => e.player));
+    const all = this.teams[current.teamId].filter((p) => p !== current && !p.dead && !controlled.has(p));
+    const field = all.filter((p) => !p.isGK || includeGK);
+    // Preferir jugadores despiertos (no aturdidos) para el cambio manual.
+    let pool = field.filter((p) => p.stunTimer <= 0);
+    if (!pool.length) pool = field;
     let best = null;
     let bestDist = Infinity;
-    for (const p of this.teams[current.teamId]) {
-      if (p === current || (!includeGK && p.isGK) || p.dead || controlled.has(p)) continue;
+    for (const p of pool) {
       const d = dist2(p.pos, this.ball.pos);
-      if (d < bestDist) {
-        bestDist = d;
-        best = p;
-      }
+      if (d < bestDist) { bestDist = d; best = p; }
     }
     // Si no queda ningún jugador de campo vivo, el arquero es la última opción.
     if (!best) {
-      for (const p of this.teams[current.teamId]) {
-        if (p === current || !p.isGK || p.dead || controlled.has(p)) continue;
+      const gkPool = all.filter((p) => p.isGK);
+      const awakeGk = gkPool.filter((p) => p.stunTimer <= 0);
+      for (const p of (awakeGk.length ? awakeGk : gkPool)) {
         const d = dist2(p.pos, this.ball.pos);
-        if (d < bestDist) {
-          bestDist = d;
-          best = p;
-        }
+        if (d < bestDist) { bestDist = d; best = p; }
       }
     }
     return best;
@@ -1110,8 +1110,9 @@ export class Game {
     const entry = this.humanEntries.find((e) => e.slot === slot);
     if (!entry || !entry.player) return false;
     const current = entry.player;
-    // Solo se cambia cuando el equipo NO tiene la pelota (o el jugador está caído/aturdido).
-    if (!force && this.possessionTeam === current.teamId && current.stunTimer <= 0 && !current.dead) return false;
+    // No se cambia si el jugador actual tiene la pelota; sí se puede cambiar
+    // si la tiene un compañero, en defensa o con la pelota suelta.
+    if (!force && this.possessionOwner === current && current.stunTimer <= 0 && !current.dead) return false;
     // Con la pelota cerca del área propia, LT también permite tomar al arquero.
     let includeGK = false;
     if (!force && !current.isGK) {
@@ -1121,7 +1122,9 @@ export class Game {
     }
     const best = this.findSwitchTarget(slot, includeGK);
     if (!best) return false;
-    return this._assignControl(slot, best);
+    const ok = this._assignControl(slot, best);
+    if (ok) this.autoSwitchLock[slot] = 1.6;
+    return ok;
   }
 
   // Asigna el control de un slot a un jugador concreto.
@@ -1165,6 +1168,8 @@ export class Game {
       const entry = humans[0];
       const current = entry.player;
       if (!current) continue;
+      const currentBad = current.dead || current.stunTimer > 0.1;
+      if ((this.autoSwitchLock?.[entry.slot] || 0) > 0 && !currentBad) continue;
       const owner = this.possessionOwner;
       const teamHasBall = !!owner && !owner.dead && owner.teamId === team && this.possessionTeam === team;
       if (teamHasBall) {
@@ -1186,7 +1191,6 @@ export class Game {
       if (!best) continue;
       const curDist = dist2(current.pos, this.ball.pos);
       const bestDist = dist2(best.pos, this.ball.pos);
-      const currentBad = current.dead || current.stunTimer > 0.1;
       if (currentBad || bestDist + 1.1 < curDist) {
         if (this._assignControl(entry.slot, best, true)) {
           this.lastAutoSwitchAt = this.time;
@@ -1247,8 +1251,8 @@ export class Game {
         ring.position.set(target.pos.x, 0.035, target.pos.z);
         ring.visible = true;
         const pulse = Math.sin(this.time * 5 + e.slot);
-        ring.material.opacity = 0.28 + pulse * 0.09;
-        ring.scale.setScalar(1 + pulse * 0.035);
+        ring.material.opacity = 0.42 + pulse * 0.12;
+        ring.scale.setScalar(1 + pulse * 0.05);
       }
 
       // Mira de tiro mientras cargás X con la pelota.
@@ -1398,6 +1402,7 @@ export class Game {
     this.time = 0;
     this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
+    this.autoSwitchLock = [0, 0, 0, 0];
     this.sponsorAd = practice ? null : pick(SPONSORS);
     this.sponsorTimer = practice ? 0 : 1.6;
     this.fartZones.length = 0;
@@ -1962,7 +1967,7 @@ export class Game {
   cycleCamera() {
     this.rig.cycleMode();
     this.ui?.setCameraMode(this.rig.mode);
-    this.ui?.toast(`CÁMARA: ${['CALLE', 'FIFA STREET', 'TV'][this.rig.mode]}`);
+    this.ui?.toast(`CÁMARA: ${CAMERA_MODES[this.rig.mode]?.name || 'CALLE'}`);
     this.audio.ui();
   }
 
@@ -2522,6 +2527,11 @@ export class Game {
       if (this.record.length > 220) this.record.shift();
     }
 
+    if (this.autoSwitchLock) {
+      for (let i = 0; i < this.autoSwitchLock.length; i++) {
+        this.autoSwitchLock[i] = Math.max(0, this.autoSwitchLock[i] - dt);
+      }
+    }
     this.updatePossession(dt);
     this.updateFartZones(dt);
     this.updateTripZones(dt);

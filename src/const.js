@@ -538,4 +538,5 @@ export const CAMERA_MODES = [
   { id: 'calle', name: 'CALLE' },
   { id: 'fifa', name: 'FIFA STREET' },
   { id: 'tv', name: 'TV' },
+  { id: 'banda', name: 'BANDA' },
 ];

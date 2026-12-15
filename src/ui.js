@@ -1,7 +1,7 @@
 // ============================================================
 //  Interfaz DOM: menú, HUD, pausa, fin, carteles y confeti
 // ============================================================
-import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT, VENUES } from './const.js';
+import { TEAMS, TEAM_PRESETS, KEYMAPS, ITEMS, SLOT_CSS, COURT, RULES_TEXT, VENUES, CAMERA_MODES } from './const.js';
 import { itemIcon } from './models.js';
 import { applyKeyRemaps, resetKeyRemaps, keyLabel } from './input.js';
 import { formatTime, clamp, rand } from './utils.js';
@@ -1870,8 +1870,10 @@ export class UI {
         warn: false,
       };
     }
-    if (game.possessionTeam === p.teamId) return { text: 'APOYÁ · RT SPRINT · LT CAMBIA', warn: false };
-    return { text: 'B PLANCHA · X CUBRIRTE · LT CAMBIA', warn: false };
+    const swTarget = game.findSwitchTarget?.(p.humanSlot);
+    const swTxt = swTarget ? `LT → ${swTarget.cfg.name}` : 'LT CAMBIA';
+    if (game.possessionTeam === p.teamId) return { text: `APOYÁ · RT SPRINT · ${swTxt}`, warn: false };
+    return { text: `B PLANCHA · X CUBRIRTE · ${swTxt}`, warn: false };
   }
 
   frame(game) {
@@ -2315,7 +2317,7 @@ export class UI {
   }
 
   setCameraMode(mode) {
-    const name = ['CALLE', 'FIFA STREET', 'TV'][mode] || 'CALLE';
+    const name = CAMERA_MODES[mode]?.name || 'CALLE';
     if (this.cameraTag) this.cameraTag.textContent = `CÁMARA: ${name}`;
     if (this.camBtn) this.camBtn.textContent = `CÁMARA: ${name}`;
   }
