@@ -62,7 +62,7 @@ async function openPage(query = '?low=1&t=' + Date.now()) {
 let p = await openPage();
 const boot = await p.evaluate(() => ({
   loadingHidden: document.getElementById('loading').classList.contains('hidden'),
-  venues: [...document.querySelectorAll('[data-setting="venue"]')].map((b) => b.dataset.value),
+  venues: [...new Set([...document.querySelectorAll('[data-setting="venue"]')].map((b) => b.dataset.value))],
   modes: [...document.querySelectorAll('[data-setting="mode"]')].map((b) => b.dataset.value),
   records: !!document.getElementById('records'),
   netBtn: !!document.getElementById('netBtn'),
@@ -74,6 +74,35 @@ const teamsUi = await p.evaluate(() => ({
   options: document.querySelectorAll('#netTeamA option').length,
 }));
 check('8 equipos seleccionables (incluye Morados y Dorados)', teamsUi.cards === 8 && teamsUi.options === 8, JSON.stringify(teamsUi));
+const wizard = await p.evaluate(() => {
+  const T = window.__TOLO__, { ui, game } = T;
+  ui.openTeams();
+  const s1 = {
+    step1: !document.getElementById('teamsStep1').classList.contains('hidden'),
+    step2: !document.getElementById('teamsStep2').classList.contains('hidden'),
+    kicker: document.getElementById('teamsKicker').textContent,
+  };
+  document.getElementById('teamsNext').click();
+  const s2 = {
+    step1: !document.getElementById('teamsStep1').classList.contains('hidden'),
+    step2: !document.getElementById('teamsStep2').classList.contains('hidden'),
+    lineupCards: document.querySelectorAll('#lineupsPreview .lineup-card').length,
+    lineupText: document.getElementById('lineupsPreview').textContent,
+    kicker: document.getElementById('teamsKicker').textContent,
+  };
+  const click = (sel) => document.querySelector(sel).click();
+  click('#teamsStep2 [data-setting="duration"][data-value="120"]');
+  click('#teamsStep2 [data-setting="venue"][data-value="palogrande"]');
+  click('#teamsStep2 [data-setting="weather"][data-value="lluvia"]');
+  const picked = { duration: game.matchDuration, venue: game.venue, weather: game.weatherMode };
+  const activeDur = document.querySelector('#teamsStep2 [data-setting="duration"][data-value="120"]').classList.contains('active');
+  document.getElementById('teamsBack').click();
+  const back = !document.getElementById('teamsStep1').classList.contains('hidden') && document.getElementById('teamsStep2').classList.contains('hidden');
+  ui.closeTeams();
+  game.setDuration(180, false); game.setVenue('mercayork', false); game.setWeather('noche', false);
+  return { s1, s2, picked, activeDur, back };
+});
+check('asistente de equipos: paso 1 equipos → paso 2 plantilla y partido', wizard.s1.step1 && !wizard.s1.step2 && wizard.s1.kicker.includes('PASO 1') && !wizard.s2.step1 && wizard.s2.step2 && wizard.s2.lineupCards === 2 && wizard.s2.lineupText.length > 60 && wizard.s2.kicker.includes('PASO 2') && wizard.picked.duration === 120 && wizard.picked.venue === 'palogrande' && wizard.picked.weather === 'lluvia' && wizard.activeDur && wizard.back, JSON.stringify(wizard));
 check('modos incluye Entrenamiento', boot.modes.includes('practice'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
 const voiceCheck = await p.evaluate(() => {
@@ -280,13 +309,22 @@ const streaker = await p.evaluate(() => {
       mixerAdv: +((s.rig?.mixer?.time || 0) - mixer0).toFixed(2),
       bodyY: +s.group.userData.parts.bodyGroup.position.y.toFixed(3),
     };
+    // también se le puede pegar y matar dentro de la cancha
+    const attacker = game.players[0];
+    game.hitPlayer(s, attacker, 'sarten', 1, 0, 1);
+    T.step(0.2);
+    out.dead = s.dead;
+    out.hp = s.hp;
+    out.deathAnim = s.rig?.currentName || null;
+    out.deadTag = s.deadMark.visible;
     game.clearStreaker();
     return out;
   };
   return { pelado: run('pelado'), abuela: run('abuela') };
 });
 const streakOk = (r) => r.ok && r.rigged && r.moved > 1 && r.anim === 'Sprint_Loop' && r.mixerAdv > 0.1 && Math.abs(r.bodyY) < 0.001;
-check('pelado y abuela corren con animación y sin flotar', streakOk(streaker.pelado) && streakOk(streaker.abuela) && streaker.pelado.label === 'PELADO' && streaker.abuela.label === 'ABUELA' && streaker.abuela.kind === 'abuela', JSON.stringify(streaker));
+const streakDeadOk = (r) => r.dead && r.hp === 0 && r.deathAnim === 'Death01' && r.deadTag;
+check('pelado y abuela corren, se les pega y se mueren', streakOk(streaker.pelado) && streakOk(streaker.abuela) && streakDeadOk(streaker.pelado) && streakDeadOk(streaker.abuela) && streaker.pelado.label === 'PELADO' && streaker.abuela.label === 'ABUELA' && streaker.abuela.kind === 'abuela', JSON.stringify(streaker));
 
 const cameraModes = await p.evaluate(() => {
   const T = window.__TOLO__, { game, rig } = T;

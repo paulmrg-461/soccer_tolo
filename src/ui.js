@@ -96,6 +96,15 @@ export class UI {
     this.teamsClose = $('teamsClose');
     this.teamsGrids = [$('teamsGrid0'), $('teamsGrid1')];
     this.lineupsPreview = $('lineupsPreview');
+    this.teamsKicker = $('teamsKicker');
+    this.teamsTitle = $('teamsTitle');
+    this.teamsStep1 = $('teamsStep1');
+    this.teamsStep2 = $('teamsStep2');
+    this.teamsNext = $('teamsNext');
+    this.teamsBack = $('teamsBack');
+    this.wizardStep1 = $('wizardStep1');
+    this.wizardStep2 = $('wizardStep2');
+    this.teamsStep = 1;
     this.matchSideA = $('matchSideA');
     this.matchSideB = $('matchSideB');
     this.matchCrestA = $('matchCrestA');
@@ -251,6 +260,8 @@ export class UI {
     this._navLastY = 0;
     if (this.teamsBtn) this.teamsBtn.addEventListener('click', () => this.openTeams());
     if (this.teamsDone) this.teamsDone.addEventListener('click', () => this.closeTeams());
+    if (this.teamsNext) this.teamsNext.addEventListener('click', () => this.showTeamsStep(2));
+    if (this.teamsBack) this.teamsBack.addEventListener('click', () => this.showTeamsStep(1));
     if (this.teamsClose) this.teamsClose.addEventListener('click', () => this.closeTeams());
     if (this.teamsModal) {
       this.teamsModal.addEventListener('click', (e) => {
@@ -760,12 +771,32 @@ export class UI {
     this.updateMatchup();
   }
 
+  showTeamsStep(step = 1) {
+    this.teamsStep = step === 2 ? 2 : 1;
+    const isTwo = this.teamsStep === 2;
+    if (this.teamsStep1) this.teamsStep1.classList.toggle('hidden', isTwo);
+    if (this.teamsStep2) this.teamsStep2.classList.toggle('hidden', !isTwo);
+    if (this.wizardStep1) {
+      this.wizardStep1.classList.toggle('active', !isTwo);
+      this.wizardStep1.classList.toggle('done', isTwo);
+    }
+    if (this.wizardStep2) this.wizardStep2.classList.toggle('active', isTwo);
+    if (this.teamsKicker) this.teamsKicker.textContent = isTwo ? 'PASO 2 DE 2 · PLANTILLA Y PARTIDO' : 'PASO 1 DE 2 · EQUIPOS';
+    if (this.teamsTitle) this.teamsTitle.textContent = isTwo ? 'PLANTILLA Y CONDICIONES' : 'ELEGÍ LOS EQUIPOS';
+    if (isTwo) {
+      this.renderLineupsPreview();
+      this.refreshSettings();
+    }
+    this.game.audio.ui();
+  }
+
   openTeams() {
     if (this.game.state !== 'menu' || !this.teamsModal) return;
     this.teamsOpen = true;
     this.navSide = 0;
     this.navTeam = this.game.sideTeamIds[0] || 0;
     this.teamsModal.classList.remove('hidden');
+    this.showTeamsStep(1);
     this.renderTeamBoard();
     this.game.audio.ui();
   }
@@ -1395,6 +1426,18 @@ export class UI {
 
   handleTeamsKey(e) {
     if (!this.teamsOpen) return;
+    if (this.teamsStep === 2) {
+      if (e.code === 'Escape' || e.code === 'Backspace') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.showTeamsStep(1);
+      } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.closeTeams();
+      }
+      return;
+    }
     let handled = true;
     switch (e.code) {
       case 'ArrowLeft': case 'KeyA': this.navMove(-1, 0); break;

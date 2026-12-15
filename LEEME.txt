@@ -172,8 +172,9 @@ JUGADORES
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
   Amarillos Bucarachester, Rosadas Paisa Fe, Naranjas Callejeras,
   Morados del Barrio y Dorados del Choco.
-- Abrí ELEGIR EQUIPOS Y ALINEACIONES para ver la grilla con escudos
-  y los planteles. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
+- Asistente de partido en 2 pasos: ELEGÍ EQUIPOS -> SIGUIENTE: PLANTILLA
+  Y PARTIDO. En el paso 2 ves ambas plantillas y elegis duracion, estadio,
+  clima y dificultad. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
 - Antes de JUGAR elegí modo (AMISTOSO, COPA o ENTRENAMIENTO), estadio,
   clima (NOCHE, LLUVIA, ATARDECER o AUTO), duración (2, 3 o 5 minutos) y
@@ -362,8 +363,9 @@ BANDAS / EXTRAS
 - Pasan pájaros por el cielo; uno lleva zapatillas. El comentarista
   avisa con frases como "¡Se metió el Pájaro Quema Maíz!".
 - En momentos picantes se mete un pelado o la abuela con la chancla a la
-  cancha: corren con animacion real y se les puede pegar hasta que quedan
-  tirados estorbando.
+  cancha: corren con animacion real, se les puede golpear y matar, y quedan
+  tirados estorbando con el cartel CHUMADO. La hinchada tiene 240 personas
+  con piel, ropa, peinados y festejos variados.
 - Los compañeros IA hacen corridas de apoyo, se desmarcan y hacen paredes.
 - El arquero IA intenta jugar corto si no lo presionan, predice el disparo
   según la dificultad y suma atajadas.

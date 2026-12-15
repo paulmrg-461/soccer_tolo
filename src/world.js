@@ -400,73 +400,123 @@ function makeGoal(parent, side) {
 }
 
 function makeCrowd(parent) {
-  const count = 120;
+  const count = 240;
   const bodyGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.52, 6);
   const headGeo = new THREE.SphereGeometry(0.135, 7, 6);
+  const hairGeo = new THREE.SphereGeometry(0.15, 7, 4, 0, TAU, 0, Math.PI * 0.56);
   const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
   const headMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const hairMat = new THREE.MeshStandardMaterial({ roughness: 0.92 });
   const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
   const heads = new THREE.InstancedMesh(headGeo, headMat, count);
+  const hairs = new THREE.InstancedMesh(hairGeo, hairMat, count);
   const armGeo = new THREE.BoxGeometry(0.05, 0.28, 0.05);
   const arms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), count * 2);
   bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  hairs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   bodies.castShadow = false;
   heads.castShadow = false;
+  hairs.castShadow = false;
   arms.castShadow = false;
 
-  const palette = [0xff4b42, 0x4b8cff, 0xffd23f, 0x9bff5a, 0xc08bff, 0xff8a3d, 0xe8e8e8, 0x38e8ff];
+  const palette = [
+    0xff4b42, 0x4b8cff, 0xffd23f, 0x9bff5a, 0xc08bff, 0xff8a3d, 0xe8e8e8,
+    0x38e8ff, 0xff5b8d, 0x2fa84f, 0x8b5cf6, 0x22d3ee, 0xf97316, 0x1f2937,
+    0xb91c1c, 0xeab308, 0x0ea5e9, 0x84cc16,
+  ];
+  const skinTones = [0x3b2418, 0x4b2d1d, 0x6b3f28, 0x8c5a3c, 0xb57a52, 0xc98d63, 0xd9a077, 0xe0b088, 0xf2c9a7, 0xffe0c8];
+  const hairColors = [0x17110c, 0x24170f, 0x2a1a12, 0x3a2416, 0x5a3a22, 0x8a5a32, 0xd8b36a, 0xb8bcc4, 0x8a2f3d, 0xffd23f, 0x38e8ff, 0xff4b8a];
   const data = [];
   const dummy = new THREE.Object3D();
   const rr = seeded(99);
   for (let i = 0; i < count; i++) {
     const side = i < count / 2 ? -1 : 1;
-    const row = Math.floor((i % (count / 2)) / 30);
+    const perSide = count / 2;
+    const row = Math.floor((i % perSide) / 30);
     const col = i % 30;
-    const x = -20 + col * 1.38 + rr() * 0.4;
-    const z = side * (13.4 + row * 1.15 + rr() * 0.3);
-    const s = 0.85 + rr() * 0.35;
-    data.push({ x, z, s, phase: rr() * TAU, side, row });
+    const x = -20.2 + col * 1.36 + (row % 2 ? 0.55 : 0) + rr() * 0.35;
+    const z = side * (13.35 + row * 1.15 + rr() * 0.3);
+    const s = 0.80 + rr() * 0.42;
+    const w = 0.82 + rr() * 0.46;
+    const skin = skinTones[(rr() * skinTones.length) | 0];
+    const hairS = rr() < 0.16 ? 0.001 : 0.82 + rr() * 0.32;
+    const d = {
+      x, z, s, w, skin, hairS, phase: rr() * TAU, side, row,
+      style: (rr() * 4) | 0, cheer: 0.75 + rr() * 0.5,
+    };
+    data.push(d);
     bodies.setColorAt(i, new THREE.Color(palette[(rr() * palette.length) | 0]));
-    heads.setColorAt(i, new THREE.Color([0x8c5a3c, 0xc98d63, 0xe0b088, 0x6b4226, 0xd9a077][(rr() * 5) | 0]));
-    const armSkin = [0x8c5a3c, 0xc98d63, 0xe0b088, 0x6b4226, 0xd9a077][(rr() * 5) | 0];
-    arms.setColorAt(i * 2, new THREE.Color(armSkin));
-    arms.setColorAt(i * 2 + 1, new THREE.Color(armSkin));
+    heads.setColorAt(i, new THREE.Color(skin));
+    hairs.setColorAt(i, new THREE.Color(hairColors[(rr() * hairColors.length) | 0]));
+    arms.setColorAt(i * 2, new THREE.Color(skin));
+    arms.setColorAt(i * 2 + 1, new THREE.Color(skin));
     dummy.position.set(x, 0.26 * s, z);
-    dummy.scale.set(s, s, s);
+    dummy.scale.set(s * w, s, s * w);
     dummy.updateMatrix();
     bodies.setMatrixAt(i, dummy.matrix);
     dummy.position.y = 0.62 * s;
+    dummy.scale.set(s, s, s);
     dummy.updateMatrix();
     heads.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 0.68 * s;
+    dummy.scale.set(s * hairS, s * hairS, s * hairS);
+    dummy.updateMatrix();
+    hairs.setMatrixAt(i, dummy.matrix);
   }
   bodies.instanceColor.needsUpdate = true;
   heads.instanceColor.needsUpdate = true;
+  hairs.instanceColor.needsUpdate = true;
   arms.instanceColor.needsUpdate = true;
-  parent.add(bodies, heads, arms);
+  parent.add(bodies, heads, hairs, arms);
 
   const dummy2 = new THREE.Object3D();
   let t = 0;
   function update(dt, excitement) {
     t += dt;
+    const ex = Math.max(0, Math.min(1.2, excitement));
     for (let i = 0; i < count; i++) {
       const d = data[i];
-      const jump = excitement * Math.max(0, Math.sin(t * 7 + d.phase)) * 0.3;
-      const bob = Math.sin(t * 1.6 + d.phase) * 0.025 + jump;
-      dummy2.position.set(d.x, 0.26 * d.s + bob, d.z);
-      dummy2.scale.set(d.s, d.s, d.s);
+      const wave = Math.max(0, Math.sin(t * 4.6 - (d.x + 20) * 0.15 + (d.side > 0 ? 0.8 : 0)));
+      const styleJump = d.style === 3 ? 1.35 : 1;
+      const jump = ex * Math.max(0, Math.sin(t * 6.5 + d.phase)) * 0.24 * d.cheer * styleJump + ex * wave * 0.08;
+      const bob = Math.sin(t * 1.6 + d.phase) * 0.022 + jump;
       dummy2.rotation.set(0, 0, 0);
+      dummy2.position.set(d.x, 0.26 * d.s + bob, d.z);
+      dummy2.scale.set(d.s * d.w, d.s, d.s * d.w);
       dummy2.updateMatrix();
       bodies.setMatrixAt(i, dummy2.matrix);
       dummy2.position.y = 0.62 * d.s + bob;
+      dummy2.scale.set(d.s, d.s, d.s);
       dummy2.updateMatrix();
       heads.setMatrixAt(i, dummy2.matrix);
-      // brazos que se levantan cuando la hinchada se emociona
-      const raise = 0.22 + excitement * 1.75 + Math.sin(t * 7 + d.phase) * 0.12 * excitement;
+      dummy2.position.y = 0.67 * d.s + bob;
+      dummy2.scale.set(d.s * d.hairS, d.s * d.hairS, d.s * d.hairS);
+      dummy2.updateMatrix();
+      hairs.setMatrixAt(i, dummy2.matrix);
+
+      // Brazos: 4 estilos de hinchada (aplauso arriba, saludo, ola, saltarín)
+      let raiseL, raiseR;
+      const swing = Math.sin(t * 7 + d.phase) * 0.2 * ex;
+      if (d.style === 0) {
+        raiseL = raiseR = 0.22 + ex * 1.75 * d.cheer + swing;
+      } else if (d.style === 1) {
+        const up = d.phase > Math.PI ? 1 : -1;
+        raiseL = up > 0 ? 0.22 + ex * 1.8 : 0.18 + ex * 0.3;
+        raiseR = up < 0 ? 0.22 + ex * 1.8 : 0.18 + ex * 0.3;
+        raiseL += swing * up;
+        raiseR -= swing * up;
+      } else if (d.style === 2) {
+        raiseL = 0.35 + ex * (1.15 + Math.sin(t * 5 + d.phase) * 0.55);
+        raiseR = 0.35 + ex * (1.15 - Math.sin(t * 5 + d.phase) * 0.55);
+      } else {
+        raiseL = raiseR = 0.3 + ex * 1.95 * d.cheer + swing;
+      }
       for (let a = 0; a < 2; a++) {
         const sx = a === 0 ? -1 : 1;
-        dummy2.position.set(d.x + sx * 0.19 * d.s, 0.55 * d.s + bob * 0.5, d.z);
+        const raise = a === 0 ? raiseL : raiseR;
+        dummy2.position.set(d.x + sx * 0.19 * d.s * d.w, 0.55 * d.s + bob * 0.5, d.z);
         dummy2.rotation.set(0, 0, sx * raise);
         dummy2.scale.set(d.s * 0.9, d.s, d.s * 0.9);
         dummy2.updateMatrix();
@@ -475,6 +525,7 @@ function makeCrowd(parent) {
     }
     bodies.instanceMatrix.needsUpdate = true;
     heads.instanceMatrix.needsUpdate = true;
+    hairs.instanceMatrix.needsUpdate = true;
     arms.instanceMatrix.needsUpdate = true;
   }
   return { update };

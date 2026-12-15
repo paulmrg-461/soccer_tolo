@@ -278,28 +278,85 @@
       </div>
     </div>
 
-    <!-- ================= EQUIPOS / ALINEACIONES ================= -->
+    <!-- ================= EQUIPOS / ALINEACIONES (ASISTENTE 2 PASOS) ================= -->
     <div id="teamsModal" class="overlay hidden">
-      <div class="panel teams-panel">
+      <div class="panel teams-panel wizard-panel">
         <button type="button" id="teamsClose" class="modal-close" aria-label="Cerrar">✕</button>
-        <div class="panel-kicker">EQUIPOS Y ALINEACIONES</div>
-        <h2>ELEGÍ LOS EQUIPOS</h2>
-        <div class="teams-board">
-          <div class="teams-row">
-            <div class="teams-side">EQUIPO A</div>
-            <div class="teams-grid" id="teamsGrid0"></div>
+        <div class="panel-kicker" id="teamsKicker">PASO 1 DE 2 · EQUIPOS</div>
+        <h2 id="teamsTitle">ELEGÍ LOS EQUIPOS</h2>
+        <div class="wizard-steps">
+          <div class="wizard-step active" id="wizardStep1"><b>1</b> EQUIPOS</div>
+          <div class="wizard-step" id="wizardStep2"><b>2</b> PLANTILLA Y PARTIDO</div>
+        </div>
+
+        <div id="teamsStep1" class="wizard-pane">
+          <div class="teams-board">
+            <div class="teams-row">
+              <div class="teams-side">EQUIPO A</div>
+              <div class="teams-grid" id="teamsGrid0"></div>
+            </div>
+            <div class="teams-row">
+              <div class="teams-side">EQUIPO B</div>
+              <div class="teams-grid" id="teamsGrid1"></div>
+            </div>
           </div>
-          <div class="teams-row">
-            <div class="teams-side">EQUIPO B</div>
-            <div class="teams-grid" id="teamsGrid1"></div>
+          <div class="teams-actions">
+            <button type="button" id="teamEditorBtn" class="test-sound-btn">EDITOR DE EQUIPO (COLORES / ESCUDO)</button>
+            <button type="button" id="teamsNext" class="big-btn">SIGUIENTE: PLANTILLA Y PARTIDO →</button>
           </div>
         </div>
-        <div id="lineupsPreview" class="lineups-preview"></div>
-        <div class="teams-actions">
-          <button type="button" id="teamEditorBtn" class="test-sound-btn">EDITOR DE EQUIPO (COLORES / ESCUDO)</button>
-          <button type="button" id="teamsDone" class="big-btn">LISTO</button>
+
+        <div id="teamsStep2" class="wizard-pane hidden">
+          <div class="wizard-section-title">PLANTILLAS</div>
+          <div id="lineupsPreview" class="lineups-preview"></div>
+          <div class="wizard-section-title">CONDICIONES DEL PARTIDO</div>
+          <div class="match-settings wizard-match">
+            <div class="setting-row">
+              <span class="setting-label">DURACIÓN</span>
+              <div class="seg">
+                <button type="button" data-setting="duration" data-value="120">2:00</button>
+                <button type="button" data-setting="duration" data-value="180" class="active">3:00</button>
+                <button type="button" data-setting="duration" data-value="300">5:00</button>
+              </div>
+            </div>
+            <div class="setting-row venue-row">
+              <span class="setting-label">ESTADIO</span>
+              <div class="seg venue-seg">
+                <button type="button" data-setting="venue" data-value="mercayork" class="active">MERCAYORK</button>
+                <button type="button" data-setting="venue" data-value="popayork">POPAYORK</button>
+                <button type="button" data-setting="venue" data-value="caucanistan">CAUCANISTAN</button>
+                <button type="button" data-setting="venue" data-value="guatarilla">GUATARILLA</button>
+                <button type="button" data-setting="venue" data-value="tuquerres">TUQUERRES</button>
+                <button type="button" data-setting="venue" data-value="pichinguillo">PICHINGUILLO</button>
+                <button type="button" data-setting="venue" data-value="elchochal">EL CHOCHAL</button>
+                <button type="button" data-setting="venue" data-value="palogrande">PALO GRANDE</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">CLIMA</span>
+              <div class="seg">
+                <button type="button" data-setting="weather" data-value="noche" class="active">NOCHE</button>
+                <button type="button" data-setting="weather" data-value="lluvia">LLUVIA</button>
+                <button type="button" data-setting="weather" data-value="atardecer">ATARDECER</button>
+                <button type="button" data-setting="weather" data-value="auto">AUTO</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">DIFICULTAD</span>
+              <div class="seg">
+                <button type="button" data-setting="difficulty" data-value="easy">FÁCIL</button>
+                <button type="button" data-setting="difficulty" data-value="normal" class="active">NORMAL</button>
+                <button type="button" data-setting="difficulty" data-value="hard">DURO</button>
+              </div>
+            </div>
+          </div>
+          <div class="teams-actions">
+            <button type="button" id="teamsBack" class="test-sound-btn">← VOLVER A EQUIPOS</button>
+            <button type="button" id="teamsDone" class="big-btn">LISTO</button>
+          </div>
         </div>
-        <div class="start-hint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar<br><small>Teclado: <kbd>←↑→↓</kbd> mover · <kbd>ENTER</kbd> elegir · <kbd>ESC</kbd> volver</small></div>
+
+        <div class="start-hint" id="teamsHint"><kbd>STICK</kbd> mover · <kbd>A</kbd> elegir · <kbd>B</kbd> volver · <kbd>START</kbd> jugar<br><small>Teclado: <kbd>←↑→↓</kbd> mover · <kbd>ENTER</kbd> elegir · <kbd>ESC</kbd> volver</small></div>
       </div>
     </div>
 

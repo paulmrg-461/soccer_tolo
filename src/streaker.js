@@ -12,6 +12,7 @@ export class Streaker {
     this.scene = scene;
     this.kind = kind === 'abuela' ? 'abuela' : 'pelado';
     const abuela = this.kind === 'abuela';
+    this.isStreaker = true;
     this.label = abuela ? 'ABUELA' : 'PELADO';
     this.fullName = abuela ? 'La Abuela' : 'El Pelado';
     this.cfg = abuela ? {
@@ -42,7 +43,7 @@ export class Streaker {
     this.nameTag.scale.set(1.3, 0.48, 1);
     this.group.add(this.nameTag);
 
-    this.deadMark = makeNameTag(this.label, '#ff4b42');
+    this.deadMark = makeNameTag('CHUMADO', '#ff4b42');
     this.deadMark.position.y = 1.2;
     this.deadMark.scale.set(1.1, 0.42, 1);
     this.deadMark.visible = false;
@@ -54,7 +55,7 @@ export class Streaker {
     this.vel = new THREE.Vector3();
     this.target = new THREE.Vector3();
     this.face = 0;
-    this.hp = abuela ? 42 : 48;
+    this.hp = abuela ? 32 : 36;
     this.maxHp = this.hp;
     this.dead = false;
     this.stunTimer = 0;

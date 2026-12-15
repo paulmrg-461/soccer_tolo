@@ -173,6 +173,7 @@ const HIT_LINES = [
   '¡Chooo niño, estarís caliente!',
   '¡Me asombra tu yegüismo!',
   '¡Calvo infeliz!',
+  '¡A {p} le gusta que le desfrangullen el Anastasio!',
   '¡Chupame la tortola, cómo le vas a pegar así tan feo!',
   '¡Le quebró el sin hueso!',
   '¡Me descalabraste el cerebelo!',
