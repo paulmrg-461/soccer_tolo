@@ -142,6 +142,8 @@ JUGADORES
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
   hacen estirada animada al atajar.
+- Los carteles grandes de eventos estan ocultos para no tapar la cancha:
+  el comentarista narra los goles, objetos, desafios y demas por voz.
 - En Ajustes podes elegir camara fija (CALLE, FIFA STREET, TV o BANDA) o
   automatica, y activar/desactivar AUTO-CAMBIO DE JUGADOR (la eleccion de
   camara tambien se guarda al cambiar con C).

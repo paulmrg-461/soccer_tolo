@@ -183,10 +183,12 @@ await p.evaluate(() => {
 const paloStart = await p.evaluate(() => ({
   venue: window.__TOLO__.game.venue,
   banner: document.getElementById('bannerText').textContent,
+  bannerHidden: document.getElementById('banner').classList.contains('hidden'),
   said: window.__said.slice(),
 }));
 check('Palo Grande carga en arena', paloStart.venue === 'palogrande');
 check('frase “le gusta jugar en el Palo Grande”', paloStart.banner.includes('le gusta jugar en el Palo Grande') && paloStart.said.some((s) => s.includes('le gusta jugar en el Palo Grande')), paloStart.banner);
+check('los avisos grandes están ocultos (solo narración)', paloStart.bannerHidden === true);
 const practice = await p.evaluate(() => {
   const T = window.__TOLO__, { game, renderer } = T;
   renderer.setAnimationLoop(null);

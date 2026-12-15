@@ -556,6 +556,7 @@ export class Game {
       }
       this.ui?.updateChallenge?.(ch);
       this.ui?.showBanner('¡DESAFÍO COMPLETADO!', `${ch.title} · MEDALLA ${ch.medal.toUpperCase()}`, 'goal');
+      this.audio?.voice?.say(`¡Desafío completado! ${ch.title}, medalla ${ch.medal}.`, { priority: 3, rate: 1.06, pitch: 0.86 });
       this.audio.crowdSwell(0.7);
       this.audio.whistle(true);
       this.ui?.refreshRecords?.();
@@ -2018,9 +2019,17 @@ export class Game {
   }
 
   // ---------------------------------------------------------
-  say(text, sub = '', tone = 'normal') {
+  say(text, sub = '', tone = 'normal', narrate = false) {
     this.ui?.showBanner(text, sub, tone);
     this.lastBannerAt = this.time;
+    if (narrate) {
+      const line = sub ? `${text}. ${sub}` : text;
+      this.audio?.voice?.say(line, {
+        priority: tone === 'goal' ? 3 : 2,
+        rate: 1.06,
+        pitch: tone === 'hit' ? 0.78 : tone === 'goal' ? 0.86 : 0.84,
+      });
+    }
   }
 
   onDribblePast(dribbler, victim) {
@@ -2517,6 +2526,7 @@ export class Game {
           this.challenge.medal = null;
           this.ui?.updateChallenge?.(this.challenge);
           this.ui?.showBanner('TIEMPO AGOTADO', this.challenge.title, 'info');
+          this.audio?.voice?.say(`Tiempo agotado en ${this.challenge.title}.`, { priority: 2, rate: 1.06, pitch: 0.84 });
           this.audio.ui();
         }
       }
@@ -2617,7 +2627,7 @@ export class Game {
     }
     for (let t = 0; t < 2; t++) {
       if (this.gkRush[t] && !this.gkRushPrev[t]) {
-        this.say(fmt(pick(BANNERS.gkRush)), TEAMS[t].name, 'info');
+        this.say(fmt(pick(BANNERS.gkRush)), TEAMS[t].name, 'info', true);
         this.audio.crowdSwell(0.35);
       }
       this.gkRushPrev[t] = this.gkRush[t];
@@ -2829,7 +2839,7 @@ export class Game {
       if (chance(0.4)) this.dropItemFrom(target);
       if (source) {
         source.stats.hits++;
-        this.say('¡EL CASCO AGUANTÓ!', `${source.cfg.name} se quedó con las ganas.`, 'info');
+        this.say('¡EL CASCO AGUANTÓ!', `${source.cfg.name} se quedó con las ganas.`, 'info', true);
       }
       return;
     }
@@ -3416,7 +3426,7 @@ export class Game {
         if (d < bd) { bd = d; target = t; }
       }
       this.throwItem(player, type, target, mult);
-      this.say(fmt(pick(BANNERS.mortadela), { p: player.cfg.name }), '', 'hit');
+      this.say(fmt(pick(BANNERS.mortadela), { p: player.cfg.name }), '', 'hit', true);
       return;
     }
 
@@ -3427,7 +3437,7 @@ export class Game {
       this.fx.wave(player.pos, color, 3.5);
       this.fx.burst({ x: player.pos.x, y: 1.8, z: player.pos.z }, color, 16, { speed: 3, up: 2, size: 0.12, life: 0.5 });
       this.audio.hit('helmet');
-      this.say(fmt(pick(BANNERS.casco), { p: player.cfg.name }), '', 'hit');
+      this.say(fmt(pick(BANNERS.casco), { p: player.cfg.name }), '', 'hit', true);
       return;
     }
 
@@ -3449,7 +3459,7 @@ export class Game {
       }
       this.audio.hit('splash');
       this.camera.addTrauma(0.2);
-      this.say(`¡GLOBAZO DE ${player.cfg.name}!`, '', 'hit');
+      this.say(`¡GLOBAZO DE ${player.cfg.name}!`, '', 'hit', true);
       return;
     }
 
@@ -3465,7 +3475,7 @@ export class Game {
       this.fx.wave({ x: px, y: 0.03, z: pz }, color, 1.8);
       this.fx.dust({ x: px, y: 0.05, z: pz }, { x: f.x, z: f.z }, 0xf5df8a);
       this.audio.whoosh?.(0.25);
-      this.say('¡CÁSCARA DE PLÁTANO!', `${player.cfg.name} la tiró al piso`, 'hit');
+      this.say('¡CÁSCARA DE PLÁTANO!', `${player.cfg.name} la tiró al piso`, 'hit', true);
       return;
     }
 
@@ -3481,7 +3491,7 @@ export class Game {
       for (const t of targets) this.hitPlayer(t, player, 'bomba', f.x, f.z, mult);
       this.audio.hit('smoke');
       this.camera.addTrauma(0.28);
-      this.say('¡BOMBA DE HUMO!', `${player.cfg.name} armó la tremenda humareda.`, 'hit');
+      this.say('¡BOMBA DE HUMO!', `${player.cfg.name} armó la tremenda humareda.`, 'hit', true);
       return;
     }
 
@@ -3502,7 +3512,7 @@ export class Game {
         this.ball.lastTouch = player;
       }
       this.camera.addTrauma(0.25);
-      this.say(fmt(pick(BANNERS.extintor), { p: player.cfg.name }), '', 'hit');
+      this.say(fmt(pick(BANNERS.extintor), { p: player.cfg.name }), '', 'hit', true);
       return;
     }
 
@@ -3593,7 +3603,7 @@ export class Game {
       this.camera.addTrauma(0.45);
       this.hitStop = 0.07;
       this.ui?.flash('#9be8ff', 0.18);
-      this.say(fmt(pick(BANNERS.taser), { p: player.cfg.name }), '', 'hit');
+      this.say(fmt(pick(BANNERS.taser), { p: player.cfg.name }), '', 'hit', true);
       return;
     }
   }
@@ -4283,6 +4293,7 @@ export class Game {
         `PENALES ${score[0]} - ${score[1]}`,
         'goal'
       );
+      this.audio?.voice?.say(`¡${TEAMS[winner].name} gana en penales ${score[0]} a ${score[1]}!`, { priority: 3, rate: 1.06, pitch: 0.86 });
       this.endMatch();
       return;
     }
@@ -4537,6 +4548,7 @@ export class Game {
             if (target.humanSlot >= 0) this.unlockAchievement('renacido');
             this.ui?.toast(`${target.cfg.full} REVIVIÓ · JERINGA Y BOTIQUÍN`);
             this.say('¡REVIVIÓ!', `${target.cfg.full} volvió con jeringa y botiquín`, 'save');
+            this.audio?.voice?.say(`¡${target.cfg.full} revivió con jeringa y botiquín!`, { priority: 2, rate: 1.06, pitch: 0.86 });
             this.audio?.crowdSwell?.(0.7);
             this.fx.wave(target.pos, 0x7dff6a, 3.2);
           }

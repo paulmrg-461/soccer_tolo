@@ -2105,13 +2105,12 @@ export class UI {
 
   // ---------------------------------------------------------
   showBanner(text, sub = '', tone = 'normal') {
+    // Los avisos grandes ya no tapan la cancha: se mantiene el texto en el DOM
+    // (accesibilidad/pruebas) pero el comentarista es quien narra el evento.
     this.bannerText.textContent = text;
     this.bannerSub.textContent = sub || '';
-    this.banner.className = `banner ${tone}`;
-    this.banner.classList.remove('hidden');
-    void this.banner.offsetWidth;
-    this.banner.classList.add('show');
-    this.bannerTimer = tone === 'goal' ? 3.2 : tone === 'death' ? 3 : 2.3;
+    this.banner.className = `banner ${tone} hidden`;
+    this.bannerTimer = 0;
   }
 
   hideBanner() {
@@ -2145,7 +2144,8 @@ export class UI {
     this.goalName.textContent = name;
     this.goalTeam.textContent = `${TEAMS[teamId].name}${own ? ' · EN PROPIA' : ''}`;
     this.goalOverlay.classList.toggle('own', !!own);
-    this.goalOverlay.classList.remove('hidden');
+    // El gol se canta por voz; el cartel gigante del centro ya no tapa la jugada.
+    this.goalOverlay.classList.add('hidden');
   }
 
   hideGoal() {
