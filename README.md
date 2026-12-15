@@ -409,7 +409,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 52 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 53 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

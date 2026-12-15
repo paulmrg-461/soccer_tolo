@@ -2052,7 +2052,8 @@ export class Game {
       Number.isInteger(cfg.teamB) ? cfg.teamB : 0,
     ];
     this.applyActiveTeams();
-    this.lobbyTeams = [0, 1, null, null];
+    // En el invitado el humano local es P2 (slot 1, equipo B), igual que en el host.
+    this.lobbyTeams = [null, 1, null, null];
     this.buildPlayers();
     this.assignHumans();
     this.state = 'countdown';

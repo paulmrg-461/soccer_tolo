@@ -569,6 +569,16 @@ await sleep(150);
 const chatToast = await client.evaluate(() => document.getElementById('toast').textContent);
 check('chat rápido en red', chatToast.includes('P1: ¡Vaya!'), chatToast);
 check('partida en red sincronizada', netState.host.state === 'play' && netState.client.state === 'play' && netState.host.netHost && netState.client.netClient && netState.client.venue === 'palogrande');
+const guestSide = await client.evaluate(() => {
+  const g = window.__TOLO__.game;
+  return {
+    entrySlot: g.humanEntries[0]?.slot,
+    entryTeam: g.humanEntries[0]?.team,
+    playerTeam: g.humanEntries[0]?.player?.teamId,
+    cards: document.querySelectorAll('#cards .card').length,
+  };
+});
+check('invitado se muestra como P2 en su equipo', guestSide.entrySlot === 1 && guestSide.entryTeam === 1 && guestSide.playerTeam === 1 && guestSide.cards === 1, JSON.stringify(guestSide));
 const netCfg = await host.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, ping: window.__TOLO__.net.ping, tag: document.getElementById('netTag').textContent }))
   .then(async (h) => ({ host: h, client: await client.evaluate(() => ({ teamA: window.__TOLO__.game.sideTeamIds[0], teamB: window.__TOLO__.game.sideTeamIds[1], duration: window.__TOLO__.game.matchDuration, weather: window.__TOLO__.game.weatherMode })) }));
 check('configuración de red host→invitado', netCfg.host.teamA === 2 && netCfg.host.teamB === 3 && netCfg.client.teamA === 2 && netCfg.client.teamB === 3 && netCfg.client.duration === 120 && netCfg.client.weather === 'atardecer' && typeof netCfg.host.ping === 'number' && netCfg.host.tag.includes('ms'), JSON.stringify(netCfg));
