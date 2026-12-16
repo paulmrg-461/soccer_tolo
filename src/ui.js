@@ -1039,6 +1039,8 @@ export class UI {
     this.refreshSettingsPanel();
     this.settingsModal.classList.remove('hidden');
     this.settingsFocus = -1;
+    const panel = this.settingsModal?.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
     this._focusSettings(0);
     this.game.audio.ui();
   }
@@ -2559,7 +2561,8 @@ export class UI {
       }
       return marks.join('');
     };
-    this.ppMarks.innerHTML = `<div class="pp-row"><span class="pp-side">A</span>${markHtml(0)}</div><div class="pp-row"><span class="pp-side">B</span>${markHtml(1)}</div>`;
+    const sideLabel = (t) => `<span class="pp-side" style="color:${TEAMS[t].css}">${String(TEAMS[t].short || (t === 0 ? 'A' : 'B')).slice(0, 3)}</span>`;
+    this.ppMarks.innerHTML = `<div class="pp-row">${sideLabel(0)}${markHtml(0)}</div><div class="pp-row">${sideLabel(1)}${markHtml(1)}</div>`;
     const team = TEAMS[pn.turn || 0];
     const kicker = pn.kicker?.cfg?.full || 'PATEADOR';
     const phaseTxt = pn.phase === 'result'
