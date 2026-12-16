@@ -163,7 +163,7 @@ export class Game {
     this.audioSettings = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
-      performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1, subtitles: false, bigBanners: false, voiceName: '',
+      performance: false, quality: 'auto', fpsLimit: input?.touchDevice ? 30 : 0, camMode: 'auto', autoSwitch: true, camZoom: 1, subtitles: false, bigBanners: false, voiceName: '',
       colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     this.keyRemaps = {};
@@ -350,6 +350,7 @@ export class Game {
     this.gkRushPrev = [false, false];
     this.record = [];
     this.recordTimer = 0;
+    this._recordInterval = input?.touchDevice ? 1 / 15 : 1 / 20;
     this.playClock = 0;
     this.replayFrames = null;
     this.replayTime = 0;
@@ -649,6 +650,9 @@ export class Game {
         this.audioSettings.subtitles = false;
         this.audioSettings.bigBanners = false;
       }
+      if (this.input?.touchDevice && (!data.settingsVersion || data.settingsVersion < 5) && (!data.settings || !data.settings.fpsLimit)) {
+        this.audioSettings.fpsLimit = 30;
+      }
       if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
       if (['copa', 'friendly', 'practice', 'penales'].includes(data.mode)) this.gameMode = data.mode;
       if (VENUES.some((v) => v.id === data.venue)) this.venue = data.venue;
@@ -685,7 +689,7 @@ export class Game {
   saveSettings() {
     try {
       localStorage.setItem('tolo-settings', JSON.stringify({
-        settingsVersion: 2,
+        settingsVersion: 5,
         duration: this.matchDuration,
         difficulty: this.difficulty,
         weather: this.weatherMode,
@@ -1690,7 +1694,7 @@ export class Game {
       dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
     });
     // guardar repetición
-    this.replayFrames = this.record.slice(-Math.floor(4.2 / 0.033));
+    this.replayFrames = this.record.slice(-Math.max(40, Math.floor(4.2 / this._recordInterval)));
     if (this.replayFrames.length < 8) this.replayFrames = null;
   }
 
@@ -2633,7 +2637,7 @@ export class Game {
 
     // grabación para repetición
     this.recordTimer += dt;
-    if (this.recordTimer >= 0.033) {
+    if (this.recordTimer >= this._recordInterval) {
       this.recordTimer = 0;
       this.record.push({
         t: this.playClock,
@@ -2641,7 +2645,7 @@ export class Game {
         p: this.players.map((p) => p.replayPose()),
         dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
       });
-      if (this.record.length > 220) this.record.shift();
+      if (this.record.length > 180) this.record.shift();
     }
 
     if (this.autoSwitchLock) {
@@ -4305,8 +4309,19 @@ export class Game {
     this.audio.kick(1.1);
     this.camera.addTrauma(0.06);
     const skill = clamp(this.gkSkill ?? 0.85, 0.45, 1.15);
-    const error = rand(-1, 1) * (1.45 - skill * 0.55);
-    pn.keeperTargetZ = clamp(targetZ + error, -COURT.goalW + 0.2, COURT.goalW - 0.2);
+    // El arquero lee el disparo a veces y otras adivina un palo; así los penales
+    // son convertibles y el margen depende de la dificultad.
+    const readChance = 0.04 + skill * 0.18;
+    let guess;
+    if (Math.random() < readChance) {
+      guess = targetZ + rand(-0.55, 0.55);
+    } else {
+      const r = Math.random();
+      if (r < 0.34) guess = -COURT.goalW + rand(0.15, 0.75);
+      else if (r < 0.68) guess = rand(-0.5, 0.5);
+      else guess = COURT.goalW - rand(0.15, 0.75);
+    }
+    pn.keeperTargetZ = clamp(guess, -COURT.goalW - 0.15, COURT.goalW + 0.15);
     pn.keeperDive = true;
     pn.phase = 'flight';
     pn.flightTimer = 0;
@@ -4465,7 +4480,7 @@ export class Game {
       const keeperDist = keeper ? Math.hypot(b.pos.x - keeper.pos.x, b.pos.z - keeper.pos.z) : 99;
       const inMouth = Math.abs(b.pos.z) < COURT.goalW - 0.05 && b.pos.y < COURT.goalH - 0.04;
       const crossedLine = attack > 0 ? b.pos.x >= COURT.halfL - 0.18 : b.pos.x <= -COURT.halfL + 0.18;
-      if (!pn.resolved && pn.flightTimer > 0.1 && keeper && keeperDist < 0.95 && b.pos.y < 2.35 && Math.abs(b.pos.x - goalX) < 2.2) {
+      if (!pn.resolved && pn.flightTimer > 0.1 && keeper && keeperDist < 0.72 && b.pos.y < 2.35 && Math.abs(b.pos.x - goalX) < 2.2) {
         pn.resolved = true;
         b.vel.x = -attack * Math.max(5, Math.abs(b.vel.x) * 0.35);
         b.vel.y = 2.8;

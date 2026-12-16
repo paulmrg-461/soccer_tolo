@@ -105,20 +105,22 @@ canvas.addEventListener('webglcontextlost', (e) => {
   }, 700);
 });
 
-const basePixelRatio = lowQuality ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+const basePixelRatio = lowQuality ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
 renderer.setPixelRatio(basePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !lowQuality;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.28;
 
 const scene = new THREE.Scene();
 const rig = new CameraRig(window.innerWidth / window.innerHeight);
 const sky = makeSky(scene);
-const arena = makeArena(scene, renderer, sky);
-const weather = makeWeather(scene, sky, arena, renderer);
-const fx = new FX(scene);
+const arena = makeArena(scene, renderer, sky, { lowPower: lowQuality });
+const weather = makeWeather(scene, sky, arena, renderer, { lowPower: lowQuality });
+const fx = new FX(scene, { lowPower: lowQuality });
 const audio = new GameAudio();
 
 let game;
@@ -186,12 +188,12 @@ function applyQuality() {
     wantShadows = !lowQuality;
     wantComposer = !lowQuality;
   } else {
-    const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.8 : 1;
+    const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.82 : 1;
     pr = basePixelRatio * perfScale;
-    wantShadows = !lowQuality && perfLevel < 2;
+    wantShadows = !lowQuality && perfLevel === 0;
     wantComposer = !lowQuality && perfLevel === 0;
   }
-  if (saver) { pr = Math.min(pr, 1); wantComposer = false; }
+  if (saver) { pr = Math.min(pr, 1); wantComposer = false; wantShadows = false; }
   pr = Math.max(0.5, pr);
   composerActive = !!(composer && wantComposer);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) {
@@ -201,6 +203,7 @@ function applyQuality() {
   }
   if (renderer.shadowMap.enabled !== wantShadows) {
     renderer.shadowMap.enabled = wantShadows;
+    renderer.shadowMap.needsUpdate = wantShadows;
     scene.traverse((o) => {
       if (!o.material) return;
       if (Array.isArray(o.material)) o.material.forEach((m) => { m.needsUpdate = true; });
@@ -208,6 +211,7 @@ function applyQuality() {
     });
   }
 }
+let shadowAcc = 1;
 game.onSettingsChanged = applyQuality;
 applyQuality();
 ui.applyVisualSettings();
@@ -257,13 +261,20 @@ document.addEventListener('visibilitychange', () => {
 // ------------------------------------------------------------
 const clock = new THREE.Clock();
 let fpsFrames = 0, fpsTimer = 0;
-let perfFrames = 0, perfSince = 0;
+let perfFrames = 0, perfSince = 0, slowFrames = 0;
 let lastFrameAt = 0;
+let lastRenderAt = 0;
 const perfStatusEl = document.getElementById('perfStatus');
+const SLOW_STATES = new Set(['menu', 'paused', 'ended']);
+const PLAY_STATES = new Set(['play', 'countdown', 'goal', 'replay', 'penalties']);
 
 function loop() {
   if (document.hidden) { clock.getDelta(); return; }
-  const fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
+  // En menús/pausa alcanza con 30 FPS; en táctil el límite por defecto es 30 FPS
+  // para evitar que el teléfono se caliente y se descargue la batería.
+  let fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
+  if (SLOW_STATES.has(game.state)) fpsLimit = fpsLimit > 0 ? Math.min(fpsLimit, 30) : 30;
+  else if (lowQuality && fpsLimit === 0) fpsLimit = 30;
   if (fpsLimit > 0) {
     const nowMs = performance.now();
     const minInterval = 1000 / fpsLimit;
@@ -271,6 +282,9 @@ function loop() {
     lastFrameAt = nowMs;
   }
   const dt = Math.min(clock.getDelta(), 0.05);
+  const renderNow = performance.now();
+  const renderGap = lastRenderAt ? renderNow - lastRenderAt : 16.7;
+  lastRenderAt = renderNow;
 
   input.update();
   game.processInput();
@@ -278,23 +292,43 @@ function loop() {
   net.update(dt);
   recorder.update();
   input.endFrame();
+  if (renderer.shadowMap.enabled) {
+    shadowAcc += dt;
+    const shadowEvery = lowQuality ? 1 / 20 : 1 / 30;
+    if (shadowAcc >= shadowEvery) {
+      shadowAcc = 0;
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
   if (composerActive) composer.render();
   else renderer.render(scene, rig.camera);
   recorder.capture();
-  // En escritorio, si la PC no aguanta el bloom/sombras, baja calidad sola.
-  if (!lowQuality && qualityProfile() === 'auto' && !game.audioSettings.batterySaver) {
+
+  // Calidad adaptativa: si baja el FPS o hay tirones, baja sombras/bloom/resolución.
+  // En táctil también adapta la resolución interna para reducir el calor.
+  const adaptive = qualityProfile() === 'auto' && !game.audioSettings.batterySaver && (touchDevice || !lowQuality);
+  if (adaptive && PLAY_STATES.has(game.state)) {
+    const cap = fpsLimit > 0 ? fpsLimit : 60;
+    const budget = 1000 / cap;
+    const slowThreshold = budget * 1.65 + 4;
     perfFrames++;
-    const now = performance.now();
-    if (!perfSince) perfSince = now;
-    if (now - perfSince >= 2200) {
-      const realFps = (perfFrames * 1000) / (now - perfSince);
+    if (renderGap > slowThreshold) slowFrames++;
+    if (!perfSince) perfSince = renderNow;
+    if (renderNow - perfSince >= 1500) {
+      const realFps = (perfFrames * 1000) / (renderNow - perfSince);
+      const slowRatio = slowFrames / Math.max(1, perfFrames);
       perfFrames = 0;
-      perfSince = now;
-      if (realFps < 27 && perfLevel < 2) {
+      slowFrames = 0;
+      perfSince = renderNow;
+      if ((realFps < cap * 0.78 || slowRatio > 0.25) && perfLevel < 2) {
         perfLevel++;
         applyQuality();
       }
     }
+  } else {
+    perfFrames = 0;
+    slowFrames = 0;
+    perfSince = 0;
   }
   fpsFrames++;
   fpsTimer += dt;
@@ -308,7 +342,7 @@ function loop() {
       const mem = performance.memory?.usedJSHeapSize
         ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)} MB`
         : '--';
-      perfStatusEl.textContent = `RENDIMIENTO: ${fps} FPS · ${mem} · ${renderer.info.render.calls} DRAW`;
+      perfStatusEl.textContent = `RENDIMIENTO: ${fps} FPS · ${mem} · ${renderer.info.render.calls} DRAW · CALIDAD ${perfLevel === 2 ? 'BAJA' : perfLevel === 1 ? 'MEDIA' : 'ALTA'}`;
     }
     fpsFrames = 0;
     fpsTimer = 0;

@@ -399,7 +399,7 @@ function makeGoal(parent, side) {
   return group;
 }
 
-function makeCrowd(parent) {
+function makeCrowd(parent, lowPower = false) {
   const count = 240;
   const bodyGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.52, 6);
   const headGeo = new THREE.SphereGeometry(0.135, 7, 6);
@@ -631,7 +631,8 @@ function glowTexture() {
   return _glowTex;
 }
 
-export function makeArena(scene, renderer, sky = null) {
+export function makeArena(scene, renderer, sky = null, opts = {}) {
+  const lowPower = !!opts.lowPower;
   const root = new THREE.Group();
   root.name = 'arenaRoot';
   scene.add(root);
@@ -856,7 +857,7 @@ export function makeArena(scene, renderer, sky = null) {
     }
 
     // tribuna
-    const crowd = makeCrowd(arena);
+    const crowd = makeCrowd(arena, lowPower);
     // gradas simples
     for (const sz of [-1, 1]) {
       for (let row = 0; row < 3; row++) {
@@ -919,26 +920,40 @@ export function makeArena(scene, renderer, sky = null) {
     dir.shadow.normalBias = 0.025;
     arena.add(dir);
 
-    const fill = new THREE.DirectionalLight(0x8fb4ff, 0.88);
-    fill.position.set(-8, 9, 20);
-    arena.add(fill);
+    // En móvil usamos solo 3 luces (hemisphere + ambient + directional):
+    // menos cálculos por píxel y menos calor.
+    const fill = lowPower ? null : new THREE.DirectionalLight(0x8fb4ff, 0.88);
+    if (fill) {
+      fill.position.set(-8, 9, 20);
+      arena.add(fill);
+    }
 
-    const rim = new THREE.DirectionalLight(0x9cc0ff, 0.85);
-    rim.position.set(-10, 11, -19);
-    arena.add(rim);
+    const rim = lowPower ? null : new THREE.DirectionalLight(0x9cc0ff, 0.85);
+    if (rim) {
+      rim.position.set(-10, 11, -19);
+      arena.add(rim);
+    }
 
-    const warmA = new THREE.PointLight(0xffb46b, 95, 34, 2);
-    warmA.position.set(-12, 8.5, 8);
-    arena.add(warmA);
-    const warmB = new THREE.PointLight(0x8fb4ff, 80, 34, 2);
-    warmB.position.set(12, 8.5, -7);
-    arena.add(warmB);
-    const redLight = new THREE.PointLight(0xff3b3b, 18, 14, 2);
-    redLight.position.set(-COURT.halfL - 0.8, 2.2, 0);
-    arena.add(redLight);
-    const blueLight = new THREE.PointLight(0x3b8bff, 18, 14, 2);
-    blueLight.position.set(COURT.halfL + 0.8, 2.2, 0);
-    arena.add(blueLight);
+    const warmA = lowPower ? null : new THREE.PointLight(0xffb46b, 95, 34, 2);
+    if (warmA) {
+      warmA.position.set(-12, 8.5, 8);
+      arena.add(warmA);
+    }
+    const warmB = lowPower ? null : new THREE.PointLight(0x8fb4ff, 80, 34, 2);
+    if (warmB) {
+      warmB.position.set(12, 8.5, -7);
+      arena.add(warmB);
+    }
+    const redLight = lowPower ? null : new THREE.PointLight(0xff3b3b, 18, 14, 2);
+    if (redLight) {
+      redLight.position.set(-COURT.halfL - 0.8, 2.2, 0);
+      arena.add(redLight);
+    }
+    const blueLight = lowPower ? null : new THREE.PointLight(0x3b8bff, 18, 14, 2);
+    if (blueLight) {
+      blueLight.position.set(COURT.halfL + 0.8, 2.2, 0);
+      arena.add(blueLight);
+    }
 
     // polvo flotante
     const dustGeo = new THREE.BufferGeometry();
@@ -1013,9 +1028,12 @@ export function makeArena(scene, renderer, sky = null) {
       dust.position.y = Math.sin(dustT * 0.2) * 0.15;
       if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
       if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
-      // La hinchada tranquila se anima a 30 Hz; en plena emoción, todos los frames.
+      // La hinchada se anima a 30 Hz máx (15/24 Hz en móvil) para no fundir CPU/GPU.
+      const calmEvery = lowPower ? 1 / 15 : 1 / 30;
+      const excitedEvery = lowPower ? 1 / 24 : 1 / 30;
       crowdAcc += dt;
-      if (excitement > 0.05 || crowdAcc >= 1 / 30) {
+      const crowdEvery = excitement > 0.05 ? excitedEvery : calmEvery;
+      if (crowdAcc >= crowdEvery) {
         crowd.update(crowdAcc, excitement);
         crowdAcc = 0;
       }
@@ -1135,10 +1153,11 @@ const WEATHER_PRESETS = {
   },
 };
 
-export function makeWeather(scene, sky, arena, renderer) {
+export function makeWeather(scene, sky, arena, renderer, opts = {}) {
+  const lowPower = !!opts.lowPower;
   const skyMat = sky?.skyMat;
   const PRESETS = WEATHER_PRESETS;
-  const rainCount = 520;
+  const rainCount = lowPower ? 240 : 520;
   const rainPos = new Float32Array(rainCount * 6);
   const drops = [];
   for (let i = 0; i < rainCount; i++) {

@@ -869,6 +869,32 @@ const penMode = await p.evaluate(() => {
   return out;
 });
 check('modo Tanda de Penales independiente', penMode.started && penMode.sceneFinite && penMode.clock === 'PENALES' && penMode.rule === 'TANDA DE PENALES' && penMode.modeBtn && penMode.hintHuman.includes('Mové') && penMode.hintRival.includes('RIVAL') && penMode.ended && penMode.endKicker === 'TANDA DE PENALES' && penMode.endTitle.includes('GANA') && penMode.endScore.includes('PENALES') && penMode.endNote.includes('TANDA DE PENALES') && penMode.endCardMarks >= 6 && penMode.mvpHidden && penMode.historyMode === 'penales' && penMode.historyScore?.[0] === 3, JSON.stringify(penMode));
+const penBalance = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.setGameMode('penales', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(0.2);
+  const origRandom = Math.random;
+  let seed = 1234567;
+  Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  let goals = 0, saves = 0, misses = 0;
+  for (let i = 0; i < 30; i++) {
+    const pn = game.penalty;
+    pn.phase = 'ready'; pn.result = null; pn.resolved = false; pn.kicksTaken = [0, 0];
+    pn.scored = [0, 0]; pn.history = [[], []];
+    game.setupPenaltyKick();
+    pn.aim = i % 2 === 0 ? 0.95 : -0.95;
+    pn.charge = 0.85;
+    game.takePenaltyShot();
+    let guard = 0;
+    while (pn.phase !== 'result' && guard < 60) { T.step(0.05); guard++; }
+    if (pn.result === 'goal') goals++; else if (pn.result === 'save') saves++; else misses++;
+  }
+  Math.random = origRandom;
+  game.toMenu(); game.setGameMode('friendly', false);
+  return { goals, saves, misses };
+});
+check('penales: se puede convertir con regularidad', penBalance.goals >= 10 && penBalance.saves >= 3, JSON.stringify(penBalance));
 const nurseHit = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.setGameMode('friendly', false);

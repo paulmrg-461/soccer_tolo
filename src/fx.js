@@ -51,9 +51,10 @@ function bloodTexture() {
 }
 
 export class FX {
-  constructor(scene) {
+  constructor(scene, opts = {}) {
     this.scene = scene;
-    this.max = 900;
+    this.lowPower = !!opts.lowPower;
+    this.max = this.lowPower ? 420 : 900;
     this.particles = [];
     for (let i = 0; i < this.max; i++) {
       this.particles.push({
@@ -106,7 +107,7 @@ export class FX {
     // humo
     this.smokeTex = softTexture();
     this.smokes = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < (this.lowPower ? 20 : 42); i++) {
       const m = new THREE.SpriteMaterial({
         map: this.smokeTex, color: 0xd8dde6, transparent: true, opacity: 0,
         depthWrite: false,
@@ -193,6 +194,7 @@ export class FX {
 
   spawn(count, pos, color, opts = {}) {
     if (!this.particlesEnabled) return;
+    if (this.lowPower) count = Math.max(2, Math.round(count * 0.55));
     const {
       speed = 4, spread = TAU, up = 2, size = 0.15, life = 0.6,
       gravity = -10, drag = 1.2, dir = null, jitter = 0.2,
@@ -318,6 +320,7 @@ export class FX {
 
   smoke(pos, dir, count = 16, color = 0xdfe4ec) {
     if (!this.particlesEnabled) return;
+    if (this.lowPower) count = Math.max(1, Math.round(count * 0.55));
     let used = 0;
     for (const s of this.smokes) {
       if (used >= count) break;

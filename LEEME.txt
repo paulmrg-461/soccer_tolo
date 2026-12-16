@@ -452,7 +452,13 @@ ANDROID / TABLET
       II = pausa
       C / M = cámara / sonido
 - Tocá JUGAR para entrar en pantalla completa y horizontal.
-- En táctil se activa el modo rendimiento (sin sombras dinámicas).
-  Para forzar: ?low=1 (bajo) o ?low=0 (alto). ?touch=1 fuerza táctil.
+- En táctil se activa el modo rendimiento (sin sombras dinámicas, sin bloom,
+  3 luces, menos partículas/lluvia, hinchada más liviana) y el límite por
+  defecto es 30 FPS para no calentar el teléfono; si no llega a 30 FPS baja
+  sola la resolución interna. Para forzar: ?low=1 (bajo) o ?low=0 (alto).
+  ?touch=1 fuerza táctil.
+- En Windows/escritorio las sombras se actualizan a 30 Hz, los menús se dibujan
+  a 30 FPS y la calidad automática detecta tirones para bajar resolución,
+  sombras y bloom. El estado de calidad se muestra en Ajustes.
 - Con un mando Xbox por Bluetooth podés sumar P2-P4.
 - Para Android hay APK directo en apk/TOLO-CALLEJERO.apk; la version web corre en el navegador.

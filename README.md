@@ -263,7 +263,7 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 
 En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el mando de Xbox.
 
-**Rendimiento:** en táctil se activa automáticamente el modo bajo (sin sombras dinámicas y pixel ratio 1). Se puede forzar con `?low=1` en cualquier equipo o desactivar en táctil con `?low=0`. `?touch=1` fuerza el modo táctil en un navegador de escritorio.
+**Rendimiento y temperatura:** en táctil/Android se activa automáticamente el modo bajo (sin sombras dinámicas, sin bloom, pixel ratio 1, 3 luces en vez de 8, menos partículas/lluvia y hinchada animada a 15–24 Hz) y el límite de FPS por defecto es **30** para evitar que el teléfono se caliente; si el equipo no llega a los 30 FPS, la resolución interna baja sola (calidad automática). En Windows/escritorio se actualiza el mapa de sombras a 30 Hz con sombras PCF más livianas, el DPR se limita a 1.5, los menús/pausa se dibujan a 30 FPS, la repetición se graba a 20 Hz y la calidad adaptativa detecta bajones de FPS o tirones para pasar a calidad media/baja (menos resolución, sin sombras ni bloom). Se puede forzar el modo bajo con `?low=1` o desactivar en táctil con `?low=0`; `?touch=1` fuerza el modo táctil en escritorio. El estado de calidad actual aparece en Ajustes junto a FPS, memoria y draw calls.
 
 > Para Windows hay instalador nativo en `windows/TOLO-CALLEJERO-3D-Setup.exe`. Para Android, usá el APK de `apk/TOLO-CALLEJERO.apk`.
 

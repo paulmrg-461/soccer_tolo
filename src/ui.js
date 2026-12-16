@@ -937,7 +937,11 @@ export class UI {
     if (this.optSubtitles) this.optSubtitles.checked = s.subtitles === true;
     if (this.optBigBanners) this.optBigBanners.checked = s.bigBanners === true;
     if (this.optQuality) this.optQuality.value = s.quality || 'auto';
-    if (this.optFpsLimit) this.optFpsLimit.value = String(s.fpsLimit || 0);
+    if (this.optFpsLimit) {
+      const zeroOpt = this.optFpsLimit.querySelector('option[value="0"]');
+      if (zeroOpt) zeroOpt.textContent = this.game.input?.touchDevice ? 'AUTO (30 FPS EN TÁCTIL)' : 'SIN LÍMITE';
+      this.optFpsLimit.value = String(s.fpsLimit || 0);
+    }
     if (this.optCamera) this.optCamera.value = s.camMode === 'auto' || s.camMode === undefined ? 'auto' : String(s.camMode);
     if (this.optAutoSwitch) this.optAutoSwitch.checked = s.autoSwitch !== false;
     if (this.camZoom) {
@@ -1015,7 +1019,7 @@ export class UI {
     const defaults = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!this.game.input?.touchDevice, batterySaver: false, showFps: false,
-      haptics: true, performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1,
+      haptics: true, performance: false, quality: 'auto', fpsLimit: this.game.input?.touchDevice ? 30 : 0, camMode: 'auto', autoSwitch: true, camZoom: 1,
       subtitles: false, bigBanners: false, voiceName: '', colorblind: false, reducedMotion: false,
       touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
@@ -2125,7 +2129,8 @@ export class UI {
 
   frame(game) {
     let anyPower = false;
-    if (this._radarAt < 0 || game.time < this._radarAt || game.time - this._radarAt > 0.07) {
+    const radarEvery = game.input?.touchDevice || game.input?.slots?.some((s) => s && s.type === 'touch') ? 0.12 : 0.07;
+    if (this._radarAt < 0 || game.time < this._radarAt || game.time - this._radarAt > radarEvery) {
       this._radarAt = game.time;
       this.drawRadar(game);
     }
@@ -2143,7 +2148,11 @@ export class UI {
         meter.word.textContent = v > 0.9 ? 'BOMBAZO' : v > 0.62 ? 'DURO' : v > 0.3 ? 'MEDIO' : 'SUAVE';
       }
     }
-    this.powerMeters.classList.toggle('hidden', !anyPower);
+    const pmHidden = !anyPower;
+    if (pmHidden !== this._lastPowerHidden) {
+      this.powerMeters.classList.toggle('hidden', pmHidden);
+      this._lastPowerHidden = pmHidden;
+    }
 
     const scoreKey = `${game.score[0]}|${game.score[1]}`;
     if (scoreKey !== this._lastScore) {
@@ -2257,12 +2266,20 @@ export class UI {
     }
 
     // barra de potencia del penal en curso
-    if (this.ppPower) {
+    if (this.ppPower && this.penaltyEl && !this.penaltyEl.classList.contains('hidden')) {
       const pn = game.state === 'penalties' ? game.penalty : null;
       const v = pn && pn.phase === 'ready' ? clamp(pn.charge || 0, 0, 1) : 0;
-      this.ppPower.style.width = `${v * 100}%`;
-      this.ppPower.style.background = v > 0.85 ? '#ff3b3b' : v > 0.55 ? '#ffd23f' : '#7dff6a';
-      this.ppPower.parentElement?.classList.toggle('active', !!pn && v > 0.01);
+      const widthPct = Math.round(v * 100);
+      if (widthPct !== this._lastPpPowerW) {
+        this.ppPower.style.width = `${widthPct}%`;
+        this.ppPower.style.background = v > 0.85 ? '#ff3b3b' : v > 0.55 ? '#ffd23f' : '#7dff6a';
+        this._lastPpPowerW = widthPct;
+      }
+      const active = !!pn && v > 0.01;
+      if (active !== this._lastPpActive) {
+        this.ppPower.parentElement?.classList.toggle('active', active);
+        this._lastPpActive = active;
+      }
     }
 
     // panel de desafío en entrenamiento
@@ -2285,12 +2302,20 @@ export class UI {
       }
     }
 
-    // charge visual en la tarjeta
+    // charge visual en la tarjeta (solo escribe estilo cuando cambia)
     for (const c of this.cards) {
       const p = c.player;
       const charging = p.charging || (p.crossMode && p.actionCharge > 0.1);
-      c.item.style.boxShadow = charging ? `0 0 12px ${p.crossMode ? '#ff8a3d' : '#ffffff'}88` : '';
-      c.item.style.opacity = p.itemCooldown > 0.15 ? '0.5' : '1';
+      const glowKey = charging ? (p.crossMode ? 'o' : 'w') : '';
+      if (glowKey !== c.lastGlowKey) {
+        c.item.style.boxShadow = charging ? `0 0 12px ${p.crossMode ? '#ff8a3d' : '#ffffff'}88` : '';
+        c.lastGlowKey = glowKey;
+      }
+      const opKey = p.itemCooldown > 0.15 ? '0.5' : '1';
+      if (opKey !== c.lastItemOp) {
+        c.item.style.opacity = opKey;
+        c.lastItemOp = opKey;
+      }
     }
   }
 
@@ -2577,6 +2602,7 @@ export class UI {
     }
     this.penaltyEl.classList.remove('hidden');
     this.penaltyEl.classList.toggle('compact', pn.phase !== 'result');
+    this._lastPpPowerW = -1;
     const scored = pn.scored || [0, 0];
     const kicks = pn.kicksTaken || pn.kicks || [0, 0];
     const history = pn.history || [[], []];
