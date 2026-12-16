@@ -268,6 +268,28 @@ const chalPlancha = await p.evaluate(() => {
   return { id, done: game.challenge.done, medal: game.challenge.medal, txt: document.getElementById('chTitle').textContent };
 });
 check('desafío de planchas callejeras', chalPlancha.id === 'planchas' && chalPlancha.done && chalPlancha.medal === 'oro' && chalPlancha.txt.includes('PLANCHAS'), JSON.stringify(chalPlancha));
+const chalExtras = await p.evaluate(() => {
+  const { game, ui } = window.__TOLO__;
+  game.startChallenge(5);
+  const idBajas = game.challenge.id;
+  const titleBajas = game.challenge.title;
+  const human = game.humanEntries[0]?.player;
+  const victim = game.players.find((p) => p.teamId !== human.teamId && !p.isGK);
+  victim.dead = false; victim.hp = victim.maxHp; victim.stunTimer = 0;
+  game.onKill(victim, human);
+  const progreso = game.challenge.progress;
+  game.onChallengeEvent('bajas', 2);
+  ui.frame(game);
+  const doneBajas = game.challenge.done;
+  const medalBajas = game.challenge.medal;
+  game.startChallenge(6);
+  const idAsist = game.challenge.id;
+  const titleAsist = game.challenge.title;
+  game.onChallengeEvent('asistencias', 2);
+  ui.frame(game);
+  return { idBajas, titleBajas, progreso, doneBajas, medalBajas, idAsist, titleAsist, doneAsist: game.challenge.done };
+});
+check('desafíos nuevos de bajas y asistencias', chalExtras.idBajas === 'bajas' && chalExtras.titleBajas.includes('MATÓN') && chalExtras.progreso === 1 && chalExtras.doneBajas && chalExtras.medalBajas === 'oro' && chalExtras.idAsist === 'asistencias' && chalExtras.titleAsist.includes('PASE DE GOL') && chalExtras.doneAsist, JSON.stringify(chalExtras));
 
 // 3) Mecánicas: efecto, cabezazo, globo, festejo
 const mech = await p.evaluate(() => {
@@ -578,6 +600,17 @@ const edit = await p.evaluate(() => {
   game.toMenu();
   ui.openTeams();
   ui.openTeamEditor(0);
+  const colorSwatches = document.querySelectorAll('#teamColorSwatches .te-swatch').length;
+  const accentSwatches = document.querySelectorAll('#teamAccentSwatches .te-swatch').length;
+  const crestBtns = document.querySelectorAll('#teamCrestGrid .te-crest-btn').length;
+  document.querySelector('#teamColorSwatches .te-swatch[data-color="#38e8ff"]').click();
+  const swatchColor = document.getElementById('editTeamColor').value;
+  document.querySelector('#teamAccentSwatches .te-swatch[data-color="#ff8a3d"]').click();
+  const swatchAccent = document.getElementById('editTeamAccent').value;
+  document.querySelector('#teamCrestGrid .te-crest-btn[data-crest="bolt"]').click();
+  const crestPick = document.getElementById('editTeamCrest').value;
+  const pickActive = document.querySelectorAll('#teamCrestGrid .te-crest-btn.active').length === 1 && document.querySelectorAll('#teamColorSwatches .te-swatch.active').length === 1;
+  const statusDirty = document.getElementById('teamEditorStatus').textContent.includes('SIN APLICAR');
   document.getElementById('editTeamName').value = 'LOS TOLOS';
   document.getElementById('editTeamShort').value = 'TOLOS';
   document.getElementById('editTeamColor').value = '#00ff88';
@@ -585,12 +618,14 @@ const edit = await p.evaluate(() => {
   document.getElementById('editTeamCrest').value = 'star';
   ui.updateTeamEditorPreview();
   ui.applyTeamEditor();
+  const statusOk = document.getElementById('teamEditorStatus').textContent.includes('APLICADOS');
   const out = {
     name: game.players[0].team.name,
     shirt: '#' + (game.players[0].cfg.shirt >>> 0).toString(16).padStart(6, '0'),
     crest: game.players[0].team.crest,
     matchName: document.getElementById('matchNameA').textContent,
     preview: document.getElementById('teamEditorPreview').innerHTML.includes('M32 34'),
+    ui: { colorSwatches, accentSwatches, crestBtns, swatchColor, swatchAccent, crestPick, pickActive, statusDirty, statusOk },
   };
   ui.applyTeamEditorReset ? null : null;
   game.resetCustomTeam(0);
@@ -599,7 +634,7 @@ const edit = await p.evaluate(() => {
   out.reset = game.players[0].team.name;
   return out;
 });
-check('editor de equipo aplica color/escudo/nombre', edit.name === 'LOS TOLOS' && edit.shirt === '#00ff88' && edit.crest === 'star' && edit.matchName === 'LOS TOLOS' && edit.preview && edit.reset === 'ROJOS ABERICANOS');
+check('editor de equipo visual aplica color/escudo/nombre', edit.name === 'LOS TOLOS' && edit.shirt === '#00ff88' && edit.crest === 'star' && edit.matchName === 'LOS TOLOS' && edit.preview && edit.reset === 'ROJOS ABERICANOS' && edit.ui.colorSwatches === 12 && edit.ui.accentSwatches === 8 && edit.ui.crestBtns === 8 && edit.ui.swatchColor === '#38e8ff' && edit.ui.swatchAccent === '#ff8a3d' && edit.ui.crestPick === 'bolt' && edit.ui.pickActive && edit.ui.statusDirty && edit.ui.statusOk, JSON.stringify(edit));
 const owned = await p.evaluate(() => {
   const g = window.__TOLO__.game;
   const old = g.players[0];

@@ -639,31 +639,40 @@
         <button type="button" id="teamEditorClose" class="modal-close" aria-label="Cerrar">✕</button>
         <div class="panel-kicker">EDITOR DE EQUIPO</div>
         <h2>COLORES Y ESCUDO</h2>
-        <div class="remap-tabs" id="teamEditorTabs">
+        <div class="remap-tabs te-tabs" id="teamEditorTabs">
           <button type="button" class="test-sound-btn active" data-side="0">EQUIPO A</button>
           <button type="button" class="test-sound-btn" data-side="1">EQUIPO B</button>
         </div>
         <div class="team-editor-grid">
           <div class="team-editor-preview" id="teamEditorPreview"></div>
           <div class="team-editor-fields">
-            <label>NOMBRE <input id="editTeamName" type="text" maxlength="26"></label>
-            <label>NOMBRE CORTO <input id="editTeamShort" type="text" maxlength="10"></label>
-            <label>COLOR PRINCIPAL <input id="editTeamColor" type="color"></label>
-            <label>COLOR ACENTO <input id="editTeamAccent" type="color"></label>
-            <label>ESCUDO
-              <select id="editTeamCrest">
-                <option value="auto">AUTOMÁTICO</option>
-                <option value="ball">PELOTA</option>
-                <option value="star">ESTRELLA</option>
-                <option value="bolt">RAYO</option>
-                <option value="skull">CALAVERA</option>
-                <option value="fire">FUEGO</option>
-                <option value="crown">CORONA</option>
-                <option value="heart">CORAZÓN</option>
-              </select>
-            </label>
+            <div class="te-name-row">
+              <label>NOMBRE <input id="editTeamName" type="text" maxlength="26" autocomplete="off"></label>
+              <label>NOMBRE CORTO <input id="editTeamShort" type="text" maxlength="10" autocomplete="off"></label>
+            </div>
+            <div class="te-color-row">
+              <label class="te-color-pick">COLOR PRINCIPAL <input id="editTeamColor" type="color"></label>
+              <label class="te-color-pick">COLOR ACENTO <input id="editTeamAccent" type="color"></label>
+            </div>
+            <div class="te-swatches-label">PALETA RÁPIDA PRINCIPAL</div>
+            <div class="te-swatches" id="teamColorSwatches" aria-label="Colores principales rápidos"></div>
+            <div class="te-swatches-label">ACENTO RÁPIDO</div>
+            <div class="te-swatches" id="teamAccentSwatches" aria-label="Colores de acento rápidos"></div>
+            <div class="te-swatches-label">ESCUDO</div>
+            <div class="te-crest-grid" id="teamCrestGrid" role="group" aria-label="Escudo del equipo"></div>
+            <select id="editTeamCrest" class="te-hidden-select" tabindex="-1" aria-hidden="true">
+              <option value="auto">AUTOMÁTICO</option>
+              <option value="ball">PELOTA</option>
+              <option value="star">ESTRELLA</option>
+              <option value="bolt">RAYO</option>
+              <option value="skull">CALAVERA</option>
+              <option value="fire">FUEGO</option>
+              <option value="crown">CORONA</option>
+              <option value="heart">CORAZÓN</option>
+            </select>
           </div>
         </div>
+        <div id="teamEditorStatus" class="te-status">ELEGÍ COLORES Y ESCUDO · LUEGO TOCÁ APLICAR</div>
         <div class="teams-actions remap-actions">
           <button type="button" id="teamEditorApply" class="big-btn">APLICAR</button>
           <button type="button" id="teamEditorReset" class="test-sound-btn">RESTABLECER</button>

@@ -2548,71 +2548,227 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 }
 
 .team-editor-panel {
-  width: min(650px, 95vw);
+  width: min(760px, 96vw);
   max-height: 92vh;
   overflow-y: auto;
   text-align: center;
   position: relative;
+  padding: 16px 18px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 232, 255, 0.35) transparent;
 }
+.team-editor-panel::-webkit-scrollbar { width: 7px; }
+.team-editor-panel::-webkit-scrollbar-thumb { background: rgba(56, 232, 255, 0.3); border-radius: 99px; }
 #teamEditorModal { z-index: 74; }
-.team-editor-panel h2 { font-size: clamp(24px, 4vw, 42px); }
+.team-editor-panel h2 { font-size: clamp(26px, 4vw, 44px); margin-bottom: 4px; }
+.te-tabs { margin: 4px 0 8px; }
+.te-tabs .test-sound-btn {
+  padding: 7px 16px;
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.te-tabs .test-sound-btn.active {
+  background: var(--edit-color, var(--amarillo));
+  border-color: var(--edit-color, var(--amarillo));
+  color: #070a13;
+  box-shadow: 0 0 16px -3px var(--edit-color, var(--amarillo));
+}
 .team-editor-grid {
   display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 16px;
-  align-items: center;
+  grid-template-columns: minmax(190px, 0.82fr) minmax(0, 1.5fr);
+  gap: 14px;
+  align-items: stretch;
   text-align: left;
-  margin: 10px 0 12px;
+  margin: 8px 0;
 }
 .team-editor-preview {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  justify-content: center;
+  gap: 6px;
+  min-height: 240px;
+  padding: 14px 12px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 4px solid var(--edit-color, var(--amarillo));
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
+  overflow: hidden;
 }
+.team-editor-preview::after {
+  content: "";
+  position: absolute;
+  inset: auto -30% -55% -30%;
+  height: 100%;
+  background: radial-gradient(ellipse at center, var(--edit-color, var(--amarillo)), transparent 65%);
+  opacity: 0.22;
+  pointer-events: none;
+}
+.te-preview-tag {
+  position: relative;
+  align-self: flex-start;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #9fb0c8;
+}
+.te-preview-crest {
+  position: relative;
+  display: flex;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+.te-preview-crest svg { display: block; width: 88px; height: auto; }
 .team-editor-preview .preview-name {
+  position: relative;
   font-family: Impact, "Arial Black", sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.06em;
+  font-size: 16px;
+  line-height: 1.05;
+  letter-spacing: 0.05em;
   color: #fff;
   text-align: center;
+  text-shadow: 0 2px 0 #000;
 }
-.team-editor-fields { display: flex; flex-direction: column; gap: 7px; }
+.te-preview-short {
+  position: relative;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.te-preview-colors { position: relative; display: flex; gap: 5px; }
+.te-preview-colors span {
+  width: 22px;
+  height: 6px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.team-editor-fields { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.te-name-row { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 7px; }
+.te-color-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .team-editor-fields label {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  font-weight: 800;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  font-weight: 900;
   color: #9fb0c8;
   text-transform: uppercase;
 }
-.team-editor-fields input[type="text"], .team-editor-fields select {
-  width: 200px;
-  padding: 6px 8px;
-  border-radius: 5px;
+.team-editor-fields input[type="text"] {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 7px;
   border: 1px solid rgba(56, 232, 255, 0.3);
   background: rgba(5, 8, 14, 0.85);
   color: #fff;
   font-size: 10px;
   font-family: "Arial Black", sans-serif;
 }
+.team-editor-fields input[type="text"]:focus {
+  outline: none;
+  border-color: var(--edit-color, var(--cyan));
+  box-shadow: 0 0 0 2px rgba(56, 232, 255, 0.12);
+}
 .team-editor-fields input[type="color"] {
-  width: 60px;
+  width: 100%;
   height: 28px;
-  padding: 1px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 5px;
+  padding: 2px;
+  border: none;
+  border-radius: 7px;
   background: transparent;
   cursor: pointer;
 }
-.team-editor-fields select { width: 200px; }
+.te-swatches-label {
+  margin-top: 1px;
+  font-size: 6.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #7f91ab;
+  text-transform: uppercase;
+}
+.te-swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+#teamAccentSwatches { grid-template-columns: repeat(8, 1fr); }
+.te-swatch {
+  position: relative;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: var(--sw);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s;
+}
+.te-swatch:hover { transform: translateY(-1px); border-color: #fff; }
+.te-swatch.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(7, 10, 19, 0.9), 0 0 12px var(--sw);
+  transform: translateY(-1px);
+}
+.te-swatch.active::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #070a13;
+  font-size: 9px;
+  font-weight: 900;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
+}
+.te-crest-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.te-crest-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b9c8de;
+  font-family: "Arial Black", sans-serif;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, transform 0.1s, box-shadow 0.12s;
+}
+.te-crest-btn:hover { border-color: rgba(255, 255, 255, 0.34); transform: translateY(-1px); }
+.te-crest-btn.active {
+  border-color: var(--edit-color, var(--amarillo));
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 12px -3px var(--edit-color, var(--amarillo));
+  color: #fff;
+}
+.te-crest-icon { display: flex; flex: 0 0 auto; }
+.te-crest-icon svg { display: block; width: 22px; height: auto; }
+.te-crest-btn small { font-size: 6.5px; font-weight: 900; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-hidden-select {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.te-status {
+  margin: 2px auto 4px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #8ca0ba;
+  text-transform: uppercase;
+}
+.te-status.ok { color: var(--verde); }
 .pause-row button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -2620,8 +2776,14 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 }
 @media (max-width: 760px) {
   .net-config { grid-template-columns: repeat(2, 1fr); }
-  .team-editor-grid { grid-template-columns: 1fr; }
-  .team-editor-preview { justify-content: center; }
+  .team-editor-panel { padding: 12px 10px 10px; }
+  .team-editor-panel h2 { font-size: 26px; }
+  .team-editor-grid { grid-template-columns: 1fr; gap: 8px; margin: 6px 0; }
+  .team-editor-preview { min-height: 140px; padding: 8px 10px 8px; gap: 4px; }
+  .te-preview-tag { align-self: center; }
+  .te-preview-crest svg { width: 58px; }
+  .team-editor-preview .preview-name { font-size: 14px; }
+  .te-crest-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-height: 560px) {
   .challenge { top: 120px; width: 190px; padding: 5px 7px; }
@@ -2629,11 +2791,29 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   .net-config { gap: 3px; margin: 4px auto 6px; }
   .net-config select { padding: 2px; font-size: 6px; }
   .team-editor-panel { padding: 8px 10px; }
-  .team-editor-panel h2 { font-size: 20px; margin-bottom: 4px; }
-  .team-editor-grid { gap: 6px; margin: 4px 0 6px; }
+  .team-editor-panel h2 { font-size: 20px; margin-bottom: 2px; }
+  .te-tabs { margin: 2px 0 4px; }
+  .te-tabs .test-sound-btn { padding: 4px 10px; font-size: 7px; }
+  .team-editor-grid { grid-template-columns: 130px minmax(0, 1fr); gap: 8px; margin: 4px 0; }
+  .team-editor-preview { min-height: 0; padding: 6px 5px; gap: 3px; border-radius: 11px; }
+  .te-preview-tag { display: none; }
+  .te-preview-crest svg { width: 44px; }
+  .team-editor-preview .preview-name { font-size: 10px; }
   .team-editor-fields { gap: 3px; }
-  .team-editor-fields label { font-size: 6.5px; }
-  .team-editor-fields input[type="text"], .team-editor-fields select { padding: 3px 5px; font-size: 8px; width: 150px; }
+  .team-editor-fields label { font-size: 6px; gap: 2px; }
+  .team-editor-fields input[type="text"] { padding: 3px 5px; font-size: 7px; border-radius: 5px; }
+  .team-editor-fields input[type="color"] { height: 18px; }
+  .te-swatches-label { font-size: 5px; margin-top: 0; }
+  .te-swatch { height: 13px; border-radius: 4px; border-width: 1px; }
+  .te-swatch.active::after { font-size: 7px; }
+  .te-crest-grid { gap: 3px; }
+  .te-crest-btn { padding: 2px 1px; border-radius: 5px; gap: 2px; }
+  .te-crest-icon svg { width: 15px; }
+  .te-crest-btn small { font-size: 5px; }
+  .te-status { margin: 1px auto 2px; font-size: 6px; }
+  .team-editor-panel .start-hint { display: none; }
+  .team-editor-panel .teams-actions .big-btn { padding: 5px 12px; font-size: 14px; }
+  .team-editor-panel .teams-actions .test-sound-btn { padding: 3px 8px; font-size: 6.5px; }
 }
 
 /* ================= PENALES ================= */

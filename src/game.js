@@ -77,6 +77,8 @@ const CHALLENGES = [
   { id: 'objetos', title: 'GUERRA DE OBJETOS', desc: 'Acertá 2 golpes con objetos', target: 2, timeLimit: 50, thresholds: [20, 9] },
   { id: 'perro', title: 'AHUYENTÁ A TROSKY', desc: 'Golpeá a Trosky 2 veces', target: 2, timeLimit: 45, thresholds: [18, 8] },
   { id: 'planchas', title: 'PLANCHAS CALLEJERAS', desc: 'Acertá 3 planchas a rivales', target: 3, timeLimit: 50, thresholds: [22, 11] },
+  { id: 'bajas', title: 'MATÓN DEL BARRIO', desc: 'Dejá chumados a 3 rivales', target: 3, timeLimit: 55, thresholds: [25, 12] },
+  { id: 'asistencias', title: 'PASE DE GOL', desc: 'Dá 2 asistencias a tu equipo', target: 2, timeLimit: 55, thresholds: [25, 12] },
 ];
 
 const SPAWNS = [
@@ -170,6 +172,7 @@ export class Game {
     this.records = { played: 0, wins: 0, goals: 0, streak: 0, bestStreak: 0, cups: 0, mvps: 0, medals: {}, achievements: {}, venuesVisited: [] };
     this.challenge = null;
     this.challengeIndex = 0;
+    this.challengeCount = CHALLENGES.length;
     this.onSettingsChanged = null;
     this.weatherMode = 'noche';
     this.resolvedWeather = 'noche';
@@ -1602,6 +1605,7 @@ export class Game {
       if (passer.humanSlot >= 0 && passer.stats.assists >= 3) this.unlockAchievement('asistidor');
       this.say('¡ASISTENCIA!', `${passer.cfg.name} se la puso a ${scorer.cfg.name}`, 'info');
       this.audio?.voice?.say(`¡Asistencia de ${passer.cfg.full} para ${scorer.cfg.full}!`, { priority: 2, rate: 1.08, pitch: 0.86 });
+      if (this.gameMode === 'practice' && passer.humanSlot >= 0) this.onChallengeEvent?.('asistencias', 1);
     }
     this.lastPass = null;
     if (this.gameMode === 'practice' && this.humanEntries[0]?.team === teamId) this.onChallengeEvent('goles', 1);
@@ -2922,6 +2926,7 @@ export class Game {
   onKill(victim, killer) {
     if (killer) killer.stats.kills++;
     if (killer && killer.humanSlot >= 0 && killer.stats.kills >= 3) this.unlockAchievement('maton');
+    if (this.gameMode === 'practice' && killer && killer.humanSlot >= 0) this.onChallengeEvent?.('bajas', 1);
     this.say(fmt(pick(BANNERS.killed), { k: killer ? killer.cfg.name : 'LA CALLE', p: victim.cfg.name }), 'quedó chumado en la cancha', 'death');
     this.audio.hit('chair');
     this.audio.stun();

@@ -113,10 +113,11 @@ JUGADORES
   en el piso y hace resbalar al que la pise; la IA intenta esquivarla.
 - En Palo Grande el comentarista dice: "A [jugador] le gusta jugar en el Palo Grande".
 - Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
-  ataja y los chumados vuelven solos a los 2.2 segundos. Tiene desafios con
+  ataja y los chumados vuelven solos a los 2.2 segundos. Tiene 7 desafios con
   medallas Bronce/Plata/Oro: Goles al arco, Amague callejero, Guerra de
-  objetos, Ahuienta a Trosky y Planchas callejeras. El panel muestra tiempo,
-  progreso y medalla. Los pases que terminan en gol cuentan asistencia.
+  objetos, Ahuienta a Trosky, Planchas callejeras, Maton del Barrio y Pase
+  de Gol. El panel muestra tiempo, progreso y medalla. Los pases que
+  terminan en gol cuentan asistencia.
 - TUTORIAL interactivo desde el menu: 5 pasos (moverte, disparar, pasar,
   agarrar objeto y cambiar de jugador) con barra de progreso y boton saltar.
 - Al terminar el partido ves posesion, tiros, atajadas y bajas de cada
@@ -136,9 +137,11 @@ JUGADORES
   "Que rico el burro", "Quisiera ser baldosa para verte esa babosa",
   "Que delicia profesor, Que delicia" o
   "Esta mas buena que una quincena de un magistrado".
-- Editor de equipo en EQUIPOS Y ALINEACIONES > EDITOR DE EQUIPO: cambia
-  nombre, nombre corto, color principal, color de acento y escudo para
-  Equipo A y Equipo B. Se guarda en el dispositivo.
+- Editor de equipo visual en EQUIPOS Y ALINEACIONES > PERSONALIZAR EQUIPO:
+  vista previa en vivo, nombre, nombre corto, color principal y acento con
+  selectores o paletas rapidas, y escudo en grilla visual (auto, pelota,
+  estrella, rayo, calavera, fuego, corona o corazon) para Equipo A y B.
+  Muestra si hay cambios sin aplicar y se guarda en el dispositivo.
 - Cada repeticion de gol se graba como video WebM. En pausa o al final
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros

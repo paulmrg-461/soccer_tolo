@@ -8,6 +8,24 @@ import { formatTime, clamp, rand } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
 
+const TEAM_QUICK_COLORS = [
+  '#ff4b42', '#ff8a2a', '#ffd23f', '#7dff6a', '#2fa84f', '#38e8ff',
+  '#4b8cff', '#7b5cff', '#ff5b8d', '#a855f7', '#f4f2ea', '#1b2436',
+];
+const TEAM_ACCENT_COLORS = [
+  '#ffd23f', '#38e8ff', '#ff4b42', '#7dff6a', '#ff5b8a', '#ff8a3d', '#ffffff', '#9bff5a',
+];
+const TEAM_CREST_OPTIONS = [
+  { value: 'auto', label: 'AUTO' },
+  { value: 'ball', label: 'PELOTA' },
+  { value: 'star', label: 'ESTRELLA' },
+  { value: 'bolt', label: 'RAYO' },
+  { value: 'skull', label: 'CALAVERA' },
+  { value: 'fire', label: 'FUEGO' },
+  { value: 'crown', label: 'CORONA' },
+  { value: 'heart', label: 'CORAZÓN' },
+];
+
 export class UI {
   constructor(game) {
     this.game = game;
@@ -230,6 +248,10 @@ export class UI {
     this.editTeamColor = $('editTeamColor');
     this.editTeamAccent = $('editTeamAccent');
     this.editTeamCrest = $('editTeamCrest');
+    this.teamColorSwatches = $('teamColorSwatches');
+    this.teamAccentSwatches = $('teamAccentSwatches');
+    this.teamCrestGrid = $('teamCrestGrid');
+    this.teamEditorStatus = $('teamEditorStatus');
     this.shareReplayBtn = $('shareReplayBtn');
     this.shareReplayEndBtn = $('shareReplayEndBtn');
     this.teamEditorOpen = false;
@@ -1120,7 +1142,7 @@ export class UI {
     const medals = Object.keys(r.medals || {}).length;
     const ach = Object.keys(r.achievements || {}).length;
     const achTotal = this.game.achievementsList?.length || 11;
-    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/5 MEDALLAS · <b>${ach}</b>/${achTotal} LOGROS`;
+    this.recordsEl.innerHTML = `RÉCORDS: <b>${r.played || 0}</b> PARTIDOS · <b>${r.wins || 0}</b> VICTORIAS · <b>${r.goals || 0}</b> GOLES · MEJOR RACHA <b>${r.bestStreak || 0}</b> · <b>${r.cups || 0}</b> COPA${r.cups === 1 ? '' : 'S'} · <b>${medals}</b>/${this.game.challengeCount || 7} MEDALLAS · <b>${ach}</b>/${achTotal} LOGROS`;
     if (this.matchHistoryEl) {
       const hist = (r.history || []).slice(0, 4);
       this.matchHistoryEl.classList.toggle('hidden', hist.length === 0);
@@ -1365,6 +1387,53 @@ export class UI {
     if (this.chDesc) this.chDesc.textContent = ch.desc;
   }
 
+  renderTeamEditorControls() {
+    if (this.teamColorSwatches) {
+      this.teamColorSwatches.innerHTML = TEAM_QUICK_COLORS.map((c) =>
+        `<button type="button" class="te-swatch" data-color="${c}" style="--sw:${c}" title="${c.toUpperCase()}" aria-label="Color principal ${c}"></button>`).join('');
+      this.teamColorSwatches.addEventListener('click', (e) => {
+        const b = e.target.closest('.te-swatch');
+        if (!b || !this.editTeamColor) return;
+        this.editTeamColor.value = b.dataset.color;
+        this.markTeamEditorDirty();
+        this.game.audio.ui();
+      });
+    }
+    if (this.teamAccentSwatches) {
+      this.teamAccentSwatches.innerHTML = TEAM_ACCENT_COLORS.map((c) =>
+        `<button type="button" class="te-swatch" data-color="${c}" style="--sw:${c}" title="${c.toUpperCase()}" aria-label="Color de acento ${c}"></button>`).join('');
+      this.teamAccentSwatches.addEventListener('click', (e) => {
+        const b = e.target.closest('.te-swatch');
+        if (!b || !this.editTeamAccent) return;
+        this.editTeamAccent.value = b.dataset.color;
+        this.markTeamEditorDirty();
+        this.game.audio.ui();
+      });
+    }
+    if (this.teamCrestGrid) {
+      this.teamCrestGrid.innerHTML = TEAM_CREST_OPTIONS.map((o) =>
+        `<button type="button" class="te-crest-btn" data-crest="${o.value}" title="${o.label}"><span class="te-crest-icon"></span><small>${o.label}</small></button>`).join('');
+      this.teamCrestGrid.addEventListener('click', (e) => {
+        const b = e.target.closest('.te-crest-btn');
+        if (!b || !this.editTeamCrest) return;
+        this.editTeamCrest.value = b.dataset.crest;
+        this.markTeamEditorDirty();
+        this.game.audio.ui();
+      });
+    }
+  }
+
+  setTeamEditorStatus(text, ok = false) {
+    if (!this.teamEditorStatus) return;
+    this.teamEditorStatus.textContent = text;
+    this.teamEditorStatus.classList.toggle('ok', !!ok);
+  }
+
+  markTeamEditorDirty() {
+    this.updateTeamEditorPreview();
+    if (this.teamEditorOpen) this.setTeamEditorStatus('CAMBIOS SIN APLICAR · TOCÁ APLICAR PARA GUARDAR');
+  }
+
   _bindTeamEditor() {
     if (this.teamEditorBtn) this.teamEditorBtn.addEventListener('click', () => this.openTeamEditor(this.navSide || 0));
     if (this.teamEditorClose) this.teamEditorClose.addEventListener('click', () => this.closeTeamEditor());
@@ -1375,12 +1444,13 @@ export class UI {
         this.loadTeamEditorFields(parseInt(b.dataset.side, 10));
       }));
     }
-    const onField = () => this.updateTeamEditorPreview();
+    const onField = () => this.markTeamEditorDirty();
     [this.editTeamName, this.editTeamShort, this.editTeamColor, this.editTeamAccent, this.editTeamCrest].forEach((el) => {
       if (!el) return;
       el.addEventListener('input', onField);
       el.addEventListener('change', onField);
     });
+    this.renderTeamEditorControls();
     if (this.teamEditorApply) this.teamEditorApply.addEventListener('click', () => this.applyTeamEditor());
     if (this.teamEditorReset) this.teamEditorReset.addEventListener('click', () => {
       this.game.resetCustomTeam(this.teamEditorSide);
@@ -1418,6 +1488,7 @@ export class UI {
     if (this.editTeamAccent) this.editTeamAccent.value = '#' + (team.accent >>> 0).toString(16).padStart(6, '0');
     if (this.editTeamCrest) this.editTeamCrest.value = custom?.crest || team.crest || 'auto';
     this.updateTeamEditorPreview();
+    this.setTeamEditorStatus(`EQUIPO ${this.teamEditorSide === 0 ? 'A' : 'B'} · ELEGÍ COLORES Y ESCUDO`);
   }
 
   teamEditorData() {
@@ -1435,9 +1506,28 @@ export class UI {
     const d = this.teamEditorData();
     const color = /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#ff4b42';
     const accent = /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : '#ffd23f';
+    const crest = d.crest || 'auto';
     const accentNum = parseInt(accent.slice(1), 16);
-    const previewTeam = { name: d.name || 'EQUIPO', short: d.short || d.name || 'EQUIPO', css: color, accent: accentNum, crest: d.crest };
-    this.teamEditorPreview.innerHTML = `${this.teamCrest(previewTeam, 94)}<div class="preview-name" style="color:${color}">${d.name || 'EQUIPO'}</div>`;
+    const previewTeam = { name: d.name || 'EQUIPO', short: d.short || d.name || 'EQUIPO', css: color, accent: accentNum, crest };
+    if (this.teamEditorModal) this.teamEditorModal.style.setProperty('--edit-color', color);
+    const sideLabel = this.teamEditorSide === 1 ? 'EQUIPO B' : 'EQUIPO A';
+    this.teamEditorPreview.innerHTML = `
+      <span class="te-preview-tag">${sideLabel} · VISTA PREVIA</span>
+      <span class="te-preview-crest">${this.teamCrest(previewTeam, 90)}</span>
+      <div class="preview-name" style="color:${color}">${d.name || 'EQUIPO'}</div>
+      <span class="te-preview-short" style="background:${color}">${d.short || d.name || 'EQUIPO'}</span>
+      <span class="te-preview-colors"><span style="background:${color}"></span><span style="background:${accent}"></span></span>`;
+    this.teamColorSwatches?.querySelectorAll('.te-swatch').forEach((b) => {
+      b.classList.toggle('active', String(b.dataset.color).toLowerCase() === color.toLowerCase());
+    });
+    this.teamAccentSwatches?.querySelectorAll('.te-swatch').forEach((b) => {
+      b.classList.toggle('active', String(b.dataset.color).toLowerCase() === accent.toLowerCase());
+    });
+    this.teamCrestGrid?.querySelectorAll('.te-crest-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.crest === crest);
+      const icon = b.querySelector('.te-crest-icon');
+      if (icon) icon.innerHTML = this.teamCrest({ name: '', short: 'T', css: color, accent: accentNum, crest: b.dataset.crest }, 22);
+    });
   }
 
   applyTeamEditor() {
@@ -1445,6 +1535,7 @@ export class UI {
     if (!d.name.trim()) { this.toast('PONELE UN NOMBRE AL EQUIPO'); return; }
     this.game.setCustomTeam(this.teamEditorSide, d);
     this.toast(`EQUIPO ${this.teamEditorSide === 0 ? 'A' : 'B'} ACTUALIZADO`);
+    this.setTeamEditorStatus('CAMBIOS APLICADOS ✓', true);
     this.game.audio.ui();
   }
 
@@ -2180,7 +2271,7 @@ export class UI {
         if (this.chProgress) this.chProgress.textContent = `${ch.progress}/${ch.target}`;
         if (this.chBar) this.chBar.style.width = `${clamp(ch.progress / ch.target, 0, 1) * 100}%`;
         if (this.chMedal) {
-          const hint = { perro: 'GOLPEÁ A TROSKY', planchas: 'HACÉ PLANCHAS', goles: 'METÉ GOLES', dribles: 'SUPERÁ RIVALES', objetos: 'GOLPEÁ CON OBJETOS' }[ch.id] || 'EN JUEGO';
+          const hint = { perro: 'GOLPEÁ A TROSKY', planchas: 'HACÉ PLANCHAS', goles: 'METÉ GOLES', dribles: 'SUPERÁ RIVALES', objetos: 'GOLPEÁ CON OBJETOS', bajas: 'DEJÁ CHUMADOS A 3', asistencias: 'DÁ ASISTENCIAS' }[ch.id] || 'EN JUEGO';
           this.chMedal.textContent = ch.done ? (ch.won ? `MEDALLA ${ch.medal.toUpperCase()}` : 'FALLÓ') : hint;
         }
         if (this.chNext) this.chNext.textContent = ch.done ? 'SIGUIENTE DESAFÍO ▶' : 'SALTAR DESAFÍO ▶';
