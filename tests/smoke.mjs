@@ -124,9 +124,10 @@ const teamPicker = await p.evaluate(() => {
   const chipBack = !document.getElementById('teamsStep1').classList.contains('hidden') && document.getElementById('teamsStep2').classList.contains('hidden');
   ui.closeTeams();
   const restored = game.sideTeamIds[0] === orig[0] && game.sideTeamIds[1] === orig[1];
-  return { showcaseOk, showNames, pickedB, labelB, swapped, chipBack, restored, orig, end: [...game.sideTeamIds] };
+  const crests = !!document.querySelector('#sbCrestA svg') && !!document.querySelector('#sbCrestB svg');
+  return { showcaseOk, showNames, pickedB, labelB, swapped, chipBack, restored, crests, orig, end: [...game.sideTeamIds] };
 });
-check('selector de equipos: escaparate, intercambio, foco por lado y chips', teamPicker.showcaseOk && teamPicker.showNames[0].length > 3 && teamPicker.showNames[1].length > 3 && teamPicker.pickedB && teamPicker.labelB && teamPicker.swapped && teamPicker.chipBack && teamPicker.restored, JSON.stringify(teamPicker));
+check('selector de equipos: escaparate, intercambio, foco por lado, chips y escudos en marcador', teamPicker.showcaseOk && teamPicker.showNames[0].length > 3 && teamPicker.showNames[1].length > 3 && teamPicker.pickedB && teamPicker.labelB && teamPicker.swapped && teamPicker.chipBack && teamPicker.restored && teamPicker.crests, JSON.stringify(teamPicker));
 const textMigrate = await p.evaluate(() => {
   const { game } = window.__TOLO__;
   const prev = localStorage.getItem('tolo-settings');
@@ -468,13 +469,20 @@ const moreSettings = await p.evaluate(() => {
   optSub.checked = true; optSub.dispatchEvent(new Event('change', { bubbles: true }));
   T.ui.showSubtitle('Prueba de subtítulo');
   const subtitle = { text: sub.textContent, visible: !sub.classList.contains('hidden') };
+  const toastEl = document.getElementById('toast');
+  toastEl.classList.add('hidden');
+  T.ui.eventToast('EVENTO OCULTO');
+  const eventOff = toastEl.classList.contains('hidden');
   optBig.checked = true; optBig.dispatchEvent(new Event('change', { bubbles: true }));
   T.ui.showBanner('CARTEL DE PRUEBA', 'PRUEBA', 'goal');
   const banner = document.getElementById('banner');
   const bannerOn = { visible: !banner.classList.contains('hidden'), text: document.getElementById('bannerText').textContent, setting: game.audioSettings.bigBanners };
+  T.ui.eventToast('EVENTO PRENDIDO');
+  const eventOn = { visible: !toastEl.classList.contains('hidden'), text: toastEl.textContent };
   optSub.checked = false; optSub.dispatchEvent(new Event('change', { bubbles: true }));
   optBig.checked = false; optBig.dispatchEvent(new Event('change', { bubbles: true }));
   T.ui.hideBanner();
+  toastEl.classList.add('hidden');
   const textOffAgain = { subHidden: sub.classList.contains('hidden'), bannerHidden: banner.classList.contains('hidden'), sub: game.audioSettings.subtitles, big: game.audioSettings.bigBanners };
   setSel('optCamera', '3');
   const camSel = { mode: T.rig.mode, tag: document.getElementById('cameraTag').textContent, setting: game.audioSettings.camMode };
@@ -484,9 +492,9 @@ const moreSettings = await p.evaluate(() => {
   autoSw.checked = true; autoSw.dispatchEvent(new Event('change', { bubbles: true }));
   setSel('optCamera', 'auto');
   setSel('optQuality', 'auto'); setSel('optFpsLimit', '0'); setRange('camZoom', 100);
-  return { bajo, fpsLimit, camZoom, subtitleOff, textDefaults, subtitle, bannerOn, textOffAgain, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles'), optBigBanners: !!document.getElementById('optBigBanners'), camSel, autoSwitchOff };
+  return { bajo, fpsLimit, camZoom, subtitleOff, textDefaults, subtitle, eventOff, bannerOn, eventOn, textOffAgain, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles'), optBigBanners: !!document.getElementById('optBigBanners'), camSel, autoSwitchOff };
 });
-check('calidad, FPS, zoom y textos de narración opcionales (apagados por defecto)', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.textDefaults.sub === false && moreSettings.textDefaults.big === false && !moreSettings.textDefaults.subChecked && !moreSettings.textDefaults.bigChecked && moreSettings.subtitleOff.hidden && moreSettings.subtitleOff.setting === false && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.bannerOn.visible && moreSettings.bannerOn.text.includes('CARTEL DE PRUEBA') && moreSettings.bannerOn.setting === true && moreSettings.textOffAgain.subHidden && moreSettings.textOffAgain.bannerHidden && !moreSettings.textOffAgain.sub && !moreSettings.textOffAgain.big && moreSettings.optVoice && moreSettings.optSubtitles && moreSettings.optBigBanners, JSON.stringify(moreSettings));
+check('calidad, FPS, zoom y textos de narración opcionales (apagados por defecto)', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.textDefaults.sub === false && moreSettings.textDefaults.big === false && !moreSettings.textDefaults.subChecked && !moreSettings.textDefaults.bigChecked && moreSettings.subtitleOff.hidden && moreSettings.subtitleOff.setting === false && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.eventOff === true && moreSettings.bannerOn.visible && moreSettings.bannerOn.text.includes('CARTEL DE PRUEBA') && moreSettings.bannerOn.setting === true && moreSettings.eventOn.visible && moreSettings.eventOn.text.includes('EVENTO PRENDIDO') && moreSettings.textOffAgain.subHidden && moreSettings.textOffAgain.bannerHidden && !moreSettings.textOffAgain.sub && !moreSettings.textOffAgain.big && moreSettings.optVoice && moreSettings.optSubtitles && moreSettings.optBigBanners, JSON.stringify(moreSettings));
 check('cámara seleccionable y auto-cambio configurable', moreSettings.camSel.mode === 3 && moreSettings.camSel.tag.includes('BANDA') && moreSettings.camSel.setting === '3' && moreSettings.autoSwitchOff, JSON.stringify({ camSel: moreSettings.camSel, autoSwitchOff: moreSettings.autoSwitchOff }));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
 const resetSets = await p.evaluate(() => {
@@ -510,6 +518,19 @@ const finalTen = await p.evaluate(async () => {
   return out;
 });
 check('aviso y conteo de últimos 10 segundos', finalTen.tick === 10 && finalTen.banner.includes('ÚLTIMOS 10 SEGUNDOS'), JSON.stringify(finalTen));
+const pauseUi = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  game.togglePause();
+  const chips = [...document.querySelectorAll('#pauseStats .pause-stat.team-stat')].map((e) => e.textContent.trim());
+  const out = { visible: !document.getElementById('pause').classList.contains('hidden'), chips };
+  game.togglePause();
+  game.toMenu();
+  return out;
+});
+check('pausa con estadísticas de equipo separadas', pauseUi.visible && pauseUi.chips.length === 3 && pauseUi.chips.join('|').includes('POSESIÓN') && pauseUi.chips.join('|').includes('TIROS') && pauseUi.chips.join('|').includes('ATAJADAS'), JSON.stringify(pauseUi));
 const rec = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.setGameMode('friendly', false);
@@ -528,7 +549,7 @@ const rec = await p.evaluate(() => {
   };
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
-check('resumen final con posesión/tiros y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS'), rec.summary.slice(0, 90));
+check('resumen final con posesión/tiros, barra y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS') && rec.summary.includes('es-poss-bar'), rec.summary.slice(0, 90));
 check('estadísticas de carrera y rango visibles', rec.career.includes('CARRERA') && rec.career.includes('RANGO') && rec.career.includes('BARRIO'), rec.career.slice(0, 90));
 const ach = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;

@@ -88,6 +88,8 @@ export class UI {
     this.endStats = $('endStats');
     this.sbTeamA = $('sbTeamA');
     this.sbTeamB = $('sbTeamB');
+    this.sbCrestA = $('sbCrestA');
+    this.sbCrestB = $('sbCrestB');
     this.sbNameA = $('sbNameA');
     this.sbNameB = $('sbNameB');
     this.teamsModal = $('teamsModal');
@@ -1636,6 +1638,8 @@ export class UI {
     if (this.sbNameB) this.sbNameB.textContent = TEAMS[1].name;
     if (this.sbTeamA) this.sbTeamA.style.setProperty('--team-color', TEAMS[0].css);
     if (this.sbTeamB) this.sbTeamB.style.setProperty('--team-color', TEAMS[1].css);
+    if (this.sbCrestA) this.sbCrestA.innerHTML = this.teamCrest(TEAMS[0], 28);
+    if (this.sbCrestB) this.sbCrestB.innerHTML = this.teamCrest(TEAMS[1], 28);
   }
 
   refreshSettings() {
@@ -2225,6 +2229,13 @@ export class UI {
     this.toastTimer = 2.5;
   }
 
+  eventToast(text) {
+    // Avisos cortos de juego (objetos, revivir, etc.). Apagados por defecto:
+    // el comentarista ya lo narra por voz. Se prenden con CARTELES Y AVISOS.
+    if (this.game.audioSettings?.bigBanners !== true) return;
+    this.toast(text);
+  }
+
   showCountdown(n) {
     this.countdown.textContent = n;
     this.countdown.classList.remove('hidden');
@@ -2290,7 +2301,10 @@ export class UI {
       const poss = game.possessionSeconds || [1, 1];
       const totalPoss = poss[0] + poss[1];
       const pct = totalPoss > 0 ? [Math.round((poss[0] / totalPoss) * 100), Math.round((poss[1] / totalPoss) * 100)] : [50, 50];
-      const teamRow = `<span class="pause-stat"><b>EQUIPOS</b> POSESIÓN ${pct[0]}%-${pct[1]}% · TIROS ${teamStats[0].shots}-${teamStats[1].shots} · ATAJADAS ${teamStats[0].saves}-${teamStats[1].saves}</span>`;
+      const teamRow = `
+        <span class="pause-stat team-stat"><b>POSESIÓN</b> ${pct[0]}% - ${pct[1]}%</span>
+        <span class="pause-stat team-stat"><b>TIROS</b> ${teamStats[0].shots} - ${teamStats[1].shots}</span>
+        <span class="pause-stat team-stat"><b>ATAJADAS</b> ${teamStats[0].saves} - ${teamStats[1].saves}</span>`;
       this.pauseStats.innerHTML = teamRow + game.humanEntries.map((e) => {
         const st = e.player.stats;
         return `<span class="pause-stat" style="--slot-color:${SLOT_CSS[e.slot]}">
@@ -2370,11 +2384,13 @@ export class UI {
       const ts = data.teamStats;
       if (ts) {
         this.endSummary.classList.remove('hidden');
+        const p0 = Math.max(0, Math.min(100, ts.possessionPct[0]));
         this.endSummary.innerHTML = `
           <div class="es-item"><b>POSESIÓN</b><span>${ts.possessionPct[0]}% - ${ts.possessionPct[1]}%</span></div>
           <div class="es-item"><b>TIROS</b><span>${ts.shots[0]} - ${ts.shots[1]}</span></div>
           <div class="es-item"><b>ATAJADAS</b><span>${ts.saves[0]} - ${ts.saves[1]}</span></div>
-          <div class="es-item"><b>BAJAS</b><span>${ts.kills[0]} - ${ts.kills[1]}</span></div>`;
+          <div class="es-item"><b>BAJAS</b><span>${ts.kills[0]} - ${ts.kills[1]}</span></div>
+          <div class="es-poss-bar" aria-hidden="true"><i style="width:${p0}%;background:${TEAMS[0].css}"></i><i style="width:${100 - p0}%;background:${TEAMS[1].css}"></i></div>`;
       } else {
         this.endSummary.classList.add('hidden');
         this.endSummary.innerHTML = '';

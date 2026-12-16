@@ -1516,9 +1516,6 @@ export class Game {
 
     this.kickoff(true);
     this.audio?.setVenueAmbience?.(this.venue);
-    this.ui?.toast(practice
-      ? `${this.venueLabel()} · ENTRENAMIENTO LIBRE: SIN RELOJ, RIVALES TRANQUILOS Y PERRO PARA PROBAR`
-      : `${this.venueLabel()} · ${RULES_TEXT}: no hay faltas, no hay outs, no hay excusas.`);
     if (this.venue === 'palogrande') {
       const who = this.humanEntries[0]?.player?.cfg.full || this.players[0]?.cfg.full || 'Vitor Tolo';
       const line = `A ${who} le gusta jugar en el Palo Grande`;
@@ -3137,7 +3134,7 @@ export class Game {
           this.fx.burst({ x: pk.pos.x, y: 0.8, z: pk.pos.z }, new THREE.Color(ITEMS[pk.type].color).getHex(), 12, {
             speed: 2.6, up: 2, size: 0.12, life: 0.5,
           });
-          this.ui?.toast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
+          this.ui?.eventToast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
           this.audio.commentPickup(p.cfg.full, ITEMS[pk.type].name, this.time, pk.type);
           break;
         }
@@ -4585,7 +4582,7 @@ export class Game {
           if (target && target.dead) {
             target.revive(target.pos.x, target.pos.z, target.face, 0.65);
             if (target.humanSlot >= 0) this.unlockAchievement('renacido');
-            this.ui?.toast(`${target.cfg.full} REVIVIÓ · JERINGA Y BOTIQUÍN`);
+            this.ui?.eventToast(`${target.cfg.full} REVIVIÓ · JERINGA Y BOTIQUÍN`);
             this.say('¡REVIVIÓ!', `${target.cfg.full} volvió con jeringa y botiquín`, 'save');
             this.audio?.voice?.say(`¡${target.cfg.full} revivió con jeringa y botiquín!`, { priority: 2, rate: 1.06, pitch: 0.86 });
             this.audio?.crowdSwell?.(0.7);
@@ -4680,8 +4677,6 @@ export class Game {
       this.ui?.refreshRecords?.();
       return;
     }
-    const st = TUTORIAL_STEPS[tut.step];
-    this.ui?.toast(`TUTORIAL ${tut.step + 1}/${TUTORIAL_STEPS.length} · ${st.title}`);
     this.ui?.updateTutorial?.(tut);
     this.audio.ui();
   }
