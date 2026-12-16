@@ -207,6 +207,23 @@ const pavoVoice = await p.evaluate(() => {
   return { ok, line, match: /Mamá, (esta|la) presa|Llegó el pavo|me lo dijo|Melin y Melame/.test(line) };
 });
 check('frases al agarrar la Presa de Pavo', pavoVoice.ok && pavoVoice.match, pavoVoice.line);
+const bocinaVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const origPick = v._pick, origSay = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  const needles = ['agua por el patio', 'empujen los frijoles', 'florecen el Ortega'];
+  const out = {};
+  for (const needle of needles) {
+    v._pick = (arr) => arr.find((x) => x.includes(needle)) || '';
+    v.lastPickup = 200;
+    v.pickup('Vitor Tolo', 'Bocina', 201, 'bocina');
+    out[needle] = said[said.length - 1] || '';
+  }
+  v._pick = origPick; v.say = origSay;
+  return out;
+});
+check('frases especiales al agarrar la Bocina', bocinaVoice['agua por el patio'].includes('A Vitor Tolo se le entra el agua por el patio') && bocinaVoice['empujen los frijoles'].includes('A Vitor Tolo le gusta que le empujen los frijoles') && bocinaVoice['florecen el Ortega'].includes('A Vitor Tolo le florecen el Ortega'), JSON.stringify(bocinaVoice));
 const moodVoice = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const orig = v.say;
