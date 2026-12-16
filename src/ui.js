@@ -102,6 +102,10 @@ export class UI {
     this.teamsStep2 = $('teamsStep2');
     this.teamsNext = $('teamsNext');
     this.teamsBack = $('teamsBack');
+    this.teamsPlay = $('teamsPlay');
+    this.teamsShowcase = $('teamsShowcase');
+    this.teamsPanels = [...document.querySelectorAll('.teams-pick-panel')];
+    this.teamsSideNames = [$('teamsSide0Name'), $('teamsSide1Name')];
     this.wizardStep1 = $('wizardStep1');
     this.wizardStep2 = $('wizardStep2');
     this.teamsStep = 1;
@@ -262,6 +266,23 @@ export class UI {
     if (this.teamsDone) this.teamsDone.addEventListener('click', () => this.closeTeams());
     if (this.teamsNext) this.teamsNext.addEventListener('click', () => this.showTeamsStep(2));
     if (this.teamsBack) this.teamsBack.addEventListener('click', () => this.showTeamsStep(1));
+    if (this.teamsPlay) this.teamsPlay.addEventListener('click', () => {
+      this.closeTeams();
+      this.game.audio.unlock();
+      if (this.touchDevice) this._enterFullscreen();
+      this.game.startMatch();
+    });
+    if (this.wizardStep1) this.wizardStep1.addEventListener('click', () => { if (this.teamsStep !== 1) this.showTeamsStep(1); });
+    if (this.wizardStep2) this.wizardStep2.addEventListener('click', () => { if (this.teamsStep !== 2) this.showTeamsStep(2); });
+    if (this.teamsShowcase) {
+      this.teamsShowcase.addEventListener('click', (e) => {
+        if (!e.target.closest('#teamsSwap')) return;
+        if (!this.game.swapSideTeams()) { this.renderTeamBoard(); return; }
+        this.navSide = 0;
+        this.navTeam = this.game.sideTeamIds[0] || 0;
+        this.renderTeamBoard();
+      });
+    }
     if (this.teamsClose) this.teamsClose.addEventListener('click', () => this.closeTeams());
     if (this.teamsModal) {
       this.teamsModal.addEventListener('click', (e) => {
@@ -283,6 +304,16 @@ export class UI {
     });
     this._onTeamsKey = (e) => this.handleTeamsKey(e);
     window.addEventListener('keydown', this._onTeamsKey, true);
+    [this.wizardStep1, this.wizardStep2].forEach((chip, idx) => {
+      if (!chip) return;
+      chip.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.showTeamsStep(idx + 1);
+        }
+      });
+    });
     this._onSettingsKey = (e) => {
       if (this.achievementsOpen) {
         if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'Enter' || e.code === 'NumpadEnter') {
@@ -724,20 +755,59 @@ export class UI {
       if (!grid) return;
       grid.innerHTML = TEAM_PRESETS.map((team, i) => {
         const used = this.game.sideTeamIds[1 - side] === i;
+        const selected = this.game.sideTeamIds[side] === i;
         const cls = [
           'team-card',
-          this.game.sideTeamIds[side] === i ? 'active' : '',
+          selected ? 'active' : '',
           this.navSide === side && this.navTeam === i ? 'focused' : '',
           used ? 'used' : '',
         ].filter(Boolean).join(' ');
-        return `<button type="button" class="${cls}" style="--team-color:${team.css}" data-side="${side}" data-team="${i}">
-          <span class="team-crest">${this.teamCrest(team, 34)}</span>
+        return `<button type="button" class="${cls}" style="--team-color:${team.css}" data-side="${side}" data-team="${i}" aria-pressed="${selected}" title="${team.name}${used ? ' · ya está en el rival' : ''}">
+          ${selected ? '<span class="team-card-check" aria-hidden="true">✓</span>' : ''}
+          ${used ? '<span class="team-card-used">ENFRENTE</span>' : ''}
+          <span class="team-crest">${this.teamCrest(team, 40)}</span>
           <span class="team-card-name">${team.short}</span>
         </button>`;
       }).join('');
     });
+    this.teamsPanels.forEach((panel, side) => {
+      if (!panel) return;
+      panel.classList.toggle('focused-side', this.navSide === side);
+      panel.style.setProperty('--team-color', TEAMS[side].css);
+    });
+    this.teamsSideNames.forEach((el, side) => {
+      if (el) el.textContent = TEAMS[side].name;
+    });
+    if (this.teamEditorBtn) {
+      this.teamEditorBtn.textContent = `PERSONALIZAR EQUIPO ${this.navSide === 1 ? 'B' : 'A'} · COLORES / ESCUDO`;
+    }
+    this.renderTeamsShowcase();
     this.renderLineupsPreview();
     this.updateMatchup();
+  }
+
+  renderTeamsShowcase() {
+    if (!this.teamsShowcase) return;
+    const card = (side) => {
+      const team = TEAMS[side];
+      const roster = team.roster || [];
+      const bigs = roster.filter((p) => p.size === 'big').length;
+      const smalls = roster.filter((p) => p.size === 'small').length;
+      const meta = [
+        roster.length ? `${roster.length} JUGADORES` : '',
+        bigs ? `${bigs} GRANDE${bigs > 1 ? 'S' : ''}` : '',
+        smalls ? `${smalls} HÁBIL${smalls > 1 ? 'ES' : ''}` : '',
+      ].filter(Boolean).join(' · ');
+      return `<div class="showcase-side${this.navSide === side ? ' focus' : ''}" style="--team-color:${team.css}">
+        <span class="sc-tag">EQUIPO ${side === 0 ? 'A' : 'B'}</span>
+        <span class="sc-crest">${this.teamCrest(team, 62)}</span>
+        <span class="sc-name">${team.name}</span>
+        <span class="sc-short" style="background:${team.css}">${team.short}</span>
+        <span class="sc-meta">${meta || 'PLANTILLA COMPLETA'}</span>
+      </div>`;
+    };
+    const copa = this.game.gameMode === 'copa';
+    this.teamsShowcase.innerHTML = `${card(0)}<button type="button" id="teamsSwap" class="sc-swap" ${copa ? 'disabled' : ''} title="${copa ? 'En copa el rival se sortea' : 'Intercambiar equipos A ↔ B'}" aria-label="Intercambiar equipos">⇄<small>CAMBIAR</small></button>${card(1)}`;
   }
 
   renderLineupsPreview() {
@@ -745,7 +815,7 @@ export class UI {
     this.lineupsPreview.innerHTML = [0, 1].map((side) => {
       const team = TEAMS[side];
       return `<div class="lineup-card" style="--team-color:${team.css}">
-        <div class="lineup-head">${this.teamCrest(team, 30)}<span class="lineup-head-name">${team.name}</span></div>
+        <div class="lineup-head">${this.teamCrest(team, 34)}<div class="lineup-head-text"><span class="lineup-tag">EQUIPO ${side === 0 ? 'A' : 'B'}</span><span class="lineup-head-name">${team.name}</span></div></div>
         <div class="lineup-list">${team.roster.map((p) => `
           <div class="lineup-player">
             <span class="lp-num">${p.number || ''}</span>
@@ -787,6 +857,8 @@ export class UI {
       this.renderLineupsPreview();
       this.refreshSettings();
     }
+    const panel = this.teamsModal?.querySelector('.teams-panel');
+    if (panel) panel.scrollTop = 0;
     this.game.audio.ui();
   }
 
@@ -1049,7 +1121,8 @@ export class UI {
     if (this.careerLine) {
       const c = r.career || { assists: 0, saves: 0, kills: 0, cleanSheets: 0, penaltiesWon: 0 };
       this.careerLine.classList.remove('hidden');
-      this.careerLine.innerHTML = `CARRERA: <b>${c.assists || 0}</b> ASIST · <b>${c.saves || 0}</b> ATAJADAS · <b>${c.kills || 0}</b> BAJAS · <b>${c.cleanSheets || 0}</b> VALLAS INVICTAS${c.penaltiesWon ? ` · <b>${c.penaltiesWon}</b> PENALES GANADOS` : ''}`;
+      const rank = this.game.careerRank?.() || 'PATEADOR DE BARRIO';
+      this.careerLine.innerHTML = `<b>RANGO: ${rank}</b> · CARRERA: <b>${c.assists || 0}</b> ASIST · <b>${c.saves || 0}</b> ATAJADAS · <b>${c.kills || 0}</b> BAJAS · <b>${c.cleanSheets || 0}</b> VALLAS INVICTAS${c.penaltiesWon ? ` · <b>${c.penaltiesWon}</b> PENALES GANADOS` : ''}`;
     }
   }
 
@@ -1279,7 +1352,7 @@ export class UI {
   }
 
   _bindTeamEditor() {
-    if (this.teamEditorBtn) this.teamEditorBtn.addEventListener('click', () => this.openTeamEditor(0));
+    if (this.teamEditorBtn) this.teamEditorBtn.addEventListener('click', () => this.openTeamEditor(this.navSide || 0));
     if (this.teamEditorClose) this.teamEditorClose.addEventListener('click', () => this.closeTeamEditor());
     if (this.teamEditorDone) this.teamEditorDone.addEventListener('click', () => this.closeTeamEditor());
     if (this.teamEditorModal) this.teamEditorModal.addEventListener('click', (e) => { if (e.target === this.teamEditorModal) this.closeTeamEditor(); });
@@ -1483,7 +1556,11 @@ export class UI {
       if (it.longPressed) this.openTeams();
       return;
     }
-    if (it.crossPressed) { this.closeTeams(); return; }
+    if (it.crossPressed) {
+      if (this.teamsStep === 2) this.showTeamsStep(1);
+      else this.closeTeams();
+      return;
+    }
     if (it.shortPressed) this.navSelect();
     const dev = input.slots[slot];
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];

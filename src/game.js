@@ -581,6 +581,30 @@ export class Game {
       return false;
     }
     this.sideTeamIds[side] = presetId;
+    this._refreshAfterTeamChange();
+    this.ui?.toast(`EQUIPO ${side === 0 ? 'A' : 'B'}: ${TEAMS[side].name}`);
+    this.audio.ui();
+    return true;
+  }
+
+  swapSideTeams() {
+    if (this.state !== 'menu') return false;
+    if (this.gameMode === 'copa') {
+      this.ui?.toast('EN COPA EL RIVAL SE SORTEA');
+      this.audio.ui();
+      return false;
+    }
+    const [a, b] = this.sideTeamIds;
+    if (a === b) return false;
+    this.sideTeamIds[0] = b;
+    this.sideTeamIds[1] = a;
+    this._refreshAfterTeamChange();
+    this.ui?.toast(`EQUIPOS CAMBIADOS: ${TEAMS[0].name} VS ${TEAMS[1].name}`);
+    this.audio.ui();
+    return true;
+  }
+
+  _refreshAfterTeamChange() {
     this.applyActiveTeams();
     this.buildPlayers();
     this.assignHumans();
@@ -606,9 +630,6 @@ export class Game {
     this.ui?.setTeamNames();
     if (this.gameMode === 'copa') this.refreshCup(true);
     this.saveSettings();
-    this.ui?.toast(`EQUIPO ${side === 0 ? 'A' : 'B'}: ${TEAMS[side].name}`);
-    this.audio.ui();
-    return true;
   }
 
   loadSettings() {
@@ -1879,6 +1900,17 @@ export class Game {
     this.audio.horn?.();
     this.audio.crowdSwell(0.8);
     this.ui?.confetti();
+  }
+
+  careerRank() {
+    const r = this.records || {};
+    const ach = Object.keys(r.achievements || {}).length;
+    const score = (r.wins || 0) * 2 + (r.goals || 0) * 0.25 + (r.cups || 0) * 5 + ach * 1.5;
+    if (score >= 40) return 'LEYENDA DEL BARRIO';
+    if (score >= 24) return 'ÍDOLO DEL BARRIO';
+    if (score >= 14) return 'CAPITÁN DEL BARRIO';
+    if (score >= 6) return 'FIGURA DEL BARRIO';
+    return 'PATEADOR DE BARRIO';
   }
 
   unlockAchievement(id) {

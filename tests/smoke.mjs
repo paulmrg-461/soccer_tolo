@@ -98,11 +98,35 @@ const wizard = await p.evaluate(() => {
   const activeDur = document.querySelector('#teamsStep2 [data-setting="duration"][data-value="120"]').classList.contains('active');
   document.getElementById('teamsBack').click();
   const back = !document.getElementById('teamsStep1').classList.contains('hidden') && document.getElementById('teamsStep2').classList.contains('hidden');
+  const hasPlay = !!document.getElementById('teamsPlay') && !document.getElementById('teamsPlay').disabled;
   ui.closeTeams();
   game.setDuration(180, false); game.setVenue('mercayork', false); game.setWeather('noche', false);
-  return { s1, s2, picked, activeDur, back };
+  return { s1, s2, picked, activeDur, back, hasPlay };
 });
-check('asistente de equipos: paso 1 equipos → paso 2 plantilla y partido', wizard.s1.step1 && !wizard.s1.step2 && wizard.s1.kicker.includes('PASO 1') && !wizard.s2.step1 && wizard.s2.step2 && wizard.s2.lineupCards === 2 && wizard.s2.lineupText.length > 60 && wizard.s2.kicker.includes('PASO 2') && wizard.picked.duration === 120 && wizard.picked.venue === 'palogrande' && wizard.picked.weather === 'lluvia' && wizard.activeDur && wizard.back, JSON.stringify(wizard));
+check('asistente de equipos: paso 1 equipos → paso 2 plantilla y partido', wizard.s1.step1 && !wizard.s1.step2 && wizard.s1.kicker.includes('PASO 1') && !wizard.s2.step1 && wizard.s2.step2 && wizard.s2.lineupCards === 2 && wizard.s2.lineupText.length > 60 && wizard.s2.kicker.includes('PASO 2') && wizard.picked.duration === 120 && wizard.picked.venue === 'palogrande' && wizard.picked.weather === 'lluvia' && wizard.activeDur && wizard.back && wizard.hasPlay, JSON.stringify(wizard));
+const teamPicker = await p.evaluate(() => {
+  const { ui, game } = window.__TOLO__;
+  ui.openTeams();
+  const orig = [...game.sideTeamIds];
+  const showcase = document.getElementById('teamsShowcase');
+  const showNames = [0, 1].map((side) => showcase.querySelectorAll('.sc-name')[side]?.textContent || '');
+  const showcaseOk = showcase.querySelectorAll('.showcase-side').length === 2 && !!document.getElementById('teamsSwap');
+  const target = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => i !== orig[0]);
+  document.querySelector(`#teamsGrid1 .team-card[data-team="${target}"]`).click();
+  const pickedB = game.sideTeamIds[1] === target;
+  const labelB = document.getElementById('teamEditorBtn').textContent.includes('EQUIPO B');
+  document.getElementById('teamsSwap').click();
+  const swapped = game.sideTeamIds[0] === target && game.sideTeamIds[1] === orig[0];
+  document.getElementById('teamsSwap').click();
+  if (game.sideTeamIds[1] !== orig[1]) document.querySelector(`#teamsGrid1 .team-card[data-team="${orig[1]}"]`).click();
+  document.getElementById('teamsNext').click();
+  document.getElementById('wizardStep1').click();
+  const chipBack = !document.getElementById('teamsStep1').classList.contains('hidden') && document.getElementById('teamsStep2').classList.contains('hidden');
+  ui.closeTeams();
+  const restored = game.sideTeamIds[0] === orig[0] && game.sideTeamIds[1] === orig[1];
+  return { showcaseOk, showNames, pickedB, labelB, swapped, chipBack, restored, orig, end: [...game.sideTeamIds] };
+});
+check('selector de equipos: escaparate, intercambio, foco por lado y chips', teamPicker.showcaseOk && teamPicker.showNames[0].length > 3 && teamPicker.showNames[1].length > 3 && teamPicker.pickedB && teamPicker.labelB && teamPicker.swapped && teamPicker.chipBack && teamPicker.restored, JSON.stringify(teamPicker));
 check('modos incluye Entrenamiento', boot.modes.includes('practice'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
 const voiceCheck = await p.evaluate(() => {
@@ -477,7 +501,7 @@ const rec = await p.evaluate(() => {
 });
 check('récords locales se guardan al terminar', rec.records.played === 1 && rec.records.wins === 1 && rec.records.goals === 3 && rec.text.includes('1'));
 check('resumen final con posesión/tiros y historial', rec.history === 1 && rec.summaryVisible && rec.summary.includes('POSESIÓN') && rec.summary.includes('TIROS') && rec.summary.includes('ATAJADAS'), rec.summary.slice(0, 90));
-check('estadísticas de carrera visibles', rec.career.includes('CARRERA'), rec.career.slice(0, 70));
+check('estadísticas de carrera y rango visibles', rec.career.includes('CARRERA') && rec.career.includes('RANGO') && rec.career.includes('BARRIO'), rec.career.slice(0, 90));
 const ach = await p.evaluate(() => {
   const { game, ui } = window.__TOLO__;
   const a = game.unlockAchievement('renacido');

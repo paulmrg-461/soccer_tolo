@@ -345,23 +345,28 @@
         <div class="panel-kicker" id="teamsKicker">PASO 1 DE 2 · EQUIPOS</div>
         <h2 id="teamsTitle">ELEGÍ LOS EQUIPOS</h2>
         <div class="wizard-steps">
-          <div class="wizard-step active" id="wizardStep1"><b>1</b> EQUIPOS</div>
-          <div class="wizard-step" id="wizardStep2"><b>2</b> PLANTILLA Y PARTIDO</div>
+          <div class="wizard-step active" id="wizardStep1" role="button" tabindex="0" title="Volver a equipos"><b>1</b> EQUIPOS</div>
+          <div class="wizard-step" id="wizardStep2" role="button" tabindex="0" title="Ver plantilla y partido"><b>2</b> PLANTILLA Y PARTIDO</div>
         </div>
 
         <div id="teamsStep1" class="wizard-pane">
+          <div id="teamsShowcase" class="teams-showcase" aria-live="polite"></div>
+          <div class="teams-pick-legend">
+            <span><i class="tp-dot tp-dot-pick"></i> TOCÁ UN ESCUDO PARA ELEGIRLO</span>
+            <span><i class="tp-dot tp-dot-rival"></i> YA ES DEL RIVAL</span>
+          </div>
           <div class="teams-board">
-            <div class="teams-row">
-              <div class="teams-side">EQUIPO A</div>
+            <div class="teams-pick-panel" data-side="0">
+              <div class="teams-side"><b>EQUIPO A</b><span id="teamsSide0Name">ROJOS ABERICANOS</span></div>
               <div class="teams-grid" id="teamsGrid0"></div>
             </div>
-            <div class="teams-row">
-              <div class="teams-side">EQUIPO B</div>
+            <div class="teams-pick-panel" data-side="1">
+              <div class="teams-side"><b>EQUIPO B</b><span id="teamsSide1Name">AZULES SML</span></div>
               <div class="teams-grid" id="teamsGrid1"></div>
             </div>
           </div>
-          <div class="teams-actions">
-            <button type="button" id="teamEditorBtn" class="test-sound-btn">EDITOR DE EQUIPO (COLORES / ESCUDO)</button>
+          <div class="teams-actions teams-actions-row">
+            <button type="button" id="teamEditorBtn" class="test-sound-btn">PERSONALIZAR EQUIPO A · COLORES / ESCUDO</button>
             <button type="button" id="teamsNext" class="big-btn">SIGUIENTE: PLANTILLA Y PARTIDO →</button>
           </div>
         </div>
@@ -371,6 +376,14 @@
           <div id="lineupsPreview" class="lineups-preview"></div>
           <div class="wizard-section-title">CONDICIONES DEL PARTIDO</div>
           <div class="match-settings wizard-match">
+            <div class="setting-row">
+              <span class="setting-label">MODO</span>
+              <div class="seg">
+                <button type="button" data-setting="mode" data-value="friendly" class="active">AMISTOSO</button>
+                <button type="button" data-setting="mode" data-value="copa">COPA</button>
+                <button type="button" data-setting="mode" data-value="practice">ENTRENAMIENTO</button>
+              </div>
+            </div>
             <div class="setting-row">
               <span class="setting-label">DURACIÓN</span>
               <div class="seg">
@@ -410,9 +423,10 @@
               </div>
             </div>
           </div>
-          <div class="teams-actions">
+          <div class="teams-actions teams-actions-row step2-actions">
             <button type="button" id="teamsBack" class="test-sound-btn">← VOLVER A EQUIPOS</button>
-            <button type="button" id="teamsDone" class="big-btn">LISTO</button>
+            <button type="button" id="teamsDone" class="test-sound-btn">GUARDAR Y CERRAR</button>
+            <button type="button" id="teamsPlay" class="big-btn">JUGAR →</button>
           </div>
         </div>
 
