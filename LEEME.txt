@@ -23,7 +23,8 @@ WINDOWS (APP NATIVA INSTALABLE)
 - La voz del comentarista usa el speech en espanol de Windows. Si Windows
   solo entrega voces en ingles, usa automaticamente la voz interna en
   espanol (es-LA) para no leer espanol con acento ingles. En Ajustes podes
-  elegir la voz espanola, activar subtitulos y ver GPU/FPS/memoria.
+  elegir la voz espanola, prender opcionalmente los textos de narracion y carteles
+  grandes (vienen apagados por defecto) y ver GPU/FPS/memoria.
 - En Ajustes tambien hay calidad grafica (Auto/Alto/Medio/Bajo), limite de
   FPS (30/60/120) y zoom de camara.
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
@@ -142,8 +143,10 @@ JUGADORES
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros
   hacen estirada animada al atajar.
-- Los carteles grandes de eventos estan ocultos para no tapar la cancha:
-  el comentarista narra los goles, objetos, desafios y demas por voz.
+- Los carteles grandes de eventos y los textos de narracion (subtitulos)
+  vienen apagados por defecto para no tapar la cancha: el comentarista narra
+  los goles, objetos, desafios y demas por voz. Se pueden prender por separado
+  en Ajustes > TEXTOS EN PANTALLA.
 - En Ajustes podes elegir camara fija (CALLE, FIFA STREET, TV o BANDA) o
   automatica, y activar/desactivar AUTO-CAMBIO DE JUGADOR (la eleccion de
   camara tambien se guarda al cambiar con C).

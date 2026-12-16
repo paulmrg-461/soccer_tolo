@@ -161,7 +161,7 @@ export class Game {
     this.audioSettings = {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!input?.touchDevice, batterySaver: false, showFps: false, haptics: true,
-      performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1, subtitles: true, voiceName: '',
+      performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1, subtitles: false, bigBanners: false, voiceName: '',
       colorblind: false, reducedMotion: false, touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     this.keyRemaps = {};
@@ -640,6 +640,12 @@ export class Game {
       this.setDuration(data.duration, false);
       this.setDifficulty(data.difficulty, false);
       if (data.settings) Object.assign(this.audioSettings, data.settings);
+      // Migración: versiones anteriores guardaban los subtítulos encendidos por defecto.
+      // Al actualizar, los textos en pantalla quedan apagados salvo que el usuario los prenda.
+      if ((data.settingsVersion || 1) < 2) {
+        this.audioSettings.subtitles = false;
+        this.audioSettings.bigBanners = false;
+      }
       if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
       if (['copa', 'friendly', 'practice'].includes(data.mode)) this.gameMode = data.mode;
       if (VENUES.some((v) => v.id === data.venue)) this.venue = data.venue;
@@ -676,6 +682,7 @@ export class Game {
   saveSettings() {
     try {
       localStorage.setItem('tolo-settings', JSON.stringify({
+        settingsVersion: 2,
         duration: this.matchDuration,
         difficulty: this.difficulty,
         weather: this.weatherMode,

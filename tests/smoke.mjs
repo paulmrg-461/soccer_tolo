@@ -127,6 +127,20 @@ const teamPicker = await p.evaluate(() => {
   return { showcaseOk, showNames, pickedB, labelB, swapped, chipBack, restored, orig, end: [...game.sideTeamIds] };
 });
 check('selector de equipos: escaparate, intercambio, foco por lado y chips', teamPicker.showcaseOk && teamPicker.showNames[0].length > 3 && teamPicker.showNames[1].length > 3 && teamPicker.pickedB && teamPicker.labelB && teamPicker.swapped && teamPicker.chipBack && teamPicker.restored, JSON.stringify(teamPicker));
+const textMigrate = await p.evaluate(() => {
+  const { game } = window.__TOLO__;
+  const prev = localStorage.getItem('tolo-settings');
+  localStorage.setItem('tolo-settings', JSON.stringify({ settings: { subtitles: true }, settingsVersion: 1 }));
+  game.audioSettings.subtitles = true;
+  game.loadSettings();
+  const subs = game.audioSettings.subtitles;
+  const big = game.audioSettings.bigBanners;
+  if (prev === null) localStorage.removeItem('tolo-settings'); else localStorage.setItem('tolo-settings', prev);
+  game.audioSettings.subtitles = false;
+  game.audioSettings.bigBanners = false;
+  return { subs, big };
+});
+check('migración apaga textos de narración guardados por versiones anteriores', textMigrate.subs === false && textMigrate.big === false, JSON.stringify(textMigrate));
 check('modos incluye Entrenamiento', boot.modes.includes('practice'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
 const voiceCheck = await p.evaluate(() => {
@@ -447,7 +461,21 @@ const moreSettings = await p.evaluate(() => {
   const camZoom = { z: game.audioSettings.camZoom, rig: T.rig.zoom, grad: document.getElementById('camZoomVal').textContent };
   const sub = document.getElementById('subtitle');
   T.ui.showSubtitle('Prueba de subtítulo');
+  const subtitleOff = { hidden: sub.classList.contains('hidden'), setting: game.audioSettings.subtitles };
+  const optSub = document.getElementById('optSubtitles');
+  const optBig = document.getElementById('optBigBanners');
+  const textDefaults = { subChecked: optSub.checked, bigChecked: optBig?.checked === true, sub: game.audioSettings.subtitles, big: game.audioSettings.bigBanners };
+  optSub.checked = true; optSub.dispatchEvent(new Event('change', { bubbles: true }));
+  T.ui.showSubtitle('Prueba de subtítulo');
   const subtitle = { text: sub.textContent, visible: !sub.classList.contains('hidden') };
+  optBig.checked = true; optBig.dispatchEvent(new Event('change', { bubbles: true }));
+  T.ui.showBanner('CARTEL DE PRUEBA', 'PRUEBA', 'goal');
+  const banner = document.getElementById('banner');
+  const bannerOn = { visible: !banner.classList.contains('hidden'), text: document.getElementById('bannerText').textContent, setting: game.audioSettings.bigBanners };
+  optSub.checked = false; optSub.dispatchEvent(new Event('change', { bubbles: true }));
+  optBig.checked = false; optBig.dispatchEvent(new Event('change', { bubbles: true }));
+  T.ui.hideBanner();
+  const textOffAgain = { subHidden: sub.classList.contains('hidden'), bannerHidden: banner.classList.contains('hidden'), sub: game.audioSettings.subtitles, big: game.audioSettings.bigBanners };
   setSel('optCamera', '3');
   const camSel = { mode: T.rig.mode, tag: document.getElementById('cameraTag').textContent, setting: game.audioSettings.camMode };
   const autoSw = document.getElementById('optAutoSwitch');
@@ -456,9 +484,9 @@ const moreSettings = await p.evaluate(() => {
   autoSw.checked = true; autoSw.dispatchEvent(new Event('change', { bubbles: true }));
   setSel('optCamera', 'auto');
   setSel('optQuality', 'auto'); setSel('optFpsLimit', '0'); setRange('camZoom', 100);
-  return { bajo, fpsLimit, camZoom, subtitle, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles'), camSel, autoSwitchOff };
+  return { bajo, fpsLimit, camZoom, subtitleOff, textDefaults, subtitle, bannerOn, textOffAgain, optVoice: !!document.getElementById('optVoice'), optSubtitles: !!document.getElementById('optSubtitles'), optBigBanners: !!document.getElementById('optBigBanners'), camSel, autoSwitchOff };
 });
-check('perfiles de calidad, límite FPS, zoom y subtítulos', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.optVoice && moreSettings.optSubtitles, JSON.stringify(moreSettings));
+check('calidad, FPS, zoom y textos de narración opcionales (apagados por defecto)', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.textDefaults.sub === false && moreSettings.textDefaults.big === false && !moreSettings.textDefaults.subChecked && !moreSettings.textDefaults.bigChecked && moreSettings.subtitleOff.hidden && moreSettings.subtitleOff.setting === false && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.bannerOn.visible && moreSettings.bannerOn.text.includes('CARTEL DE PRUEBA') && moreSettings.bannerOn.setting === true && moreSettings.textOffAgain.subHidden && moreSettings.textOffAgain.bannerHidden && !moreSettings.textOffAgain.sub && !moreSettings.textOffAgain.big && moreSettings.optVoice && moreSettings.optSubtitles && moreSettings.optBigBanners, JSON.stringify(moreSettings));
 check('cámara seleccionable y auto-cambio configurable', moreSettings.camSel.mode === 3 && moreSettings.camSel.tag.includes('BANDA') && moreSettings.camSel.setting === '3' && moreSettings.autoSwitchOff, JSON.stringify({ camSel: moreSettings.camSel, autoSwitchOff: moreSettings.autoSwitchOff }));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
 const resetSets = await p.evaluate(() => {

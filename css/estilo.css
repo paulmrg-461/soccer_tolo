@@ -2249,6 +2249,7 @@ kbd {
   text-transform: uppercase;
 }
 .settings-toggles { grid-template-columns: repeat(3, 1fr); }
+.settings-toggles.two { grid-template-columns: repeat(2, 1fr); }
 .test-sound-row { flex-wrap: wrap; }
 .nav-focus {
   outline: 2px solid var(--amarillo) !important;

@@ -134,6 +134,7 @@ export class UI {
     this.gpuStatus = $('gpuStatus');
     this.optVoice = $('optVoice');
     this.optSubtitles = $('optSubtitles');
+    this.optBigBanners = $('optBigBanners');
     this.optQuality = $('optQuality');
     this.optFpsLimit = $('optFpsLimit');
     this.optCamera = $('optCamera');
@@ -437,6 +438,7 @@ export class UI {
     bindToggle(this.optReduceMotion, 'reducedMotion');
     bindToggle(this.optLefty, 'lefty');
     bindToggle(this.optSubtitles, 'subtitles');
+    bindToggle(this.optBigBanners, 'bigBanners');
     bindToggle(this.optAutoSwitch, 'autoSwitch');
     if (this.optCamera) this.optCamera.addEventListener('change', () => {
       this.game.setSetting('camMode', this.optCamera.value);
@@ -908,7 +910,8 @@ export class UI {
       this.touchOpacityEl.value = String(Math.round((s.touchOpacity ?? 0.75) * 100));
       if (this.touchOpacityVal) this.touchOpacityVal.textContent = `${this.touchOpacityEl.value}%`;
     }
-    if (this.optSubtitles) this.optSubtitles.checked = s.subtitles !== false;
+    if (this.optSubtitles) this.optSubtitles.checked = s.subtitles === true;
+    if (this.optBigBanners) this.optBigBanners.checked = s.bigBanners === true;
     if (this.optQuality) this.optQuality.value = s.quality || 'auto';
     if (this.optFpsLimit) this.optFpsLimit.value = String(s.fpsLimit || 0);
     if (this.optCamera) this.optCamera.value = s.camMode === 'auto' || s.camMode === undefined ? 'auto' : String(s.camMode);
@@ -989,7 +992,7 @@ export class UI {
       music: 0.7, sfx: 0.85, voice: 0.95, blood: true, particles: true, shake: true,
       aimAssist: !!this.game.input?.touchDevice, batterySaver: false, showFps: false,
       haptics: true, performance: false, quality: 'auto', fpsLimit: 0, camMode: 'auto', autoSwitch: true, camZoom: 1,
-      subtitles: true, voiceName: '', colorblind: false, reducedMotion: false,
+      subtitles: false, bigBanners: false, voiceName: '', colorblind: false, reducedMotion: false,
       touchSize: 1, touchOpacity: 0.75, lefty: false,
     };
     for (const k of Object.keys(this.game.audioSettings)) {
@@ -1091,6 +1094,15 @@ export class UI {
     document.documentElement.style.setProperty('--touch-opacity', String(op));
     if (this.fpsTag) {
       this.fpsTag.classList.toggle('hidden', !s.showFps);
+    }
+    if (!s.subtitles && this.subtitleEl) {
+      this.subtitleEl.classList.add('hidden');
+      this.subtitleTimer = 0;
+    }
+    if (!s.bigBanners) {
+      if (this.banner) this.banner.classList.add('hidden');
+      this.bannerTimer = 0;
+      if (this.goalOverlay) this.goalOverlay.classList.add('hidden');
     }
   }
 
@@ -2182,12 +2194,21 @@ export class UI {
 
   // ---------------------------------------------------------
   showBanner(text, sub = '', tone = 'normal') {
-    // Los avisos grandes ya no tapan la cancha: se mantiene el texto en el DOM
-    // (accesibilidad/pruebas) pero el comentarista es quien narra el evento.
+    // Los carteles grandes vienen apagados por defecto: el comentarista narra
+    // por voz. Se conserva el texto en el DOM y se pueden prender en Ajustes.
     this.bannerText.textContent = text;
     this.bannerSub.textContent = sub || '';
-    this.banner.className = `banner ${tone} hidden`;
-    this.bannerTimer = 0;
+    const enabled = this.game.audioSettings?.bigBanners === true;
+    if (!enabled) {
+      this.banner.className = `banner ${tone} hidden`;
+      this.bannerTimer = 0;
+      return;
+    }
+    this.banner.className = `banner ${tone}`;
+    this.banner.classList.remove('hidden');
+    void this.banner.offsetWidth;
+    this.banner.classList.add('show');
+    this.bannerTimer = tone === 'goal' ? 3.2 : tone === 'death' ? 3 : 2.3;
   }
 
   hideBanner() {
@@ -2221,8 +2242,12 @@ export class UI {
     this.goalName.textContent = name;
     this.goalTeam.textContent = `${TEAMS[teamId].name}${own ? ' · EN PROPIA' : ''}`;
     this.goalOverlay.classList.toggle('own', !!own);
-    // El gol se canta por voz; el cartel gigante del centro ya no tapa la jugada.
-    this.goalOverlay.classList.add('hidden');
+    // El gol se canta por voz; el cartel gigante solo aparece si se prende en Ajustes.
+    if (this.game.audioSettings?.bigBanners !== true) {
+      this.goalOverlay.classList.add('hidden');
+      return;
+    }
+    this.goalOverlay.classList.remove('hidden');
   }
 
   hideGoal() {
@@ -2491,7 +2516,7 @@ export class UI {
 
   showSubtitle(text) {
     if (!this.subtitleEl || !text) return;
-    if (this.game.audioSettings && this.game.audioSettings.subtitles === false) return;
+    if (this.game.audioSettings?.subtitles !== true) return;
     this.subtitleEl.textContent = text;
     this.subtitleEl.classList.remove('hidden');
     this.subtitleTimer = Math.min(4.2, 1.8 + String(text).length * 0.045);
