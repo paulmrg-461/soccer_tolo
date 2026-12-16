@@ -1649,6 +1649,16 @@ export class Game {
       goalTaunt = '¡Manos de mantequilla!';
     }
     this.audio.commentGoal(name, own, this.time, goalTaunt);
+    if (!own && this.gameMode !== 'practice') {
+      const rivalScore = this.score[1 - teamId];
+      const nowScored = this.score[teamId];
+      const beforeScored = nowScored - 1;
+      let mood = null;
+      if (nowScored - rivalScore >= 3) mood = 'paliza';
+      else if (nowScored === rivalScore && this.matchTime > 0 && this.matchTime <= 20) mood = 'empateAgonico';
+      else if (beforeScored < rivalScore && nowScored > rivalScore) mood = 'voltereta';
+      if (mood) this.audio?.commentMood?.(mood, this.time);
+    }
     this.audio.stopMusic();
     for (const e of this.humanEntries) this.input.rumble(e.slot, 0.6, 0.85, 350);
     this.haptic([35, 40, 90]);

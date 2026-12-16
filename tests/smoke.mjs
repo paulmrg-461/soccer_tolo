@@ -207,6 +207,18 @@ const pavoVoice = await p.evaluate(() => {
   return { ok, line, match: /Mamá, (esta|la) presa|Llegó el pavo|me lo dijo|Melin y Melame/.test(line) };
 });
 check('frases al agarrar la Presa de Pavo', pavoVoice.ok && pavoVoice.match, pavoVoice.line);
+const moodVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const orig = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  v.lastMood = -99;
+  const ok = v.mood('empateAgonico', 100);
+  v.mood('paliza', 101);
+  v.say = orig;
+  return { ok, line: said[0] || '', saidCount: said.length };
+});
+check('comentarista contextual de marcador', moodVoice.ok && moodVoice.saidCount === 1 && /Empate|recta final|partido/i.test(moodVoice.line), JSON.stringify(moodVoice));
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {
@@ -787,6 +799,10 @@ const penMode = await p.evaluate(() => {
   const clock = document.getElementById('clock').textContent;
   const rule = document.getElementById('rulesTag').textContent;
   const modeBtn = !!document.querySelector('[data-setting="mode"][data-value="penales"]');
+  const hintHuman = document.getElementById('ppHint').textContent;
+  const first = game.penalty;
+  game.finishPenaltyKick('goal'); first.resultTimer = 0.01; T.step(0.05);
+  const hintRival = document.getElementById('ppHint').textContent;
   let guard = 0;
   while (game.state === 'penalties' && guard < 12) {
     const pn = game.penalty;
@@ -802,13 +818,15 @@ const penMode = await p.evaluate(() => {
     endScore: document.getElementById('endScore').textContent,
     endNote: document.querySelector('#endStats .cup-end-note')?.textContent || '',
     mvpHidden: document.getElementById('endMvp').classList.contains('hidden'),
+    hintHuman, hintRival,
+    endCardMarks: document.querySelectorAll('#endStats .pp-end-card .pp-mark').length,
     historyMode: game.records.history?.[0]?.mode,
     historyScore: game.records.history?.[0]?.score,
   };
   ui.hideEnd(); game.toMenu(); game.setGameMode('friendly', false);
   return out;
 });
-check('modo Tanda de Penales independiente', penMode.started && penMode.sceneFinite && penMode.clock === 'PENALES' && penMode.rule === 'TANDA DE PENALES' && penMode.modeBtn && penMode.ended && penMode.endKicker === 'TANDA DE PENALES' && penMode.endTitle.includes('GANA') && penMode.endScore.includes('PENALES') && penMode.endNote.includes('TANDA DE PENALES') && penMode.mvpHidden && penMode.historyMode === 'penales' && penMode.historyScore?.[0] === 3, JSON.stringify(penMode));
+check('modo Tanda de Penales independiente', penMode.started && penMode.sceneFinite && penMode.clock === 'PENALES' && penMode.rule === 'TANDA DE PENALES' && penMode.modeBtn && penMode.hintHuman.includes('Mové') && penMode.hintRival.includes('RIVAL') && penMode.ended && penMode.endKicker === 'TANDA DE PENALES' && penMode.endTitle.includes('GANA') && penMode.endScore.includes('PENALES') && penMode.endNote.includes('TANDA DE PENALES') && penMode.endCardMarks >= 6 && penMode.mvpHidden && penMode.historyMode === 'penales' && penMode.historyScore?.[0] === 3, JSON.stringify(penMode));
 const nurseHit = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.setGameMode('friendly', false);

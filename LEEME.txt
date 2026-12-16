@@ -128,7 +128,8 @@ JUGADORES
   sigue empatado); los chumados reviven al instante para cobrar. El arquero
   se estira, hay mira del palo elegido, barra de potencia y comentarios
   propios; las marcas muestran las siglas y colores de cada equipo, y el
-  resultado queda en el historial como PENALES.
+  resultado queda en el historial como PENALES. El panel avisa cuando patea
+  el rival y al terminar ves una tarjeta con todas las marcas de la tanda.
 - Los caidos muestran en su tarjeta cuanto falta para que llegue la
   enfermera (o "ENFERMERA EN CAMINO..." cuando ya viene).
 - ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con

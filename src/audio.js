@@ -512,6 +512,10 @@ export class GameAudio {
     return this.voice ? this.voice.goal(name, own, now, taunt) : false;
   }
 
+  commentMood(kind, now) {
+    return this.voice ? this.voice.mood(kind, now) : false;
+  }
+
   commentStart() {
     if (this.voice) {
       this.voice.say('¡A jugar!', { priority: 2, rate: 1.16, pitch: 0.86 });

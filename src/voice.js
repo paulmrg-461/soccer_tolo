@@ -107,6 +107,24 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const MOOD_LINES = {
+  paliza: [
+    '¡Esto ya es una paliza, alguien llame a la ambulancia!',
+    '¡Agarrá una escoba que hay barrida!',
+    '¡No hay derecho, están jugando con una mano atada!',
+  ],
+  empateAgonico: [
+    '¡Empate agónico! ¡Se viene la locura!',
+    '¡Lo empató en la recta final, esto se pone bueno!',
+    '¡Se le fue la ventaja, ahora sí hay partido!',
+  ],
+  voltereta: [
+    '¡Le dio vuelta al partido, esto es de locos!',
+    '¡Remontada callejera! ¡Se vino abajo la tribuna!',
+    '¡Se le dio vuelta la tortilla, hermano!',
+  ],
+};
+
 const GOAL_TAUNTS = [
   '¡Manos de mantequilla!',
   '¡Se chumó hasta la pecueca!',
@@ -238,6 +256,7 @@ export class Commentator {
     this.speaking = false;
     this.current = null;
     this.lastPossession = -99;
+    this.lastMood = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -461,6 +480,7 @@ export class Commentator {
       try { this.native.stop(); } catch (e) { /* noop */ }
     }
     this.lastPossession = -99;
+    this.lastMood = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -715,6 +735,15 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  mood(kind, now) {
+    if (now - this.lastMood < 12) return false;
+    const lines = MOOD_LINES[kind];
+    if (!lines) return false;
+    const ok = this.say(this._pick(lines), { priority: 2, rate: 1.1, pitch: 0.88 });
+    if (ok) this.lastMood = now;
     return ok;
   }
 

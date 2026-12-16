@@ -328,6 +328,15 @@ export const GOAL_PHRASES = [
   '¡Messi Medio sin Chumar!',
   '¡Messi Medio sin Campurrear!',
   '¡Boris el Animal!',
+  '¡Ese gol lo gritó hasta el perro!',
+  '¡La clavó donde el arquero no madruga!',
+  '¡Eso fue un misil con arepa!',
+  '¡Se cayó el estadio y el arquero también!',
+  '¡Le pegó con ganas de cobrar quincena!',
+  '¡Hasta el palo se quedó mirando!',
+  '¡Gol de barrio, con polvo y todo!',
+  '¡Se metió como el bus en hora pico!',
+  '¡La puso en el único hueco que había!',
 ];
 
 export const ITEMS = {

@@ -2954,6 +2954,31 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   transition: width 0.04s linear;
 }
 .pp-hint { margin-top: 5px; font-size: 11px; line-height: 1.35; opacity: 0.82; }
+.pp-end-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 430px;
+  margin: 0 auto 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  text-align: left;
+}
+.pp-end-row { display: flex; align-items: center; gap: 8px; }
+.pp-end-team {
+  width: 58px;
+  flex: 0 0 auto;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-end-marks { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pp-end-row > b { width: 22px; text-align: right; color: #fff; font-size: 16px; }
 @media (max-width: 720px) {
   .penalty-panel { top: 64px; min-width: 270px; padding: 9px 12px 10px; }
   .pp-score { font-size: 27px; }

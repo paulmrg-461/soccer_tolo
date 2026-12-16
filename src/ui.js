@@ -2509,7 +2509,18 @@ export class UI {
         this.endMvp.innerHTML = '';
       }
       const winName = data.winner >= 0 ? TEAMS[data.winner].name : 'EMPATE';
-      this.endStats.innerHTML = `<div class="cup-end-note">TANDA DE PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]}${data.winner >= 0 ? ` · ${winName} SE LLEVA LA TANDA` : ''}</div>`;
+      const history = data.penalty.history || [[], []];
+      const endRow = (side) => {
+        const marks = history[side] || [];
+        const total = Math.max(5, marks.length);
+        const html = Array.from({ length: total }, (_, i) => {
+          const h = marks[i];
+          const cls = h === 'gol' ? 'gol' : h === 'atajada' ? 'atajada' : h === 'afuera' ? 'afuera' : 'pend';
+          return `<i class="pp-mark ${cls}"></i>`;
+        }).join('');
+        return `<div class="pp-end-row"><span class="pp-end-team" style="color:${TEAMS[side].css}">${TEAMS[side].short}</span><div class="pp-end-marks">${html}</div><b>${data.penalty.score[side]}</b></div>`;
+      };
+      this.endStats.innerHTML = `<div class="pp-end-card">${endRow(0)}${endRow(1)}</div><div class="cup-end-note">TANDA DE PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]}${data.winner >= 0 ? ` · ${winName} SE LLEVA LA TANDA` : ''}</div>`;
     } else {
       const value = (s) => s.goals * 6 + (s.assists || 0) * 2 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
       const mvp = data.stats.length
@@ -2594,9 +2605,14 @@ export class UI {
     if (pn.phase === 'result') {
       this.ppHint.textContent = pn.result === 'goal' ? 'GOL EN PENALES' : pn.result === 'save' ? 'EL ARQUERO DIJO NO' : 'SE FUE POR UN PELO';
     } else {
-      this.ppHint.textContent = this.touchDevice
-        ? 'Mové el joystick para apuntar · mantené DISPARO para cargar · soltá para patear'
-        : 'Mové ←/→ para apuntar · mantené DISPARO para cargar · soltá para patear';
+      const humanTurn = this.game.humanEntries.some((e) => e.team === pn.turn);
+      if (!humanTurn) {
+        this.ppHint.textContent = 'TURNO DEL RIVAL · TU ARQUERO SE ESTIRA SOLO';
+      } else {
+        this.ppHint.textContent = this.touchDevice
+          ? 'Mové el joystick para apuntar · mantené DISPARO para cargar · soltá para patear'
+          : 'Mové ←/→ para apuntar · mantené DISPARO para cargar · soltá para patear';
+      }
     }
   }
 
