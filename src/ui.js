@@ -2576,6 +2576,7 @@ export class UI {
       return;
     }
     this.penaltyEl.classList.remove('hidden');
+    this.penaltyEl.classList.toggle('compact', pn.phase !== 'result');
     const scored = pn.scored || [0, 0];
     const kicks = pn.kicksTaken || pn.kicks || [0, 0];
     const history = pn.history || [[], []];
@@ -2600,8 +2601,8 @@ export class UI {
     const kicker = pn.kicker?.cfg?.full || 'PATEADOR';
     const phaseTxt = pn.phase === 'result'
       ? (pn.result === 'goal' ? '¡GOL!' : pn.result === 'save' ? '¡ATAJADA!' : '¡AFUERA!')
-      : (pn.phase === 'flight' ? 'EN EL AIRE...' : 'PREPARANDO DISPARO...');
-    this.ppTurn.innerHTML = `<b style="color:${team.css}">${team.name}</b> · ${kicker} · ${phaseTxt}${pn.sudden ? ' · MUERTE SÚBITA' : ''}`;
+      : (pn.phase === 'flight' ? 'EN EL AIRE...' : 'PREPARANDO...');
+    this.ppTurn.innerHTML = `<b style="color:${team.css}">${team.short || team.name}</b> · ${kicker} · ${phaseTxt}${pn.sudden ? ' · MUERTE SÚBITA' : ''}`;
     if (pn.phase === 'result') {
       this.ppHint.textContent = pn.result === 'goal' ? 'GOL EN PENALES' : pn.result === 'save' ? 'EL ARQUERO DIJO NO' : 'SE FUE POR UN PELO';
     } else {
@@ -2610,8 +2611,8 @@ export class UI {
         this.ppHint.textContent = 'TURNO DEL RIVAL · TU ARQUERO SE ESTIRA SOLO';
       } else {
         this.ppHint.textContent = this.touchDevice
-          ? 'Mové el joystick para apuntar · mantené DISPARO para cargar · soltá para patear'
-          : 'Mové ←/→ para apuntar · mantené DISPARO para cargar · soltá para patear';
+          ? 'Mové el joystick · mantené DISPARO · soltá para patear'
+          : 'Mové ←/→ · mantené DISPARO · soltá para patear';
       }
     }
   }

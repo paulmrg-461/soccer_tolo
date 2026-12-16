@@ -2887,24 +2887,31 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 .penalty-panel {
   position: absolute;
   left: 50%;
-  top: 96px;
+  top: 92px;
   transform: translateX(-50%);
-  min-width: 330px;
-  max-width: min(92vw, 520px);
-  padding: 12px 18px 13px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 210, 63, 0.42);
-  background: linear-gradient(180deg, rgba(7, 10, 19, 0.92), rgba(10, 15, 29, 0.88));
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  width: min(92vw, 520px);
+  padding: 6px 12px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 210, 63, 0.34);
+  background: linear-gradient(180deg, rgba(7, 10, 19, 0.84), rgba(10, 15, 29, 0.78));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
   color: #f4f2ea;
   text-align: center;
   pointer-events: none;
   z-index: 24;
+  backdrop-filter: blur(4px);
 }
 .penalty-panel.hidden { display: none; }
+.penalty-panel.compact .pp-marks { display: none; }
+.pp-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
 .pp-title {
-  font-size: 12px;
-  letter-spacing: 0.32em;
+  font-size: 10px;
+  letter-spacing: 0.24em;
   font-weight: 900;
   color: #ffd23f;
 }
@@ -2912,32 +2919,40 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  font-size: 34px;
+  gap: 8px;
+  font-size: 22px;
   font-weight: 900;
-  line-height: 1.05;
-  margin: 2px 0 6px;
+  line-height: 1;
+  margin: 0;
 }
-.pp-score small { font-size: 22px; opacity: 0.55; }
-.pp-marks { display: grid; gap: 5px; width: fit-content; margin: 0 auto 8px; }
-.pp-row { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
-.pp-side { font-size: 9px; font-weight: 900; width: 28px; text-align: left; letter-spacing: 0.04em; }
+.pp-score small { font-size: 15px; opacity: 0.55; }
+.pp-marks { display: grid; gap: 4px; width: fit-content; margin: 5px auto 0; }
+.pp-row { display: flex; align-items: center; justify-content: flex-start; gap: 5px; }
+.pp-side { font-size: 8px; font-weight: 900; width: 24px; text-align: left; letter-spacing: 0.04em; }
 .pp-mark {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.08);
 }
-.pp-mark.gol { background: #63ff8a; border-color: #63ff8a; box-shadow: 0 0 8px rgba(99, 255, 138, 0.65); }
+.pp-mark.gol { background: #63ff8a; border-color: #63ff8a; box-shadow: 0 0 6px rgba(99, 255, 138, 0.65); }
 .pp-mark.atajada, .pp-mark.afuera, .pp-mark.fallado { background: #ff4b55; border-color: #ff4b55; }
-.pp-turn { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
+.pp-turn {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pp-turn b { font-weight: 900; }
 .pp-power {
-  height: 6px;
-  margin: 7px auto 2px;
-  width: min(100%, 260px);
+  height: 4px;
+  margin: 4px auto 1px;
+  width: min(100%, 220px);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
@@ -2953,7 +2968,7 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
   background: #7dff6a;
   transition: width 0.04s linear;
 }
-.pp-hint { margin-top: 5px; font-size: 11px; line-height: 1.35; opacity: 0.82; }
+.pp-hint { margin-top: 2px; font-size: 9px; line-height: 1.25; opacity: 0.8; }
 .pp-end-card {
   display: flex;
   flex-direction: column;
@@ -2979,11 +2994,17 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 }
 .pp-end-marks { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .pp-end-row > b { width: 22px; text-align: right; color: #fff; font-size: 16px; }
-@media (max-width: 720px) {
-  .penalty-panel { top: 64px; min-width: 270px; padding: 9px 12px 10px; }
-  .pp-score { font-size: 27px; }
-  .pp-turn { font-size: 11px; }
-  .pp-hint { font-size: 10px; }
+@media (max-width: 720px), (max-height: 560px) {
+  .penalty-panel { top: 72px; width: min(94vw, 440px); padding: 4px 9px 5px; border-radius: 10px; }
+  .pp-head { gap: 7px; }
+  .pp-title { font-size: 8px; letter-spacing: 0.18em; }
+  .pp-score { font-size: 18px; gap: 6px; }
+  .pp-score small { font-size: 12px; }
+  .pp-turn { font-size: 9px; margin-top: 1px; }
+  .pp-power { height: 3px; margin: 2px auto 0; width: min(100%, 190px); }
+  .pp-hint { font-size: 8px; margin-top: 1px; }
+  .pp-marks { margin-top: 3px; gap: 3px; }
+  .pp-mark { width: 8px; height: 8px; }
 }
 
 /* ================= SUBTÍTULOS DEL COMENTARISTA ================= */
