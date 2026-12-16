@@ -219,6 +219,23 @@ const moodVoice = await p.evaluate(() => {
   return { ok, line: said[0] || '', saidCount: said.length };
 });
 check('comentarista contextual de marcador', moodVoice.ok && moodVoice.saidCount === 1 && /Empate|recta final|partido/i.test(moodVoice.line), JSON.stringify(moodVoice));
+const hitFlowers = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const origPick = v._pick, origSay = v.say;
+  const seen = [];
+  v.say = (t) => { seen.push(t); return true; };
+  const needles = ['florecieron el Ortencio', 'florecieron el Ortega', 'florecieron el rasca y huele'];
+  const out = {};
+  for (const needle of needles) {
+    v._pick = (arr) => arr.find((x) => x.includes(needle)) || '';
+    v.lastHit = -99;
+    v.hit(100, 'sarten', 'Vitor Tolo', 'Edgar Gajo');
+    out[needle] = seen[seen.length - 1] || '';
+  }
+  v._pick = origPick; v.say = origSay;
+  return out;
+});
+check('frases nuevas al pegarle a un jugador', hitFlowers['florecieron el Ortencio'].includes('Le florecieron el Ortencio a Vitor Tolo') && hitFlowers['florecieron el Ortega'].includes('Le florecieron el Ortega') && hitFlowers['florecieron el rasca y huele'].includes('Le florecieron el rasca y huele'), JSON.stringify(hitFlowers));
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {
