@@ -118,7 +118,7 @@ export class InputManager {
     this.touchDevice = detectTouch();
     this.touch = {
       mx: 0, mz: 0,
-      shoot: false, long: false, cross: false, sprint: false, switch: false,
+      shoot: false, long: false, cross: false, sprint: false, switch: false, fart: false,
     };
     this.touchJust = new Set();
     this.teamToggleSlots = new Set();
@@ -295,6 +295,7 @@ export class InputManager {
     this.touch.cross = false;
     this.touch.sprint = false;
     this.touch.switch = false;
+    this.touch.fart = false;
     this.touchJust.clear();
   }
 
@@ -328,13 +329,15 @@ export class InputManager {
         sprint: !!rem.sprint,
         switchPressed: !!rem.switchPressed,
         switchHeld: !!rem.switchHeld,
+        fartHeld: !!rem.fartHeld,
+        fartPressed: !!rem.fartPressed && !prev.fartPressed,
         isPad: false,
         isRemote: true,
       };
       if (!this._remotePrev) this._remotePrev = {};
       this._remotePrev[slot] = {
         shootHeld: out.shootHeld, shortPressed: out.shortPressed, longPressed: out.longPressed,
-        crossPressed: out.crossPressed, switchPressed: out.switchPressed,
+        crossPressed: out.crossPressed, switchPressed: out.switchPressed, fartPressed: out.fartPressed,
       };
       return out;
     }
@@ -345,6 +348,7 @@ export class InputManager {
       shortPressed: false, longPressed: false, longHeld: false,
       crossPressed: false, crossHeld: false,
       itemPressed: false, sprint: false, switchPressed: false, switchHeld: false,
+      fartHeld: false, fartPressed: false,
       isPad: false,
     };
     if (!s) return out;
@@ -386,6 +390,8 @@ export class InputManager {
       out.sprint = t.sprint;
       out.switchPressed = this.touchJust.has('switch');
       out.switchHeld = !!t.switch;
+      out.fartPressed = this.touchJust.has('fart');
+      out.fartHeld = !!t.fart;
       out.isTouch = true;
     } else {
       const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];

@@ -688,21 +688,27 @@ body.touch #radar {
 .t-y { grid-area: 1 / 2; background: rgba(160, 120, 20, 0.72); border-color: #ffe27a; }
 .t-b { grid-area: 2 / 3; background: rgba(170, 40, 35, 0.72); border-color: #ff9a92; }
 .t-lt { grid-area: 1 / 1; width: 50px; height: 36px; border-radius: 10px; font-size: 10px; background: rgba(140, 155, 180, 0.5); }
-.t-rt { grid-area: 1 / 3; width: 50px; height: 36px; border-radius: 10px; font-size: 10px; background: rgba(140, 155, 180, 0.5); }
+.t-fart {
+  grid-area: 1 / 3;
+  width: 62px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  background: rgba(95, 145, 30, 0.68);
+  border-color: #b9ff6a;
+  box-shadow: 0 4px 0 rgba(20, 40, 5, 0.45), 0 0 14px rgba(155, 255, 90, 0.18);
+}
 .t-start { grid-area: 3 / 3; width: 46px; height: 34px; border-radius: 9px; font-size: 10px; background: rgba(60, 70, 90, 0.7); }
-.t-cam, .t-mute {
-  position: fixed;
-  bottom: 14px;
-  top: auto;
-  width: 40px;
-  height: 40px;
+.t-mute {
+  grid-area: 3 / 1;
+  width: 46px;
+  height: 34px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 10px;
   background: rgba(10, 15, 25, 0.6);
   border-color: rgba(180, 205, 255, 0.25);
 }
-.t-cam { left: calc(50% - 48px); right: auto; }
-.t-mute { left: calc(50% + 8px); right: auto; }
 
 body.touch #cards {
   top: 84px;
@@ -761,7 +767,8 @@ body.touch #toast { bottom: 175px; }
   #touchActions { right: 12px; bottom: 12px; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); }
   .tbtn { width: 52px; height: 52px; font-size: 16px; }
   .t-x { width: 68px; height: 68px; font-size: 21px; }
-  .t-lt, .t-rt { width: 44px; height: 32px; }
+  .t-lt, .t-mute { width: 42px; height: 30px; }
+  .t-fart { width: 54px; height: 32px; font-size: 7px; }
   .t-start { width: 42px; height: 30px; }
   body.touch #cards { top: 72px; }
   body.touch .card { width: 158px; }

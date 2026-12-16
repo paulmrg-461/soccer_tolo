@@ -447,10 +447,11 @@ ANDROID / TABLET
       A = pase corto
       Y = pase largo / mantener = sale el arquero
       B = centro / objeto / plancha (mantener = brutal)
-      RT = sprint
+      PEDO = echar el pedo directo (arriba a la derecha)
       LT = cambiar jugador (defendiendo)
       II = pausa
-      C / M = cámara / sonido
+      M = sonido on/off
+  La camara se cambia desde Ajustes o desde la pausa (no hay boton C tactil).
 - Tocá JUGAR para entrar en pantalla completa y horizontal.
 - En táctil se activa el modo rendimiento (sin sombras dinámicas, sin bloom,
   3 luces, menos partículas/lluvia, hinchada más liviana) y el límite por

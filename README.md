@@ -70,7 +70,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 - **Radar en pantalla**: muestra la cancha, la pelota, todos los jugadores y el aro de color de los que controlás.
 - **Auto-control y selección de jugador**: con un solo humano por equipo, al recuperar la pelota el control pasa solo al compañero que la tiene; cuando defendés o la pelota está suelta, cambia automáticamente al jugador de campo más cercano a la pelota (con histéresis). **LT/LB** cambia manualmente y bloquea el auto-cambio 1,6 s para que tu elección se respete; no elige jugadores aturdidos si hay uno despierto. En Ajustes se puede activar/desactivar el **AUTO-CAMBIO DE JUGADOR**. El anillo del piso muestra a quién pasarías con LT o el receptor del pase, y una flecha flotante marca al jugador que tomarías con LT. La tarjeta además indica `LT → [jugador]`.
 - **Cámaras**: CALLE (3/4 amplia), FIFA STREET (detrás del balón, low-angle), TV (cenital) y BANDA (lateral de transmisión que sigue el balón). Se cambia con **C**, desde el botón de pausa, el táctil C o el selector **CÁMARA** de Ajustes (Auto/por jugadores o fija); la elección se guarda. En penales la cámara sigue suavemente el balón desde atrás del pateador.
-- **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/RT/Start, con **modo rendimiento** automático, **tamaño/opacidad ajustables**, **modo zurdo**, **asistencia de tiro**, vibración configurable y ahorro de batería.
+- **Controles táctiles** para Android/tablets: joystick + botones X/A/Y/B/LT/PEDO/II/M, con **modo rendimiento** automático, **tamaño/opacidad ajustables**, **modo zurdo**, **asistencia de tiro**, vibración configurable y ahorro de batería. La cámara se cambia desde Ajustes o desde la pausa.
 - **Personajes 3D humanoides con esqueleto y animaciones reales**: modelos CC0 de Quaternius con caras, **tez negra, morena y blanca**, **afros, pelo liso, pelo largo, calvos y con entradas**, barba, y **cuerpos flacos, normales y gordos** (geometría adaptada con panza incluida). Camisetas, pantalones, medias, botines, números, nombres y escudos. Corren, trotan, esprintan, se cubren, patean, hacen plancha, caen al suelo y se recuperan con animaciones de mezcla suave (`Idle`, `Walk`, `Jog`, `Sprint`, `Crouch`, `Hit`, `Death`, `Punch`, `Roll`).
 - **IA más viva**: compañeros que marcan, se desmarcan del rival cercano y hacen paredes; arqueros con predicción según dificultad. **Dificultad adaptativa**: si venís ganando por 2 goles la IA se pone un poco más dura; si vas perdiendo por 2, se relaja un poco.
 - **Festejo de gol**: el goleador y un compañero hacen un bailecito (`Dance_Loop`) antes de la repetición; el MVP sigue apareciendo en la pantalla final con sus números.
@@ -256,12 +256,12 @@ En el teléfono, abrí `http://IP_DE_TU_PC:8099`.
 | **A** | Pase corto |
 | **Y** | Pase largo / mantener = sale el arquero |
 | **B** | Centro / objeto / plancha; mantener = brutal |
-| **RT** | Sprint |
+| **PEDO** | Echar el pedo directamente con un toque |
 | **LT** | Cambiar al jugador más cercano (defendiendo) |
 | **II** | Pausa |
-| **C / M** | Cámara / sonido |
+| **M** | Sonido on/off |
 
-En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el mando de Xbox.
+En pantalla, **X** queda a la izquierda y **B** a la derecha, igual que en el mando de Xbox. **PEDO** está arriba a la derecha, **M** abajo a la izquierda y **II** abajo a la derecha; no hay botón de cámara en los controles táctiles (se cambia desde Ajustes o la pausa).
 
 **Rendimiento y temperatura:** en táctil/Android se activa automáticamente el modo bajo (sin sombras dinámicas, sin bloom, pixel ratio 1, 3 luces en vez de 8, menos partículas/lluvia y hinchada animada a 15–24 Hz) y el límite de FPS por defecto es **30** para evitar que el teléfono se caliente; si el equipo no llega a los 30 FPS, la resolución interna baja sola (calidad automática). En Windows/escritorio se actualiza el mapa de sombras a 30 Hz con sombras PCF más livianas, el DPR se limita a 1.5, los menús/pausa se dibujan a 30 FPS, la repetición se graba a 20 Hz y la calidad adaptativa detecta bajones de FPS o tirones para pasar a calidad media/baja (menos resolución, sin sombras ni bloom). Se puede forzar el modo bajo con `?low=1` o desactivar en táctil con `?low=0`; `?touch=1` fuerza el modo táctil en escritorio. El estado de calidad actual aparece en Ajustes junto a FPS, memoria y draw calls.
 

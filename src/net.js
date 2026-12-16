@@ -43,6 +43,7 @@ export class NetManager {
       shortPressed: false, longPressed: false, longHeld: false,
       crossPressed: false, crossHeld: false, itemPressed: false,
       sprint: false, switchPressed: false, switchHeld: false,
+      fartPressed: false, fartHeld: false,
     };
   }
 
@@ -463,18 +464,19 @@ export class NetManager {
       const p = this._pend;
       p.mx = it.mx; p.mz = it.mz;
       p.shootHeld = it.shootHeld; p.longHeld = it.longHeld; p.crossHeld = it.crossHeld;
-      p.sprint = it.sprint; p.switchHeld = it.switchHeld;
+      p.sprint = it.sprint; p.switchHeld = it.switchHeld; p.fartHeld = !!it.fartHeld;
       if (it.shootPressed) p.shootPressed = true;
       if (it.shortPressed) p.shortPressed = true;
       if (it.longPressed) p.longPressed = true;
       if (it.crossPressed) p.crossPressed = true;
       if (it.switchPressed) p.switchPressed = true;
+      if (it.fartPressed) p.fartPressed = true;
       this.inputTimer -= dt;
       if (this.inputTimer <= 0) {
         this.inputTimer = 0.033;
         const payload = { ...p };
         p.shootPressed = false; p.shortPressed = false; p.longPressed = false;
-        p.crossPressed = false; p.switchPressed = false;
+        p.crossPressed = false; p.switchPressed = false; p.fartPressed = false;
         this.send({ type: 'input', input: payload });
       }
     }

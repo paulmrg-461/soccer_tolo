@@ -654,8 +654,9 @@ export class UI {
           input.pressTouch('switch');
         } else if (action === 'start') {
           input.pressTouch('start');
-        } else if (action === 'cam') {
-          this.game.cycleCamera();
+        } else if (action === 'fart') {
+          input.setTouchHeld('fart', true);
+          input.pressTouch('fart');
         } else if (action === 'mute') {
           const m = this.game.audio.toggleMute();
           this.setMuted(m);
@@ -664,7 +665,7 @@ export class UI {
       };
       const up = () => {
         btn.classList.remove('active');
-        if (action === 'shoot' || action === 'sprint' || action === 'long' || action === 'cross' || action === 'switch') {
+        if (action === 'shoot' || action === 'sprint' || action === 'long' || action === 'cross' || action === 'switch' || action === 'fart') {
           input.setTouchHeld(action, false);
         }
       };
@@ -1945,7 +1946,7 @@ export class UI {
         </div>
         <div class="ability-row">
           <span class="ab ab-dash" title="LT con pelota: amague rápido. Defendiendo: cambia de jugador.">LT AMAGUE</span>
-          <span class="ab ab-fart" title="Mantené LT + RT para cargar el pedo.">LT+RT PEDO</span>
+          <span class="ab ab-fart" title="${this.touchDevice ? 'Botón PEDO en pantalla: tocá para echarlo.' : 'Mantené LT + RT para cargar el pedo.'}">${this.touchDevice ? 'PEDO' : 'LT+RT PEDO'}</span>
         </div>
         <div class="card-tip"></div>`;
       this.cardsEl.appendChild(div);
@@ -2098,7 +2099,7 @@ export class UI {
     }
     if (p.fartCd > 0 && p.humanSlot >= 0) {
       const it = game.input.get(p.humanSlot);
-      if (it.switchHeld && it.sprint) return { text: `PEDO EN RECARGA · ${Math.ceil(p.fartCd)}s`, warn: true };
+      if (this.touchDevice || (it.switchHeld && it.sprint)) return { text: `PEDO EN RECARGA · ${Math.ceil(p.fartCd)}s`, warn: true };
     }
     if (p.charging) {
       const word = p.charge > 0.9 ? 'BOMBAZO' : p.charge > 0.62 ? 'DURO' : p.charge > 0.3 ? 'MEDIO' : 'SUAVE';
@@ -2123,7 +2124,7 @@ export class UI {
     }
     const swTarget = game.findSwitchTarget?.(p.humanSlot);
     const swTxt = swTarget ? `LT → ${swTarget.cfg.name}` : 'LT CAMBIA';
-    if (game.possessionTeam === p.teamId) return { text: `APOYÁ · RT SPRINT · ${swTxt}`, warn: false };
+    if (game.possessionTeam === p.teamId) return { text: this.touchDevice ? `APOYÁ · ${swTxt}` : `APOYÁ · RT SPRINT · ${swTxt}`, warn: false };
     return { text: `B PLANCHA · X CUBRIRTE · ${swTxt}`, warn: false };
   }
 
@@ -2239,7 +2240,7 @@ export class UI {
         fartTxt = `PEDO ${Math.min(99, Math.round((p.fartCharge / 0.85) * 100))}%`;
         fartCls = 'active';
       } else {
-        fartTxt = 'LT+RT PEDO';
+        fartTxt = this.touchDevice ? 'PEDO' : 'LT+RT PEDO';
         fartCls = '';
       }
       if (fartTxt !== c.lastFartTxt || fartCls !== c.lastFartCls) {

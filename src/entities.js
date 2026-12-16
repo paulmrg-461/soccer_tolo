@@ -578,18 +578,27 @@ export class Player {
     // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
     this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
 
-    // LT + RT sostenidos: cargar un pedo que espanta rivales
-    const fartCombo = !locked && this.humanSlot >= 0 && !!intent.switchHeld && !!intent.sprint &&
-      !this.charging && !this.cover && this.tackleTimer <= 0 && !intent.shootHeld;
-    if (fartCombo && this.fartCd <= 0) {
-      this.fartCharge += dt;
-      if (this.fartCharge >= 0.85) {
-        this.fartCharge = 0;
-        this.fartCd = 6;
-        game.fart(this);
-      }
+    // Botón táctil PEDO: dispara el pedo directo con un toque.
+    const directFart = !locked && this.humanSlot >= 0 && !!intent.fartPressed &&
+      !this.charging && !this.cover && this.tackleTimer <= 0 && this.fartCd <= 0;
+    if (directFart) {
+      this.fartCharge = 0;
+      this.fartCd = 6;
+      game.fart(this);
     } else {
-      this.fartCharge = Math.max(0, this.fartCharge - dt * 3);
+      // LT + RT sostenidos (teclado/mando): cargar un pedo que espanta rivales
+      const fartCombo = !locked && this.humanSlot >= 0 && !!intent.switchHeld && !!intent.sprint &&
+        !this.charging && !this.cover && this.tackleTimer <= 0 && !intent.shootHeld;
+      if (fartCombo && this.fartCd <= 0) {
+        this.fartCharge += dt;
+        if (this.fartCharge >= 0.85) {
+          this.fartCharge = 0;
+          this.fartCd = 6;
+          game.fart(this);
+        }
+      } else {
+        this.fartCharge = Math.max(0, this.fartCharge - dt * 3);
+      }
     }
 
     // LT/LB con pelota: amague rápido hacia donde apuntás

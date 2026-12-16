@@ -573,6 +573,24 @@ const moreSettings = await p.evaluate(() => {
 check('calidad, FPS, zoom y textos de narración opcionales (apagados por defecto)', moreSettings.bajo.q === 'bajo' && moreSettings.bajo.pr < 1 && moreSettings.bajo.shadows === false && moreSettings.fpsLimit === 30 && Math.abs(moreSettings.camZoom.z - 1.2) < 0.001 && moreSettings.camZoom.rig === 1.2 && moreSettings.camZoom.grad === '120%' && moreSettings.textDefaults.sub === false && moreSettings.textDefaults.big === false && !moreSettings.textDefaults.subChecked && !moreSettings.textDefaults.bigChecked && moreSettings.subtitleOff.hidden && moreSettings.subtitleOff.setting === false && moreSettings.subtitle.visible && moreSettings.subtitle.text.includes('subtítulo') && moreSettings.eventOff === true && moreSettings.bannerOn.visible && moreSettings.bannerOn.text.includes('CARTEL DE PRUEBA') && moreSettings.bannerOn.setting === true && moreSettings.eventOn.visible && moreSettings.eventOn.text.includes('EVENTO PRENDIDO') && moreSettings.textOffAgain.subHidden && moreSettings.textOffAgain.bannerHidden && !moreSettings.textOffAgain.sub && !moreSettings.textOffAgain.big && moreSettings.optVoice && moreSettings.optSubtitles && moreSettings.optBigBanners, JSON.stringify(moreSettings));
 check('cámara seleccionable y auto-cambio configurable', moreSettings.camSel.mode === 3 && moreSettings.camSel.tag.includes('BANDA') && moreSettings.camSel.setting === '3' && moreSettings.autoSwitchOff, JSON.stringify({ camSel: moreSettings.camSel, autoSwitchOff: moreSettings.autoSwitchOff }));
 check('remapeo de tecla P1', settings.remapOpen && settings.short === 'KeyK');
+const touchLayout = await p.evaluate(() => {
+  const actions = [...document.querySelectorAll('#touchActions [data-touch]')].map((b) => b.dataset.touch);
+  const btnInfo = [...document.querySelectorAll('#touchActions .tbtn')].map((b) => {
+    const cs = getComputedStyle(b);
+    return { action: b.dataset.touch, pos: cs.position, fixed: cs.position === 'fixed' };
+  });
+  const fart = document.querySelector('#touchActions [data-touch="fart"]');
+  return {
+    actions,
+    fartText: fart ? fart.textContent.trim() : '',
+    hasCam: actions.includes('cam'),
+    hasSprint: actions.includes('sprint'),
+    hasFart: actions.includes('fart'),
+    fixedCount: btnInfo.filter((b) => b.fixed).length,
+    allButtons: btnInfo.length,
+  };
+});
+check('controles táctiles sin cámara/RT y con botón PEDO directo', !touchLayout.hasCam && !touchLayout.hasSprint && touchLayout.hasFart && touchLayout.fartText.includes('PEDO') && touchLayout.fixedCount === 0 && touchLayout.allButtons === 8, JSON.stringify(touchLayout));
 const resetSets = await p.evaluate(() => {
   const T = window.__TOLO__, { game, ui } = T;
   game.setSetting('fpsLimit', 60);
