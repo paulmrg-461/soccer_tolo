@@ -346,16 +346,24 @@ const mech = await p.evaluate(() => {
   const bananaZones = game.tripZones.length;
   T.step(0.6);
   const banana = { zones: bananaZones, enemyStun: enemy.stunTimer > 0.2, left: game.tripZones.length };
+  // Bocina: bocinazo en área que aturde y empuja pelota/rivales
+  pl.place(0, 0, Math.PI / 2);
+  enemy.dead = false; enemy.hp = enemy.maxHp; enemy.stunTimer = 0; enemy.vel.set(0, 0, 0);
+  enemy.place(2.2, 0, 0);
+  game.ball.pos.set(1.5, 0.225, 0.4); game.ball.vel.set(0, 0, 0);
+  game.useItem(pl, 'bocina', 1);
+  const bocina = { stun: +enemy.stunTimer.toFixed(2), hp: Math.round(enemy.hp), maxHp: enemy.maxHp, ballV: +Math.hypot(game.ball.vel.x, game.ball.vel.z).toFixed(1) };
   pl.place(-10, 0, Math.PI / 2); game.ball.lastTouch = pl; game.state = 'play';
   game.scoreGoal(pl.teamId);
   T.step(0.2);
   const cel = { timer: +pl.celebrateTimer.toFixed(2), anim: pl.rig?.currentName || null };
-  return { curve, globo, header, banana, cel };
+  return { curve, globo, header, banana, bocina, cel };
 });
 check('efecto Magnus curva la pelota', mech.curve.velZ > 0.3 && mech.curve.curve > 0);
 check('globo de agua moja y frena', mech.globo.slow > 0.5 && mech.globo.hp < 100);
 check('cabezazo remata pelota aérea', mech.header.kicked && mech.header.velY < 0);
 check('cáscara de plátano hace resbalar rival', mech.banana.zones === 1 && mech.banana.enemyStun && mech.banana.left === 0, JSON.stringify(mech.banana));
+check('bocina aturde en área y empuja pelota y rival', mech.bocina.stun > 0.5 && mech.bocina.hp < mech.bocina.maxHp && mech.bocina.ballV > 5, JSON.stringify(mech.bocina));
 check('festejo de gol con Dance_Loop', mech.cel.timer > 0 && mech.cel.anim === 'Dance_Loop', mech.cel.anim);
 
 // 4) Perro: escapa con pelota, muere con sartén y suena chillido

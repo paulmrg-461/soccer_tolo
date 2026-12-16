@@ -3557,6 +3557,36 @@ export class Game {
       return;
     }
 
+    if (type === 'bocina') {
+      this.fx.wave(player.pos, color, range * 0.85);
+      for (let i = 0; i < 26; i++) {
+        const a = Math.atan2(f.z, f.x) + rand(-1.4, 1.4);
+        const rr = rand(0.6, range * 0.85);
+        this.fx.burst({
+          x: player.pos.x + Math.cos(a) * rr,
+          y: 1.1 + rand(-0.3, 0.5),
+          z: player.pos.z + Math.sin(a) * rr,
+        }, color, 2, { speed: 4.2, up: 1.2, size: 0.1, life: 0.4, gravity: 0.5 });
+      }
+      for (const t of targets) this.hitPlayer(t, player, 'bocina', f.x, f.z, mult);
+      if (dist2(player.pos, this.ball.pos) < range + 0.8) {
+        const dx = this.ball.pos.x - player.pos.x;
+        const dz = this.ball.pos.z - player.pos.z;
+        const n = Math.hypot(dx, dz) || 1;
+        const bp = (def.ballPower || 16) * mult * (player.damageMult || 1);
+        this.ball.vel.x += (dx / n) * bp;
+        this.ball.vel.z += (dz / n) * bp;
+        this.ball.vel.y = Math.max(this.ball.vel.y, 4.2);
+        this.ball.lastTouch = player;
+      }
+      this.audio.hit('horn');
+      this.camera.addTrauma(0.32);
+      this.excitement = Math.min(1, this.excitement + 0.25);
+      this.audio.crowdSwell?.(0.5);
+      this.say(fmt(pick(BANNERS.bocina), { p: player.cfg.name }), '', 'hit', true);
+      return;
+    }
+
     if (type === 'extintor') {
       for (let i = 0; i < 12 + Math.floor(charge * 8); i++) {
         const a = Math.atan2(f.z, f.x) + rand(-0.55, 0.55);

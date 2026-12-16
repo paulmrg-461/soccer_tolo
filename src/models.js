@@ -827,6 +827,7 @@ export function itemIcon(type, size = 26) {
     globo: `<circle cx="13" cy="13" r="8" fill="${c}"/><circle cx="10" cy="10" r="2" fill="#e8fbff" opacity=".7"/><path d="M13 21l-3 3h6z" fill="#ffd23f"/>`,
     bomba: `<circle cx="12" cy="14" r="8" fill="${c}"/><rect x="9" y="4" width="6" height="4" rx="1" fill="#6b7280"/><path d="M15 5c3-2 4-4 6-2" fill="none" stroke="#d9b382" stroke-width="2"/><circle cx="21" cy="3" r="1.5" fill="#ffb03a"/>`,
     pavo: `<path d="M15 3c4.6 0 8 3.2 8 7.2 0 3.8-2.8 6-6.5 6.2l-1.7 4.8h-3.1l1.2-5C9.4 15.8 7 13.5 7 10.2 7 6.2 10.4 3 15 3z" fill="${c}"/><path d="M11 21h4.5v2.2H11z" fill="#f2ead8"/><path d="M8 22.6h10.5v2H8z" fill="#f2ead8"/><path d="M11 19.5h5v1.6h-5z" fill="#d9362b"/>`,
+    bocina: `<path d="M6 10h5l8-5v16l-8-5H6z" fill="${c}"/><path d="M20 8c2.2 1.6 2.2 8.4 0 10" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/><rect x="3" y="11" width="3" height="5" rx="1" fill="#2a2f38"/>`,
     banana: `<path d="M4 16.5c4.5 4.8 12.5 4 17-1.5 1.8-2.2 2.5-4.7 1.8-6.8-2.8.7-5 2.5-6.6 5.1-1.8 3-4.4 5-7.6 5.4-2.2.3-3.8-.3-4.6-2.2z" fill="${c}"/><path d="M20.2 8.2l2.3-3.5 1.3 1.1-2 3.3z" fill="#6b4a1c"/><path d="M5.5 16.6c3.6 2.6 9.4 2 13.4-1.6" fill="none" stroke="#d9a91e" stroke-width="1.1"/>`,
   };
   const shape = svg[type] || '';

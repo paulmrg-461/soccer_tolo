@@ -38,7 +38,7 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Los 8 estadios de barrio](capturas/lugares.jpg)
 - **Se vale todo en este sándwich de salchicha**: sin faltas, sin offside, sin outs. La pelota nunca sale (rebota en las rejas).
-- **Objetos 3D detallados (20)**: martillo, cadena, extintor, silla, casco, **palo grueso**, **presa de pavo (muslo)**, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo** y **cáscara de plátano**. Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
+- **Objetos 3D detallados (21)**: martillo, cadena, extintor, silla, casco, **palo grueso**, **presa de pavo (muslo)**, taser, **mortadela voladora**, chancla, ladrillo, pescado, sartén, manguera, rastrillo, **bolillo de tombo**, **pepino cohombro grande**, **globo de agua**, **bomba de humo**, **cáscara de plátano** y **bocina** (bocinazo que aturde en área y empuja pelota y rivales). Cada objeto tiene su modelo 3D propio con volumen, texturas, etiquetas, remaches y detalles (la sartén hasta trae un huevo frito). Cada uno pega distinto: el globo moja y frena, la bomba aturde con humo y la cáscara de plátano queda en el piso haciéndote resbalar (la IA intenta esquivarla).
 
 ![Objetos 3D del juego](capturas/objetos.png)
 - **Daño y chumados**: los golpes acumulan vida; si te noquean quedás **tirado en el piso** en una pose despatarrada y distinta para cada uno (con giro propio), estorbando la cancha. Solo te mueve un jugador vivo empujándote y seguís tirado aunque haya repetición de gol de por medio. Después de **1 minuto** entra una **enfermera** al campo con **jeringa y botiquín**, te revive con un 65% de vida y se retira; al entrar, los comentaristas sueltan una de sus frases típicas. **Se le puede pegar con objetos, taser o plancha**: si la golpeás, se asusta, sale corriendo sin curar y el chumado espera otros 25 s para la próxima enfermera.
@@ -351,6 +351,7 @@ La voz usa el motor de habla del dispositivo en español (Windows/Android/Chrome
 | Chancla | 14 | 5 | Rápida, suave y humillante |
 | Cadena | 12 | 3 | Enreda y frena |
 | Extintor | 10 | 2 | Humo y empuje para todos |
+| Bocina | 12 | 2 | Bocinazo en área: aturde, empuja pelota y rivales |
 | Manguera | 8 | 4 | Muy larga, moja y empuja |
 | Globo de Agua | 8 | 2 | Moja, empuja y deja lento al rival |
 | Bomba de Humo | 4 | 2 | Nube espesa que aturde a los rivales |

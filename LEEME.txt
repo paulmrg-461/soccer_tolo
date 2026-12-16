@@ -109,8 +109,9 @@ JUGADORES
   normales y gordos. Los modelos y animaciones son CC0 de Quaternius.
 - Los objetos tambien son modelos 3D detallados (martillo, extintor, silla,
   sarten con huevo frito, pepino, manguera, rastrillo, globo de agua,
-  bomba de humo, cascara de platano, etc.). La cascara de platano queda
-  en el piso y hace resbalar al que la pise; la IA intenta esquivarla.
+  bomba de humo, cascara de platano, bocina, etc.). La cascara de platano
+  queda en el piso y hace resbalar al que la pise; la IA intenta esquivarla.
+  La bocina tira un bocinazo en area que aturde y empuja pelota y rivales.
 - En Palo Grande el comentarista dice: "A [jugador] le gusta jugar en el Palo Grande".
 - Modo ENTRENAMIENTO: sin reloj, rivales de campo tranquilos, el arquero
   ataja y los chumados vuelven solos a los 2.2 segundos. Tiene 7 desafios con

@@ -990,6 +990,31 @@ function buildGlobo(g) {
   g.add(mesh(new THREE.TubeGeometry(tail, 8, 0.014, 6, false), knot));
 }
 
+function buildBocina(g) {
+  const yellow = sm(0xffd23f, { roughness: 0.42, metalness: 0.08 });
+  const orange = sm(0xff7a1a, { roughness: 0.46, metalness: 0.06 });
+  const dark = sm(0x252b35, { roughness: 0.58, metalness: 0.22 });
+  const steel = sm(0xb9c3d1, { roughness: 0.3, metalness: 0.6 });
+  const shine = sm(0xd8e0ec, { roughness: 0.2, metalness: 0.75 });
+  // cuerpo / tanque de aire comprimido
+  g.add(mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.30, 18), yellow, 0, -0.22, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.035, 18), orange, 0, -0.375, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.05, 18), dark, 0, -0.055, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.13, 0.018, 8, 22), orange, 0, -0.25, 0, Math.PI / 2));
+  // cuello y bocina abierta
+  g.add(mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.14, 14), steel, 0, 0.0, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.21, 0.066, 0.27, 22, 1, true), sm(0xffd23f, { roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide }), 0, 0.19, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.21, 0.022, 8, 26), orange, 0, 0.325, 0, Math.PI / 2));
+  g.add(mesh(new THREE.TorusGeometry(0.19, 0.012, 6, 24), shine, 0, 0.33, 0, Math.PI / 2));
+  g.add(mesh(new THREE.TorusGeometry(0.12, 0.014, 6, 20), orange, 0, 0.085, 0, Math.PI / 2));
+  // gatillo y manija
+  g.add(mesh(new THREE.BoxGeometry(0.05, 0.16, 0.055), dark, 0.145, -0.15, 0, 0, 0, -0.35));
+  g.add(mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.09, 10), orange, 0.085, -0.08, 0, 0, 0, Math.PI / 2));
+  g.add(mesh(new THREE.SphereGeometry(0.04, 10, 8), orange, 0.035, -0.095, 0));
+  // correa/argolla
+  g.add(mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14), dark, -0.13, -0.21, 0, Math.PI / 2, 0, Math.PI / 2));
+}
+
 function buildBanana(g) {
   const yellow = sm(0xffd84a, { roughness: 0.55 });
   const yellowDark = sm(0xd9a91e, { roughness: 0.62 });
@@ -1067,6 +1092,7 @@ export function makeItemModel(type, scale = 1) {
     rastrillo: buildRastrillo,
     globo: buildGlobo,
     bomba: buildBomba,
+    bocina: buildBocina,
     banana: buildBanana,
   };
   const fn = builders[type];

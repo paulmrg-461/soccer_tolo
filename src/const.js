@@ -454,6 +454,12 @@ export const ITEMS = {
     knock: 3.5, stun: 1.1, damage: 4, slow: 0.5, anim: 'throw', sound: 'smoke', ballPower: 5,
     desc: 'Bomba de humo: nube espesa que aturde y desorienta.',
   },
+  bocina: {
+    id: 'bocina', name: 'Bocina', emoji: '📣', color: '#ffd23f',
+    uses: 2, cooldown: 0.75, range: 4.2, arc: Math.PI * 2,
+    knock: 8.2, stun: 1.25, damage: 12, anim: 'shout', sound: 'horn', ballPower: 18,
+    desc: 'Bocinazo de barrio: aturde a todos los que estén cerca y empuja la pelota y a los rivales.',
+  },
   banana: {
     id: 'banana', name: 'Cáscara de Plátano', emoji: '🍌', color: '#ffe14a',
     uses: 2, cooldown: 0.55, range: 4.6, arc: Math.PI * 0.85,
@@ -465,7 +471,7 @@ export const ITEMS = {
 export const ITEM_POOL = [
   'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'pavo', 'taser', 'mortadela',
   'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino',
-  'globo', 'bomba', 'banana',
+  'globo', 'bomba', 'banana', 'bocina',
 ];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
@@ -532,6 +538,7 @@ export const BANNERS = {
   manguera: ['¡MANGUERAZO DE {p}!', '¡{p} LO MOJÓ TODO!', '¡AGUA VA, {p}!'],
   rastrillo: ['¡RASTRILLAZO DE {p}!', '¡{p} LE METIÓ EL RASTRILLO!', '¡QUEDÓ PEINADO, {p}!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!', '¡{k} SE CHUMÓ A {p}!'],
+  bocina: ['¡BOCINAZO DE {p}!', '¡{p} DESPERTÓ AL BARRIO ENTERO!', '¡CORNETA VA, {p}!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],
   gkRush: ['¡SALE EL ARQUERO!', '¡EL ARQUERO VA CON TODO!'],
