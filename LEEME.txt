@@ -122,10 +122,13 @@ JUGADORES
   agarrar objeto y cambiar de jugador) con barra de progreso y boton saltar.
 - Al terminar el partido ves posesion, tiros, atajadas y bajas de cada
   equipo; el menu guarda los ultimos resultados y la Copa en curso.
-- PENALES: solo si el partido termina empatado. Se cobran 5 tiros por
-  equipo (y muerte subita si sigue empatado); los chumados reviven al
-  instante para cobrar. El arquero se estira, hay mira del palo elegido,
-  barra de potencia y comentarios propios; si no hay empate, termina normal.
+- PENALES: si el partido termina empatado se define en la tanda. Tambien
+  existe el modo TANDA DE PENALES para ir directo a los tiros desde el
+  punto penal sin reloj. Se cobran 5 tiros por equipo (y muerte subita si
+  sigue empatado); los chumados reviven al instante para cobrar. El arquero
+  se estira, hay mira del palo elegido, barra de potencia y comentarios
+  propios; las marcas muestran las siglas y colores de cada equipo, y el
+  resultado queda en el historial como PENALES.
 - Los caidos muestran en su tarjeta cuanto falta para que llegue la
   enfermera (o "ENFERMERA EN CAMINO..." cuando ya viene).
 - ENFERMERA: despues de 1 minuto caido entra al campo una enfermera con
@@ -185,7 +188,7 @@ JUGADORES
   Y PARTIDO. En el paso 2 ves ambas plantillas y elegis duracion, estadio,
   clima y dificultad. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.
   Teclado: flechas mueven, ENTER elige y ESC vuelve.
-- Antes de JUGAR elegí modo (AMISTOSO, COPA o ENTRENAMIENTO), estadio,
+- Antes de JUGAR elegí modo (AMISTOSO, COPA, ENTRENAMIENTO o PENALES), estadio,
   clima (NOCHE, LLUVIA, ATARDECER o AUTO), duración (2, 3 o 5 minutos) y
   dificultad (Fácil, Normal o Duro). Se guarda para la próxima vez.
 - Hay 8 estadios de barrio para elegir en ESTADIO:

@@ -1151,7 +1151,7 @@ export class UI {
       if (hist.length) {
         const fmtRes = (h) => {
           const res = h.winner < 0 ? 'EMPATE' : `GANA ${h.winner === 0 ? h.teams[0] : h.teams[1]}`;
-          return `ÚLTIMOS: <b>${h.teams[0]} ${h.score[0]} - ${h.score[1]} ${h.teams[1]}</b> (${res}${h.mode === 'copa' ? ' · COPA' : ''})`;
+          return `ÚLTIMOS: <b>${h.teams[0]} ${h.score[0]} - ${h.score[1]} ${h.teams[1]}</b> (${res}${h.mode === 'copa' ? ' · COPA' : h.mode === 'penales' ? ' · PENALES' : ''})`;
         };
         this.matchHistoryEl.innerHTML = hist.map(fmtRes).join('<br>');
       }
@@ -1835,6 +1835,8 @@ export class UI {
     this.closeSettings();
     this.closeHelp();
     this.menu.classList.add('hidden');
+    if (this.toastEl) this.toastEl.classList.add('hidden');
+    this.toastTimer = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
@@ -2150,19 +2152,22 @@ export class UI {
       this._lastScore = scoreKey;
     }
     const practice = game.gameMode === 'practice';
-    const timeStr = practice ? 'PRÁCTICA' : formatTime(game.matchTime);
+    const penaltyMode = game.gameMode === 'penales';
+    const specialClock = practice || penaltyMode;
+    const timeStr = practice ? 'PRÁCTICA' : penaltyMode ? 'PENALES' : formatTime(game.matchTime);
     if (timeStr !== this._lastClock) {
       this.clock.textContent = timeStr;
-      this.clock.classList.toggle('practice', practice);
+      this.clock.classList.toggle('practice', specialClock);
       this._lastClock = timeStr;
     }
-    if (game.sudden !== this._lastSudden) {
-      this.rulesTag.textContent = game.sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
-      this.rulesTag.classList.toggle('sudden', game.sudden);
+    if (game.sudden !== this._lastSudden || game.gameMode !== this._lastMode) {
+      this.rulesTag.textContent = penaltyMode ? 'TANDA DE PENALES' : game.sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
+      this.rulesTag.classList.toggle('sudden', !!game.sudden && !penaltyMode);
       this._lastSudden = game.sudden;
+      this._lastMode = game.gameMode;
     }
     if (this.clock) {
-      const lowTime = game.gameMode !== 'practice' && (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
+      const lowTime = !specialClock && (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
       this.clock.classList.toggle('clock-low', lowTime);
     }
 
@@ -2375,7 +2380,7 @@ export class UI {
 
     const game = this.game;
     if (this.pauseScore) this.pauseScore.textContent = `${game.score[0]} - ${game.score[1]}`;
-    if (this.pauseClock) this.pauseClock.textContent = game.gameMode === 'practice' ? 'PRÁCTICA' : formatTime(game.matchTime);
+    if (this.pauseClock) this.pauseClock.textContent = game.gameMode === 'practice' ? 'PRÁCTICA' : game.gameMode === 'penales' ? 'PENALES' : formatTime(game.matchTime);
     if (this.pauseNameA) this.pauseNameA.textContent = TEAMS[0].name;
     if (this.pauseNameB) this.pauseNameB.textContent = TEAMS[1].name;
     if (this.pauseSideA) this.pauseSideA.style.setProperty('--team-color', TEAMS[0].css);
@@ -2383,7 +2388,7 @@ export class UI {
     if (this.pauseCrestA) this.pauseCrestA.innerHTML = this.teamCrest(TEAMS[0], 26);
     if (this.pauseCrestB) this.pauseCrestB.innerHTML = this.teamCrest(TEAMS[1], 26);
     if (this.pauseMeta) {
-      const modeLabel = game.gameMode === 'copa' ? 'COPA DEL BARRIO' : game.gameMode === 'practice' ? 'ENTRENAMIENTO' : 'AMISTOSO';
+      const modeLabel = game.gameMode === 'copa' ? 'COPA DEL BARRIO' : game.gameMode === 'practice' ? 'ENTRENAMIENTO' : game.gameMode === 'penales' ? 'TANDA DE PENALES' : 'AMISTOSO';
       this.pauseMeta.textContent = `${game.venueLabel()} · ${game.weatherLabel()} · ${modeLabel} · ${game.difficulty.toUpperCase()}`;
     }
     if (this.pauseStats) {
@@ -2462,20 +2467,28 @@ export class UI {
           : cup.result === 'eliminated' ? 'REINTENTAR COPA' : 'NUEVA COPA';
       }
     } else if (data.penalty) {
-      this.endKicker.textContent = 'DEFINIDO EN PENALES';
-      this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
+      const standalonePen = this.game.gameMode === 'penales';
+      this.endKicker.textContent = standalonePen ? 'TANDA DE PENALES' : 'DEFINIDO EN PENALES';
+      this.endTitle.textContent = data.winner < 0 ? 'EMPATE'
+        : standalonePen ? `¡GANA ${TEAMS[data.winner].name}!` : `GANAN ${TEAMS[data.winner].name}`;
       if (this.rematchBtn) this.rematchBtn.textContent = 'REVANCHA';
     } else {
       this.endKicker.textContent = data.sudden ? 'MUERTE SÚBITA' : 'FIN DEL PARTIDO';
       this.endTitle.textContent = data.winner < 0 ? 'EMPATE' : `GANAN ${TEAMS[data.winner].name}`;
       if (this.rematchBtn) this.rematchBtn.textContent = 'REVANCHA';
     }
+    const standalonePen = this.game.gameMode === 'penales' && !!data.penalty;
     this.endScore.textContent = data.penalty
-      ? `${data.score[0]} - ${data.score[1]} · PENALES ${data.penalty.score[0]} - ${data.penalty.score[1]}`
+      ? (standalonePen
+        ? `PENALES ${data.penalty.score[0]} - ${data.penalty.score[1]}`
+        : `${data.score[0]} - ${data.score[1]} · PENALES ${data.penalty.score[0]} - ${data.penalty.score[1]}`)
       : `${data.score[0]} - ${data.score[1]}`;
     if (this.endSummary) {
       const ts = data.teamStats;
-      if (ts) {
+      if (standalonePen) {
+        this.endSummary.classList.add('hidden');
+        this.endSummary.innerHTML = '';
+      } else if (ts) {
         this.endSummary.classList.remove('hidden');
         const p0 = Math.max(0, Math.min(100, ts.possessionPct[0]));
         this.endSummary.innerHTML = `
@@ -2490,30 +2503,39 @@ export class UI {
       }
     }
 
-    const value = (s) => s.goals * 6 + (s.assists || 0) * 2 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
-    const mvp = data.stats.length
-      ? data.stats.slice().sort((a, b) => value(b) - value(a))[0]
-      : null;
-    if (this.endMvp) {
-      this.endMvp.classList.toggle('hidden', !mvp);
-      if (mvp) {
-        const saves = mvp.saves ? ` · <b>${mvp.saves}</b> ATAJADAS` : '';
-        this.endMvp.innerHTML = `
-          <span class="mvp-crown">👑</span>
-          <span class="mvp-label">FIGURA DEL PARTIDO</span>
-          <span class="mvp-name">P${mvp.slot + 1} · ${mvp.name}</span>
-          <span class="mvp-line"><b>${mvp.goals}</b> GOLES${mvp.assists ? ` · <b>${mvp.assists}</b> ASIST` : ''} · <b>${mvp.hits}</b> GOLPES · <b>${mvp.kills || 0}</b> BAJAS${saves}</span>`;
+    if (standalonePen) {
+      if (this.endMvp) {
+        this.endMvp.classList.add('hidden');
+        this.endMvp.innerHTML = '';
       }
-    }
-    this.endStats.innerHTML = data.stats.map((s) => `
-      <div class="stat-row team${s.team}${s.dead ? ' dead' : ''}${s === mvp ? ' mvp' : ''}">
-        <span class="sr-team"></span>
-        <span class="sr-name">${s === mvp ? '👑 ' : ''}P${s.slot + 1} · ${s.name}</span>
-        <span class="sr-stat"><b>${s.goals}</b> GOL${s.assists ? ` · <b>${s.assists}</b> ASIST` : ''} · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
-      </div>`).join('');
-    if (!data.stats.length) this.endStats.innerHTML = '';
-    if (data.penalty) {
-      this.endStats.innerHTML += `<div class="cup-end-note">PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]} · LOS CHUMADOS REVIVIERON PARA COBRAR</div>`;
+      const winName = data.winner >= 0 ? TEAMS[data.winner].name : 'EMPATE';
+      this.endStats.innerHTML = `<div class="cup-end-note">TANDA DE PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]}${data.winner >= 0 ? ` · ${winName} SE LLEVA LA TANDA` : ''}</div>`;
+    } else {
+      const value = (s) => s.goals * 6 + (s.assists || 0) * 2 + (s.kills || 0) * 4 + s.hits + (s.saves || 0) * 2 + (s.dead ? 0 : 1);
+      const mvp = data.stats.length
+        ? data.stats.slice().sort((a, b) => value(b) - value(a))[0]
+        : null;
+      if (this.endMvp) {
+        this.endMvp.classList.toggle('hidden', !mvp);
+        if (mvp) {
+          const saves = mvp.saves ? ` · <b>${mvp.saves}</b> ATAJADAS` : '';
+          this.endMvp.innerHTML = `
+            <span class="mvp-crown">👑</span>
+            <span class="mvp-label">FIGURA DEL PARTIDO</span>
+            <span class="mvp-name">P${mvp.slot + 1} · ${mvp.name}</span>
+            <span class="mvp-line"><b>${mvp.goals}</b> GOLES${mvp.assists ? ` · <b>${mvp.assists}</b> ASIST` : ''} · <b>${mvp.hits}</b> GOLPES · <b>${mvp.kills || 0}</b> BAJAS${saves}</span>`;
+        }
+      }
+      this.endStats.innerHTML = data.stats.map((s) => `
+        <div class="stat-row team${s.team}${s.dead ? ' dead' : ''}${s === mvp ? ' mvp' : ''}">
+          <span class="sr-team"></span>
+          <span class="sr-name">${s === mvp ? '👑 ' : ''}P${s.slot + 1} · ${s.name}</span>
+          <span class="sr-stat"><b>${s.goals}</b> GOL${s.assists ? ` · <b>${s.assists}</b> ASIST` : ''} · <b>${s.hits}</b> GOLPES · <b>${s.kills || 0}</b> BAJAS${s.saves ? ` · <b>${s.saves}</b> ATAJADAS` : ''}</span>
+        </div>`).join('');
+      if (!data.stats.length) this.endStats.innerHTML = '';
+      if (data.penalty) {
+        this.endStats.innerHTML += `<div class="cup-end-note">PENALES: ${data.penalty.score[0]} - ${data.penalty.score[1]} · LOS CHUMADOS REVIVIERON PARA COBRAR</div>`;
+      }
     }
     if (cup) {
       let note = '';
@@ -2582,9 +2604,13 @@ export class UI {
     this.setTeamNames();
     this.scoreA.textContent = score[0];
     this.scoreB.textContent = score[1];
-    this.clock.textContent = formatTime(time);
-    this.rulesTag.textContent = sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
-    this.rulesTag.classList.toggle('sudden', !!sudden);
+    const penaltyMode = this.game.gameMode === 'penales';
+    this.clock.textContent = penaltyMode ? 'PENALES' : formatTime(time);
+    this.clock.classList.toggle('practice', penaltyMode);
+    this.rulesTag.textContent = penaltyMode ? 'TANDA DE PENALES' : sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
+    this.rulesTag.classList.toggle('sudden', !!sudden && !penaltyMode);
+    this._lastSudden = sudden;
+    this._lastMode = this.game.gameMode;
   }
 
   setCameraMode(mode) {

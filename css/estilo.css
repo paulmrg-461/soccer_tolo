@@ -2887,7 +2887,7 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 .penalty-panel {
   position: absolute;
   left: 50%;
-  top: 84px;
+  top: 96px;
   transform: translateX(-50%);
   min-width: 330px;
   max-width: min(92vw, 520px);

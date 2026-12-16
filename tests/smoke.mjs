@@ -142,7 +142,7 @@ const textMigrate = await p.evaluate(() => {
   return { subs, big };
 });
 check('migración apaga textos de narración guardados por versiones anteriores', textMigrate.subs === false && textMigrate.big === false, JSON.stringify(textMigrate));
-check('modos incluye Entrenamiento', boot.modes.includes('practice'));
+check('modos incluye Entrenamiento y Penales', boot.modes.includes('practice') && boot.modes.includes('penales'));
 check('panel de récords y botón de red', boot.records && boot.netBtn);
 const voiceCheck = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
@@ -747,6 +747,7 @@ const pen = await p.evaluate(() => {
   game.ball.reset();
   game.matchTime = 0.02; T.step(0.05);
   const inPen = game.state === 'penalties' && !document.getElementById('penaltyPanel').classList.contains('hidden');
+  const penScene = Number.isFinite(game.ball.pos.x) && Number.isFinite(game.rig.camera.position.x) && Number.isFinite(game.rig.camera.position.y) && Number.isFinite(game.rig.camera.position.z);
   const revivedForPen = game.players.every((pl) => !pl.dead && pl.hp > 0);
   let guard = 0;
   while (game.state === 'penalties' && guard < 12) {
@@ -759,7 +760,7 @@ const pen = await p.evaluate(() => {
   const out = {
     nonTie, waitNurse, nurses, visible, allRevived,
     nurseLine, nurseBanner, nurseGone: game.nurses.length === 0,
-    inPen, revivedForPen,
+    inPen, penScene, revivedForPen,
     stateEnd: game.state,
     endTitle: document.getElementById('endTitle').textContent,
     endKicker: document.getElementById('endKicker').textContent,
@@ -775,7 +776,39 @@ const pen = await p.evaluate(() => {
 check('tiempo agotado sin empate no va a penales', pen.nonTie);
 check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, ${pen.nurseLine}`);
 check('comentaristas dicen frases de la enfermera', !!pen.nurseLine && pen.nurseBanner.includes(pen.nurseLine), pen.nurseLine);
-check('penales solo con empate y reviven a los caídos', pen.inPen && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
+check('penales solo con empate, escena válida y reviven a los caídos', pen.inPen && pen.penScene && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
+const penMode = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  game.setGameMode('penales', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(0.2);
+  const started = game.state === 'penalties' && !!game.penalty && !document.getElementById('penaltyPanel').classList.contains('hidden');
+  const sceneFinite = Number.isFinite(game.ball.pos.x) && Number.isFinite(game.rig.camera.position.x) && Number.isFinite(game.rig.camera.position.y) && Number.isFinite(game.rig.target.x);
+  const clock = document.getElementById('clock').textContent;
+  const rule = document.getElementById('rulesTag').textContent;
+  const modeBtn = !!document.querySelector('[data-setting="mode"][data-value="penales"]');
+  let guard = 0;
+  while (game.state === 'penalties' && guard < 12) {
+    const pn = game.penalty;
+    game.finishPenaltyKick(pn.turn === 0 ? 'goal' : 'miss');
+    pn.resultTimer = 0.01;
+    T.step(0.05);
+    guard++;
+  }
+  const out = {
+    started, sceneFinite, clock, rule, modeBtn, ended: game.state === 'ended',
+    endKicker: document.getElementById('endKicker').textContent,
+    endTitle: document.getElementById('endTitle').textContent,
+    endScore: document.getElementById('endScore').textContent,
+    endNote: document.querySelector('#endStats .cup-end-note')?.textContent || '',
+    mvpHidden: document.getElementById('endMvp').classList.contains('hidden'),
+    historyMode: game.records.history?.[0]?.mode,
+    historyScore: game.records.history?.[0]?.score,
+  };
+  ui.hideEnd(); game.toMenu(); game.setGameMode('friendly', false);
+  return out;
+});
+check('modo Tanda de Penales independiente', penMode.started && penMode.sceneFinite && penMode.clock === 'PENALES' && penMode.rule === 'TANDA DE PENALES' && penMode.modeBtn && penMode.ended && penMode.endKicker === 'TANDA DE PENALES' && penMode.endTitle.includes('GANA') && penMode.endScore.includes('PENALES') && penMode.endNote.includes('TANDA DE PENALES') && penMode.mvpHidden && penMode.historyMode === 'penales' && penMode.historyScore?.[0] === 3, JSON.stringify(penMode));
 const nurseHit = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.setGameMode('friendly', false);

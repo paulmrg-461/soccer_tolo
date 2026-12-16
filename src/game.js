@@ -650,7 +650,7 @@ export class Game {
         this.audioSettings.bigBanners = false;
       }
       if (['noche', 'lluvia', 'atardecer', 'auto'].includes(data.weather)) this.weatherMode = data.weather;
-      if (['copa', 'friendly', 'practice'].includes(data.mode)) this.gameMode = data.mode;
+      if (['copa', 'friendly', 'practice', 'penales'].includes(data.mode)) this.gameMode = data.mode;
       if (VENUES.some((v) => v.id === data.venue)) this.venue = data.venue;
       if (data.records && typeof data.records === 'object') {
         Object.assign(this.records, data.records);
@@ -900,7 +900,7 @@ export class Game {
   }
 
   setGameMode(mode, save = true) {
-    if (!['friendly', 'copa', 'practice'].includes(mode)) return false;
+    if (!['friendly', 'copa', 'practice', 'penales'].includes(mode)) return false;
     if (mode === this.gameMode) return true;
     this.gameMode = mode;
     this.tournament = null;
@@ -1465,8 +1465,9 @@ export class Game {
     this.lightningTimer = rand(3.2, 6.5);
     this.adaptiveMod = 1;
     this.applyAISettings();
+    const penaltyMode = this.gameMode === 'penales';
     this.score = [0, 0];
-    this.matchTime = practice ? 0 : this.matchDuration;
+    this.matchTime = (practice || penaltyMode) ? 0 : this.matchDuration;
     this._lastTickSecond = 99;
     this.sudden = false;
     this.input.joinEnabled = false;
@@ -1474,8 +1475,8 @@ export class Game {
     this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
     this.autoSwitchLock = [0, 0, 0, 0];
-    this.sponsorAd = practice ? null : pick(SPONSORS);
-    this.sponsorTimer = practice ? 0 : 1.6;
+    this.sponsorAd = (practice || penaltyMode) ? null : pick(SPONSORS);
+    this.sponsorTimer = (practice || penaltyMode) ? 0 : 1.6;
     this.fartZones.length = 0;
     for (const ring of this.fartRings) ring.visible = false;
     this.clearTripZones();
@@ -1516,6 +1517,13 @@ export class Game {
     this.ui?.hideMenu();
     this.ui?.hideEnd();
     this.ui?.showHud(true);
+
+    if (penaltyMode) {
+      this.audio?.setVenueAmbience?.(this.venue);
+      this.ui?.setScore([0, 0], 0, false);
+      this.startPenalties(true);
+      return;
+    }
 
     this.kickoff(true);
     this.audio?.setVenueAmbience?.(this.venue);
@@ -1947,12 +1955,15 @@ export class Game {
     r.goals = (r.goals || 0) + this.score[humanTeam];
     if (cup?.result === 'champion') r.cups = (r.cups || 0) + 1;
     r.history = Array.isArray(r.history) ? r.history : [];
+    const historyScore = this.gameMode === 'penales' && this.penaltyResult
+      ? this.penaltyResult.score.slice()
+      : this.score.slice();
     r.history.unshift({
       teams: [TEAMS[0].short, TEAMS[1].short],
-      score: this.score.slice(),
+      score: historyScore,
       winner,
       venue: this.venue,
-      mode: cup ? 'copa' : 'amistoso',
+      mode: this.gameMode === 'penales' ? 'penales' : cup ? 'copa' : 'amistoso',
       ts: Date.now(),
     });
     if (r.history.length > 8) r.history.length = 8;
@@ -2773,7 +2784,7 @@ export class Game {
       this.possessionTeam = owner.teamId;
       if (this.gameMode !== 'practice' && this.state === 'play') this.possessionSeconds[owner.teamId] += dt;
       if (this.possessionHold > 0.18) {
-        this.attackDir = this.teams[owner.teamId].attack;
+        this.attackDir = TEAMS[owner.teamId].attack;
       }
     } else {
       this.possessionTeam = null;
@@ -4131,15 +4142,20 @@ export class Game {
   // ---------------------------------------------------------
   //  Penales si quedan empatados al final
   // ---------------------------------------------------------
-  startPenalties() {
+  startPenalties(standalone = false) {
     if (this.state === 'penalties') return;
     this.input.clearTouch();
     this.clearNurses();
     this.audio?.whistle?.(true);
     this.audio?.crowdSwell?.(0.8);
     this.audio?.stopMusic?.();
-    this.say('¡A PENALES!', 'Empate: se define desde el punto penal', 'go');
-    this.audio?.voice?.say('¡Se terminó el tiempo y nos vamos a la tanda de penales!', { priority: 2, rate: 1.06, pitch: 0.82 });
+    if (standalone) {
+      this.say('¡TANDA DE PENALES!', 'Se define desde el punto penal', 'go');
+      this.audio?.voice?.say('¡Tanda de penales! Se define desde el punto penal.', { priority: 2, rate: 1.06, pitch: 0.86 });
+    } else {
+      this.say('¡A PENALES!', 'Empate: se define desde el punto penal', 'go');
+      this.audio?.voice?.say('¡Se terminó el tiempo y nos vamos a la tanda de penales!', { priority: 2, rate: 1.06, pitch: 0.82 });
+    }
     // Los caídos reviven para poder cobrar los penales
     for (const p of this.players) {
       const x = -p.team.attack * 4.5 + (p.index - 2) * 1.1;
@@ -4182,7 +4198,7 @@ export class Game {
     pn.keeperKickZ = 0;
     pn.resolved = false;
     pn.flightTimer = 0;
-    const attack = team.attack;
+    const attack = TEAMS[turn].attack;
     const goalX = attack * COURT.halfL;
     const spotX = goalX - attack * 9.5;
 
@@ -4223,8 +4239,7 @@ export class Game {
     const pn = this.penalty;
     if (!pn || pn.phase !== 'ready') return;
     const kicker = pn.kicker;
-    const team = this.teams[pn.turn];
-    const attack = team.attack;
+    const attack = TEAMS[pn.turn].attack;
     const goalX = attack * COURT.halfL;
     const humanEntry = this.humanEntries.find((e) => e.team === pn.turn);
     let aim = pn.aim;
@@ -4276,7 +4291,7 @@ export class Game {
       this.audio?.voice?.say('¡Gol en la tanda de penales!', { priority: 3, rate: 1.08, pitch: 0.88 });
       this.audio.goal?.();
       this.fx.goalConfetti(
-        { x: this.teams[pn.turn].attack * (COURT.halfL - 0.8), y: 1.2, z: 0 },
+        { x: TEAMS[pn.turn].attack * (COURT.halfL - 0.8), y: 1.2, z: 0 },
         TEAMS[pn.turn].color
       );
       this.audio.crowdSwell?.(0.9);
@@ -4355,8 +4370,7 @@ export class Game {
       return;
     }
     const turn = pn.turn;
-    const team = this.teams[turn];
-    const attack = team.attack;
+    const attack = TEAMS[turn].attack;
     const goalX = attack * COURT.halfL;
     const kicker = pn.kicker;
     const keeper = pn.keeper;
