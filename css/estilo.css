@@ -1496,6 +1496,7 @@ body.touch #toast { bottom: 175px; }
 .lp-size.big { color: #ffb03a; background: rgba(255, 176, 58, 0.14); }
 .lp-size.small { color: #38e8ff; background: rgba(56, 232, 255, 0.12); }
 .lp-gk { margin-left: auto; color: var(--amarillo); font-size: 8px; font-weight: 900; }
+.lp-bench { margin-left: auto; color: #9aa8c0; font-size: 7px; font-weight: 900; letter-spacing: 0.04em; }
 .teams-actions {
   position: sticky;
   bottom: 0;

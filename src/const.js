@@ -132,7 +132,14 @@ export const ROSTER = [
       tie: true, number: 11,
     },
     {
-      name: 'EDGAR GAJO', full: 'Edgar Gajo', kind: 'edgar', size: 'big', bodyType: 'fat',
+      name: 'ANDRES BRAVOLAS', full: 'Andres Bravolas', kind: 'andres', size: 'big', bodyType: 'fat',
+      skin: 0x7a4a33, hair: 0x17110c, eyeColor: 0x2a1a12,
+      acc: 'ninguno', accColor: 0xffd23f, hairStyle: 'short', build: 1.12,
+      shirt: 0xe8352f, shorts: 0x1b2436, socks: 0xf4f4f4, shoe: 0xf5f5f5, shoeAccent: 0xffd23f,
+      beard: true, number: 14,
+    },
+    {
+      name: 'EDGAR GAJO', full: 'Edgar Gajo', kind: 'edgar', size: 'big', bodyType: 'fat', bench: true,
       skin: 0x6b3f28, hair: 0x120e0c, eyeColor: 0x4a2b20,
       acc: 'ninguno', accColor: 0x9aa0a8, hairStyle: 'afro', build: 1.02,
       shirt: 0xe8352f, shorts: 0x2b2b38, socks: 0xf4f4f4, shoe: 0x8a5a2b, shoeAccent: 0xf4f4f4,

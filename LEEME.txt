@@ -147,6 +147,8 @@ JUGADORES
   selectores o paletas rapidas, y escudo en grilla visual (auto, pelota,
   estrella, rayo, calavera, fuego, corona o corazon) para Equipo A y B.
   Muestra si hay cambios sin aplicar y se guarda en el dispositivo.
+- Frases cuando un jugador gordito agarra la pelota: el comentarista dice
+  "No le encuentran el rotico del culo al gordo" o "Maten a ese hijueputa".
 - Frases al llevar el balon: por la banda el comentarista grita "Por la
   orilla, por la orilla, que se recupere Portilla"; llegando al arco por
   el medio, "Por el medio, por el medio que Portilla ya no tiene remedio".
@@ -199,6 +201,8 @@ JUGADORES
 - Equipos: Azules SML, Rojos Abericanos, Verdes Panaderas,
   Amarillos Bucarachester, Rosadas Paisa Fe, Naranjas Callejeras,
   Morados del Barrio y Dorados del Choco.
+- Rojos Abericanos suma a Andres Bravolas, un jugador gordo y moreno
+  que entra como titular; Edgar Gajo queda como suplente.
 - Asistente de partido en 2 pasos: ELEGÍ EQUIPOS -> SIGUIENTE: PLANTILLA
   Y PARTIDO. En el paso 2 ves ambas plantillas y elegis duracion, estadio,
   clima y dificultad. Mando: stick/D-pad mueve, A elige, Y abre, B vuelve.

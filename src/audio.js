@@ -542,6 +542,10 @@ export class GameAudio {
     return this.voice ? this.voice.carryGoal(now) : false;
   }
 
+  commentFatPossession(now) {
+    return this.voice ? this.voice.fatPossession(now) : false;
+  }
+
   commentStart() {
     if (this.voice) {
       this.voice.say('¡A jugar!', { priority: 2, rate: 1.16, pitch: 0.86 });

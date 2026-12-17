@@ -119,6 +119,11 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const FAT_POSSESSION_LINES = [
+  'No le encuentran el rotico del culo al gordo',
+  'Maten a ese hijueputa',
+];
+
 const WING_CARRY_LINES = [
   'Por la orilla, por la orilla, que se recupere Portilla',
 ];
@@ -310,6 +315,7 @@ export class Commentator {
     this.lastCarryWing = -99;
     this.lastCarryGoal = -99;
     this.lastCarryAny = -99;
+    this.lastFatPossession = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -540,6 +546,7 @@ export class Commentator {
     this.lastCarryWing = -99;
     this.lastCarryGoal = -99;
     this.lastCarryAny = -99;
+    this.lastFatPossession = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -799,6 +806,13 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  fatPossession(now) {
+    if (now - this.lastFatPossession < 8) return false;
+    const ok = this.say(this._pick(FAT_POSSESSION_LINES), { priority: 2, rate: 1.1, pitch: 0.84 });
+    if (ok) this.lastFatPossession = now;
     return ok;
   }
 

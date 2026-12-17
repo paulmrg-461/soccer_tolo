@@ -351,6 +351,7 @@ export class Game {
     this.voiceOwner = null;
     this.voiceOwnerTimer = 0;
     this.announcedOwner = null;
+    this.fatAnnouncedOwner = null;
     this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
     this.attackDir = 1;
@@ -492,8 +493,14 @@ export class Game {
       const roster = TEAMS[t].roster;
       const team = TEAMS[t];
       const custom = !!this.customTeams?.[t];
+      const starters = roster.filter((p) => !p.gk && !p.bench);
+      const spare = roster.filter((p) => !p.gk && p.bench);
+      const gk = roster.find((p) => p.gk) || roster[4];
+      const active = [...starters, ...spare].slice(0, 4);
+      if (gk) active.push(gk);
       for (let i = 0; i < 5; i++) {
-        let cfg = roster[i];
+        let cfg = active[i] || roster[i];
+        if (!cfg) continue;
         if (custom) {
           cfg = {
             ...cfg,
@@ -633,6 +640,7 @@ export class Game {
     this.possessionHold = 0;
     this.voiceOwner = null;
     this.announcedOwner = null;
+    this.fatAnnouncedOwner = null;
     this.record = [];
     this.replayFrames = null;
     this.lastAutoControlAt = -10;
@@ -1011,6 +1019,7 @@ export class Game {
       this.possessionHold = 0;
       this.voiceOwner = null;
       this.announcedOwner = null;
+      this.fatAnnouncedOwner = null;
       this.record = [];
       this.replayFrames = null;
       this.lastAutoControlAt = -10;
@@ -2849,6 +2858,7 @@ export class Game {
       this.voiceOwner = null;
       this.voiceOwnerTimer = 0;
       this.announcedOwner = null;
+      this.fatAnnouncedOwner = null;
       return;
     }
     let owner = null, best = 1.65;
@@ -2872,10 +2882,18 @@ export class Game {
           this.announcedOwner = owner;
         }
       }
+      if (this.voiceOwnerTimer >= 0.32 && owner !== this.fatAnnouncedOwner) {
+        if (owner.cfg.bodyType === 'fat') {
+          if (this.audio.commentFatPossession?.(this.time)) this.fatAnnouncedOwner = owner;
+        } else {
+          this.fatAnnouncedOwner = owner;
+        }
+      }
     } else {
       this.voiceOwner = null;
       this.voiceOwnerTimer = 0;
       this.announcedOwner = null;
+      this.fatAnnouncedOwner = null;
     }
     if (owner) {
       if (owner.teamId !== this.possessionTeam) this.possessionHold = 0;

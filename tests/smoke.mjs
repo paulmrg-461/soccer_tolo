@@ -69,6 +69,24 @@ const boot = await p.evaluate(() => ({
 }));
 check('arranque y pantalla de carga', boot.loadingHidden);
 check('8 estadios incluye Palo Grande', boot.venues.length === 8 && boot.venues.includes('palogrande'));
+const bravolas = await p.evaluate(() => {
+  const { game } = window.__TOLO__;
+  const pl = game.players.find((x) => x.cfg.full === 'Andres Bravolas');
+  const rosterText = document.getElementById('lineupsPreview')?.textContent || '';
+  return {
+    present: !!pl,
+    team: pl?.teamId,
+    bodyType: pl?.cfg.bodyType,
+    size: pl?.cfg.size,
+    skin: pl?.cfg.skin,
+    build: pl?.cfg.build,
+    active: game.players.filter((x) => x.teamId === 0).map((x) => x.cfg.full),
+    rosterHas: rosterText.includes('Andres Bravolas'),
+    benchTag: rosterText.includes('SUPLENTE'),
+    edgarOnField: game.players.some((x) => x.cfg.full === 'Edgar Gajo'),
+  };
+});
+check('nuevo jugador Andres Bravolas en Rojos Abericanos (gordo y moreno)', bravolas.present && bravolas.team === 0 && bravolas.bodyType === 'fat' && bravolas.size === 'big' && bravolas.skin === 0x7a4a33 && bravolas.build >= 1.1 && bravolas.active.includes('Andres Bravolas') && !bravolas.edgarOnField && bravolas.rosterHas && bravolas.benchTag, JSON.stringify(bravolas));
 const teamsUi = await p.evaluate(() => ({
   cards: document.querySelectorAll('#teamsGrid0 .team-card').length,
   options: document.querySelectorAll('#netTeamA option').length,
@@ -273,6 +291,51 @@ const carryVoice = await p.evaluate(() => {
   return { wingLine, goalLine, count: said.length };
 });
 check('frases al llevar el balón por la orilla y llegar al arco', carryVoice.wingLine.toLowerCase().includes('por la orilla, por la orilla, que se recupere portilla') && carryVoice.goalLine.toLowerCase().includes('por el medio, por el medio que portilla ya no tiene remedio'), JSON.stringify(carryVoice));
+const gordoVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const origPick = v._pick, origSay = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  const out = {};
+  for (const needle of ['rotico del culo', 'Maten a ese hijueputa']) {
+    v._pick = (arr) => arr.find((x) => x.includes(needle)) || '';
+    v.lastFatPossession = -99;
+    out[needle] = v.fatPossession(600) ? said[said.length - 1] : '';
+  }
+  v._pick = origPick; v.say = origSay;
+  return out;
+});
+check('frases cuando un gordito agarra la pelota', gordoVoice['rotico del culo'].includes('No le encuentran el rotico del culo al gordo') && gordoVoice['Maten a ese hijueputa'].includes('Maten a ese hijueputa'), JSON.stringify(gordoVoice));
+const gordoInGame = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const v = game.audio.voice;
+  const origSay = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  v.reset();
+  const fat = game.players.find((p) => p.cfg.bodyType === 'fat' && !p.isGK);
+  for (const p of game.players) {
+    p.dead = false; p.stunTimer = 0; p.ballLock = 0;
+    if (p !== fat) p.place(-14, p.pos.z >= 0 ? 10 : -10, Math.PI / 2);
+  }
+  game.state = 'play';
+  game.ball.looseTimer = 0; game.ball.vel.set(0, 0, 0);
+  fat.place(0, 0, Math.PI / 2);
+  game.ball.pos.set(0, 0.225, 0);
+  game.voiceOwner = null; game.announcedOwner = null; game.fatAnnouncedOwner = null; game.voiceOwnerTimer = 0;
+  v.lastFatPossession = -99;
+  for (let i = 0; i < 12; i++) game.updatePossession(0.05);
+  const line = said[said.length - 1] || '';
+  v.say = origSay;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return { fat: fat.cfg.full, line, ok: /rotico del culo al gordo|Maten a ese hijueputa/.test(line) };
+});
+check('gordito con la pelota dispara la frase en el juego', gordoInGame.ok && gordoInGame.fat === 'Andres Bravolas', JSON.stringify(gordoInGame));
 const moodVoice = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const orig = v.say;

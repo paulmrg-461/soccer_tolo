@@ -850,7 +850,7 @@ export class UI {
             <span class="lp-num">${p.number || ''}</span>
             <span>${p.full}</span>
             ${p.size === 'big' ? '<span class="lp-size big">GRANDE</span>' : p.size === 'small' ? '<span class="lp-size small">HÁBIL</span>' : ''}
-            ${p.gk ? '<span class="lp-gk">ARQ</span>' : ''}
+            ${p.gk ? '<span class="lp-gk">ARQ</span>' : p.bench ? '<span class="lp-bench">SUPLENTE</span>' : ''}
           </div>`).join('')}</div>
       </div>`;
     }).join('');
