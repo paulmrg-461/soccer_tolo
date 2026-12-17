@@ -462,8 +462,9 @@ ANDROID / TABLET
   a 30 FPS y la calidad automática detecta tirones para bajar resolución,
   sombras y bloom. El estado de calidad se muestra en Ajustes.
 - Extra: en móvil se recortan edificios/ventanas y props decorativos (solo
-  torres de luz), el menú corre a 20 FPS con animación liviana y la física a
-  90 Hz; en escritorio los menús actualizan sombras a 10 Hz y los shaders se
-  precompilan al arrancar.
+  torres de luz), se ocultan los jugadores 3D detrás del menú, el menú corre
+  a 15 FPS (pausa 10 FPS) con animación liviana y la física a 60 Hz; en
+  escritorio los menús actualizan sombras a 10 Hz y se precompilan todos los
+  shaders (incluidos los objetos) al arrancar.
 - Con un mando Xbox por Bluetooth podés sumar P2-P4.
 - Para Android hay APK directo en apk/TOLO-CALLEJERO.apk; la version web corre en el navegador.

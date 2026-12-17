@@ -18,6 +18,8 @@ import { loadRiggedAssets } from './rigged.js';
 import { loadCreatureAssets } from './creatures.js';
 import { NetManager } from './net.js';
 import { ReplayRecorder } from './replay.js';
+import { ITEM_POOL } from './const.js';
+import { makeItemModel, disposeItemModel } from './models.js';
 
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
@@ -136,8 +138,20 @@ const ui = new UI(game);
 game.ui = ui;
 audio.voice.onSay = (text) => ui.showSubtitle(text);
 game.init();
-// Precompilar materiales al arrancar evita el tirón del primer partido en Windows.
+// Precompilar materiales (incluidos todos los objetos) al arrancar evita
+// el tirón cuando aparece un objeto nuevo en medio del partido en Windows.
+const warmItems = new THREE.Group();
+for (const type of ITEM_POOL) {
+  try {
+    const m = makeItemModel(type, 0.1);
+    m.position.set(0, -5, 0);
+    warmItems.add(m);
+  } catch (e) { /* noop */ }
+}
+scene.add(warmItems);
 try { renderer.compile(scene, rig.camera); } catch (e) { /* noop */ }
+scene.remove(warmItems);
+disposeItemModel(warmItems);
 const net = new NetManager(game);
 game.net = net;
 net.onStatus = (st) => ui.setNetStatus(st);
@@ -275,8 +289,11 @@ function loop() {
   // En menús/pausa alcanza con 30 FPS; en táctil el límite por defecto es 30 FPS
   // para evitar que el teléfono se caliente y se descargue la batería.
   let fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
-  if (SLOW_STATES.has(game.state)) {
-    const idleCap = lowQuality ? 20 : 30;
+  if (game.state === 'paused') {
+    const pauseCap = lowQuality ? 10 : 15;
+    fpsLimit = fpsLimit > 0 ? Math.min(fpsLimit, pauseCap) : pauseCap;
+  } else if (SLOW_STATES.has(game.state)) {
+    const idleCap = lowQuality ? 15 : 30;
     fpsLimit = fpsLimit > 0 ? Math.min(fpsLimit, idleCap) : idleCap;
   } else if (lowQuality && fpsLimit === 0) fpsLimit = 30;
   if (fpsLimit > 0) {
@@ -290,6 +307,14 @@ function loop() {
   const renderGap = lastRenderAt ? renderNow - lastRenderAt : 16.7;
   lastRenderAt = renderNow;
 
+  // En móvil el menú tapa la cancha con blur: ocultamos a los jugadores 3D
+  // para ahorrar draw calls mientras elegís equipos/ajustes.
+  if (touchDevice && lowQuality) {
+    const hidePlayers = game.state === 'menu';
+    for (const p of game.players) {
+      if (p.group.visible !== !hidePlayers) p.group.visible = !hidePlayers;
+    }
+  }
   input.update();
   game.processInput();
   game.update(dt);

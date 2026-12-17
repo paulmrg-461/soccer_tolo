@@ -201,7 +201,7 @@ export class Game {
     this.goalScorer = null;
     this.pendingEnd = false;
     this.accumulator = 0;
-    this._simStep = input?.touchDevice ? 1 / 90 : 1 / 120;
+    this._simStep = input?.touchDevice ? 1 / 60 : 1 / 120;
     this.lastGoalBanner = '';
     this.lastBannerAt = -10;
     this.lastReplay = null;
