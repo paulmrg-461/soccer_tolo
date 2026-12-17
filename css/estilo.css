@@ -193,6 +193,7 @@ body.touch #radar {
   pointer-events: none;
 }
 #momentumTag.hidden { display: none; }
+#momentumTag.counter { border-radius: 6px; box-shadow: 0 0 16px -4px var(--momentum-color, #ffd23f), 0 4px 12px rgba(0, 0, 0, 0.35); }
 body.touch #momentumTag { top: 74px; font-size: 8px; padding: 2px 9px; }
 
 #banner {

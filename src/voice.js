@@ -115,6 +115,14 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const COUNTER_LINES = [
+  '¡Contragolpe!',
+  '¡Salida rápida, contragolpe!',
+  '¡Ojo al contragolpe!',
+  '¡Se viene el contragolpe callejero!',
+  '¡Corran todos, que hay contragolpe!',
+];
+
 const PARED_LINES = [
   '¡Pared callejera!',
   '¡Toque y devolución, pared callejera!',
@@ -286,6 +294,7 @@ export class Commentator {
     this.lastMood = -99;
     this.lastMomentum = -99;
     this.lastPared = -99;
+    this.lastCounter = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -512,6 +521,7 @@ export class Commentator {
     this.lastMood = -99;
     this.lastMomentum = -99;
     this.lastPared = -99;
+    this.lastCounter = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -769,6 +779,13 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  counter(now) {
+    if (now - this.lastCounter < 4) return false;
+    const ok = this.say(this._pick(COUNTER_LINES), { priority: 2, rate: 1.14, pitch: 0.9 });
+    if (ok) this.lastCounter = now;
     return ok;
   }
 

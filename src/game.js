@@ -198,6 +198,9 @@ export class Game {
     this.momentumTimer = 0;
     this.momentumChain = 0;
     this.lastParedAt = -10;
+    this.counterTeam = -1;
+    this.counterTimer = 0;
+    this.lastCounterAt = -10;
     this.crowdGiftTimer = rand(18, 28);
     this.cameraMode = 0;
     this.scoreboardTimer = 0;
@@ -1480,6 +1483,9 @@ export class Game {
     this.momentumTimer = 0;
     this.momentumChain = 0;
     this.lastParedAt = -10;
+    this.counterTeam = -1;
+    this.counterTimer = 0;
+    this.lastCounterAt = -10;
     this.crowdGiftTimer = rand(18, 28);
     this.score = [0, 0];
     this.matchTime = (practice || penaltyMode) ? 0 : this.matchDuration;
@@ -1619,6 +1625,20 @@ export class Game {
   momentumShotMult(teamId) {
     if (this.momentumTeam !== teamId || this.momentumTimer <= 0) return 1;
     return 1.08 + Math.min(2, Math.max(0, this.momentumChain - 1)) * 0.03;
+  }
+
+  counterSpeedMult(teamId) {
+    if (this.counterTeam !== teamId || this.counterTimer <= 0) return 1;
+    return 1.10;
+  }
+
+  setCounter(teamId) {
+    if (this.gameMode === 'practice' || this.state === 'penalties') return;
+    if (this.counterTeam === teamId && this.counterTimer > 4) return;
+    this.counterTeam = teamId;
+    this.counterTimer = 6;
+    this.lastCounterAt = this.time;
+    this.audio?.commentCounter?.(this.time);
   }
 
   setMomentum(teamId) {
@@ -2057,6 +2077,9 @@ export class Game {
     this.momentumTimer = 0;
     this.momentumChain = 0;
     this.lastParedAt = -10;
+    this.counterTeam = -1;
+    this.counterTimer = 0;
+    this.lastCounterAt = -10;
     this.ui?.updateTutorial?.(null);
     this.penalty = null;
     this.penaltyResult = null;
@@ -2446,6 +2469,10 @@ export class Game {
         this.momentumTeam = -1;
         this.momentumChain = 0;
       }
+    }
+    if (this.state === 'play' && this.counterTimer > 0) {
+      this.counterTimer = Math.max(0, this.counterTimer - dt);
+      if (this.counterTimer <= 0) this.counterTeam = -1;
     }
     // Menú en móvil: animación liviana sin simulación física a 90/120 Hz.
     if (this.state === 'menu' && this.input.touchDevice) {
@@ -2946,6 +2973,10 @@ export class Game {
     const def = itemType === 'tackle'
       ? { stun: 1.15, knock: 7.5, sound: 'hit', damage: 16 }
       : ITEMS[itemType];
+    if (itemType === 'tackle' && source && source.teamId !== target.teamId &&
+        (this.ball.lastTouch === target || dist2(this.ball.pos, target.pos) < 2.2)) {
+      this.setCounter(source.teamId);
+    }
     const hadHelmet = target.helmet > 0;
     const powerMult = itemType === 'tackle' ? Math.min(1.7, charge) : 1;
     const attackerPower = source ? (source.damageMult || 1) : 1;
@@ -3114,6 +3145,7 @@ export class Game {
           this.audio.commentSave(p.cfg.full, this.time);
           this.camera.addTrauma(0.22);
           this.excitement = Math.min(1, this.excitement + 0.15);
+          this.setCounter(p.teamId);
         }
         const nx = (ball.pos.x - p.pos.x) / (d || 1);
         const nz = (ball.pos.z - p.pos.z) / (d || 1);
@@ -4296,6 +4328,8 @@ export class Game {
     this.momentumTeam = -1;
     this.momentumTimer = 0;
     this.momentumChain = 0;
+    this.counterTeam = -1;
+    this.counterTimer = 0;
     this.input.clearTouch();
     this.clearNurses();
     this.audio?.whistle?.(true);

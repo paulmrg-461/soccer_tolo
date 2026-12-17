@@ -1018,6 +1018,39 @@ const nurseHit = await p.evaluate(() => {
   return out;
 });
 check('se puede golpear a la enfermera para que no cure', nurseHit.spawned && nurseHit.scared && nurseHit.reviveIn >= 20 && nurseHit.stillDead && nurseHit.nurseGone && nurseHit.banner.includes('ENFERMERA ASUSTADA'), JSON.stringify(nurseHit));
+const counterTest = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const gk = game.players.find((p) => p.isGK && p.teamId === 1);
+  for (const p of game.players) { p.dead = false; p.stunTimer = 0; if (p !== gk) p.place(-12, 9, 0); }
+  gk.place(0, 0, 0);
+  gk.lastSaveAt = -10;
+  game.ball.pos.set(0.5, 0.225, 0); game.ball.vel.set(-12 * gk.team.attack, 0, 0);
+  game.ball.lastTouch = null; game.ball.lastKick = null; game.state = 'play';
+  const savesBefore = gk.stats.saves || 0;
+  game.resolveBallInteractions(0.016);
+  ui.frame(game);
+  const out = {
+    save: (gk.stats.saves || 0) === savesBefore + 1,
+    team: game.counterTeam,
+    expected: gk.teamId,
+    timer: +game.counterTimer.toFixed(1),
+    mult: game.counterSpeedMult(gk.teamId),
+    other: game.counterSpeedMult(1 - gk.teamId),
+    tag: document.getElementById('momentumTag').textContent,
+    visible: !document.getElementById('momentumTag').classList.contains('hidden'),
+  };
+  game.counterTimer = 0.01; game.state = 'play'; T.step(0.1);
+  out.expired = game.counterTeam === -1 && game.counterSpeedMult(gk.teamId) === 1;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return out;
+});
+check('contragolpe tras atajada del arquero', counterTest.save && counterTest.team === counterTest.expected && counterTest.timer > 4 && counterTest.mult > 1.08 && counterTest.other === 1 && counterTest.visible && counterTest.tag.includes('CONTRAGOLPE') && counterTest.expired, JSON.stringify(counterTest));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

@@ -2333,20 +2333,32 @@ export class UI {
   refreshMomentum() {
     if (!this.momentumTag) return;
     const g = this.game;
-    const active = g.momentumTeam >= 0 && g.momentumTimer > 0 && ['play', 'countdown', 'goal'].includes(g.state);
-    if (!active) {
+    const live = ['play', 'countdown', 'goal'].includes(g.state);
+    const momActive = g.momentumTeam >= 0 && g.momentumTimer > 0 && live;
+    const counterActive = g.counterTeam >= 0 && g.counterTimer > 0 && live;
+    if (!momActive && !counterActive) {
       if (!this.momentumTag.classList.contains('hidden')) {
         this.momentumTag.classList.add('hidden');
         this._lastMomentumKey = '';
       }
       return;
     }
-    const team = TEAMS[g.momentumTeam];
-    const sec = Math.max(1, Math.ceil(g.momentumTimer));
-    const key = `${g.momentumTeam}|${g.momentumChain}|${sec}`;
+    let key, text, team;
+    if (momActive) {
+      team = TEAMS[g.momentumTeam];
+      const sec = Math.max(1, Math.ceil(g.momentumTimer));
+      key = `m|${g.momentumTeam}|${g.momentumChain}|${sec}`;
+      text = `${team.short} EN RACHA${g.momentumChain > 1 ? ` x${g.momentumChain}` : ''} · ${sec}s`;
+    } else {
+      team = TEAMS[g.counterTeam];
+      const sec = Math.max(1, Math.ceil(g.counterTimer));
+      key = `c|${g.counterTeam}|${sec}`;
+      text = `${team.short} CONTRAGOLPE · ${sec}s`;
+    }
     if (key === this._lastMomentumKey) return;
     this._lastMomentumKey = key;
-    this.momentumTag.textContent = `${team.short} EN RACHA${g.momentumChain > 1 ? ` x${g.momentumChain}` : ''} · ${sec}s`;
+    this.momentumTag.textContent = text;
+    this.momentumTag.classList.toggle('counter', !momActive);
     this.momentumTag.style.setProperty('--momentum-color', team.css);
     this.momentumTag.classList.remove('hidden');
   }

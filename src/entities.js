@@ -662,6 +662,7 @@ export class Player {
     if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
     if (this.humanSlot < 0) maxSpeed *= game.aiSpeed || 1;
     maxSpeed *= game.momentumSpeedMult?.(this.teamId) || 1;
+    maxSpeed *= game.counterSpeedMult?.(this.teamId) || 1;
     if (this.paredTimer > 0) maxSpeed *= 1.12;
 
     // tackle lunge / amague
