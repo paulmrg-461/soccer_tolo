@@ -197,6 +197,7 @@ export class Game {
     this.momentumTeam = -1;
     this.momentumTimer = 0;
     this.momentumChain = 0;
+    this.lastParedAt = -10;
     this.crowdGiftTimer = rand(18, 28);
     this.cameraMode = 0;
     this.scoreboardTimer = 0;
@@ -1478,6 +1479,7 @@ export class Game {
     this.momentumTeam = -1;
     this.momentumTimer = 0;
     this.momentumChain = 0;
+    this.lastParedAt = -10;
     this.crowdGiftTimer = rand(18, 28);
     this.score = [0, 0];
     this.matchTime = (practice || penaltyMode) ? 0 : this.matchDuration;
@@ -2054,6 +2056,7 @@ export class Game {
     this.momentumTeam = -1;
     this.momentumTimer = 0;
     this.momentumChain = 0;
+    this.lastParedAt = -10;
     this.ui?.updateTutorial?.(null);
     this.penalty = null;
     this.penaltyResult = null;
@@ -3413,6 +3416,14 @@ export class Game {
 
   findPassTarget(player, intent = null, minD = 2.2, maxD = 24, long = false) {
     const aim = this._aimDir(player, intent);
+    // Si venías de una pared, sin apuntar el pase vuelve al compañero que te la pasó.
+    if (!aim && player.oneTwo && player.oneTwo.timer > 0 && player.oneTwo.with) {
+      const mate = player.oneTwo.with;
+      if (mate !== player && mate.teamId === player.teamId && !mate.isGK && !mate.dead) {
+        const d = dist2(player.pos, mate.pos);
+        if (d >= minD && d <= maxD) return mate;
+      }
+    }
     let best = null, bs = -999;
     for (const mate of this.players) {
       if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
@@ -3444,6 +3455,7 @@ export class Game {
   passBall(player, intent = null) {
     const best = this.findPassTarget(player, intent);
     const aim = this._aimDir(player, intent);
+    const paredWith = (best && player.oneTwo && player.oneTwo.timer > 0 && best === player.oneTwo.with) ? best : null;
     let dir;
     if (best) {
       const bd = Math.hypot(best.pos.x - player.pos.x, best.pos.z - player.pos.z);
@@ -3461,6 +3473,16 @@ export class Game {
     const dist = Math.min(22, l);
     const power = clamp(8 + dist * 0.62, 9, 19);
     this.kickBall(player, { x: dir.x / l, z: dir.z / l }, power, 0.7, { kind: 'pass' });
+    player.oneTwo = null;
+    if (paredWith && (player.humanSlot >= 0 || paredWith.humanSlot >= 0) && this.time - this.lastParedAt > 2.2) {
+      this.lastParedAt = this.time;
+      player.paredTimer = 1.2;
+      paredWith.paredTimer = 2.4;
+      this.excitement = Math.min(1, this.excitement + 0.18);
+      this.audio.crowdSwell?.(0.2);
+      this.audio.commentPared?.(this.time);
+      this.say('¡PARED CALLEJERA!', `${player.cfg.name} y ${paredWith.cfg.name} se entienden de memoria`, 'info');
+    }
     if (best && best !== player && !best.isGK) {
       best.oneTwo = { with: player, timer: 2.2 };
     }
@@ -3472,6 +3494,7 @@ export class Game {
   }
 
   longPass(player, intent = null) {
+    player.oneTwo = null;
     const best = this.findPassTarget(player, intent, 4, 30, true);
     const aim = this._aimDir(player, intent);
     let dir;
@@ -3496,6 +3519,7 @@ export class Game {
   }
 
   crossBall(player) {
+    player.oneTwo = null;
     let mate = null, bs = -999;
     for (const m of this.players) {
       if (m === player || m.teamId !== player.teamId || m.isGK || m.dead) continue;

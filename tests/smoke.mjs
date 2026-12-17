@@ -423,6 +423,41 @@ const dynamics = await p.evaluate(() => {
   return out;
 });
 check('equipo en racha tras gol y regalos de la tribuna', dynamics.team === 0 || dynamics.team === 1 ? dynamics.timer > 0 && dynamics.chain === 1 && dynamics.speedMult > 1.05 && dynamics.shotMult > 1.07 && dynamics.otherMult === 1 && dynamics.tagVisible && dynamics.tagText.includes('RACHA') && dynamics.chain2 === 2 && dynamics.timer2 > dynamics.timer && dynamics.tag2.includes('x2') && dynamics.speed2 > dynamics.speedMult && dynamics.expired && dynamics.gift : false, JSON.stringify(dynamics));
+const paredTest = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const human = game.humanEntries[0].player;
+  const team = human.teamId;
+  const mates = game.teams[team].filter((p) => p !== human && !p.isGK && !p.dead);
+  const mate = mates[0];
+  human.place(0, 0, Math.PI / 2);
+  mate.place(4, 0, 0);
+  for (const other of mates.slice(1)) other.place(-12, other.index % 2 ? 6 : -6, Math.PI / 2);
+  game.ball.pos.set(0, 0.225, 0); game.ball.vel.set(0, 0, 0);
+  game.ball.lastTouch = human; game.lastParedAt = -10;
+  human.oneTwo = null; mate.oneTwo = null;
+  game.passBall(human, { mx: 1, mz: 0 });
+  const first = { oneTwo: mate.oneTwo?.with === human, timer: mate.oneTwo?.timer || 0 };
+  game.ball.pos.set(4, 0.225, 0); game.ball.vel.set(0, 0, 0);
+  game.ball.lastTouch = mate;
+  game.passBall(mate, null);
+  const tip = ui._tipFor(human, game).text;
+  const out = {
+    first,
+    humanTimer: +human.paredTimer.toFixed(2),
+    mateTimer: +mate.paredTimer.toFixed(2),
+    lastPared: +game.lastParedAt.toFixed(2),
+    returnedToHuman: game.lastPass?.player === mate,
+    tip,
+  };
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return out;
+});
+check('pared callejera: devolución automática, impulso y aviso', paredTest.first.oneTwo && paredTest.first.timer > 1.5 && paredTest.humanTimer > 1.5 && paredTest.mateTimer > 0.5 && paredTest.returnedToHuman && paredTest.tip.includes('PARED'), JSON.stringify(paredTest));
 
 // 4) Perro: escapa con pelota, muere con sartén y suena chillido
 const dog = await p.evaluate(() => {

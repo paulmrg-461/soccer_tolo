@@ -111,6 +111,7 @@ export class Player {
     this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
+    this.paredTimer = 0;
     this.tackleDirX = 0;
     this.tackleDirZ = 0;
     this.dashTimer = 0;
@@ -227,6 +228,7 @@ export class Player {
     this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
+    this.paredTimer = 0;
     if (this.rig) this.rig.reset();
     this.lowHealthSaid = false;
     this.cover = false;
@@ -259,6 +261,7 @@ export class Player {
     this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
+    this.paredTimer = 0;
     this.charging = false;
     this.charge = 0;
     this.crossMode = null;
@@ -308,6 +311,7 @@ export class Player {
     this.saveDir = 0;
     this.headerCd = 0;
     this.oneTwo = null;
+    this.paredTimer = 0;
     this.tackleDirX = 0;
     this.tackleDirZ = 0;
     this.dashTimer = 0;
@@ -467,6 +471,7 @@ export class Player {
 
   update(dt, game, intent) {
     this.itemCooldown = Math.max(0, this.itemCooldown - dt);
+    this.paredTimer = Math.max(0, this.paredTimer - dt);
     this.equipTimer = Math.max(0, this.equipTimer - dt);
     this.kickAnim = Math.max(0, this.kickAnim - dt);
     this.itemAnim = Math.max(0, this.itemAnim - dt);
@@ -657,6 +662,7 @@ export class Player {
     if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
     if (this.humanSlot < 0) maxSpeed *= game.aiSpeed || 1;
     maxSpeed *= game.momentumSpeedMult?.(this.teamId) || 1;
+    if (this.paredTimer > 0) maxSpeed *= 1.12;
 
     // tackle lunge / amague
     if (this.dashTimer > 0) {
@@ -840,6 +846,7 @@ export class Player {
     this.charging = false;
     const power = this.charge;
     this.charge = 0;
+    this.oneTwo = null;
     if (this.stunTimer > 0) return;
     if (!game.ballNear(this, 1.95)) return;
     if (game.ball.pos.y > 1.8) return;
@@ -908,6 +915,7 @@ export class Player {
     if (this.stunTimer > 0 || this.dead) return;
     this.charging = false;
     this.charge = 0;
+    this.oneTwo = null;
     this.headerCd = 0.45;
     const goalX = this.team.attack * COURT.halfL;
     const centerZ = clamp(-game.ball.pos.z * 0.6, -COURT.goalW + 0.55, COURT.goalW - 0.55);

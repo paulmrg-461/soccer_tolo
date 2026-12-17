@@ -115,6 +115,14 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const PARED_LINES = [
+  '¡Pared callejera!',
+  '¡Toque y devolución, pared callejera!',
+  '¡De primera, pared y a correr!',
+  '¡Pared de barrio, se entienden de memoria!',
+  '¡Tiki taka en el barrio, pared callejera!',
+];
+
 const MOMENTUM_LINES = [
   '¡{t} está en racha, cuidado con ellos!',
   '¡Se calentó la hinchada de {t}, están imparables!',
@@ -277,6 +285,7 @@ export class Commentator {
     this.lastPossession = -99;
     this.lastMood = -99;
     this.lastMomentum = -99;
+    this.lastPared = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -502,6 +511,7 @@ export class Commentator {
     this.lastPossession = -99;
     this.lastMood = -99;
     this.lastMomentum = -99;
+    this.lastPared = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -759,6 +769,13 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  pared(now) {
+    if (now - this.lastPared < 2.5) return false;
+    const ok = this.say(this._pick(PARED_LINES), { priority: 2, rate: 1.12, pitch: 0.9 });
+    if (ok) this.lastPared = now;
     return ok;
   }
 

@@ -147,6 +147,9 @@ JUGADORES
   selectores o paletas rapidas, y escudo en grilla visual (auto, pelota,
   estrella, rayo, calavera, fuego, corona o corazon) para Equipo A y B.
   Muestra si hay cambios sin aplicar y se guarda en el dispositivo.
+- Pared callejera: al recibir un pase, el anillo marca al que te la paso;
+  A sin direccion devuelve la pared (con companero IA es automatica) y el
+  receptor corre con un impulso. El comentarista grita "Pared callejera".
 - Equipo en racha: tras un gol el equipo queda EN RACHA unos segundos
   (mas velocidad y potencia de tiro, hasta x3 si vuelve a marcar) y se
   muestra una etiqueta con su color; el comentarista lo avisa.

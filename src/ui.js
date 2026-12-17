@@ -2119,11 +2119,18 @@ export class UI {
       if (p.isGK) {
         return { text: this.touchDevice ? 'A PASAR · Y LARGO' : 'A PASAR · Y LARGO · X DESPEJAR', warn: false };
       }
+      if (p.oneTwo && p.oneTwo.timer > 0) {
+        return {
+          text: this.touchDevice ? 'PARED · A DEVOLVER · X TIRAR' : 'PARED · A DEVOLVER · X TIRAR · B CENTRO',
+          warn: false,
+        };
+      }
       return {
         text: this.touchDevice ? 'X TIRAR · A PASAR · B CENTRO' : 'X TIRAR · A PASAR · Y LARGO · B CENTRO',
         warn: false,
       };
     }
+    if (p.paredTimer > 0.05) return { text: '¡PARED! CORRÉ AL ATAQUE', warn: false };
     const swTarget = game.findSwitchTarget?.(p.humanSlot);
     const swTxt = swTarget ? `LT → ${swTarget.cfg.name}` : 'LT CAMBIA';
     if (game.possessionTeam === p.teamId) return { text: this.touchDevice ? `APOYÁ · ${swTxt}` : `APOYÁ · RT SPRINT · ${swTxt}`, warn: false };

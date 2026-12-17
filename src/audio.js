@@ -526,6 +526,10 @@ export class GameAudio {
     return this.voice ? this.voice.momentum(team, now) : false;
   }
 
+  commentPared(now) {
+    return this.voice ? this.voice.pared(now) : false;
+  }
+
   commentStart() {
     if (this.voice) {
       this.voice.say('¡A jugar!', { priority: 2, rate: 1.16, pitch: 0.86 });
