@@ -2885,6 +2885,15 @@ export class Game {
       if (this.possessionHold > 0.18) {
         this.attackDir = TEAMS[owner.teamId].attack;
       }
+      if (this.state === 'play' && this.voiceOwnerTimer >= 0.45) {
+        const attack = TEAMS[owner.teamId].attack;
+        const fx = owner.pos.x * attack;
+        const az = Math.abs(owner.pos.z);
+        const nearGoal = fx > COURT.halfL - 6.5 && az < COURT.goalW + 2.2;
+        const onWing = az > COURT.halfW - 3.3 && fx > -COURT.halfL + 3 && fx < COURT.halfL - 2;
+        if (nearGoal) this.audio.commentCarryGoal?.(this.time);
+        else if (onWing) this.audio.commentCarryWing?.(this.time);
+      }
     } else {
       this.possessionTeam = null;
       this.possessionHold = 0;

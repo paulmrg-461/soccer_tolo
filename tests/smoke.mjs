@@ -235,6 +235,44 @@ const cascoVoice = await p.evaluate(() => {
   return { ok, line: said[0] || '' };
 });
 check('frases al agarrar el Casco', cascoVoice.ok && cascoVoice.line.toLowerCase() === 'saca las panochas, saca las panochas', cascoVoice.line);
+const carryVoice = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  const v = game.audio.voice;
+  const origSay = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  v.reset();
+  const owner = game.humanEntries[0].player;
+  for (const p of game.players) {
+    p.dead = false; p.stunTimer = 0; p.ballLock = 0;
+    if (p !== owner) p.place(-14, p.pos.z >= 0 ? 10 : -10, Math.PI / 2);
+  }
+  game.state = 'play';
+  game.ball.looseTimer = 0; game.ball.vel.set(0, 0, 0);
+  const attack = owner.team.attack;
+  // por la orilla: pegado a la banda, en campo rival
+  owner.place(2 * attack, 9.7, Math.PI / 2);
+  game.ball.pos.set(2 * attack, 0.225, 9.7);
+  game.voiceOwner = null; game.announcedOwner = null; game.voiceOwnerTimer = 0;
+  for (let i = 0; i < 12; i++) game.updatePossession(0.05);
+  const wingLine = said[said.length - 1] || '';
+  // llegando al arco por el medio
+  owner.place((17 - 4) * attack, 0.5, Math.PI / 2);
+  game.ball.pos.set((17 - 4) * attack, 0.225, 0.5);
+  game.voiceOwner = null; game.announcedOwner = null; game.voiceOwnerTimer = 0;
+  game.time += 10;
+  for (let i = 0; i < 12; i++) game.updatePossession(0.05);
+  const goalLine = said[said.length - 1] || '';
+  v.say = origSay;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return { wingLine, goalLine, count: said.length };
+});
+check('frases al llevar el balón por la orilla y llegar al arco', carryVoice.wingLine.toLowerCase().includes('por la orilla, por la orilla, que se recupere portilla') && carryVoice.goalLine.toLowerCase().includes('por el medio, por el medio que portilla ya no tiene remedio'), JSON.stringify(carryVoice));
 const moodVoice = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const orig = v.say;

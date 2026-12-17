@@ -119,6 +119,14 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const WING_CARRY_LINES = [
+  'Por la orilla, por la orilla, que se recupere Portilla',
+];
+
+const GOAL_CARRY_LINES = [
+  'Por el medio, por el medio que Portilla ya no tiene remedio',
+];
+
 const COUNTER_LINES = [
   '¡Contragolpe!',
   '¡Salida rápida, contragolpe!',
@@ -299,6 +307,9 @@ export class Commentator {
     this.lastMomentum = -99;
     this.lastPared = -99;
     this.lastCounter = -99;
+    this.lastCarryWing = -99;
+    this.lastCarryGoal = -99;
+    this.lastCarryAny = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -526,6 +537,9 @@ export class Commentator {
     this.lastMomentum = -99;
     this.lastPared = -99;
     this.lastCounter = -99;
+    this.lastCarryWing = -99;
+    this.lastCarryGoal = -99;
+    this.lastCarryAny = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -785,6 +799,20 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  carryWing(now) {
+    if (now - this.lastCarryWing < 12 || now - this.lastCarryAny < 6) return false;
+    const ok = this.say(this._pick(WING_CARRY_LINES), { priority: 2, rate: 1.16, pitch: 0.86 });
+    if (ok) { this.lastCarryWing = now; this.lastCarryAny = now; }
+    return ok;
+  }
+
+  carryGoal(now) {
+    if (now - this.lastCarryGoal < 10 || now - this.lastCarryAny < 6) return false;
+    const ok = this.say(this._pick(GOAL_CARRY_LINES), { priority: 2, rate: 1.14, pitch: 0.88 });
+    if (ok) { this.lastCarryGoal = now; this.lastCarryAny = now; }
     return ok;
   }
 

@@ -147,6 +147,9 @@ JUGADORES
   selectores o paletas rapidas, y escudo en grilla visual (auto, pelota,
   estrella, rayo, calavera, fuego, corona o corazon) para Equipo A y B.
   Muestra si hay cambios sin aplicar y se guarda en el dispositivo.
+- Frases al llevar el balon: por la banda el comentarista grita "Por la
+  orilla, por la orilla, que se recupere Portilla"; llegando al arco por
+  el medio, "Por el medio, por el medio que Portilla ya no tiene remedio".
 - Contragolpe: si el arquero ataja o robas con plancha, tu equipo corre
   6 segundos con +10% de velocidad y el HUD/ comentarista lo avisan.
 - Pared callejera: al recibir un pase, el anillo marca al que te la paso;
