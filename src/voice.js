@@ -39,6 +39,10 @@ const BOCINA_PICKUP_LINES = [
   '¡{p} es más blando que arepa mojada!',
 ];
 
+const CASCO_PICKUP_LINES = [
+  'Saca las panochas, saca las panochas',
+];
+
 const PEPINO_PICKUP_LINES = [
   '¡Cuidado con ese pepino porque peligra el ortencio!',
   '¡Cuidado con ese pepino porque peligra el ortega!',
@@ -690,17 +694,19 @@ export class Commentator {
     const palo = type === 'palo';
     const pavo = type === 'pavo';
     const bocina = type === 'bocina';
-    if (!special && !palo && !pavo && !bocina && now - this.lastPickup < 2.5) return false;
-    const lines = bocina ? BOCINA_PICKUP_LINES
-      : pavo ? PAVO_PICKUP_LINES
-        : (palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES));
+    const casco = type === 'casco';
+    if (!special && !palo && !pavo && !bocina && !casco && now - this.lastPickup < 2.5) return false;
+    const lines = casco ? CASCO_PICKUP_LINES
+      : bocina ? BOCINA_PICKUP_LINES
+        : pavo ? PAVO_PICKUP_LINES
+          : (palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES));
     const line = this._pick(lines)
       .replace('{p}', name)
       .replace('{i}', item);
     const ok = this.say(line, {
-      priority: (special || palo || pavo || bocina) ? 2 : 1,
+      priority: (special || palo || pavo || bocina || casco) ? 2 : 1,
       rate: 1.12,
-      pitch: special ? 0.78 : pavo ? 0.86 : palo ? 0.82 : bocina ? 0.8 : 0.86,
+      pitch: special ? 0.78 : pavo ? 0.86 : palo ? 0.82 : bocina ? 0.8 : casco ? 0.84 : 0.86,
     });
     if (ok) this.lastPickup = now;
     return ok;

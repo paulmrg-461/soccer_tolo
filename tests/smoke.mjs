@@ -224,6 +224,17 @@ const bocinaVoice = await p.evaluate(() => {
   return out;
 });
 check('frases especiales al agarrar la Bocina', bocinaVoice['agua por el patio'].includes('A Vitor Tolo se le entra el agua por el patio') && bocinaVoice['empujen los frijoles'].includes('A Vitor Tolo le gusta que le empujen los frijoles') && bocinaVoice['florecen el Ortega'].includes('A Vitor Tolo le florecen el Ortega'), JSON.stringify(bocinaVoice));
+const cascoVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const orig = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  v.lastPickup = 100;
+  const ok = v.pickup('Vitor Tolo', 'Casco', 101, 'casco');
+  v.say = orig;
+  return { ok, line: said[0] || '' };
+});
+check('frases al agarrar el Casco', cascoVoice.ok && cascoVoice.line.toLowerCase() === 'saca las panochas, saca las panochas', cascoVoice.line);
 const moodVoice = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const orig = v.say;

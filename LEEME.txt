@@ -349,7 +349,8 @@ OBJETOS (se recogen caminando)
   - Cadena: enreda y frena al rival.
   - Extintor: nube de humo que empuja a todos.
   - Silla: sillazo brutal, se rompe.
-  - Casco: aguanta un golpe y te deja cabecear.
+  - Casco: aguanta un golpe y te deja cabecear. Al agarrarlo el comentarista
+  grita "Saca las panochas, saca las panochas".
   - Palo grueso: alcance largo. Al agarrarlo el comentarista avisa
     "Cuidado con [jugador] les va a meter el palo por el hojuelas",
     "[jugador] les va a incrustar el palo largo por el anuel doble a"
