@@ -2678,7 +2678,8 @@ export class UI {
 
   confetti() {
     const colors = ['#ff4b42', '#4b8cff', '#ffd23f', '#9bff5a', '#38e8ff', '#ff4b8a', '#ffffff'];
-    for (let i = 0; i < 90; i++) {
+    const count = (this.game.input?.touchDevice || this.game.audioSettings?.reducedMotion) ? 34 : 90;
+    for (let i = 0; i < count; i++) {
       const p = document.createElement('div');
       p.className = 'confetti-piece';
       p.style.left = `${rand(0, 100)}%`;

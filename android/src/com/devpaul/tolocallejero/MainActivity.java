@@ -56,6 +56,11 @@ public class MainActivity extends Activity {
         requestNetPermissions();
 
         gameView = new WebView(this);
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                gameView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+            } catch (Exception e) { /* noop */ }
+        }
         gameView.setBackgroundColor(0xFF070A13);
         gameView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         gameView.setHorizontalScrollBarEnabled(false);

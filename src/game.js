@@ -201,6 +201,7 @@ export class Game {
     this.goalScorer = null;
     this.pendingEnd = false;
     this.accumulator = 0;
+    this._simStep = input?.touchDevice ? 1 / 90 : 1 / 120;
     this.lastGoalBanner = '';
     this.lastBannerAt = -10;
     this.lastReplay = null;
@@ -2405,6 +2406,20 @@ export class Game {
       this.updatePenalties(dt);
       return;
     }
+    // Menú en móvil: animación liviana sin simulación física a 90/120 Hz.
+    if (this.state === 'menu' && this.input.touchDevice) {
+      this.weather?.update?.(dt);
+      for (const p of this.players) { p.update(dt, this, NEUTRAL); this.updateHelmet(p); }
+      this.ball.update(dt, this);
+      for (const pk of this.pickups) if (pk.update) pk.update(dt);
+      this.fx.update(dt);
+      this.audio.update(dt, false);
+      this.arena?.update?.(dt, this.excitement, this.rig.camera.position.z);
+      this.updateCamera(dt);
+      if (this.ui?.frame) this.ui.frame(this);
+      this.ui?.update(dt);
+      return;
+    }
     this.weather?.update?.(dt);
     if (this.state === 'play' && this.gameMode !== 'practice') this.updateLightning(dt);
     if (this.state !== 'play') this.hideTargetIndicators();
@@ -2431,7 +2446,7 @@ export class Game {
     }
 
     this.accumulator += dt * scale;
-    const step = 1 / 120;
+    const step = this._simStep;
     let steps = 0;
     while (this.accumulator >= step && steps < 8) {
       this.simulate(step);
@@ -2658,7 +2673,8 @@ export class Game {
     this.updateTripZones(dt);
 
     // cambio de jugador en defensa con LT (Xbox) o tecla de cambio
-    for (const e of this.humanEntries.slice()) {
+    for (let hi = 0; hi < this.humanEntries.length; hi++) {
+      const e = this.humanEntries[hi];
       if (!e.player) continue;
       if (e.player.dead) {
         this.switchPlayer(e.slot, true);

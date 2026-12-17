@@ -128,6 +128,7 @@ export class InputManager {
     this.joinEnabled = true;
     this.rumbleEnabled = true;
     this.remoteInputs = {};
+    this._intents = [{}, {}, {}, {}];
 
     this._onKeyDown = (e) => {
       const code = e.code;
@@ -309,31 +310,41 @@ export class InputManager {
   }
 
   // Acción cruda de un slot (0..3). Devuelve intención neutral si está libre.
+  // Reutiliza un objeto por slot para no generar basura en cada frame.
   get(slot) {
+    const out = this._intents[slot] || (this._intents[slot] = {});
+    out.mx = 0; out.mz = 0; out.moveLen = 0;
+    out.shootHeld = false; out.shootPressed = false;
+    out.shortPressed = false; out.longPressed = false; out.longHeld = false;
+    out.crossPressed = false; out.crossHeld = false;
+    out.itemPressed = false; out.sprint = false;
+    out.switchPressed = false; out.switchHeld = false;
+    out.fartHeld = false; out.fartPressed = false;
+    out.isPad = false; out.isTouch = false; out.isRemote = false; out.pause = false;
+
     // Entrada remota (multijugador en red): el host recibe los botones del invitado
     const rem = this.remoteInputs[slot];
     if (rem) {
       const prev = this._remotePrev && this._remotePrev[slot] || {};
-      const out = {
-        mx: clamp(Number(rem.mx) || 0, -1, 1),
-        mz: clamp(Number(rem.mz) || 0, -1, 1),
-        moveLen: Math.min(1, Math.hypot(Number(rem.mx) || 0, Number(rem.mz) || 0)),
-        shootHeld: !!rem.shootHeld,
-        shootPressed: !!rem.shootHeld && !prev.shootHeld,
-        shortPressed: !!rem.shortPressed,
-        longPressed: !!rem.longPressed,
-        longHeld: !!rem.longHeld,
-        crossPressed: !!rem.crossPressed,
-        crossHeld: !!rem.crossHeld,
-        itemPressed: !!rem.itemPressed,
-        sprint: !!rem.sprint,
-        switchPressed: !!rem.switchPressed,
-        switchHeld: !!rem.switchHeld,
-        fartHeld: !!rem.fartHeld,
-        fartPressed: !!rem.fartPressed && !prev.fartPressed,
-        isPad: false,
-        isRemote: true,
-      };
+      const rx = Number(rem.mx) || 0;
+      const rz = Number(rem.mz) || 0;
+      out.mx = clamp(rx, -1, 1);
+      out.mz = clamp(rz, -1, 1);
+      out.moveLen = Math.min(1, Math.hypot(rx, rz));
+      out.shootHeld = !!rem.shootHeld;
+      out.shootPressed = !!rem.shootHeld && !prev.shootHeld;
+      out.shortPressed = !!rem.shortPressed;
+      out.longPressed = !!rem.longPressed;
+      out.longHeld = !!rem.longHeld;
+      out.crossPressed = !!rem.crossPressed;
+      out.crossHeld = !!rem.crossHeld;
+      out.itemPressed = !!rem.itemPressed;
+      out.sprint = !!rem.sprint;
+      out.switchPressed = !!rem.switchPressed;
+      out.switchHeld = !!rem.switchHeld;
+      out.fartHeld = !!rem.fartHeld;
+      out.fartPressed = !!rem.fartPressed && !prev.fartPressed;
+      out.isRemote = true;
       if (!this._remotePrev) this._remotePrev = {};
       this._remotePrev[slot] = {
         shootHeld: out.shootHeld, shortPressed: out.shortPressed, longPressed: out.longPressed,
@@ -342,15 +353,6 @@ export class InputManager {
       return out;
     }
     const s = this.slots[slot];
-    const out = {
-      mx: 0, mz: 0, moveLen: 0,
-      shootHeld: false, shootPressed: false,
-      shortPressed: false, longPressed: false, longHeld: false,
-      crossPressed: false, crossHeld: false,
-      itemPressed: false, sprint: false, switchPressed: false, switchHeld: false,
-      fartHeld: false, fartPressed: false,
-      isPad: false,
-    };
     if (!s) return out;
 
     if (s.type === 'key') {

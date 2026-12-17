@@ -117,7 +117,7 @@ renderer.toneMappingExposure = 1.28;
 
 const scene = new THREE.Scene();
 const rig = new CameraRig(window.innerWidth / window.innerHeight);
-const sky = makeSky(scene);
+const sky = makeSky(scene, { lowPower: lowQuality });
 const arena = makeArena(scene, renderer, sky, { lowPower: lowQuality });
 const weather = makeWeather(scene, sky, arena, renderer, { lowPower: lowQuality });
 const fx = new FX(scene, { lowPower: lowQuality });
@@ -136,6 +136,8 @@ const ui = new UI(game);
 game.ui = ui;
 audio.voice.onSay = (text) => ui.showSubtitle(text);
 game.init();
+// Precompilar materiales al arrancar evita el tirón del primer partido en Windows.
+try { renderer.compile(scene, rig.camera); } catch (e) { /* noop */ }
 const net = new NetManager(game);
 game.net = net;
 net.onStatus = (st) => ui.setNetStatus(st);
@@ -273,8 +275,10 @@ function loop() {
   // En menús/pausa alcanza con 30 FPS; en táctil el límite por defecto es 30 FPS
   // para evitar que el teléfono se caliente y se descargue la batería.
   let fpsLimit = Number(game.audioSettings.fpsLimit) || 0;
-  if (SLOW_STATES.has(game.state)) fpsLimit = fpsLimit > 0 ? Math.min(fpsLimit, 30) : 30;
-  else if (lowQuality && fpsLimit === 0) fpsLimit = 30;
+  if (SLOW_STATES.has(game.state)) {
+    const idleCap = lowQuality ? 20 : 30;
+    fpsLimit = fpsLimit > 0 ? Math.min(fpsLimit, idleCap) : idleCap;
+  } else if (lowQuality && fpsLimit === 0) fpsLimit = 30;
   if (fpsLimit > 0) {
     const nowMs = performance.now();
     const minInterval = 1000 / fpsLimit;
@@ -294,7 +298,7 @@ function loop() {
   input.endFrame();
   if (renderer.shadowMap.enabled) {
     shadowAcc += dt;
-    const shadowEvery = lowQuality ? 1 / 20 : 1 / 30;
+    const shadowEvery = SLOW_STATES.has(game.state) ? 1 / 10 : (lowQuality ? 1 / 20 : 1 / 30);
     if (shadowAcc >= shadowEvery) {
       shadowAcc = 0;
       renderer.shadowMap.needsUpdate = true;
@@ -310,17 +314,17 @@ function loop() {
   if (adaptive && PLAY_STATES.has(game.state)) {
     const cap = fpsLimit > 0 ? fpsLimit : 60;
     const budget = 1000 / cap;
-    const slowThreshold = budget * 1.65 + 4;
+    const slowThreshold = budget * 1.55 + 3;
     perfFrames++;
     if (renderGap > slowThreshold) slowFrames++;
     if (!perfSince) perfSince = renderNow;
-    if (renderNow - perfSince >= 1500) {
+    if (renderNow - perfSince >= 1100) {
       const realFps = (perfFrames * 1000) / (renderNow - perfSince);
       const slowRatio = slowFrames / Math.max(1, perfFrames);
       perfFrames = 0;
       slowFrames = 0;
       perfSince = renderNow;
-      if ((realFps < cap * 0.78 || slowRatio > 0.25) && perfLevel < 2) {
+      if ((realFps < cap * 0.82 || slowRatio > 0.15) && perfLevel < 2) {
         perfLevel++;
         applyQuality();
       }

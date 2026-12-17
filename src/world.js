@@ -227,7 +227,8 @@ function makeScoreTexture() {
   });
 }
 
-export function makeSky(scene) {
+export function makeSky(scene, opts = {}) {
+  const lowPower = !!opts.lowPower;
   scene.background = new THREE.Color(0x070a13);
   scene.fog = new THREE.Fog(0x0a0e18, 48, 110);
 
@@ -260,7 +261,8 @@ export function makeSky(scene) {
 
   // estrellas
   const starPos = [];
-  for (let i = 0; i < 420; i++) {
+  const starCount = lowPower ? 170 : 420;
+  for (let i = 0; i < starCount; i++) {
     const a = rand(0, TAU), r = rand(50, 105);
     const y = rand(12, 80);
     starPos.push(Math.cos(a) * r, y, Math.sin(a) * r);
@@ -301,7 +303,8 @@ export function makeSky(scene) {
   });
   const city = new THREE.Group();
   const rr = seeded(2024);
-  for (let i = 0; i < 16; i++) {
+  const cityCount = lowPower ? 8 : 16;
+  for (let i = 0; i < cityCount; i++) {
     const side = i % 2 === 0 ? -1 : 1;
     const bw = 5 + rr() * 7;
     const bh = 8 + rr() * 16;
@@ -314,14 +317,16 @@ export function makeSky(scene) {
     const b = new THREE.Mesh(geo, mm);
     b.position.set(-40 + i * 5.5 + rr() * 3, bh / 2 - 0.5, side * (38 + rr() * 14));
     city.add(b);
-    // ventanas emisivas como plano
-    const win = new THREE.Mesh(
-      new THREE.PlaneGeometry(bw * 0.92, bh * 0.9),
-      new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.75, depthWrite: false })
-    );
-    win.position.set(b.position.x, b.position.y, b.position.z - side * (bd / 2 + 0.05));
-    win.rotation.y = side > 0 ? Math.PI : 0;
-    city.add(win);
+    // ventanas emisivas como plano (en móvil nos ahorramos 16 draw calls)
+    if (!lowPower) {
+      const win = new THREE.Mesh(
+        new THREE.PlaneGeometry(bw * 0.92, bh * 0.9),
+        new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.75, depthWrite: false })
+      );
+      win.position.set(b.position.x, b.position.y, b.position.z - side * (bd / 2 + 0.05));
+      win.rotation.y = side > 0 ? Math.PI : 0;
+      city.add(win);
+    }
   }
   scene.add(city);
   return { moon, moonMat: moon.material, stars, skyMat, city };
@@ -531,7 +536,7 @@ function makeCrowd(parent, lowPower = false) {
   return { update };
 }
 
-function makeProps(parent) {
+function makeProps(parent, lowPower = false) {
   const props = new THREE.Group();
   const rr = seeded(4242);
   const darkMetal = mat(0x2c313a, { metalness: 0.5, roughness: 0.5 });
@@ -613,8 +618,13 @@ function makeProps(parent) {
 
 
   }
-  props.add(lampGroup);
-  parent.add(props);
+  if (lowPower) {
+    // En móvil dejamos solo las torres de luz (menos draw calls y menos calor).
+    parent.add(lampGroup);
+  } else {
+    props.add(lampGroup);
+    parent.add(props);
+  }
 }
 
 let _glowTex = null;
@@ -967,7 +977,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     }));
     arena.add(dust);
 
-    makeProps(arena);
+    makeProps(arena, lowPower);
 
     // marcador 3D
     const scoreTex = makeScoreTexture();
