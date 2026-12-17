@@ -115,6 +115,14 @@ const NURSE_LINES = [
   '¡Está más buena que una quincena de un magistrado!',
 ];
 
+const MOMENTUM_LINES = [
+  '¡{t} está en racha, cuidado con ellos!',
+  '¡Se calentó la hinchada de {t}, están imparables!',
+  '¡{t} anda inspirado, ojo con ellos!',
+  '¡Cuidado que {t} está enchufado!',
+  '¡{t} está que no para, están en llamas!',
+];
+
 const MOOD_LINES = {
   paliza: [
     '¡Esto ya es una paliza, alguien llame a la ambulancia!',
@@ -268,6 +276,7 @@ export class Commentator {
     this.current = null;
     this.lastPossession = -99;
     this.lastMood = -99;
+    this.lastMomentum = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -492,6 +501,7 @@ export class Commentator {
     }
     this.lastPossession = -99;
     this.lastMood = -99;
+    this.lastMomentum = -99;
     this.lastHit = -99;
     this.lastGoal = -99;
     this.lastLowHealth = -99;
@@ -749,6 +759,14 @@ export class Commentator {
     const line = this._pick(LOW_HEALTH_LINES).replace('{p}', name);
     const ok = this.say(line, { priority: 2, rate: 1.12, pitch: 0.76 });
     if (ok) this.lastLowHealth = now;
+    return ok;
+  }
+
+  momentum(team, now) {
+    if (now - this.lastMomentum < 7) return false;
+    const line = this._pick(MOMENTUM_LINES).replace('{t}', team || 'EL BARRIO');
+    const ok = this.say(line, { priority: 1, rate: 1.06, pitch: 0.88 });
+    if (ok) this.lastMomentum = now;
     return ok;
   }
 

@@ -37,6 +37,8 @@ export class UI {
     this.replayTag = $('replayTag');
     this.countdown = $('countdown');
     this.toastEl = $('toast');
+    this.momentumTag = $('momentumTag');
+    this._lastMomentumKey = '';
     this.banner = $('banner');
     this.bannerText = $('bannerText');
     this.bannerSub = $('bannerSub');
@@ -2155,6 +2157,7 @@ export class UI {
       this._lastPowerHidden = pmHidden;
     }
 
+    this.refreshMomentum();
     const scoreKey = `${game.score[0]}|${game.score[1]}`;
     if (scoreKey !== this._lastScore) {
       this.scoreA.textContent = game.score[0];
@@ -2318,6 +2321,27 @@ export class UI {
         c.lastItemOp = opKey;
       }
     }
+  }
+
+  refreshMomentum() {
+    if (!this.momentumTag) return;
+    const g = this.game;
+    const active = g.momentumTeam >= 0 && g.momentumTimer > 0 && ['play', 'countdown', 'goal'].includes(g.state);
+    if (!active) {
+      if (!this.momentumTag.classList.contains('hidden')) {
+        this.momentumTag.classList.add('hidden');
+        this._lastMomentumKey = '';
+      }
+      return;
+    }
+    const team = TEAMS[g.momentumTeam];
+    const sec = Math.max(1, Math.ceil(g.momentumTimer));
+    const key = `${g.momentumTeam}|${g.momentumChain}|${sec}`;
+    if (key === this._lastMomentumKey) return;
+    this._lastMomentumKey = key;
+    this.momentumTag.textContent = `${team.short} EN RACHA${g.momentumChain > 1 ? ` x${g.momentumChain}` : ''} · ${sec}s`;
+    this.momentumTag.style.setProperty('--momentum-color', team.css);
+    this.momentumTag.classList.remove('hidden');
   }
 
   // ---------------------------------------------------------

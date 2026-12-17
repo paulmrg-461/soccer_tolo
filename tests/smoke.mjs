@@ -382,6 +382,47 @@ check('cabezazo remata pelota aérea', mech.header.kicked && mech.header.velY < 
 check('cáscara de plátano hace resbalar rival', mech.banana.zones === 1 && mech.banana.enemyStun && mech.banana.left === 0, JSON.stringify(mech.banana));
 check('bocina aturde en área y empuja pelota y rival', mech.bocina.stun > 0.5 && mech.bocina.hp < mech.bocina.maxHp && mech.bocina.ballV > 5, JSON.stringify(mech.bocina));
 check('festejo de gol con Dance_Loop', mech.cel.timer > 0 && mech.cel.anim === 'Dance_Loop', mech.cel.anim);
+const dynamics = await p.evaluate(() => {
+  const T = window.__TOLO__, { game, ui } = T;
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const team = pl.teamId;
+  game.ball.lastTouch = pl;
+  game.scoreGoal(team);
+  ui.frame(game);
+  const out = {
+    team: game.momentumTeam,
+    timer: +game.momentumTimer.toFixed(1),
+    chain: game.momentumChain,
+    speedMult: +game.momentumSpeedMult(team).toFixed(3),
+    shotMult: +game.momentumShotMult(team).toFixed(3),
+    otherMult: game.momentumShotMult(1 - team),
+    tagVisible: !document.getElementById('momentumTag').classList.contains('hidden'),
+    tagText: document.getElementById('momentumTag').textContent,
+  };
+  game.state = 'play'; game.ball.lastTouch = pl;
+  game.scoreGoal(team);
+  ui.frame(game);
+  out.chain2 = game.momentumChain;
+  out.timer2 = +game.momentumTimer.toFixed(1);
+  out.tag2 = document.getElementById('momentumTag').textContent;
+  out.speed2 = +game.momentumSpeedMult(team).toFixed(3);
+  game.state = 'play';
+  game.momentumTimer = 0.01; T.step(0.1);
+  out.expired = game.momentumTeam === -1 && game.momentumSpeedMult(team) === 1;
+  game.clearPickups();
+  game.crowdGiftTimer = 0;
+  const before = game.pickups.length;
+  game.updateCrowdGifts(0.1);
+  out.gift = game.pickups.length === before + 1;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return out;
+});
+check('equipo en racha tras gol y regalos de la tribuna', dynamics.team === 0 || dynamics.team === 1 ? dynamics.timer > 0 && dynamics.chain === 1 && dynamics.speedMult > 1.05 && dynamics.shotMult > 1.07 && dynamics.otherMult === 1 && dynamics.tagVisible && dynamics.tagText.includes('RACHA') && dynamics.chain2 === 2 && dynamics.timer2 > dynamics.timer && dynamics.tag2.includes('x2') && dynamics.speed2 > dynamics.speedMult && dynamics.expired && dynamics.gift : false, JSON.stringify(dynamics));
 
 // 4) Perro: escapa con pelota, muere con sartén y suena chillido
 const dog = await p.evaluate(() => {

@@ -147,6 +147,11 @@ JUGADORES
   selectores o paletas rapidas, y escudo en grilla visual (auto, pelota,
   estrella, rayo, calavera, fuego, corona o corazon) para Equipo A y B.
   Muestra si hay cambios sin aplicar y se guarda en el dispositivo.
+- Equipo en racha: tras un gol el equipo queda EN RACHA unos segundos
+  (mas velocidad y potencia de tiro, hasta x3 si vuelve a marcar) y se
+  muestra una etiqueta con su color; el comentarista lo avisa.
+- Cada tanto la hinchada tira un objeto nuevo a la cancha (regalo de la
+  tribuna) con aviso por voz.
 - Cada repeticion de gol se graba como video WebM. En pausa o al final
   toca COMPARTIR GOL para compartirla (Android) o descargarla (PC/Linux).
 - En pausa ves posesion, tiros y atajadas de ambos equipos; los arqueros

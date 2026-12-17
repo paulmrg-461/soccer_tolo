@@ -656,6 +656,7 @@ export class Player {
     if (this.crossMode && this.actionCharge > 0.4) maxSpeed *= 0.75;
     if (this.isGK && game.state === 'play') maxSpeed *= 0.95;
     if (this.humanSlot < 0) maxSpeed *= game.aiSpeed || 1;
+    maxSpeed *= game.momentumSpeedMult?.(this.teamId) || 1;
 
     // tackle lunge / amague
     if (this.dashTimer > 0) {
@@ -894,7 +895,7 @@ export class Player {
       }
     }
     const volley = !this.isGK && game.ball.pos.y > 0.55;
-    const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1);
+    const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1) * (game.momentumShotMult?.(this.teamId) || 1);
     const lift = (1.0 + power * 2.6) * (volley ? 1.12 : 1) + (this.isGK ? 1.6 : 0);
     game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot', curve });
     this.kickAnim = 0.26;
@@ -931,7 +932,7 @@ export class Player {
       dir = this.forward;
     }
     const bicycle = game.ball.pos.y > 1.7;
-    const power = (bicycle ? 17 : 13.5) * (this.shotPower || 1);
+    const power = (bicycle ? 17 : 13.5) * (this.shotPower || 1) * (game.momentumShotMult?.(this.teamId) || 1);
     const lift = bicycle ? 2.0 : -2.2;
     game.kickBall(this, dir, power, lift, { kind: bicycle ? 'bicycle' : 'header', curve: 0 });
     this.kickAnim = 0.3;

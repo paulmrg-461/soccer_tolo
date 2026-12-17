@@ -194,6 +194,10 @@ export class Game {
     this.tripZones = [];
     this.hitStop = 0;
     this.excitement = 0;
+    this.momentumTeam = -1;
+    this.momentumTimer = 0;
+    this.momentumChain = 0;
+    this.crowdGiftTimer = rand(18, 28);
     this.cameraMode = 0;
     this.scoreboardTimer = 0;
     this.goalSide = 0;
@@ -1471,6 +1475,10 @@ export class Game {
     this.adaptiveMod = 1;
     this.applyAISettings();
     const penaltyMode = this.gameMode === 'penales';
+    this.momentumTeam = -1;
+    this.momentumTimer = 0;
+    this.momentumChain = 0;
+    this.crowdGiftTimer = rand(18, 28);
     this.score = [0, 0];
     this.matchTime = (practice || penaltyMode) ? 0 : this.matchDuration;
     this._lastTickSecond = 99;
@@ -1601,11 +1609,31 @@ export class Game {
   }
 
   // ---------------------------------------------------------
+  momentumSpeedMult(teamId) {
+    if (this.momentumTeam !== teamId || this.momentumTimer <= 0) return 1;
+    return 1.06 + Math.min(2, Math.max(0, this.momentumChain - 1)) * 0.015;
+  }
+
+  momentumShotMult(teamId) {
+    if (this.momentumTeam !== teamId || this.momentumTimer <= 0) return 1;
+    return 1.08 + Math.min(2, Math.max(0, this.momentumChain - 1)) * 0.03;
+  }
+
+  setMomentum(teamId) {
+    if (this.gameMode === 'practice' || this.state === 'penalties') return;
+    const same = this.momentumTeam === teamId && this.momentumTimer > 0;
+    this.momentumTeam = teamId;
+    this.momentumChain = same ? Math.min(3, this.momentumChain + 1) : 1;
+    this.momentumTimer = 10 + this.momentumChain * 1.5;
+    this.audio?.commentMomentum?.(TEAMS[teamId]?.short || TEAMS[teamId]?.name || 'EL BARRIO', this.time);
+  }
+
   scoreGoal(teamId) {
     if (this.state !== 'play') return;
     const scorer = this.ball.lastTouch;
     const own = scorer ? scorer.teamId !== teamId : false;
     this.score[teamId]++;
+    this.setMomentum(teamId);
     if (scorer) {
       scorer.stats.goals++;
       scorer.celebrateTimer = 1.45;
@@ -2023,6 +2051,9 @@ export class Game {
     this.clearNurses();
     this.clearTripZones();
     this.tutorial = null;
+    this.momentumTeam = -1;
+    this.momentumTimer = 0;
+    this.momentumChain = 0;
     this.ui?.updateTutorial?.(null);
     this.penalty = null;
     this.penaltyResult = null;
@@ -2406,6 +2437,13 @@ export class Game {
       this.updatePenalties(dt);
       return;
     }
+    if (this.state === 'play' && this.momentumTimer > 0) {
+      this.momentumTimer = Math.max(0, this.momentumTimer - dt);
+      if (this.momentumTimer <= 0) {
+        this.momentumTeam = -1;
+        this.momentumChain = 0;
+      }
+    }
     // Menú en móvil: animación liviana sin simulación física a 90/120 Hz.
     if (this.state === 'menu' && this.input.touchDevice) {
       this.weather?.update?.(dt);
@@ -2760,6 +2798,7 @@ export class Game {
     this.updateDog(dt);
     this.updateNurses(dt);
     this.spawnItems(dt);
+    this.updateCrowdGifts(dt);
 
     // fin por tiempo (por si el gol cambió el estado)
     if (!practice && this.matchTime <= 0 && this.score[0] !== this.score[1]) this.endMatch();
@@ -3200,6 +3239,32 @@ export class Game {
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
     this.fx.wave(sp, new THREE.Color(ITEMS[type].color).getHex(), 2.5);
+  }
+
+  updateCrowdGifts(dt) {
+    this.crowdGiftTimer -= dt;
+    if (this.crowdGiftTimer > 0) return;
+    this.crowdGiftTimer = rand(18, 30);
+    this.spawnCrowdGift();
+  }
+
+  spawnCrowdGift() {
+    if (this.pickups.length >= 5) return false;
+    const free = SPAWNS.filter((s) => !this.pickups.some((p) => dist2(p.pos, s) < 2.2));
+    if (!free.length) return false;
+    const sp = choice(free);
+    const type = choice(ITEM_POOL);
+    const pk = new Pickup(type, sp, this.scene);
+    this.pickups.push(pk);
+    const color = new THREE.Color(ITEMS[type].color).getHex();
+    this.fx.wave(sp, color, 3.2);
+    this.fx.burst({ x: sp.x, y: 0.8, z: sp.z }, color, 14, {
+      speed: 3.2, up: 2.4, size: 0.12, life: 0.5,
+    });
+    this.audio.crowdSwell?.(0.35);
+    this.audio.voice?.say(`¡Desde la tribuna, ${ITEMS[type].name}!`, { priority: 1, rate: 1.12, pitch: 0.9 });
+    this.ui?.eventToast?.(`LA TRIBUNA TIRÓ ${ITEMS[type].name.toUpperCase()}`);
+    return true;
   }
 
   fart(player) {
@@ -4204,6 +4269,9 @@ export class Game {
   // ---------------------------------------------------------
   startPenalties(standalone = false) {
     if (this.state === 'penalties') return;
+    this.momentumTeam = -1;
+    this.momentumTimer = 0;
+    this.momentumChain = 0;
     this.input.clearTouch();
     this.clearNurses();
     this.audio?.whistle?.(true);
