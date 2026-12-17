@@ -1032,20 +1032,35 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
 
     let dustT = 0;
     let crowdAcc = 0;
+    let crowdWasExcited = false;
     function update(dt, excitement, cameraZ = 0) {
       dustT += dt;
       dust.rotation.y = dustT * 0.01;
       dust.position.y = Math.sin(dustT * 0.2) * 0.15;
       if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
       if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
-      // La hinchada se anima a 30 Hz máx (15/24 Hz en móvil) para no fundir CPU/GPU.
-      const calmEvery = lowPower ? 1 / 15 : 1 / 30;
-      const excitedEvery = lowPower ? 1 / 24 : 1 / 30;
-      crowdAcc += dt;
-      const crowdEvery = excitement > 0.05 ? excitedEvery : calmEvery;
-      if (crowdAcc >= crowdEvery) {
-        crowd.update(crowdAcc, excitement);
-        crowdAcc = 0;
+      // La hinchada se anima a 30 Hz máx (24 Hz en móvil). En móvil, si está
+      // tranquila, se congela: cero CPU/GPU de hinchada hasta que pasa algo.
+      if (excitement > 0.05) {
+        crowdWasExcited = true;
+        crowdAcc += dt;
+        const excitedEvery = lowPower ? 1 / 24 : 1 / 30;
+        if (crowdAcc >= excitedEvery) {
+          crowd.update(crowdAcc, excitement);
+          crowdAcc = 0;
+        }
+      } else if (lowPower) {
+        if (crowdWasExcited) {
+          crowdWasExcited = false;
+          crowdAcc = 0;
+          crowd.update(1 / 60, 0);
+        }
+      } else {
+        crowdAcc += dt;
+        if (crowdAcc >= 1 / 30) {
+          crowd.update(crowdAcc, 0);
+          crowdAcc = 0;
+        }
       }
     }
 

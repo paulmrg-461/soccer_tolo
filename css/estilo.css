@@ -726,6 +726,21 @@ body.touch #touchActions {
   right: max(12px, env(safe-area-inset-right) + 8px);
   bottom: max(12px, env(safe-area-inset-bottom) + 8px);
 }
+/* En táctil (y con reducir movimiento) evitamos los blur de backdrop-filter:
+   se recalcula el fondo cada frame sobre WebGL y calienta de más el teléfono. */
+body.touch #scoreboard,
+body.touch .card,
+body.touch .overlay,
+body.touch #touchStick,
+body.touch .penalty-panel,
+body.reduce-motion #scoreboard,
+body.reduce-motion .card,
+body.reduce-motion .overlay,
+body.reduce-motion #touchStick,
+body.reduce-motion .penalty-panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 body.touch #banner { top: 122px; width: 64vw; }
 body.touch #bannerText { font-size: clamp(17px, 3.7vw, 30px); line-height: 0.95; }
 body.touch #bannerSub { font-size: 8px; letter-spacing: 0.1em; }
