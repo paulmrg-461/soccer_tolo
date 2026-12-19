@@ -218,7 +218,9 @@ export class Game {
     this.goalScorer = null;
     this.pendingEnd = false;
     this.accumulator = 0;
-    this._simStep = input?.touchDevice ? 1 / 60 : 1 / 120;
+    // 90 Hz en PC alcanza para colisiones/rebotes estables y cuesta 25% menos
+    // CPU que 120 Hz; en táctil 60 Hz para ahorrar batería.
+    this._simStep = input?.touchDevice ? 1 / 60 : 1 / 90;
     this.lastGoalBanner = '';
     this.lastBannerAt = -10;
     this.lastReplay = null;
@@ -2506,7 +2508,7 @@ export class Game {
       this.counterTimer = Math.max(0, this.counterTimer - dt);
       if (this.counterTimer <= 0) this.counterTeam = -1;
     }
-    // Menú en móvil: animación liviana sin simulación física a 90/120 Hz.
+    // Menú en móvil: animación liviana sin simulación física a 60/90 Hz.
     if (this.state === 'menu' && this.input.touchDevice) {
       this.weather?.update?.(dt);
       for (const p of this.players) { p.update(dt, this, NEUTRAL); this.updateHelmet(p); }
@@ -2539,7 +2541,7 @@ export class Game {
       return;
     }
 
-    // Menu y pantalla final: sin pasos fijos de 120 Hz; una sola actualizacion
+    // Menu y pantalla final: sin pasos fijos de 90 Hz; una sola actualizacion
     // por frame alcanza (y el visual de jugadores corre una vez por frame).
     if (this.state === 'menu' || this.state === 'ended') {
       for (const p of this.players) {
@@ -2565,7 +2567,7 @@ export class Game {
       }
 
       // El visual (rig, animaciones, particulas de jugador) se actualiza una
-      // vez por frame, no en cada subpaso de 120 Hz.
+      // vez por frame, no en cada subpaso fijo de 90 Hz.
       if (this.state !== 'replay') {
         for (const p of this.players) p._updateVisual(dt, p.speed2);
         if (this.state === 'play') this.updateTargetIndicators();

@@ -3,13 +3,33 @@
 //  Simple, con reacción humana y errores para que sea divertido.
 // ============================================================
 import { COURT, ITEMS } from './const.js';
-import { clamp, dist2, norm2, rand, chance, TAU } from './utils.js';
+import { clamp, dist2, rand, chance, TAU } from './utils.js';
 
-const neutral = () => ({
-  mx: 0, mz: 0, shootHeld: false, shortPressed: false, longPressed: false,
-  crossPressed: false, itemPressed: false,
-  sprint: false, switchPressed: false, switchHeld: false, forceShot: 0, forceClear: false, faceX: 0, faceZ: 0, aimGoal: false,
-});
+// Reutilizables por decision para no generar basura en cada IA (20 Hz x jugador).
+const ROLE_OFFSETS = [6.5, 3.2, 0, -5.2];
+const Z_BASES = [-4.3, 3.8, 0.2, -1.5];
+const _sep = { x: 0, z: 0 };
+const _dir = { x: 0, z: 0 };
+const _marks = [];
+
+function resetIntent(int) {
+  int.mx = 0; int.mz = 0;
+  int.shootHeld = false; int.shootPressed = false;
+  int.shortPressed = false; int.longPressed = false; int.longHeld = false;
+  int.crossPressed = false; int.crossHeld = false;
+  int.itemPressed = false; int.sprint = false;
+  int.switchPressed = false; int.switchHeld = false;
+  int.fartHeld = false; int.fartPressed = false;
+  int.forceShot = 0; int.forceClear = false;
+  int.faceX = 0; int.faceZ = 0; int.aimGoal = false;
+  return int;
+}
+
+function normTo(out, x, z) {
+  const l = Math.hypot(x, z);
+  if (l < 1e-6) { out.x = 0; out.z = 0; } else { out.x = x / l; out.z = z / l; }
+  return out;
+}
 
 function ownGoalX(p) { return -p.team.attack * COURT.halfL; }
 function attackGoalX(p) { return p.team.attack * COURT.halfL; }
@@ -38,16 +58,19 @@ function separation(game, p, tx, tz) {
   let sx = 0, sz = 0;
   for (const o of game.players) {
     if (o === p) continue;
-    const d = dist2(p.pos, o.pos);
+    const dx = p.pos.x - o.pos.x;
+    const dz = p.pos.z - o.pos.z;
+    const d = Math.hypot(dx, dz);
     if (d < 3.2 && d > 0.01) {
-      const n = norm2(p.pos.x - o.pos.x, p.pos.z - o.pos.z);
-      const w = (3.2 - d) / 3.2;
+      const w = ((3.2 - d) / 3.2) / d;
       const weight = o.dead ? 2.6 : (o.teamId === p.teamId ? 1.8 : 0.6);
-      sx += n.x * w * weight;
-      sz += n.z * w * weight;
+      sx += dx * w * weight;
+      sz += dz * w * weight;
     }
   }
-  return { x: tx + sx, z: tz + sz };
+  _sep.x = tx + sx;
+  _sep.z = tz + sz;
+  return _sep;
 }
 
 function teammateOpen(game, p) {
@@ -76,7 +99,11 @@ function canShoot(game, p) {
   const forward = (p.pos.x * p.team.attack) + 17;
   if (forward < 2) return 0;
   // arquero rival adelantado = más ganas
-  const gk = game.teams[1 - p.teamId].find((x) => x.isGK);
+  let gk = null;
+  const oppTeam = game.teams[1 - p.teamId];
+  for (let i = 0; i < oppTeam.length; i++) {
+    if (oppTeam[i].isGK) { gk = oppTeam[i]; break; }
+  }
   let bonus = 0;
   if (!gk || gk.dead) bonus = 0.3;
   else if (Math.abs(gk.pos.x) < COURT.halfL - 3) bonus = 0.1;
@@ -84,14 +111,13 @@ function canShoot(game, p) {
   return clamp(base, 0.35, 1);
 }
 
-function decideGK(p, game) {
-  const int = neutral();
+function decideGK(p, game, int) {
   const ball = game.ball;
   const ogx = ownGoalX(p);
 
   // Y sostenido por un humano del equipo: el arquero sale a la locura
   if (game.gkRush && game.gkRush[p.teamId] && game.possessionTeam !== p.teamId) {
-    const n = norm2(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+    const n = normTo(_dir, ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
     const sep = separation(game, p, n.x, n.z);
     int.mx = sep.x;
     int.mz = sep.z;
@@ -150,12 +176,20 @@ function decideGK(p, game) {
   return int;
 }
 
-function decideField(p, game) {
-  const int = neutral();
+function decideField(p, game, int) {
   const ball = game.ball;
-  const mates = game.teams[p.teamId].filter((x) => !x.isGK && !x.dead);
-  if (!mates.length) return neutral();
-  const chaser = mates.reduce((a, b) => (dist2(a.pos, ball.pos) <= dist2(b.pos, ball.pos) ? a : b));
+  const mates = game.teams[p.teamId];
+  let chaser = null;
+  let chaserD = Infinity;
+  for (let i = 0; i < mates.length; i++) {
+    const m = mates[i];
+    if (m.isGK || m.dead) continue;
+    const dx = m.pos.x - ball.pos.x;
+    const dz = m.pos.z - ball.pos.z;
+    const dsq = dx * dx + dz * dz;
+    if (dsq < chaserD) { chaserD = dsq; chaser = m; }
+  }
+  if (!chaser) return int;
   const iAmChaser = chaser === p;
   const dBall = dist2(p.pos, ball.pos);
   const possession = game.possessionTeam;
@@ -222,7 +256,7 @@ function decideField(p, game) {
       if (opp && Math.abs(opp.pos.x - p.pos.x) < 2.5) {
         tz += (p.pos.z - opp.pos.z > 0 ? 1 : -1) * 3.2;
       }
-      const dir = norm2(tx - p.pos.x, tz - p.pos.z);
+      const dir = normTo(_dir, tx - p.pos.x, tz - p.pos.z);
       const sep = separation(game, p, dir.x, dir.z);
       int.mx = sep.x;
       int.mz = sep.z;
@@ -237,7 +271,7 @@ function decideField(p, game) {
 
   // ir por un objeto si está cerca y la pelota no está a punto de entrar
   if (item && (dBall > 6.5 || !weHave) && chance(0.9)) {
-    const n = norm2(item.pos.x - p.pos.x, item.pos.z - p.pos.z);
+    const n = normTo(_dir, item.pos.x - p.pos.x, item.pos.z - p.pos.z);
     const sep = separation(game, p, n.x, n.z);
     int.mx = sep.x;
     int.mz = sep.z;
@@ -257,11 +291,11 @@ function decideField(p, game) {
     // si el rival la tiene, atacar por el lado del arco propio
     if (!loose && !weHave && opp) {
       const own = ownGoalX(p);
-      const n = norm2(own - ball.pos.x, -ball.pos.z);
+      const n = normTo(_dir, own - ball.pos.x, -ball.pos.z);
       tx = ball.pos.x + n.x * 0.55;
       tz = ball.pos.z + n.z * 0.55;
     }
-    const n = norm2(tx - p.pos.x, tz - p.pos.z);
+    const n = normTo(_dir, tx - p.pos.x, tz - p.pos.z);
     const sep = separation(game, p, n.x, n.z);
     int.mx = sep.x;
     int.mz = sep.z;
@@ -287,10 +321,9 @@ function decideField(p, game) {
   // ---------- POSICIÓN DE EQUIPO ----------
   const attack = p.team.attack;
   const progress = clamp(ball.pos.x * attack, -15, 15);
-  const roleOffsets = [6.5, 3.2, 0, -5.2];
   const role = Math.min(3, Math.max(0, p.index));
-  const baseX = attack * (2 + progress * 0.52 + roleOffsets[role]);
-  const zBase = [-4.3, 3.8, 0.2, -1.5][role];
+  const baseX = attack * (2 + progress * 0.52 + ROLE_OFFSETS[role]);
+  const zBase = Z_BASES[role];
   let tx = baseX;
   let tz = zBase + ball.pos.z * 0.24;
 
@@ -300,10 +333,20 @@ function decideField(p, game) {
     // Reparto de marcas: el que presiona va por la pelota, el resto
     // se reparte los rivales más peligrosos para no amontonarse.
     const carrier = game.carrierOf(1 - p.teamId);
-    const marks = game.players
-      .filter((o) => o.teamId !== p.teamId && !o.isGK && !o.dead && o !== carrier)
-      .sort((a, b) => (-b.pos.x * attack) - (-a.pos.x * attack));
-    const mark = marks.length ? marks[p.index % marks.length] : carrier;
+    _marks.length = 0;
+    for (let i = 0; i < game.players.length; i++) {
+      const o = game.players[i];
+      if (o.teamId === p.teamId || o.isGK || o.dead || o === carrier) continue;
+      const score = o.pos.x * attack;
+      let j = _marks.length;
+      _marks.push(o);
+      while (j > 0 && _marks[j - 1].pos.x * attack < score) {
+        _marks[j] = _marks[j - 1];
+        _marks[j - 1] = o;
+        j--;
+      }
+    }
+    const mark = _marks.length ? _marks[p.index % _marks.length] : carrier;
     if (mark) {
       tz = tz * 0.52 + mark.pos.z * 0.48;
       tx = tx * 0.68 + (mark.pos.x - attack * 1.6) * 0.32;
@@ -331,7 +374,7 @@ function decideField(p, game) {
       // Desmarque: si un rival lo tiene cerca, abrirse al espacio libre
       const nearOpp = nearestOpponent(game, p, 4.5);
       if (nearOpp && dist2(p.pos, nearOpp.pos) < 2.7) {
-        const away = norm2(p.pos.x - nearOpp.pos.x, p.pos.z - nearOpp.pos.z);
+        const away = normTo(_dir, p.pos.x - nearOpp.pos.x, p.pos.z - nearOpp.pos.z);
         tx += away.x * 3.0;
         tz += away.z * 3.0;
         if (p.stamina > 28) int.sprint = true;
@@ -341,7 +384,7 @@ function decideField(p, game) {
 
   tx = clamp(tx, -COURT.halfL + 2, COURT.halfL - 2);
   tz = clamp(tz, -COURT.halfW + 2, COURT.halfW - 2);
-  const n = norm2(tx - p.pos.x, tz - p.pos.z);
+  const n = normTo(_dir, tx - p.pos.x, tz - p.pos.z);
   const sep = separation(game, p, n.x, n.z);
   const distTarget = Math.hypot(tx - p.pos.x, tz - p.pos.z);
   int.mx = sep.x;
@@ -370,8 +413,11 @@ function decideField(p, game) {
 }
 
 export function computeAI(player, game) {
-  player.aiShootCd = Math.max(0, (player.aiShootCd || 0) - 0); // se descuenta en game
-  const int = player.isGK ? decideGK(player, game) : decideField(player, game);
+  let int = player._aiOwned;
+  if (!int) { int = player._aiOwned = resetIntent({}); }
+  else resetIntent(int);
+  player.aiIntent = int;
+  if (player.isGK) decideGK(player, game, int); else decideField(player, game, int);
 
   // Evitar las zonas apestosas del pedo rival.
   for (const z of game.fartZones || []) {
