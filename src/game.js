@@ -872,8 +872,16 @@ export class Game {
 
   strikeLightning() {
     if (!this.players || !this.players.length) return null;
-    let pool = this.players.filter((p) => !p.dead && p.stunTimer <= 0 && p.shockTimer <= 0);
-    if (!pool.length) pool = this.players.filter((p) => !p.dead);
+    let pool = [];
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (!p.dead && p.stunTimer <= 0 && p.shockTimer <= 0) pool.push(p);
+    }
+    if (!pool.length) {
+      for (let i = 0; i < this.players.length; i++) {
+        if (!this.players[i].dead) pool.push(this.players[i]);
+      }
+    }
     if (!pool.length) return null;
     const target = pick(pool);
     const x = target.pos.x;
@@ -1266,9 +1274,14 @@ export class Game {
   maybeAutoControl() {
     if (this.audioSettings && this.audioSettings.autoSwitch === false) return;
     for (let team = 0; team < 2; team++) {
-      const humans = this.humanEntries.filter((e) => e.team === team);
-      if (humans.length !== 1) continue;
-      const entry = humans[0];
+      // Conteo manual: evita filter()+closure en cada paso fijo de simulación.
+      let humanCount = 0;
+      let entry = null;
+      for (let i = 0; i < this.humanEntries.length; i++) {
+        const e = this.humanEntries[i];
+        if (e.team === team) { humanCount++; entry = e; }
+      }
+      if (humanCount !== 1) continue;
       const current = entry.player;
       if (!current) continue;
       const currentBad = current.dead || current.stunTimer > 0.1;
@@ -1395,7 +1408,7 @@ export class Game {
           const def = ITEMS[p.item];
           range = def.range * (1 + Math.max(0, p.actionCharge - 0.4) * 0.22);
           arc = def.arc;
-          color = new THREE.Color(def.color).getHex();
+          color = def.color;
         } else if (p.crossMode === 'tackle') {
           const ch = clamp(p.actionCharge, 0, 1);
           range = (13.5 + ch * 1.15 * 4.5) * (0.24 + ch * 0.26);

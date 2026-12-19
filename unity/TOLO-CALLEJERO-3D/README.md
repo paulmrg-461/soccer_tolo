@@ -96,9 +96,12 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   ladrillo, pescado, sartén, manguera, rastrillo, globo de agua, bomba de humo,
   bocina y cáscara de plátano (zona que hace resbalar). Aparición periódica,
   regalos de la tribuna y drops al ser golpeado.
-- **Trosky el perro** (`Gameplay/ToloDog.cs`): entra desde afuera, persigue la
-  pelota, la roba, corre al borde y escapa; se asusta con el pedo, muerde a los
-  jugadores, recibe objetos/planchas, suelta la pelota y tiene vida propia.
+- **Trosky el perro** (`Gameplay/ToloDog.cs`): usa el GLB original
+  `dog_shiba.glb` con skin y animaciones Gallop/Idle/Death cargado por
+  `Utilities/GlbModel.cs` (sin glTFast); si el asset falta cae al modelo
+  procedural. Entra desde afuera, persigue la pelota, la roba, corre al borde y
+  escapa; se asusta con el pedo, muerde a los jugadores, recibe objetos/planchas,
+  suelta la pelota y tiene vida propia.
 - **Enfermera** (`Gameplay/ToloNurse.cs`): llega al caído después de unos segundos,
   lo revive al 65 % y se retira; si la golpean o hacen una plancha cerca, se asusta
   y se va sin curar.
@@ -120,8 +123,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Audio** (`Audio/ToloAudio.cs`): todos los sonidos sintetizados en runtime con
   `AudioClip.Create` (patadas, golpes, rebote, poste, silbato, bocina, pedo, perro,
   curación, pickup, gol, jingle de logro, ambiente de tribuna y música suave).
-  `Audio/ToloVoice.cs` muestra los comentarios como subtítulos/banners (la voz TTS
-  nativa queda para una etapa posterior).
+  `Audio/ToloVoice.cs` muestra los comentarios como subtítulos/banners y
+  `Audio/ToloNativeTts.cs` usa voz TTS nativa en Windows/Android.
 - **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
   modo, duración, dificultad, estadio, cámara, ayuda, logros), HUD con marcador,
   reloj/modo, etiqueta de cámara, tarjetas de humanos con vida/stamina/objeto,
@@ -169,14 +172,14 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Compilar y probar en Unity**: no se pudo ejecutar PlayMode/EditMode acá por
   falta de Unity/dotnet. El primer paso al abrir Unity es revisar la consola de
   importación y jugar una partida; los checkers estáticos ya pasaron.
-- **Modelos GLB originales**: `ModelosGLB/` contiene `bird_jay.glb`,
-  `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`, `player_male.glb` y
-  licencias CC0. Para usarlos hay que instalar **glTFast**
-  (`com.unity.cloud.gltfast`), copiarlos a `Assets/StreamingAssets/Models/` y
-  cargarlos desde `Application.streamingAssetsPath`; `link.xml` preserva todo
-  `Assembly-CSharp` para IL2CPP.
-- **Multijugador en red** queda como siguiente iteración (requiere sockets/red
-  nativa y pruebas en dispositivos reales).
+- **Multijugador en Android**: `Core/ToloNet.cs` usa UDP WiFi/LAN (mismo puerto
+  45874); en Android activar **Internet Access = Require** en Player Settings.
+  Bluetooth RFCOMM y pruebas en dispositivos reales quedan pendientes (requieren
+  plugin nativo Android).
+- **GLB de jugadores**: `ModelosGLB/` conserva los personajes Quaternius/animaciones;
+  la versión Unity usa personajes procedurales para reflejar equipos, dorsales,
+  gorras, ruleros, bigotes y tamaños. `GlbModel.cs` ya parsea skins/animaciones si
+  se decide activarlos.
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 
@@ -205,10 +208,11 @@ Assets/
     Core/      ToloData, ToloSettings, ToloInput, ToloGame, GameBootstrap
     Gameplay/  ToloPlayer, ToloBall, ToloPickup, ToloAI, ToloDog, ToloNurse,
                ToloVisuals, ArenaBuilder, ToloCameraRig
-    Audio/     ToloAudio, ToloVoice
+    Audio/     ToloAudio, ToloVoice, ToloNativeTts
     UI/        ToloUI
-    Utilities/ ToloMath
+    Utilities/ ToloMath, GlbModel
     Editor/    ToloBuild
+  Resources/Models/  dog_shiba.bytes, bird_jay.bytes (GLB como TextAsset)
 Packages/manifest.json
 ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
 ```

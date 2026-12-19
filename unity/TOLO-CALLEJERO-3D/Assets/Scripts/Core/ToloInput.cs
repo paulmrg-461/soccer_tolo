@@ -48,6 +48,17 @@ namespace Tolo
             forceClear = false;
             aimGoal = false;
         }
+
+        public void ClearEdges()
+        {
+            shootPressed = false;
+            shortPressed = false;
+            longPressed = false;
+            crossPressed = false;
+            itemPressed = false;
+            switchPressed = false;
+            fartPressed = false;
+        }
     }
 
     // Entrada de teclado P1-P4 + mandos (Joy1X..Joy4Y de InputManager.asset)
@@ -55,6 +66,7 @@ namespace Tolo
     public class ToloInput
     {
         public readonly bool[] joined = new bool[ToloData.MaxHumans];
+        public readonly bool[] aliasP1 = new bool[ToloData.MaxHumans];
         private readonly ToloControl[] pool = new ToloControl[ToloData.MaxHumans];
 
         private static readonly string[] JoyXNames = { "Joy1X", "Joy2X", "Joy3X", "Joy4X" };
@@ -128,7 +140,7 @@ namespace Tolo
 
         public void Reset()
         {
-            for (int i = 0; i < joined.Length; i++) joined[i] = false;
+            for (int i = 0; i < joined.Length; i++) { joined[i] = false; aliasP1[i] = false; }
             ClearTouch();
         }
 
@@ -153,7 +165,8 @@ namespace Tolo
             ToloControl c = pool[slot];
             c.Clear();
             if (!joined[slot]) return c;
-            KeyMap km = ToloData.KeyMaps[slot];
+            bool useP0 = slot == 0 || aliasP1[slot];
+            KeyMap km = ToloData.KeyMaps[useP0 ? 0 : slot];
             float x = 0f;
             float z = 0f;
             if (Input.GetKey(km.left)) x -= 1f;
@@ -170,11 +183,11 @@ namespace Tolo
             c.sprint = Input.GetKey(km.sprint);
             c.switchPressed = Input.GetKeyDown(km.switchKey);
             c.switchHeld = Input.GetKey(km.switchKey);
-            c.fartPressed = slot == 0 && Input.GetKeyDown(KeyCode.G);
-            c.fartHeld = slot == 0 && Input.GetKey(KeyCode.G);
+            c.fartPressed = useP0 && Input.GetKeyDown(KeyCode.G);
+            c.fartHeld = useP0 && Input.GetKey(KeyCode.G);
 
             // Mando del jugador (Joy{slot+1}X / Y + botones Xbox).
-            int js = Mathf.Clamp(slot, 0, 3);
+            int js = Mathf.Clamp(useP0 ? 0 : slot, 0, 3);
             float jx = JoyAxis(JoyXNames, js);
             float jy = JoyAxis(JoyYNames, js);
             if (Mathf.Abs(jx) > 0.19f) x += jx;
@@ -191,7 +204,7 @@ namespace Tolo
             c.switchPressed |= Input.GetKeyDown(JoyLB[js]);
 
             // Tactil solo para P1.
-            if (slot == 0)
+            if (useP0)
             {
                 if (TouchLeft) x -= 1f;
                 if (TouchRight) x += 1f;

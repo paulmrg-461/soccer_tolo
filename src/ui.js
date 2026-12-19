@@ -8,6 +8,11 @@ import { formatTime, clamp, rand } from './utils.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Conjuntos de estados reutilizados: evitan crear arrays literales en cada frame.
+const LIVE_STATES = new Set(['play', 'countdown', 'goal']);
+const HUD_ACTIVE_STATES = new Set(['play', 'paused', 'countdown', 'goal']);
+const TOUCH_SHOW_STATES = new Set(['play', 'countdown', 'goal', 'replay', 'penalties']);
+
 const TEAM_QUICK_COLORS = [
   '#ff4b42', '#ff8a2a', '#ffd23f', '#7dff6a', '#2fa84f', '#38e8ff',
   '#4b8cff', '#7b5cff', '#ff5b8d', '#a855f7', '#f4f2ea', '#1b2436',
@@ -1664,12 +1669,22 @@ export class UI {
     this.renderTeamBoard();
   }
 
+  _findPadSlot() {
+    const slots = this.game.input.slots;
+    if (!slots) return -1;
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      if (s && s.type === 'pad') return i;
+    }
+    return -1;
+  }
+
   _pollMenuNav(dt) {
     if (this.settingsOpen) { this._pollSettingsGamepad(dt); return; }
     if (this.remapOpen || this.netOpen || this.helpOpen) return;
     if (this.game.state !== 'menu') return;
     const input = this.game.input;
-    const slot = input.slots.findIndex((s) => s && s.type === 'pad');
+    const slot = this._findPadSlot();
     if (slot < 0) return;
     const it = input.get(slot);
     if (!this.teamsOpen) {
@@ -1709,7 +1724,7 @@ export class UI {
 
   _pollSettingsGamepad(dt) {
     const input = this.game.input;
-    const slot = input.slots.findIndex((s) => s && s.type === 'pad');
+    const slot = this._findPadSlot();
     if (slot < 0) return;
     const it = input.get(slot);
     if (it.crossPressed) { this.closeSettings(); return; }
@@ -1982,8 +1997,14 @@ export class UI {
         tip: div.querySelector('.card-tip'),
         lastDashTxt: null,
         lastDashCls: null,
+        lastDashLeft: -1,
+        lastDashNoAir: false,
         lastFartTxt: null,
         lastFartCls: null,
+        lastFartLeft: -1,
+        lastFartPct: -1,
+        lastItemType: undefined,
+        lastItemUses: -1,
         lastItem: null,
         lastHp: -1,
         lastStam: -1,
@@ -2000,8 +2021,9 @@ export class UI {
     const w = this.radar.width;
     const h = this.radar.height;
     const pad = 8;
-    const X = (x) => pad + ((x + COURT.halfL) / (COURT.halfL * 2)) * (w - pad * 2);
-    const Y = (z) => pad + ((z + COURT.halfW) / (COURT.halfW * 2)) * (h - pad * 2);
+    const bboxW = w - pad * 2, bboxH = h - pad * 2;
+    const kx = bboxW / (COURT.halfL * 2);
+    const ky = bboxH / (COURT.halfW * 2);
 
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(7,10,19,0.72)';
@@ -2026,9 +2048,11 @@ export class UI {
     ctx.strokeRect(w - pad - 3, h / 2 - goalH / 2, 3, goalH);
 
     // jugadores
-    for (const p of game.players) {
-      const x = X(p.pos.x);
-      const y = Y(p.pos.z);
+    const players = game.players;
+    for (let pi = 0; pi < players.length; pi++) {
+      const p = players[pi];
+      const x = pad + (p.pos.x + COURT.halfL) * kx;
+      const y = pad + (p.pos.z + COURT.halfW) * ky;
       ctx.globalAlpha = p.dead ? 0.28 : 1;
       ctx.fillStyle = TEAMS[p.teamId].css;
       ctx.beginPath();
@@ -2048,8 +2072,8 @@ export class UI {
     // el pelado
     if (game.streaker) {
       const s = game.streaker;
-      const sx = X(s.pos.x);
-      const sy = Y(s.pos.z);
+      const sx = pad + (s.pos.x + COURT.halfL) * kx;
+      const sy = pad + (s.pos.z + COURT.halfW) * ky;
       ctx.globalAlpha = s.dead ? 0.3 : 1;
       ctx.fillStyle = '#d9a077';
       ctx.strokeStyle = '#ffd23f';
@@ -2063,8 +2087,8 @@ export class UI {
 
     // el perro Trosky
     if (game.dog && game.dog.active) {
-      const dx = X(game.dog.x);
-      const dy = Y(game.dog.z);
+      const dx = pad + (game.dog.x + COURT.halfL) * kx;
+      const dy = pad + (game.dog.z + COURT.halfW) * ky;
       ctx.globalAlpha = game.dog.dead ? 0.35 : 1;
       ctx.fillStyle = '#d9a26a';
       ctx.strokeStyle = '#ffd23f';
@@ -2077,8 +2101,8 @@ export class UI {
     ctx.globalAlpha = 1;
 
     // pelota
-    const bx = X(game.ball.pos.x);
-    const by = Y(game.ball.pos.z);
+    const bx = pad + (game.ball.pos.x + COURT.halfL) * kx;
+    const by = pad + (game.ball.pos.z + COURT.halfW) * ky;
     ctx.fillStyle = '#fff6cf';
     ctx.strokeStyle = '#0b1020';
     ctx.lineWidth = 1;
@@ -2163,7 +2187,9 @@ export class UI {
     if (throttleUi && uiNow > lastUi && uiNow - lastUi < 0.05) return;
     this._lastUiFrameAt = uiNow;
     let anyPower = false;
-    for (const c of this.cards) {
+    const cards = this.cards;
+    for (let ci = 0; ci < cards.length; ci++) {
+      const c = cards[ci];
       const p = c.player;
       const meter = this.powerRows.get(p.humanSlot);
       if (!meter) continue;
@@ -2213,7 +2239,8 @@ export class UI {
       this.clock.classList.toggle('clock-low', lowTime);
     }
 
-    for (const c of this.cards) {
+    for (let ci = 0; ci < cards.length; ci++) {
+      const c = cards[ci];
       const p = c.player;
       const hp = Math.ceil(p.hp);
       if (hp !== c.lastHp) {
@@ -2228,8 +2255,10 @@ export class UI {
         c.div.classList.toggle('dead', p.dead);
         c.lastDead = p.dead;
       }
-      const itemKey = p.item ? `${p.item}:${p.itemUses}` : 'none';
-      if (itemKey !== c.lastItem) {
+      // Comparación por primitivos: evita template strings en cada tick del HUD.
+      if (p.item !== c.lastItemType || p.itemUses !== c.lastItemUses) {
+        c.lastItemType = p.item;
+        c.lastItemUses = p.itemUses;
         if (p.item) {
           const def = ITEMS[p.item];
           c.item.classList.remove('none');
@@ -2242,7 +2271,6 @@ export class UI {
           c.item.style.borderColor = '';
           c.item.textContent = p.dead ? 'CHUMADO' : 'SIN OBJETO';
         }
-        c.lastItem = itemKey;
       }
       const stam = Math.round(p.stamina);
       if (Math.abs(stam - c.lastStam) > 2) {
@@ -2252,37 +2280,42 @@ export class UI {
       }
       const dashLeft = p.dashCd > 0.05 ? Math.ceil(p.dashCd) : 0;
       const noAir = !dashLeft && p.stamina <= 12;
-      const dashTxt = dashLeft > 0 ? `AMAGUE ${dashLeft}s` : (noAir ? 'AMAGUE SIN AIRE' : 'LT AMAGUE');
       const dashCls = dashLeft > 0 ? 'cd' : (noAir ? 'warn' : '');
-      if (dashTxt !== c.lastDashTxt || dashCls !== c.lastDashCls) {
+      if (dashLeft !== c.lastDashLeft || noAir !== c.lastDashNoAir || dashCls !== c.lastDashCls) {
+        c.lastDashLeft = dashLeft;
+        c.lastDashNoAir = noAir;
+        c.lastDashCls = dashCls;
+        const dashTxt = dashLeft > 0 ? `AMAGUE ${dashLeft}s` : (noAir ? 'AMAGUE SIN AIRE' : 'LT AMAGUE');
         if (c.dash) {
           c.dash.textContent = dashTxt;
           c.dash.classList.toggle('cd', dashCls === 'cd');
           c.dash.classList.toggle('warn', dashCls === 'warn');
         }
-        c.lastDashTxt = dashTxt;
-        c.lastDashCls = dashCls;
       }
       const fartLeft = p.fartCd > 0.05 ? Math.ceil(p.fartCd) : 0;
-      let fartTxt, fartCls;
+      let fartCls;
+      let fartPct = -1;
       if (fartLeft > 0) {
-        fartTxt = `PEDO ${fartLeft}s`;
         fartCls = 'cd';
       } else if (p.fartCharge > 0.02) {
-        fartTxt = `PEDO ${Math.min(99, Math.round((p.fartCharge / 0.85) * 100))}%`;
+        fartPct = Math.min(99, Math.round((p.fartCharge / 0.85) * 100));
         fartCls = 'active';
       } else {
-        fartTxt = this.touchDevice ? 'PEDO' : 'LT+RT PEDO';
         fartCls = '';
       }
-      if (fartTxt !== c.lastFartTxt || fartCls !== c.lastFartCls) {
+      if (fartLeft !== c.lastFartLeft || fartPct !== c.lastFartPct || fartCls !== c.lastFartCls) {
+        c.lastFartLeft = fartLeft;
+        c.lastFartPct = fartPct;
+        c.lastFartCls = fartCls;
+        let fartTxt;
+        if (fartLeft > 0) fartTxt = `PEDO ${fartLeft}s`;
+        else if (fartPct >= 0) fartTxt = `PEDO ${fartPct}%`;
+        else fartTxt = this.touchDevice ? 'PEDO' : 'LT+RT PEDO';
         if (c.fart) {
           c.fart.textContent = fartTxt;
           c.fart.classList.toggle('cd', fartCls === 'cd');
           c.fart.classList.toggle('active', fartCls === 'active');
         }
-        c.lastFartTxt = fartTxt;
-        c.lastFartCls = fartCls;
       }
     }
 
@@ -2291,7 +2324,8 @@ export class UI {
     const tipNow = game.time;
     if (tipNow - (this._lastTipFrameAt ?? -999) >= 0.1 || tipNow < (this._lastTipFrameAt ?? -999)) {
       this._lastTipFrameAt = tipNow;
-      for (const c of this.cards) {
+      for (let ci = 0; ci < cards.length; ci++) {
+        const c = cards[ci];
         const tipData = c.tipData || (c.tipData = { text: '', warn: false });
         const tip = this._tipFor(c.player, game, tipData);
         const warn = !!tip.warn;
@@ -2325,7 +2359,7 @@ export class UI {
     if (this.challengeEl) {
       const ch = game.challenge;
       const show = game.gameMode === 'practice' && !!ch && !this.hud.classList.contains('hidden') &&
-        ['play', 'paused', 'countdown', 'goal'].includes(game.state);
+        HUD_ACTIVE_STATES.has(game.state);
       this.challengeEl.classList.toggle('hidden', !show);
       if (ch && show) {
         if (this.chTitle && this.chTitle.textContent !== ch.title) this.chTitle.textContent = ch.title;
@@ -2342,7 +2376,8 @@ export class UI {
     }
 
     // charge visual en la tarjeta (solo escribe estilo cuando cambia)
-    for (const c of this.cards) {
+    for (let ci = 0; ci < cards.length; ci++) {
+      const c = cards[ci];
       const p = c.player;
       const charging = p.charging || (p.crossMode && p.actionCharge > 0.1);
       const glowKey = charging ? (p.crossMode ? 'o' : 'w') : '';
@@ -2361,7 +2396,7 @@ export class UI {
   refreshMomentum() {
     if (!this.momentumTag) return;
     const g = this.game;
-    const live = ['play', 'countdown', 'goal'].includes(g.state);
+    const live = LIVE_STATES.has(g.state);
     const momActive = g.momentumTeam >= 0 && g.momentumTimer > 0 && live;
     const counterActive = g.counterTeam >= 0 && g.counterTimer > 0 && live;
     if (!momActive && !counterActive) {
@@ -2814,7 +2849,7 @@ export class UI {
       let hasTouch = false;
       for (let i = 0; i < input.slots.length; i++) { const sl = input.slots[i]; if (sl && sl.type === 'touch') { hasTouch = true; break; } }
       const st = this.game.state;
-      const show = hasTouch && (st === 'play' || st === 'countdown' || st === 'goal' || st === 'replay' || st === 'penalties');
+      const show = hasTouch && TOUCH_SHOW_STATES.has(st);
       if (show !== this._touchWasVisible) {
         this.touchEl.classList.toggle('hidden', !show);
         if (!show) {

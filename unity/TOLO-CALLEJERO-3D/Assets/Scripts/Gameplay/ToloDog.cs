@@ -35,12 +35,30 @@ namespace Tolo
         public Transform legFL, legFR, legBL, legBR;
         public Transform tail;
         private float yOffset;
+        private GlbModel glb;
+        private float glbAnimTime;
+        private bool glbDeadStarted;
 
         public void Build(Transform parent)
         {
             go = new GameObject("Trosky");
             go.transform.SetParent(parent, false);
             tRoot = go.transform;
+
+            // Modelo GLB original con skin + animaciones Gallop/Idle/Death.
+            glb = GlbLoader.Spawn("Models/dog_shiba", "Tolo/Lit");
+            if (glb != null)
+            {
+                glb.root.transform.SetParent(tRoot, false);
+                glb.root.transform.localPosition = Vector3.zero;
+                glb.root.transform.localRotation = Quaternion.identity;
+                glb.FitAnimal(1.55f);
+                glb.ApplyClipContains("Idle", 0f, true);
+                ToloVisuals.Prim(tRoot, PrimitiveType.Cylinder, "Sombra", new Vector3(0f, 0.035f, 0f), new Vector3(0.9f, 0.012f, 1.2f), new Color(0f, 0f, 0f, 1f), 0f, 0.05f);
+                go.SetActive(false);
+                return;
+            }
+
             Color brown = ToloData.C(0xc98b4b);
             Color light = ToloData.C(0xf0d3a8);
             Color dark = ToloData.C(0x3a2416);
@@ -290,6 +308,34 @@ namespace Tolo
                 yOffset = stunTimer > 0f ? 0f : Mathf.Abs(Mathf.Sin(t * 13f)) * 0.05f * Mathf.Clamp01(moved / 3f);
                 tRoot.position = new Vector3(x, yOffset, z);
                 if (!dead) tRoot.rotation = Quaternion.Euler(0f, Mathf.Atan2(fx, fz) * Mathf.Rad2Deg, 0f);
+                if (glb != null)
+                {
+                    glbAnimTime += dt;
+                    if (dead)
+                    {
+                        if (!glbDeadStarted) { glbDeadStarted = true; glbAnimTime = 0f; }
+                        if (!glb.ApplyClipContains("Death", glbAnimTime, false))
+                            glb.ApplyClipContains("Idle", glbAnimTime, true);
+                    }
+                    else
+                    {
+                        glbDeadStarted = false;
+                        if (stunTimer > 0f)
+                        {
+                            if (!glb.ApplyClipContains("HitReact", glbAnimTime, true))
+                                glb.ApplyClipContains("Idle", glbAnimTime, true);
+                        }
+                        else if (moved > 0.3f)
+                        {
+                            glb.ApplyClipContains("Gallop", glbAnimTime * (0.75f + Mathf.Min(1.6f, moved * 0.14f)), true);
+                        }
+                        else
+                        {
+                            glb.ApplyClipContains("Idle", glbAnimTime, true);
+                        }
+                    }
+                    return;
+                }
                 legPhase += dt * (6f + Mathf.Min(16f, moved * 2.4f));
                 float sw = Mathf.Sin(legPhase) * (moved > 0.3f ? 32f : 0f);
                 if (legFL != null) legFL.localRotation = Quaternion.Euler(sw, 0f, 0f);

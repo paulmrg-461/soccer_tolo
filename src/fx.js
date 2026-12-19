@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { rand, TAU, clamp } from './utils.js';
 
 const _tmpColor = new THREE.Color();
+const _dustPos = { x: 0, y: 0.06, z: 0 };
+const _dustDir = { x: 0, z: 0 };
+const _dustOpts = { speed: 1.1, up: 0.5, size: 0.18, life: 0.5, gravity: -2, dir: null, spread: 1.2 };
 
 function softTexture() {
   const c = document.createElement('canvas');
@@ -318,9 +321,14 @@ export class FX {
   }
 
   dust(pos, dir, color = 0xbfae94) {
-    this.spawn(2, { x: pos.x, y: 0.06, z: pos.z }, color, {
-      speed: 1.1, up: 0.5, size: 0.18, life: 0.5, gravity: -2, dir: dir ? { x: -dir.x, z: -dir.z } : null, spread: 1.2,
-    });
+    _dustPos.x = pos.x; _dustPos.y = 0.06; _dustPos.z = pos.z;
+    if (dir) {
+      _dustDir.x = -dir.x; _dustDir.z = -dir.z;
+      _dustOpts.dir = _dustDir;
+    } else {
+      _dustOpts.dir = null;
+    }
+    this.spawn(2, _dustPos, color, _dustOpts);
   }
 
   smoke(pos, dir, count = 16, color = 0xdfe4ec) {
@@ -483,22 +491,8 @@ export class FX {
       const t = a.target;
       const px = t.pos ? t.pos.x : (t.x || 0);
       const pz = t.pos ? t.pos.z : (t.z || 0);
-      const writeArc = (line, phase, radius, speed) => {
-        const posAttr = line.geometry.attributes.position;
-        const n = posAttr.count;
-        for (let i = 0; i < n; i++) {
-          const f = i / (n - 1);
-          const y = 0.12 + f * 1.78;
-          const ang = f * 8 + phase + Math.sin((f * 12 + phase) * 1.7) * 1.3;
-          const rr = radius * (0.55 + Math.random() * 0.5) * (0.7 + Math.sin(f * Math.PI) * 0.5);
-          posAttr.setXYZ(i, px + Math.cos(ang) * rr, y + rand(-0.08, 0.08), pz + Math.sin(ang) * rr);
-        }
-        posAttr.needsUpdate = true;
-        const k = Math.min(1, (a.time / a.max) * 2.4);
-        line.material.opacity = (0.55 + 0.45 * Math.abs(Math.sin(this._shockT * speed + phase))) * k;
-      };
-      writeArc(a.arcA, this._shockT * 6.5, 0.3, 42);
-      writeArc(a.arcB, this._shockT * -4.4 + 1.7, 0.2, 36);
+      this._writeArc(a, a.arcA, this._shockT * 6.5, 0.3, 42, px, pz);
+      this._writeArc(a, a.arcB, this._shockT * -4.4 + 1.7, 0.2, 36, px, pz);
       a.sparkT -= dt;
       if (a.sparkT <= 0) {
         a.sparkT = 0.055;
@@ -517,6 +511,21 @@ export class FX {
     } else {
       this.shockLight.intensity = 0;
     }
+  }
+
+  _writeArc(a, line, phase, radius, speed, px, pz) {
+    const posAttr = line.geometry.attributes.position;
+    const n = posAttr.count;
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);
+      const y = 0.12 + f * 1.78;
+      const ang = f * 8 + phase + Math.sin((f * 12 + phase) * 1.7) * 1.3;
+      const rr = radius * (0.55 + Math.random() * 0.5) * (0.7 + Math.sin(f * Math.PI) * 0.5);
+      posAttr.setXYZ(i, px + Math.cos(ang) * rr, y + rand(-0.08, 0.08), pz + Math.sin(ang) * rr);
+    }
+    posAttr.needsUpdate = true;
+    const k = Math.min(1, (a.time / a.max) * 2.4);
+    line.material.opacity = (0.55 + 0.45 * Math.abs(Math.sin(this._shockT * speed + phase))) * k;
   }
 
   goalConfetti(center, teamColor) {
@@ -566,15 +575,20 @@ export class FX {
   }
 
   pushTrail(trail, pos) {
-    trail.points.unshift({ x: pos.x, y: pos.y, z: pos.z });
-    if (trail.points.length > trail.count) trail.points.pop();
+    const points = trail.points;
+    // Reutiliza el objeto que sale del final (o crea sólo hasta llenar el cupo).
+    let p;
+    if (points.length >= trail.count) p = points.pop();
+    else p = { x: 0, y: 0, z: 0 };
+    p.x = pos.x; p.y = pos.y; p.z = pos.z;
+    points.unshift(p);
     for (let i = 0; i < trail.count; i++) {
-      const p = trail.points[i];
-      const a = i < trail.points.length ? p : trail.points[trail.points.length - 1] || pos;
+      const pt = points[i];
+      const a = i < points.length ? pt : points[points.length - 1] || pos;
       trail.positions[i * 3] = a.x;
       trail.positions[i * 3 + 1] = a.y;
       trail.positions[i * 3 + 2] = a.z;
-      trail.alphas[i] = i < trail.points.length ? (1 - i / trail.count) * 0.55 : 0;
+      trail.alphas[i] = i < points.length ? (1 - i / trail.count) * 0.55 : 0;
     }
     trail.line.geometry.attributes.position.needsUpdate = true;
     trail.line.geometry.attributes.aAlpha.needsUpdate = true;
@@ -632,7 +646,9 @@ export class FX {
     }
 
     // humo
-    for (const s of this.smokes) {
+    const smokes = this.smokes;
+    for (let i = 0; i < smokes.length; i++) {
+      const s = smokes[i];
       if (s.life <= 0) continue;
       s.life -= dt;
       if (s.life <= 0) {
@@ -649,7 +665,9 @@ export class FX {
     }
 
     // ondas
-    for (const w of this.waves) {
+    const waves = this.waves;
+    for (let i = 0; i < waves.length; i++) {
+      const w = waves[i];
       if (w.life <= 0) continue;
       w.life -= dt;
       if (w.life <= 0) { w.mesh.visible = false; continue; }
@@ -659,7 +677,9 @@ export class FX {
     }
 
     // numeros de dano
-    for (const d of this.damageNums) {
+    const damageNums = this.damageNums;
+    for (let i = 0; i < damageNums.length; i++) {
+      const d = damageNums[i];
       if (d.life <= 0) continue;
       d.life -= dt;
       if (d.life <= 0) { d.sprite.visible = false; continue; }
@@ -674,15 +694,16 @@ export class FX {
     this._updateShock(dt);
 
     // relámpagos
-    for (let i = this.bolts.length - 1; i >= 0; i--) {
-      const b = this.bolts[i];
+    const bolts = this.bolts;
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i];
       b.life -= dt;
       b.line.material.opacity = Math.max(0, b.life / b.maxLife);
       if (b.life <= 0) {
         this.scene.remove(b.line);
         b.line.geometry.dispose();
         b.line.material.dispose();
-        this.bolts.splice(i, 1);
+        bolts.splice(i, 1);
       }
     }
   }

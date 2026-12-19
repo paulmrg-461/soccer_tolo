@@ -11,6 +11,8 @@ const P_RADIUS = 0.46;
 const SHOCK_AXIS_X = new THREE.Vector3(1, 0, 0);
 const SHOCK_AXIS_Z = new THREE.Vector3(0, 0, 1);
 const SHOCK_Q = new THREE.Quaternion();
+// Dirección temporal para el polvo (fx.dust copia x/z en el acto).
+const _dustDir = { x: 0, z: 0 };
 
 export class Player {
   constructor({ cfg, teamId, index, humanSlot, scene }) {
@@ -626,7 +628,8 @@ export class Player {
       this.cover = false;
       this.switchFlash = 0.3;
       game.audio.whoosh?.(0.6);
-      game.fx.dust(this.pos, { x: dx, z: dz }, this.team.accent);
+      _dustDir.x = dx; _dustDir.z = dz;
+      game.fx.dust(this.pos, _dustDir, this.team.accent);
       game.camera.addTrauma(0.06);
     }
 
@@ -835,7 +838,8 @@ export class Player {
       this.stepTimer -= dt;
       if (this.stepTimer <= 0) {
         this.stepTimer = this.isGK ? 0.3 : 0.26 - Math.min(0.08, sp * 0.008);
-        game.fx.dust(this.pos, { x: this.vel.x, z: this.vel.z }, this.isGK ? 0x9fd8ff : 0xbfae94);
+        _dustDir.x = this.vel.x; _dustDir.z = this.vel.z;
+        game.fx.dust(this.pos, _dustDir, this.isGK ? 0x9fd8ff : 0xbfae94);
         if (sp > 5.5 && Math.random() < 0.4) game.audio.bounce(0.18);
       }
     }
@@ -1188,10 +1192,11 @@ export class Player {
       applyRigKick(rig, this.kickAnim);
       parts.stars.visible = true;
       parts.stars.rotation.y += dt * 5;
-      parts.stars.children.forEach((s, i) => {
+      const stars = parts.stars.children;
+      for (let i = 0; i < stars.length; i++) {
         const a = (i / 3) * TAU + this.animPhase;
-        s.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
-      });
+        stars[i].position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
+      }
     } else {
       if (rig.stunPlayed) {
         rig.stunPlayed = false;
@@ -1486,10 +1491,11 @@ export class Player {
       parts.rightForearm.rotation.x = -0.45;
       parts.stars.visible = true;
       parts.stars.rotation.y += dt * 5;
-      parts.stars.children.forEach((s, i) => {
+      const stars = parts.stars.children;
+      for (let i = 0; i < stars.length; i++) {
         const a = (i / 3) * TAU + this.animPhase;
-        s.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
-      });
+        stars[i].position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32);
+      }
     } else {
       parts.stars.visible = false;
     }
@@ -1652,7 +1658,8 @@ export class Ball {
       this.pos.z = Math.sign(this.pos.z) * bz;
       this.vel.z *= -0.72;
       game.audio.bounce(0.5);
-      game.fx.dust(this.pos, { x: 0, z: Math.sign(this.vel.z) });
+      _dustDir.x = 0; _dustDir.z = Math.sign(this.vel.z);
+      game.fx.dust(this.pos, _dustDir);
     }
     const inGoalMouth = Math.abs(this.pos.z) < COURT.goalW - 0.06 && this.pos.y < COURT.goalH - 0.02;
     const limitX = inGoalMouth ? COURT.wallX - 0.55 : bx;

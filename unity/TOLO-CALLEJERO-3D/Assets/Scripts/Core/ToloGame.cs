@@ -97,6 +97,12 @@ namespace Tolo
 
         public ToloSettings settings;
         public ToloInput input;
+        public ToloNet net;
+        public readonly bool[] netRemoteSlot = new bool[ToloData.MaxHumans];
+        public readonly ToloControl[] netRemoteCtrl =
+        {
+            new ToloControl(), new ToloControl(), new ToloControl(), new ToloControl(),
+        };
         public ToloAudio audioMgr;
         public ToloVoice voiceMgr;
         public ToloCameraRig rig;
@@ -233,6 +239,7 @@ namespace Tolo
             lightningLight.shadows = LightShadows.None;
 
             input = new ToloInput();
+            net = new ToloNet(this);
             for (int i = 0; i < slotCtrl.Length; i++) slotCtrl[i] = null;
 
             BuildArena();
@@ -248,6 +255,7 @@ namespace Tolo
 
         private void OnDestroy()
         {
+            if (net != null) net.Dispose();
             if (voiceMgr != null) voiceMgr.Shutdown();
             if (Instance == this) Instance = null;
         }
@@ -555,7 +563,73 @@ namespace Tolo
         // ------------------------------------------------------------
         public void ToMenu()
         {
+            if (net != null)
+            {
+                if (net.mode == "host") net.SendMenu();
+                else if (net.mode == "client") net.Leave();
+            }
             ToMenu(true);
+        }
+
+        public void ReturnToMenuFromNet()
+        {
+            ToMenu(false);
+        }
+
+        public void StartNetHostMatch()
+        {
+            if (net == null || net.mode != "host") return;
+            settings.cupMode = false;
+            settings.mode = 0;
+            settings.Save();
+            input.joined[0] = true;
+            if (ui != null) ui.CloseOverlays();
+            StartMatch();
+        }
+
+        public void StartNetClientMatch()
+        {
+            if (net == null || net.mode != "client") return;
+            ToloNet n = net;
+            settings.cupMode = false;
+            settings.mode = 0;
+            settings.teamA = Mathf.Clamp(n.pendingTeamA, 0, ToloData.Teams.Length - 1);
+            settings.teamAColor = n.pendingColorA;
+            settings.teamAAccent = n.pendingAccentA;
+            settings.teamB = Mathf.Clamp(n.pendingTeamB, 0, ToloData.Teams.Length - 1);
+            settings.teamBColor = n.pendingColorB;
+            settings.teamBAccent = n.pendingAccentB;
+            settings.teamACrest = n.pendingCrestA;
+            settings.teamBCrest = n.pendingCrestB;
+            settings.duration = Mathf.Clamp(n.pendingDuration, 60, 600);
+            settings.venue = Mathf.Clamp(n.pendingVenue, 0, ToloData.Venues.Length - 1);
+            settings.weather = Mathf.Clamp(n.pendingWeather, 0, 3);
+            settings.difficulty = Mathf.Clamp(n.pendingDifficulty, 0, 2);
+            venueIndex = settings.venue;
+            input.Reset();
+            for (int s = 0; s < ToloData.MaxHumans; s++)
+                input.joined[s] = (n.pendingJoinedMask & (1 << s)) != 0;
+            input.joined[n.pendingSlot] = true;
+            input.aliasP1[n.pendingSlot] = true;
+            MatchTeamsRefresh();
+            RebuildPlayers();
+            BuildArena();
+            AssignHumansInitial();
+            StartMatch();
+        }
+
+        public void FinishNetClient()
+        {
+            if (state == StateEnded) return;
+            EndMatch();
+        }
+
+        public void NetClientVisuals(float dt)
+        {
+            string st = state;
+            UpdateWorldVisuals(dt, st);
+            UpdateCameraRig(dt, st);
+            if (voiceMgr != null) voiceMgr.Update(dt);
         }
 
         public void ToMenu(bool save)
@@ -662,6 +736,7 @@ namespace Tolo
                 return;
             }
             Kickoff(true);
+            if (net != null && net.mode == "host") net.SendStartRoster();
             VenueInfo venue = ToloData.Venues[venueIndex];
             voiceMgr.Banner("¡A JUGAR!", venue.full + " · " + venue.sub, 2.2f);
             audioMgr.StartAmbient();
@@ -894,10 +969,15 @@ namespace Tolo
 
         private void UpdateHumanControl(float dt)
         {
+            bool netHost = net != null && net.mode == "host";
             for (int slot = 0; slot < ToloData.MaxHumans; slot++)
             {
-                slotCtrl[slot] = null;
-                if (!input.joined[slot]) continue;
+                bool remote = netHost && netRemoteSlot[slot];
+                if (!input.joined[slot] && !remote)
+                {
+                    slotCtrl[slot] = null;
+                    continue;
+                }
                 int side = slot % 2;
                 ToloPlayer cur = controlled[slot];
                 if (cur == null || cur.teamId != side || cur.dead)
@@ -906,11 +986,37 @@ namespace Tolo
                     if (repl != null) SetControlled(slot, repl);
                     else if (cur == null) SetControlled(slot, null);
                 }
-                ToloControl c = input.Get(slot);
-                if (slot == 0)
+                ToloControl c;
+                if (remote)
                 {
-                    if (Input.GetKeyDown(KeyCode.G)) c.fartPressed = true;
-                    if (Input.GetKey(KeyCode.G)) c.fartHeld = true;
+                    c = slotCtrl[slot];
+                    if (c == null) c = new ToloControl();
+                    ToloControl rc = netRemoteCtrl[slot];
+                    c.mx = rc.mx;
+                    c.mz = rc.mz;
+                    c.shootHeld = rc.shootHeld;
+                    c.shootPressed = rc.shootPressed;
+                    c.shortPressed = rc.shortPressed;
+                    c.longPressed = rc.longPressed;
+                    c.longHeld = rc.longHeld;
+                    c.crossPressed = rc.crossPressed;
+                    c.crossHeld = rc.crossHeld;
+                    c.itemPressed = rc.itemPressed;
+                    c.sprint = rc.sprint;
+                    c.switchPressed = rc.switchPressed;
+                    c.switchHeld = rc.switchHeld;
+                    c.fartHeld = rc.fartHeld;
+                    c.fartPressed = rc.fartPressed;
+                    rc.ClearEdges();
+                }
+                else
+                {
+                    c = input.Get(slot);
+                    if (slot == 0)
+                    {
+                        if (Input.GetKeyDown(KeyCode.G)) c.fartPressed = true;
+                        if (Input.GetKey(KeyCode.G)) c.fartHeld = true;
+                    }
                 }
                 if (c.switchPressed)
                 {
@@ -1504,6 +1610,7 @@ namespace Tolo
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             time += dt;
             stateTime += dt;
+            if (net != null) net.Tick(dt);
             if (fx != null) fx.Update(dt);
             if (crowd != null) crowd.SetExcitement(excitement);
             UpdateLightning(dt);
@@ -1515,8 +1622,8 @@ namespace Tolo
             }
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
-                if (state == StateMenu) StartMatch();
-                else if (state == StateEnded) Rematch();
+                if (state == StateMenu) { if (net == null || net.mode != "client") StartMatch(); }
+                else if (state == StateEnded) { if (net == null || net.mode != "client") Rematch(); }
                 else if (state == StatePaused) TogglePause();
             }
             if (Input.GetKeyDown(KeyCode.C))
@@ -1536,6 +1643,15 @@ namespace Tolo
             if (state == StatePaused)
             {
                 return;
+            }
+            if (net != null && net.mode == "client")
+            {
+                if (state == StateCountdown || state == StatePlay || state == StateGoal || state == StateReplay)
+                {
+                    if (state == StateCountdown) countdown = Mathf.Max(0f, countdown - dt);
+                    net.ClientFrame(dt);
+                    return;
+                }
             }
             if (state == StatePenalties)
             {

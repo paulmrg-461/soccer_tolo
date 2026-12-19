@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { damp, clamp, TAU } from './utils.js';
 import { CAMERA_MODES } from './const.js';
 
+const ZERO_BALL_VEL = { x: 0, z: 0 };
+
 export class CameraRig {
   constructor(aspect) {
     this.camera = new THREE.PerspectiveCamera(58, aspect, 0.1, 220);
@@ -96,7 +98,7 @@ export class CameraRig {
     this.fovKick = damp(this.fovKick, 0, 5, dt);
 
     const ball = ctx.ballPos;
-    const vel = ctx.ballVel || { x: 0, z: 0 };
+    const vel = ctx.ballVel || ZERO_BALL_VEL;
     const speed = Math.hypot(vel.x, vel.z);
     const state = ctx.state;
     const aspect = this.camera.aspect;

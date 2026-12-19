@@ -10,6 +10,8 @@ namespace Tolo
         public ToloGame game;
         public bool helpOpen;
         private bool showAchievements;
+        private bool netOpen;
+        private string netIp = "127.0.0.1";
         private static readonly Rect TrUp = new Rect(160f, 716f, 104f, 100f);
         private static readonly Rect TrDown = new Rect(160f, 920f, 104f, 100f);
         private static readonly Rect TrLeft = new Rect(54f, 818f, 104f, 100f);
@@ -441,6 +443,7 @@ namespace Tolo
             {
                 if (helpOpen) DrawHelp();
                 else DrawMenu();
+                if (netOpen) DrawNetPanel();
             }
             else
             {
@@ -598,10 +601,54 @@ namespace Tolo
                 showAchievements = !showAchievements;
                 if (showAchievements) helpOpen = false;
             }
+            if (Btn(new Rect(right.x + 540, right.y + 756, 338, 48), "EN RED (LAN / WIFI)", PanelLight, TextCol, 18))
+            {
+                netOpen = !netOpen;
+            }
 
             Label(new Rect(right.x + 24, right.y + 814, right.width - 48, 22), ToloData.RulesText, 14, Muted, false, TextAnchor.MiddleCenter);
 
             if (showAchievements) DrawAchievements(new Rect(right.x + 24, right.y + 408, right.width - 48, 170));
+        }
+
+        private void DrawNetPanel()
+        {
+            Panel(new Rect(600, 280, 720, 470), new Color(0.03f, 0.055f, 0.105f, 0.98f));
+            Label(new Rect(630, 300, 660, 36), "EN RED · LAN / WIFI", 28, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(630, 342, 660, 24), "UDP puerto " + ToloNet.Port + " · mismo WiFi/LAN · hasta 4 jugadores", 15, Muted, false, TextAnchor.MiddleLeft);
+            if (game.net == null)
+            {
+                if (Btn(new Rect(630, 660, 200, 46), "CERRAR", PanelLight, TextCol, 18)) netOpen = false;
+                return;
+            }
+            Label(new Rect(630, 384, 660, 26), game.net.status, 18, Cyan, true, TextAnchor.MiddleLeft);
+            if (game.net.mode == "host")
+            {
+                Label(new Rect(630, 426, 660, 26), "Tu IP: " + game.net.localIp + ":" + ToloNet.Port, 20, Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(630, 460, 660, 24), "Conectados: " + game.net.peers.Count, 16, TextCol, false, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(630, 560, 420, 58), "JUGAR PARTIDO ONLINE", Gold, Ink, 26))
+                {
+                    netOpen = false;
+                    game.StartNetHostMatch();
+                }
+                if (Btn(new Rect(1066, 560, 220, 58), "CERRAR SALA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 18))
+                    game.net.Leave();
+            }
+            else if (game.net.mode == "client")
+            {
+                if (Btn(new Rect(630, 560, 320, 58), "SALIR DE LA SALA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 20))
+                    game.net.Leave();
+            }
+            else
+            {
+                Label(new Rect(630, 440, 220, 28), "IP DEL ANFITRION:", 17, Muted, false, TextAnchor.MiddleLeft);
+                netIp = GUI.TextField(new Rect(860, 432, 300, 42), netIp, 24);
+                if (Btn(new Rect(630, 500, 300, 58), "CREAR SALA (HOST)", new Color(0.12f, 0.42f, 0.28f, 0.98f), TextCol, 22))
+                    game.net.StartHost();
+                if (Btn(new Rect(950, 500, 280, 58), "UNIRSE", Gold, Ink, 24))
+                    game.net.Join(netIp);
+            }
+            if (Btn(new Rect(630, 660, 200, 46), "CERRAR", PanelLight, TextCol, 18)) netOpen = false;
         }
 
         private bool DrawChoice(Rect r, string text, bool selected, Color accent)
