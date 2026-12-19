@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { rand, TAU, clamp } from './utils.js';
 
+const _tmpColor = new THREE.Color();
+
 function softTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -199,7 +201,7 @@ export class FX {
       speed = 4, spread = TAU, up = 2, size = 0.15, life = 0.6,
       gravity = -10, drag = 1.2, dir = null, jitter = 0.2,
     } = opts;
-    const col = new THREE.Color(color);
+    const col = _tmpColor.set(color);
     let spawned = 0;
     for (let i = 0; i < this.max && spawned < count; i++) {
       const p = this.particles[i];

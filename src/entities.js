@@ -469,7 +469,7 @@ export class Player {
     return true;
   }
 
-  update(dt, game, intent) {
+  update(dt, game, intent, skipVisual = false) {
     this.itemCooldown = Math.max(0, this.itemCooldown - dt);
     this.paredTimer = Math.max(0, this.paredTimer - dt);
     this.equipTimer = Math.max(0, this.equipTimer - dt);
@@ -497,7 +497,7 @@ export class Player {
     if (this.dead) {
       this.cover = false;
       this.vel.set(0, 0, 0);
-      this._updateVisual(dt, 0);
+      if (!skipVisual) this._updateVisual(dt, 0);
       return;
     }
 
@@ -514,7 +514,7 @@ export class Player {
       this.vel.multiplyScalar(Math.exp(-8 * dt));
       this.pos.addScaledVector(this.vel, dt);
       this._clampPos();
-      this._updateVisual(dt, 0);
+      if (!skipVisual) this._updateVisual(dt, 0);
       return;
     }
 
@@ -561,7 +561,7 @@ export class Player {
       this.vel.multiplyScalar(Math.exp(-3.5 * dt));
       this.pos.addScaledVector(this.vel, dt);
       this._clampPos();
-      this._updateVisual(dt, 0);
+      if (!skipVisual) this._updateVisual(dt, 0);
       this.charging = false;
       this.charge = 0;
       this.crossMode = null;
@@ -840,7 +840,7 @@ export class Player {
       }
     }
 
-    this._updateVisual(dt, sp);
+    if (!skipVisual) this._updateVisual(dt, sp);
   }
 
   releaseShot(game, intent = null) {

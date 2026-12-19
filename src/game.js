@@ -25,19 +25,23 @@ function updateConeMesh(mesh, range, arc) {
   if (cache.arc === arc && Math.abs((cache.range || 0) - range) < 0.05) return;
   cache.arc = arc;
   cache.range = range;
-  const pos = [];
+  const geo = mesh.geometry;
+  const count = CONE_SEGS * 9;
+  let attr = geo.getAttribute('position');
+  if (!attr || attr.count !== CONE_SEGS * 3) {
+    attr = new THREE.BufferAttribute(new Float32Array(count), 3);
+    geo.setAttribute('position', attr);
+  }
+  const pos = attr.array;
+  let p = 0;
   for (let i = 0; i < CONE_SEGS; i++) {
     const a0 = -arc / 2 + (arc * i) / CONE_SEGS;
     const a1 = -arc / 2 + (arc * (i + 1)) / CONE_SEGS;
-    pos.push(
-      0, 0, 0,
-      Math.sin(a0) * range, 0, Math.cos(a0) * range,
-      Math.sin(a1) * range, 0, Math.cos(a1) * range
-    );
+    pos[p++] = 0; pos[p++] = 0; pos[p++] = 0;
+    pos[p++] = Math.sin(a0) * range; pos[p++] = 0; pos[p++] = Math.cos(a0) * range;
+    pos[p++] = Math.sin(a1) * range; pos[p++] = 0; pos[p++] = Math.cos(a1) * range;
   }
-  const geo = mesh.geometry;
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.computeBoundingSphere();
+  attr.needsUpdate = true;
 }
 
 function shadeHex(hex, factor) {
@@ -141,6 +145,11 @@ export class Game {
     this.fx = fx;
     this.audio = audio;
     this.input = input;
+    // Objetos reutilizables para evitar basura por frame.
+    this._camCtx = { ballPos: null, ballVel: null, state: 'menu', attackDir: 1, goalSide: 0 };
+    this._shotAim = { x: 0, y: 1.18, z: 0 };
+    this._aimTemp = { x: 0, z: 0 };
+    this._switchLookup = null;
     this.arena = arena;
     this.weather = weather || null;
     this.ui = null;
@@ -1160,31 +1169,41 @@ export class Game {
   // Cambio de jugador en defensa (LT/LB): pasa al compañero de campo
   // más cercano a la pelota, sin quitarle el control al otro humano.
   findSwitchTarget(slot, includeGK = false) {
-    const entry = this.humanEntries.find((e) => e.slot === slot);
-    if (!entry || !entry.player) return null;
-    const current = entry.player;
-    const controlled = new Set(this.humanEntries.map((e) => e.player));
-    const all = this.teams[current.teamId].filter((p) => p !== current && !p.dead && !controlled.has(p));
-    const field = all.filter((p) => !p.isGK || includeGK);
-    // Preferir jugadores despiertos (no aturdidos) para el cambio manual.
-    let pool = field.filter((p) => p.stunTimer <= 0);
-    if (!pool.length) pool = field;
-    let best = null;
-    let bestDist = Infinity;
-    for (const p of pool) {
-      const d = dist2(p.pos, this.ball.pos);
-      if (d < bestDist) { bestDist = d; best = p; }
+    let current = null;
+    for (let i = 0; i < this.humanEntries.length; i++) {
+      if (this.humanEntries[i].slot === slot) { current = this.humanEntries[i].player; break; }
     }
-    // Si no queda ningún jugador de campo vivo, el arquero es la última opción.
-    if (!best) {
-      const gkPool = all.filter((p) => p.isGK);
-      const awakeGk = gkPool.filter((p) => p.stunTimer <= 0);
-      for (const p of (awakeGk.length ? awakeGk : gkPool)) {
-        const d = dist2(p.pos, this.ball.pos);
-        if (d < bestDist) { bestDist = d; best = p; }
+    if (!current) return null;
+    const team = this.teams[current.teamId];
+    const ballPos = this.ball.pos;
+    const humans = this.humanEntries;
+    let bestAwake = null, bestAwakeD = Infinity;
+    let bestField = null, bestFieldD = Infinity;
+    let bestAwakeGk = null, bestAwakeGkD = Infinity;
+    let bestGk = null, bestGkD = Infinity;
+    for (let i = 0; i < team.length; i++) {
+      const p = team[i];
+      if (p === current || p.dead) continue;
+      let controlled = false;
+      for (let h = 0; h < humans.length; h++) {
+        if (humans[h].player === p) { controlled = true; break; }
       }
+      if (controlled) continue;
+      const dx = p.pos.x - ballPos.x;
+      const dz = p.pos.z - ballPos.z;
+      const d = dx * dx + dz * dz;
+      if (p.isGK) {
+        if (p.stunTimer <= 0 && d < bestAwakeGkD) { bestAwakeGkD = d; bestAwakeGk = p; }
+        if ((!bestGk || d < bestGkD)) { bestGkD = d; bestGk = p; }
+        if (!includeGK) continue;
+      }
+      if (d < bestFieldD) { bestFieldD = d; bestField = p; }
+      if (p.stunTimer <= 0 && d < bestAwakeD) { bestAwakeD = d; bestAwake = p; }
     }
-    return best;
+    const best = bestAwake || bestField;
+    if (best) return best;
+    // Si no queda ningun jugador de campo vivo, el arquero es la ultima opcion.
+    return bestAwakeGk || bestGk;
   }
 
   switchPlayer(slot, force = false) {
@@ -1307,7 +1326,11 @@ export class Game {
         );
       }
     }
-    return { x: goalX - p.team.attack * 0.12, y: 1.18, z: targetZ };
+    const out = this._shotAim || (this._shotAim = { x: 0, y: 1.18, z: 0 });
+    out.x = goalX - p.team.attack * 0.12;
+    out.y = 1.18;
+    out.z = targetZ;
+    return out;
   }
 
   updateTargetIndicators() {
@@ -2516,20 +2539,37 @@ export class Game {
       return;
     }
 
-    let scale = 1;
-    if (this.hitStop > 0) {
-      scale *= 0.08;
-      this.hitStop -= dt;
-    }
+    // Menu y pantalla final: sin pasos fijos de 120 Hz; una sola actualizacion
+    // por frame alcanza (y el visual de jugadores corre una vez por frame).
+    if (this.state === 'menu' || this.state === 'ended') {
+      for (const p of this.players) {
+        p.update(dt, this, NEUTRAL);
+        this.updateHelmet(p);
+      }
+      if (this.state === 'menu') this.ball.update(dt, this);
+    } else {
+      let scale = 1;
+      if (this.hitStop > 0) {
+        scale *= 0.08;
+        this.hitStop -= dt;
+      }
 
-    this.accumulator += dt * scale;
-    const step = this._simStep;
-    let steps = 0;
-    while (this.accumulator >= step && steps < 8) {
-      this.simulate(step);
-      this.accumulator -= step;
-      steps++;
-      if (this.state === 'replay') break;
+      this.accumulator += dt * scale;
+      const step = this._simStep;
+      let steps = 0;
+      while (this.accumulator >= step && steps < 8) {
+        this.simulate(step);
+        this.accumulator -= step;
+        steps++;
+        if (this.state === 'replay') break;
+      }
+
+      // El visual (rig, animaciones, particulas de jugador) se actualiza una
+      // vez por frame, no en cada subpaso de 120 Hz.
+      if (this.state !== 'replay') {
+        for (const p of this.players) p._updateVisual(dt, p.speed2);
+        if (this.state === 'play') this.updateTargetIndicators();
+      }
     }
 
     for (const pk of this.pickups) pk.update(dt);
@@ -2579,14 +2619,15 @@ export class Game {
 
   updateCamera(dt) {
     const state = this.state === 'ended' ? 'goal' : this.state;
-    const ctxState = state === 'ended' ? 'menu' : state;
-    this.rig.update(dt, {
-      ballPos: this.ball.pos,
-      ballVel: this.ball.vel,
-      state: ctxState,
-      attackDir: this.attackDir,
-      goalSide: this.goalSide,
+    const ctx = this._camCtx || (this._camCtx = {
+      ballPos: null, ballVel: null, state: 'menu', attackDir: 1, goalSide: 0,
     });
+    ctx.ballPos = this.ball.pos;
+    ctx.ballVel = this.ball.vel;
+    ctx.state = state === 'ended' ? 'menu' : state;
+    ctx.attackDir = this.attackDir;
+    ctx.goalSide = this.goalSide;
+    this.rig.update(dt, ctx);
   }
 
   simulate(dt) {
@@ -2601,7 +2642,7 @@ export class Game {
         }
       }
       for (const p of this.players) {
-        p.update(dt, this, NEUTRAL);
+        p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
       this.ball.update(dt, this);
@@ -2622,7 +2663,7 @@ export class Game {
     if (this.state === 'goal') {
       this.stateTime += dt;
       for (const p of this.players) {
-        p.update(dt, this, NEUTRAL);
+        p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
       this.ball.update(dt, this);
@@ -2634,7 +2675,7 @@ export class Game {
 
     if (this.state === 'ended' || this.state === 'menu') {
       for (const p of this.players) {
-        p.update(dt, this, NEUTRAL);
+        p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
       if (this.state === 'menu') this.ball.update(dt, this);
@@ -2807,10 +2848,10 @@ export class Game {
     }
 
     for (const p of this.players) {
-      p.update(dt, this, p.aiIntent || NEUTRAL);
+      p.update(dt, this, p.aiIntent || NEUTRAL, true);
       this.updateHelmet(p);
     }
-    this.updateTargetIndicators();
+    // Los indicadores son visuales: se refrescan una vez por frame en update().
 
     // colisiones jugador-jugador y barridas
     this.resolvePlayerCollisions();
@@ -3470,7 +3511,10 @@ export class Game {
     if (!player || player.humanSlot < 0 || !intent) return null;
     const l = Math.hypot(intent.mx || 0, intent.mz || 0);
     if (l < 0.25) return null;
-    return { x: intent.mx / l, z: intent.mz / l };
+    const out = this._aimTemp || (this._aimTemp = { x: 0, z: 0 });
+    out.x = intent.mx / l;
+    out.z = intent.mz / l;
+    return out;
   }
 
   findPassTarget(player, intent = null, minD = 2.2, maxD = 24, long = false) {
