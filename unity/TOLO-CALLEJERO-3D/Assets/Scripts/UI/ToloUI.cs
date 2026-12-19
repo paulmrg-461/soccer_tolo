@@ -33,6 +33,7 @@ namespace Tolo
         private static readonly Color Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
         private static readonly Color[] SlotCols = { Cyan, Gold, Pink, Green };
         private static readonly string[] CamNames = { "AUTO", "CERCA", "AEREA", "LATERAL" };
+        private static readonly string[] CrestSymbols = { "●", "▲", "★", "◆", "✦", "■" };
         private static readonly string[] MenuCamLabels = { "AUTOMATICA  ›", "CERCA  ›", "AEREA  ›", "LATERAL  ›" };
         private static readonly Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
 
@@ -639,16 +640,20 @@ namespace Tolo
                 Label(new Rect(r.x + 230, y, r.width - 248, 26), p.tag, 13, p.gk ? Cyan : Muted, false, TextAnchor.MiddleRight);
             }
             bool locked = game.settings.cupMode;
+            int crest = game.TeamCrest(side);
+            Label(new Rect(r.x + r.width - 205, r.y + 48, 34, 28), CrestSymbols[Mathf.Clamp(crest, 0, CrestSymbols.Length - 1)], 21, tm.accent, true);
             if (!locked)
             {
-                if (Btn(new Rect(r.x + 16, r.y + 316, 184, 26), "COLOR ▸", PanelCol, TextCol, 13))
+                if (Btn(new Rect(r.x + 10, r.y + 316, 122, 26), "COLOR ▸", PanelCol, TextCol, 12))
                     game.CycleTeamColor(side, false);
-                if (Btn(new Rect(r.x + 206, r.y + 316, 184, 26), "ACENTO ▸", PanelCol, TextCol, 13))
+                if (Btn(new Rect(r.x + 140, r.y + 316, 122, 26), "ACENTO ▸", PanelCol, TextCol, 12))
                     game.CycleTeamColor(side, true);
+                if (Btn(new Rect(r.x + 270, r.y + 316, 126, 26), "ESCUDO ▸", PanelCol, TextCol, 12))
+                    game.CycleTeamCrest(side);
             }
             else
             {
-                Label(new Rect(r.x + 16, r.y + 316, r.width - 32, 26), "COLORES BLOQUEADOS EN COPA", 12, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 16, r.y + 316, r.width - 32, 26), "COLORES Y ESCUDO BLOQUEADOS EN COPA", 11, Muted, false, TextAnchor.MiddleLeft);
             }
         }
 

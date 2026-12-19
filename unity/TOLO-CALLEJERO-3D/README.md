@@ -155,9 +155,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Replay de gol** (`StateReplay` + `ToloReplayFrame`): buffer circular de
   4 segundos a 30 Hz (pelota y 10 jugadores) y repetición automática de 2,4 s
   antes de la celebración del gol, con overlay `REPLAY` y cámara orbital.
-- **Editor de colores de equipo**: en cada tarjeta de equipo se pueden ciclar
-  COLOR y ACENTO entre 12 colores (más AUTO) con guardado persistente; afecta
-  camisetas, UI, barras y estadio (bloqueado en Copa).
+- **Editor de equipos**: en cada tarjeta se pueden ciclar COLOR y ACENTO entre
+  12 colores (más AUTO) y ESCUDO entre 6 símbolos (● ▲ ★ ◆ ✦ ■), con guardado
+  persistente; afecta camisetas, UI, barras y estadio (bloqueado en Copa).
 - Se mantienen los 8 equipos, 8 estadios, 21 objetos, penales, Trosky, enfermera,
   logros, récords y pantalla dividida 1–4.
 
@@ -173,8 +173,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   cargarlos desde `Application.streamingAssetsPath`; `link.xml` preserva todo
   `Assembly-CSharp` para IL2CPP.
 - **Multijugador en red** queda como siguiente iteración (requiere sockets/red
-  nativa y pruebas en dispositivos reales). El editor de equipos cubre
-  colores/acento; escudos personalizados quedan pendientes.
+  nativa y pruebas en dispositivos reales).
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 

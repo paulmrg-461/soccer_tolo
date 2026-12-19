@@ -396,6 +396,20 @@ namespace Tolo
             return settings.mode == 1 ? "PRACTICA" : (settings.mode == 2 ? "PENALES" : "AMISTOSO");
         }
 
+        public int TeamCrest(int side)
+        {
+            return side == 0 ? settings.teamACrest : settings.teamBCrest;
+        }
+
+        public void CycleTeamCrest(int side)
+        {
+            if (settings.cupMode) { audioMgr.Play("ui", 0.3f); return; }
+            if (side == 0) settings.teamACrest = (settings.teamACrest + 1) % 6;
+            else settings.teamBCrest = (settings.teamBCrest + 1) % 6;
+            settings.Save();
+            audioMgr.Play("ui", 0.45f);
+        }
+
         public string CupStageName()
         {
             return settings.cupStage == 0 ? "CUARTOS DE FINAL" : (settings.cupStage == 1 ? "SEMIFINAL" : "FINAL");

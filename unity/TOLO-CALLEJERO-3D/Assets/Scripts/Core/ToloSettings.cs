@@ -43,6 +43,8 @@ namespace Tolo
         public int teamAAccent = -1;
         public int teamBColor = -1;
         public int teamBAccent = -1;
+        public int teamACrest = 0;
+        public int teamBCrest = 0;
         public ToloRecords records = new ToloRecords();
 
         private const string Key = "ToloCallejeroUnitySettings_v1";
@@ -78,6 +80,8 @@ namespace Tolo
                         data.teamAAccent = Mathf.Clamp(data.teamAAccent, -1, 11);
                         data.teamBColor = Mathf.Clamp(data.teamBColor, -1, 11);
                         data.teamBAccent = Mathf.Clamp(data.teamBAccent, -1, 11);
+                        data.teamACrest = Mathf.Clamp(data.teamACrest, 0, 5);
+                        data.teamBCrest = Mathf.Clamp(data.teamBCrest, 0, 5);
                         return data;
                     }
                 }

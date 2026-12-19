@@ -2145,7 +2145,14 @@ export class UI {
 
   frame(game) {
     let anyPower = false;
-    const radarEvery = game.input?.touchDevice || game.input?.slots?.some((s) => s && s.type === 'touch') ? 0.12 : 0.07;
+    let touchSlot = !!game.input?.touchDevice;
+    if (!touchSlot && game.input?.slots) {
+      for (let i = 0; i < game.input.slots.length; i++) {
+        const sl = game.input.slots[i];
+        if (sl && sl.type === 'touch') { touchSlot = true; break; }
+      }
+    }
+    const radarEvery = touchSlot ? 0.12 : 0.07;
     if (this._radarAt < 0 || game.time < this._radarAt || game.time - this._radarAt > radarEvery) {
       this._radarAt = game.time;
       this.drawRadar(game);
