@@ -3,6 +3,13 @@
 **Fútbol callejero sin reglas, en 3D, para 1 a 4 jugadores.**  
 Creado por **DevPaul**. Corre en **Windows (instalador nativo), Linux (app nativa instalable) y Android** (APK).
 
+> **Versión Unity 6 / C# (migración):** en [`unity/TOLO-CALLEJERO-3D/`](unity/TOLO-CALLEJERO-3D/README.md)
+> está el proyecto nativo en Unity 6.3 LTS (`6000.3.29f1`) con todo el juego portado a C#:
+> cancha procedural, 8 equipos con plantillas, 8 estadios, 21 objetos, Trosky, enfermera,
+> penales, modos, frases, audio sintetizado, menú/HUD y build script para Windows/Linux.
+> Queda **listo para abrir en Unity**; todavía no se compiló en esta máquina porque no hay
+> Unity/dotnet instalados. La versión web/Electron de abajo sigue intacta y funciona igual.
+
 ![TOLO CALLEJERO 3D](capturas/tolo.png)
 
 ![Personajes 3D con animaciones](capturas/personajes.png)

@@ -1,0 +1,114 @@
+using System;
+using UnityEngine;
+
+namespace Tolo
+{
+    [Serializable]
+    public class ToloRecords
+    {
+        public int matches;
+        public int wins;
+        public int goals;
+        public int cups;
+        public int penaltyWins;
+        public int bestWinStreak;
+        public bool[] achievements = new bool[11];
+        public bool[] venuesVisited = new bool[8];
+    }
+
+    [Serializable]
+    public class ToloSettings
+    {
+        public float music = 0.55f;
+        public float sfx = 0.85f;
+        public float voice = 0.9f;
+        public bool subtitles = true;
+        public bool screenShake = true;
+        public bool vibration = true;
+        public bool autoSwitch = true;
+        public int difficulty = 1;      // 0 facil, 1 normal, 2 duro
+        public int duration = 180;      // 120, 180, 300
+        public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
+        public int venue = 0;
+        public int weather = 0;         // 0 auto, 1 dia, 2 atardecer, 3 noche
+        public int teamA = 0;
+        public int teamB = 1;
+        public int cameraMode = 0;
+        public ToloRecords records = new ToloRecords();
+
+        private const string Key = "ToloCallejeroUnitySettings_v1";
+
+        public static ToloSettings Load()
+        {
+            try
+            {
+                string json = PlayerPrefs.GetString(Key, "");
+                if (!string.IsNullOrEmpty(json))
+                {
+                    ToloSettings data = JsonUtility.FromJson<ToloSettings>(json);
+                    if (data != null)
+                    {
+                        if (data.records == null) data.records = new ToloRecords();
+                        if (data.records.achievements == null || data.records.achievements.Length != 11)
+                            data.records.achievements = new bool[11];
+                        if (data.records.venuesVisited == null || data.records.venuesVisited.Length != 8)
+                            data.records.venuesVisited = new bool[8];
+                        data.teamA = Mathf.Clamp(data.teamA, 0, ToloData.Teams.Length - 1);
+                        data.teamB = Mathf.Clamp(data.teamB, 0, ToloData.Teams.Length - 1);
+                        if (data.teamA == data.teamB) data.teamB = (data.teamA + 1) % ToloData.Teams.Length;
+                        data.venue = Mathf.Clamp(data.venue, 0, ToloData.Venues.Length - 1);
+                        data.difficulty = Mathf.Clamp(data.difficulty, 0, 2);
+                        data.mode = Mathf.Clamp(data.mode, 0, 2);
+                        data.cameraMode = Mathf.Clamp(data.cameraMode, 0, 3);
+                        return data;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Si el guardado esta corrupto se regenera con valores seguros.
+            }
+            return new ToloSettings();
+        }
+
+        public void Save()
+        {
+            try
+            {
+                PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
+                PlayerPrefs.Save();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        public void Unlock(int index)
+        {
+            if (records == null) records = new ToloRecords();
+            if (records.achievements == null || records.achievements.Length != 11)
+                records.achievements = new bool[11];
+            if (index >= 0 && index < records.achievements.Length && !records.achievements[index])
+            {
+                records.achievements[index] = true;
+                Save();
+            }
+        }
+
+        public bool IsUnlocked(int index)
+        {
+            return records != null && records.achievements != null &&
+                   index >= 0 && index < records.achievements.Length && records.achievements[index];
+        }
+
+        public string DifficultyName()
+        {
+            return difficulty == 0 ? "FACIL" : difficulty == 2 ? "DURO" : "NORMAL";
+        }
+
+        public string ModeName()
+        {
+            return mode == 0 ? "AMISTOSO" : mode == 1 ? "PRACTICA" : "PENALES";
+        }
+    }
+}

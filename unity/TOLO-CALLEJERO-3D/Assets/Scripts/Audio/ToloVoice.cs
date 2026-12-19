@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace Tolo
+{
+    // Cola liviana de comentarios y subtitulos. El texto se muestra en el HUD;
+    // el puente de sintesis de voz nativo se enchufa en SayNative cuando este disponible.
+    public class ToloVoice
+    {
+        public string subtitle = "";
+        public float subtitleTimer;
+        public string banner = "";
+        public string bannerSub = "";
+        public float bannerTimer;
+        public float bannerDuration = 2.2f;
+
+        public void Clear()
+        {
+            subtitle = "";
+            subtitleTimer = 0f;
+            banner = "";
+            bannerSub = "";
+            bannerTimer = 0f;
+        }
+
+        public void Say(string text, float duration = 2.6f, bool alsoBanner = false, string bannerSecondary = "")
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            subtitle = text;
+            subtitleTimer = Mathf.Max(subtitleTimer, duration);
+            if (alsoBanner)
+            {
+                Banner(text, bannerSecondary, Mathf.Min(duration, 2.2f));
+            }
+            Debug.Log("[VOZ] " + text);
+        }
+
+        public void Banner(string text, string sub, float duration = 2.1f)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            banner = text;
+            bannerSub = sub ?? "";
+            bannerTimer = duration;
+            bannerDuration = duration;
+        }
+
+        public void Update(float dt)
+        {
+            if (subtitleTimer > 0f)
+            {
+                subtitleTimer -= dt;
+                if (subtitleTimer <= 0f) { subtitleTimer = 0f; subtitle = ""; }
+            }
+            if (bannerTimer > 0f)
+            {
+                bannerTimer -= dt;
+                if (bannerTimer <= 0f) { bannerTimer = 0f; banner = ""; bannerSub = ""; }
+            }
+        }
+    }
+}

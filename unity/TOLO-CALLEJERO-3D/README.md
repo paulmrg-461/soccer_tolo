@@ -1,0 +1,187 @@
+# TOLO CALLEJERO 3D — versión Unity 6 / C#
+
+Migración nativa a **Unity 6.3 LTS (`6000.3.29f1`)** con **C#** de TOLO CALLEJERO 3D
+(`soccer_tolo`), el juego de fútbol callejero 5 vs 5 para 1–4 jugadores locales.
+La versión web/Electron original de `soccer_tolo/` queda intacta.
+
+> **Estado:** el proyecto Unity está completo a nivel de código, escena, datos,
+> assets y `.meta`, y pasó los checkers de `awesome-gamedev-agent-skills`.
+> En la máquina donde se armó **no hay Unity Editor/Hub, dotnet, csc, mono ni msbuild**,
+> así que **todavía no fue compilado ni ejecutado dentro de Unity**. El primer
+> import/compilación/PlayMode se hace al abrirlo en Unity 6.3 (ver abajo).
+
+---
+
+## Cómo abrirlo y jugarlo
+
+1. Instalar **Unity 6.3 LTS (`6000.3.29f1`)** con el módulo **Windows Build Support (Mono)**.
+   No hacen falta paquetes externos: `Packages/manifest.json` sólo usa módulos
+   integrados de Unity (`audio`, `imgui`, `jsonserialize`, `physics`).
+2. En Unity Hub: **Add → Add project from disk** y elegir esta carpeta
+   (`soccer_tolo/unity/TOLO-CALLEJERO-3D`).
+3. Esperar el primer import (Unity genera `Library/` y los `.csproj`).
+4. Abrir `Assets/Scenes/Main.unity` y pulsar **Play**.
+   - La escena es mínima (sólo una cámara). `GameBootstrap` usa
+     `[RuntimeInitializeOnLoadMethod]` y crea el mundo, los jugadores, la pelota,
+     Trosky, la enfermera, la cámara, el audio procedural y la UI al cargar.
+   - Alternativa: abrir directamente `Assets/Scenes/Main.unity` y reproducir; no
+     hay que arrastrar prefabs ni configurar referencias.
+
+## Cómo compilar el ejecutable de Windows
+
+Desde Unity: **menú `TOLO CALLEJERO → Compilar Windows x64`**.
+Genera `Builds/Windows/ToloCallejero3D.exe` usando `BuildPipeline.BuildPlayer`
+(`Assets/Scripts/Editor/ToloBuild.cs`).
+
+Desde linea de comandos (con Unity 6.3 instalado):
+
+```bash
+UNITY="/ruta/a/Unity/6000.3.29f1/Editor/Unity"
+"$UNITY" -batchmode -quit -projectPath "$(pwd)" \
+  -executeMethod Tolo.ToloBuild.BuildWindowsFromCommandLine \
+  -logFile build-windows.log
+```
+
+También existe `Tolo.ToloBuild.BuildLinuxFromCommandLine` y los menús equivalentes
+para Linux x64. El método lanza una excepción si `BuildPipeline.BuildPlayer` no
+termina en `BuildResult.Succeeded` (útil para CI).
+
+## Controles
+
+Cada jugador local se une en el menú con su tecla de **tiro** o **centro**, o
+haciendo clic en su tarjeta.
+
+| | P1 | P2 | P3 | P4 |
+|---|---|---|---|---|
+| Mover | `W A S D` | Flechas | `I J K L` | Numpad `8 4 5 6` |
+| Tiro (mantener = cargar) / cabezazo | `Espacio` | `.` | `U` | Numpad `0` |
+| Pase corto | `E` | `,` | `O` | Numpad `1` |
+| Pase largo | `R` | `Shift der.` | `Y` | Numpad `2` |
+| Centro (con pelota) / objeto / plancha | `Q` | `/` | `P` | Numpad `3` |
+| Sprint | `Shift izq.` | `Ctrl der.` | `H` | Numpad `7` |
+| Cambiar de jugador | `F` | `\` | `N` | Numpad `+` |
+| Pedo | `G` (sólo P1) | — | — | — |
+
+Globales: `Enter` jugar / revancha, `Esc` pausa, `C` cambia cámara, `H` ayuda en el menú.
+El HUD, el menú y la ayuda también se manejan con el mouse (IMGUI).
+
+Reglas: 5 vs 5 sin reglas; gana el que más goles meta al terminar el tiempo. Si
+hay empate se define por penales (5 tiros por equipo y muerte súbita). Se puede
+elegir modo **Amistoso**, **Práctica** o **Penales** directo, duración 2/3/5 min,
+dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
+
+## Qué está migrado a C#
+
+- **Datos** (`Assets/Scripts/Core/ToloData.cs`): cancha (`HalfL=17`, `HalfW=11.5`,
+  `GoalW=2.75`, `GoalH=2.35`, `WallX=18.9`, `WallZ=12.25`), 3 perfiles de tamaño,
+  **8 equipos con 5 plantillas cada uno**, **8 estadios**, **21 objetos** con stats,
+  pool de objetos, teclas de los 4 jugadores, frases de gol, bajas, golpes, pedo,
+  patrocinadores y 11 logros.
+- **Partido** (`Core/ToloGame.cs`): estados menú/previo/ juego/gol/pausa/penales/fin,
+  reloj, marcador, saques, goles con asistencia, festejo, frustración, estadísticas,
+  récords guardados con `PlayerPrefs` + `JsonUtility`, logros y visitas a estadios.
+- **Jugador** (`Gameplay/ToloPlayer.cs`): vida, stamina, sprint, cubrirse, tiro
+  cargado con mira y efecto Magnus, cabezazo/chilena, pase corto/largo, centro,
+  despeje, gambeta, plancha cargada con aturdimiento y knockback, aturdimiento,
+  casco, objetos, muerte, reanimación, estadísticas.
+- **Pelota** (`Gameplay/ToloBall.cs`): gravedad, rebotes en piso/rejas/postes/arcos,
+  boca del arco, efecto de curva, techo y límites de seguridad, sombra.
+- **IA** (`Gameplay/ToloAI.cs`): arqueros con predicción del cruce y salida, campos
+  con persecución, presión, desmarque, marcas, pase/pared, centros, disparos,
+  cobertura, objetos y planchas, y evasión de pedo/cáscaras/perro. Dificultad afecta
+  reflejos y decisiones.
+- **Objetos** (`Gameplay/ToloPickup.cs` + `UseItem` en `ToloGame`): los 21 objetos
+  con efectos propios — martillo, cadena, extintor, silla, casco, palo, pavo,
+  bolillo, pepino, mortadela (proyectil), taser (hasta 2 rivales), chancla,
+  ladrillo, pescado, sartén, manguera, rastrillo, globo de agua, bomba de humo,
+  bocina y cáscara de plátano (zona que hace resbalar). Aparición periódica,
+  regalos de la tribuna y drops al ser golpeado.
+- **Trosky el perro** (`Gameplay/ToloDog.cs`): entra desde afuera, persigue la
+  pelota, la roba, corre al borde y escapa; se asusta con el pedo, muerde a los
+  jugadores, recibe objetos/planchas, suelta la pelota y tiene vida propia.
+- **Enfermera** (`Gameplay/ToloNurse.cs`): llega al caído después de unos segundos,
+  lo revive al 65 % y se retira; si la golpean o hacen una plancha cerca, se asusta
+  y se va sin curar.
+- **Zonas**: pedo (nube que aturde, empuja y frena rivales; P1 con `G`), cáscara
+  de plátano (resbala y tira al que la pise; el dueño tiene inmunidad breve).
+- **Cámara** (`Gameplay/ToloCameraRig.cs`): 4 modos (automática, cerca, aérea,
+  lateral), seguimiento suave, cámara de menú orbital, cámara de gol orbital,
+  cámara de penales, trauma/shake y punch de FOV.
+- **Arena procedural** (`Gameplay/ArenaBuilder.cs`): cancha, líneas, círculo,
+  áreas, puntos de penal, arcos con red, muros, rejas, paneles, tribunas con
+  hinchada, skyline con ventanas, luces y detalles por estadio (palo gigante,
+  banderines, iglesia, letrero neón, montañas/nevado, palmas, etc.). Sin texturas
+  externas: todo con primitivas y materiales del shader propio `Tolo/Lit`
+  (`Assets/Resources/ToloLit.shader`).
+- **Personajes** (`Gameplay/ToloVisuals.cs` + `ToloPlayer.UpdateVisual`): modelos
+  procedurales con colores de equipo, piel, pelo, accesorios, gorra/casco, objeto
+  en la mano y animación de correr, patear, cubrirse, plancha, festejo, aturdido y
+  caído. (Los GLB originales están copiados en `StreamingAssets/Models`, ver abajo.)
+- **Audio** (`Audio/ToloAudio.cs`): todos los sonidos sintetizados en runtime con
+  `AudioClip.Create` (patadas, golpes, rebote, poste, silbato, bocina, pedo, perro,
+  curación, pickup, gol, jingle de logro, ambiente de tribuna y música suave).
+  `Audio/ToloVoice.cs` muestra los comentarios como subtítulos/banners (la voz TTS
+  nativa queda para una etapa posterior).
+- **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
+  modo, duración, dificultad, estadio, cámara, ayuda, logros), HUD con marcador,
+  reloj/modo, etiqueta de cámara, tarjetas de humanos con vida/stamina/objeto,
+  banners y subtítulos, cuenta regresiva, cartel de gol, pausa, HUD de penales
+  (puntería, fuerza, historial de tiros, resultado) y pantalla final con tabla de
+  estadísticas, posesión, logros y botones Revancha / Menú. Escala a 1920×1080
+  virtuales con `GUI.matrix`.
+- **Escena y build**: `Assets/Scenes/Main.unity`, `EditorBuildSettings.asset`,
+  `Scripts/Editor/ToloBuild.cs` (menús y métodos batch para Windows/Linux x64).
+
+## Qué falta / no migrado todavía
+
+- **Compilar y probar en Unity**: no se pudo ejecutar PlayMode/EditMode acá por
+  falta de Unity/dotnet. El primer paso al abrir Unity es revisar la consola de
+  importación y jugar una partida; los checkers estáticos ya pasaron.
+- **Modelos GLB originales**: `Assets/StreamingAssets/Models/` contiene
+  `bird_jay.glb`, `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`,
+  `player_male.glb` y sus licencias CC0, pero el juego usa modelos procedurales.
+  Para usar los GLB hay que instalar **glTFast** (`com.unity.cloud.gltfast`,
+  compatible con Unity 6.3) desde Package Manager y cargarlos desde
+  `Application.streamingAssetsPath + "/Models/..."`; `link.xml` ya preserva todo
+  `Assembly-CSharp` por si se compila con IL2CPP.
+- **Voz TTS nativa** (SAPI/Windows o Android): sólo están los subtítulos/banners y
+  `Debug.Log("[VOZ] ...")`.
+- **Multijugador en red**, **repeticiones en video**, **gamepads/táctil**,
+  **Copa del Barrio**, **editor de equipos**, **desafíos de entrenamiento**,
+  **rayos/clima dinámico**, **público 3D animado** y **detalles de FX** (sangre,
+  confeti, chispas, humo 3D) quedan como siguientes iteraciones; los datos base
+  (nombres de copa/desafíos/frases) ya están en `ToloData`.
+- La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
+  en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
+
+## Validación estática
+
+```bash
+python3 ../../../awesome-gamedev-agent-skills/skills/unity/unity-csharp-scripting/scripts/check_unity_project.py . --strict
+python3 ../../../awesome-gamedev-agent-skills/skills/unity/unity-build-size/scripts/check_unity_build_size.py .
+```
+
+Resultado al crear la migración: **0 errores, 0 warnings** en ambos checkers
+(proyecto con `.meta` únicos para todos los assets/carpetas, scripts MonoBehaviour
+con nombre coincidente, escena con cámara y sin referencias rotas; assets de
+StreamingAssets por debajo del umbral de tamaño del checker).
+
+## Estructura
+
+```
+Assets/
+  Scenes/Main.unity              escena mínima (cámara + bootstrap runtime)
+  Resources/ToloLit.shader       shader propio incluido en el build
+  link.xml                       preserva Assembly-CSharp para IL2CPP
+  StreamingAssets/               logo.svg + Models/*.glb y licencias CC0
+  Scripts/
+    Core/      ToloData, ToloSettings, ToloInput, ToloGame, GameBootstrap
+    Gameplay/  ToloPlayer, ToloBall, ToloPickup, ToloAI, ToloDog, ToloNurse,
+               ToloVisuals, ArenaBuilder, ToloCameraRig
+    Audio/     ToloAudio, ToloVoice
+    UI/        ToloUI
+    Utilities/ ToloMath
+    Editor/    ToloBuild
+Packages/manifest.json
+ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
+```

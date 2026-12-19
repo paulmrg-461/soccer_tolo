@@ -1,0 +1,789 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Tolo
+{
+    // Interfaz completa del juego dibujada con IMGUI (sin assets externos):
+    // menu de equipos/modo/estadio, HUD, pausa, penales, fin de partido y ayuda.
+    public class ToloUI : MonoBehaviour
+    {
+        public ToloGame game;
+        public bool helpOpen;
+        private bool showAchievements;
+
+        private static readonly Color BgDark = new Color(0.02f, 0.035f, 0.075f, 0.78f);
+        private static readonly Color PanelCol = new Color(0.045f, 0.08f, 0.15f, 0.94f);
+        private static readonly Color PanelLight = new Color(0.075f, 0.125f, 0.22f, 0.95f);
+        private static readonly Color Gold = new Color(1f, 0.824f, 0.247f, 1f);
+        private static readonly Color Cyan = new Color(0.22f, 0.91f, 1f, 1f);
+        private static readonly Color Pink = new Color(1f, 0.357f, 0.553f, 1f);
+        private static readonly Color Green = new Color(0.608f, 1f, 0.353f, 1f);
+        private static readonly Color Red = new Color(1f, 0.294f, 0.259f, 1f);
+        private static readonly Color TextCol = new Color(0.957f, 0.969f, 1f, 1f);
+        private static readonly Color Muted = new Color(0.624f, 0.69f, 0.8f, 1f);
+        private static readonly Color Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
+
+        private GUIStyle labelBase;
+        private GUIStyle buttonBase;
+        private readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, GUIStyle> styleCache = new Dictionary<string, GUIStyle>();
+        private Texture2D whiteTex;
+
+        private void Awake()
+        {
+            game = ToloGame.Instance;
+            if (game != null) game.ui = this;
+        }
+
+        public void ToggleHelp()
+        {
+            helpOpen = !helpOpen;
+            if (helpOpen) showAchievements = false;
+            if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+        }
+
+        public void CloseOverlays()
+        {
+            helpOpen = false;
+            showAchievements = false;
+        }
+
+        private void EnsureStyles()
+        {
+            if (labelBase != null && whiteTex != null) return;
+            whiteTex = Tex(Color.white);
+            labelBase = new GUIStyle(GUI.skin.label);
+            labelBase.wordWrap = false;
+            labelBase.richText = false;
+            labelBase.padding = new RectOffset(0, 0, 0, 0);
+            labelBase.margin = new RectOffset(0, 0, 0, 0);
+            labelBase.alignment = TextAnchor.MiddleCenter;
+            labelBase.clipping = TextClipping.Clip;
+
+            buttonBase = new GUIStyle(GUI.skin.button);
+            buttonBase.padding = new RectOffset(8, 8, 4, 4);
+            buttonBase.margin = new RectOffset(0, 0, 0, 0);
+            buttonBase.alignment = TextAnchor.MiddleCenter;
+            buttonBase.border = new RectOffset(0, 0, 0, 0);
+            buttonBase.clipping = TextClipping.Clip;
+        }
+
+        private Texture2D Tex(Color c)
+        {
+            string key = ColorUtility.ToHtmlStringRGBA(c);
+            Texture2D t;
+            if (texCache.TryGetValue(key, out t) && t != null) return t;
+            t = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            t.hideFlags = HideFlags.HideAndDontSave;
+            t.SetPixel(0, 0, c);
+            t.Apply();
+            texCache[key] = t;
+            return t;
+        }
+
+        private GUIStyle LabelStyle(int size, Color col, bool bold, TextAnchor anchor, bool wrap = false)
+        {
+            string key = size + "_" + ColorUtility.ToHtmlStringRGBA(col) + "_" + bold + "_" + (int)anchor + "_" + wrap;
+            GUIStyle s;
+            if (styleCache.TryGetValue(key, out s) && s != null) return s;
+            s = new GUIStyle(labelBase);
+            s.fontSize = size;
+            s.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            s.alignment = anchor;
+            s.wordWrap = wrap;
+            s.normal.textColor = col;
+            styleCache[key] = s;
+            return s;
+        }
+
+        private GUIStyle BtnStyle(Color bg, Color fg, int size)
+        {
+            GUIStyle s = new GUIStyle(buttonBase);
+            s.fontSize = size;
+            s.fontStyle = FontStyle.Bold;
+            s.alignment = TextAnchor.MiddleCenter;
+            s.wordWrap = false;
+            Color hover = Color.Lerp(bg, Color.white, 0.18f);
+            Color active = Color.Lerp(bg, Color.black, 0.22f);
+            s.normal.background = Tex(bg);
+            s.hover.background = Tex(hover);
+            s.active.background = Tex(active);
+            s.focused.background = Tex(bg);
+            s.onNormal.background = Tex(active);
+            s.onHover.background = Tex(hover);
+            s.onActive.background = Tex(active);
+            s.normal.textColor = fg;
+            s.hover.textColor = fg;
+            s.active.textColor = fg;
+            s.focused.textColor = fg;
+            s.onNormal.textColor = fg;
+            return s;
+        }
+
+        private bool Btn(Rect r, string text, Color bg, Color fg, int size = 26)
+        {
+            return GUI.Button(r, text, BtnStyle(bg, fg, size));
+        }
+
+        private void Label(Rect r, string text, int size, Color col, bool bold = false,
+            TextAnchor anchor = TextAnchor.MiddleCenter, bool wrap = false)
+        {
+            GUI.Label(r, text, LabelStyle(size, col, bold, anchor, wrap));
+        }
+
+        private void Panel(Rect r, Color bg)
+        {
+            GUI.DrawTexture(r, Tex(bg));
+        }
+
+        private void Bar(Rect r, float frac, Color fill, Color back)
+        {
+            GUI.DrawTexture(r, Tex(back));
+            frac = Mathf.Clamp01(frac);
+            if (frac > 0.001f)
+            {
+                GUI.DrawTexture(new Rect(r.x + 2f, r.y + 2f, (r.width - 4f) * frac, r.height - 4f), Tex(fill));
+            }
+        }
+
+        private static string KeyName(KeyCode k)
+        {
+            switch (k)
+            {
+                case KeyCode.Space: return "ESPACIO";
+                case KeyCode.LeftShift: return "SHIFT IZQ";
+                case KeyCode.RightShift: return "SHIFT DER";
+                case KeyCode.Period: return "PUNTO";
+                case KeyCode.Comma: return "COMA";
+                case KeyCode.Slash: return "BARRA /";
+                case KeyCode.Backslash: return "BARRA \\";
+                case KeyCode.UpArrow: return "FLECHA ARRIBA";
+                case KeyCode.DownArrow: return "FLECHA ABAJO";
+                case KeyCode.LeftArrow: return "FLECHA IZQ";
+                case KeyCode.RightArrow: return "FLECHA DER";
+                case KeyCode.Return: return "ENTER";
+                case KeyCode.Escape: return "ESC";
+                case KeyCode.RightControl: return "CTRL DER";
+                case KeyCode.Keypad0: return "NUM 0";
+                case KeyCode.Keypad1: return "NUM 1";
+                case KeyCode.Keypad2: return "NUM 2";
+                case KeyCode.Keypad3: return "NUM 3";
+                case KeyCode.Keypad4: return "NUM 4";
+                case KeyCode.Keypad5: return "NUM 5";
+                case KeyCode.Keypad6: return "NUM 6";
+                case KeyCode.Keypad7: return "NUM 7";
+                case KeyCode.Keypad8: return "NUM 8";
+                case KeyCode.KeypadPlus: return "NUM +";
+                default: return k.ToString().ToUpper();
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (game == null)
+            {
+                game = ToloGame.Instance;
+                if (game == null) return;
+                if (game.ui == null) game.ui = this;
+            }
+            EnsureStyles();
+            float scale = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
+            if (scale <= 0.001f) scale = 1f;
+            float ox = (Screen.width - 1920f * scale) * 0.5f;
+            float oy = (Screen.height - 1080f * scale) * 0.5f;
+            Matrix4x4 oldMatrix = GUI.matrix;
+            Color oldColor = GUI.color;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(ox, oy, 0f), Quaternion.identity, new Vector3(scale, scale, 1f));
+
+            string st = game.state;
+            if (st == ToloGame.StateMenu)
+            {
+                if (helpOpen) DrawHelp();
+                else DrawMenu();
+            }
+            else
+            {
+                DrawHud();
+                if (st == ToloGame.StatePaused) DrawPause();
+                else if (st == ToloGame.StateEnded) DrawEnd();
+                else if (st == ToloGame.StatePenalties) DrawPenaltyHud();
+            }
+
+            GUI.matrix = oldMatrix;
+            GUI.color = oldColor;
+        }
+
+        // ------------------------------------------------------------
+        //  MENU PRINCIPAL
+        // ------------------------------------------------------------
+        private void DrawMenu()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(BgDark));
+            GUI.DrawTexture(new Rect(0, 0, 1920, 7), Tex(Gold));
+            GUI.DrawTexture(new Rect(0, 7, 480, 3), Tex(Pink));
+            GUI.DrawTexture(new Rect(480, 7, 480, 3), Tex(Cyan));
+            GUI.DrawTexture(new Rect(960, 7, 480, 3), Tex(Green));
+            GUI.DrawTexture(new Rect(1440, 7, 480, 3), Tex(Gold));
+
+            Label(new Rect(0, 34, 1920, 104), "TOLO CALLEJERO 3D", 86, Gold, true);
+            Label(new Rect(0, 138, 1920, 36), "FUTBOL DE BARRIO  ·  5 VS 5  ·  HASTA 4 JUGADORES LOCALES", 23, Cyan, true);
+
+            // ---------- Panel izquierdo: equipos y jugadores ----------
+            Rect left = new Rect(56, 196, 880, 830);
+            Panel(left, PanelCol);
+            GUI.DrawTexture(new Rect(left.x, left.y, left.width, 4), Tex(Gold));
+            Label(new Rect(left.x + 24, left.y + 14, 300, 34), "EQUIPOS", 24, Gold, true, TextAnchor.MiddleLeft);
+
+            DrawTeamCard(0, new Rect(left.x + 22, left.y + 56, 406, 350));
+            DrawTeamCard(1, new Rect(left.x + 452, left.y + 56, 406, 350));
+
+            Label(new Rect(left.x + 24, left.y + 420, 400, 34), "JUGADORES LOCALES", 24, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(left.x + 450, left.y + 424, 410, 28), "TOCA TU TECLA DE TIRO O ENTRA CON CLIC", 14, Muted, false, TextAnchor.MiddleRight);
+            Color[] slotCols = { Cyan, Gold, Pink, Green };
+            for (int slot = 0; slot < 4; slot++)
+            {
+                int col = slot % 2;
+                int row = slot / 2;
+                Rect r = new Rect(left.x + 22 + col * 430, left.y + 462 + row * 88, 406, 74);
+                bool joined = game.input.joined[slot];
+                int side = slot % 2;
+                Color teamCol = game.matchTeams[side].color;
+                Color bg = joined ? Color.Lerp(teamCol, Color.black, 0.15f) : PanelLight;
+                Color fg = joined ? Ink : TextCol;
+                string teamShort = game.matchTeams[side].shortName;
+                KeyMap km = ToloData.KeyMaps[slot];
+                string txt = "P" + (slot + 1) + "  ·  " + km.label + (joined ? "  ·  " + teamShort : "  ·  UNIRSE");
+                if (Btn(r, txt, bg, fg, 22))
+                {
+                    game.ToggleJoin(slot);
+                }
+                GUI.DrawTexture(new Rect(r.x, r.y, 7, r.height), Tex(slotCols[slot]));
+                string keys = KeyName(km.up) + KeyName(km.left) + KeyName(km.down) + KeyName(km.right) + " / " + KeyName(km.shoot);
+                if (!joined)
+                {
+                    Label(new Rect(r.x + 16, r.y + r.height - 26, r.width - 24, 22), "WASD / FLECHAS / IJKL / NUMPAD", 13, Muted, false, TextAnchor.MiddleLeft);
+                }
+                else
+                {
+                    Label(new Rect(r.x + 16, r.y + r.height - 26, r.width - 24, 22), "LADO " + (side == 0 ? "A" : "B") + " · " + keys, 13, new Color(1f, 1f, 1f, 0.82f), false, TextAnchor.MiddleLeft);
+                }
+            }
+
+            // ---------- Panel derecho: opciones de partido ----------
+            Rect right = new Rect(958, 196, 906, 830);
+            Panel(right, PanelCol);
+            GUI.DrawTexture(new Rect(right.x, right.y, right.width, 4), Tex(Cyan));
+            Label(new Rect(right.x + 24, right.y + 14, 300, 34), "PARTIDO", 24, Cyan, true, TextAnchor.MiddleLeft);
+
+            // modo
+            float rowX = right.x + 28;
+            float optX = right.x + 238;
+            Label(new Rect(rowX, right.y + 66, 200, 44), "MODO", 20, Muted, true, TextAnchor.MiddleLeft);
+            DrawChoice(new Rect(optX, right.y + 62, 204, 48), "AMISTOSO", game.settings.mode == 0, Gold, delegate { game.SetModeIndex(0); });
+            DrawChoice(new Rect(optX + 212, right.y + 62, 204, 48), "PRACTICA", game.settings.mode == 1, Gold, delegate { game.SetModeIndex(1); });
+            DrawChoice(new Rect(optX + 424, right.y + 62, 204, 48), "PENALES", game.settings.mode == 2, Gold, delegate { game.SetModeIndex(2); });
+
+            // duracion
+            Label(new Rect(rowX, right.y + 124, 200, 44), "DURACION", 20, Muted, true, TextAnchor.MiddleLeft);
+            DrawChoice(new Rect(optX, right.y + 120, 204, 48), "2:00", game.settings.duration == 120, Cyan, delegate { game.SetDuration(120); });
+            DrawChoice(new Rect(optX + 212, right.y + 120, 204, 48), "3:00", game.settings.duration == 180, Cyan, delegate { game.SetDuration(180); });
+            DrawChoice(new Rect(optX + 424, right.y + 120, 204, 48), "5:00", game.settings.duration == 300, Cyan, delegate { game.SetDuration(300); });
+
+            // dificultad
+            Label(new Rect(rowX, right.y + 182, 200, 44), "DIFICULTAD", 20, Muted, true, TextAnchor.MiddleLeft);
+            DrawChoice(new Rect(optX, right.y + 178, 204, 48), "FACIL", game.settings.difficulty == 0, Pink, delegate { game.SetDifficulty(0); });
+            DrawChoice(new Rect(optX + 212, right.y + 178, 204, 48), "NORMAL", game.settings.difficulty == 1, Pink, delegate { game.SetDifficulty(1); });
+            DrawChoice(new Rect(optX + 424, right.y + 178, 204, 48), "DURO", game.settings.difficulty == 2, Pink, delegate { game.SetDifficulty(2); });
+
+            // estadio
+            VenueInfo venue = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)];
+            Label(new Rect(rowX, right.y + 240, 200, 44), "ESTADIO", 20, Muted, true, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(optX, right.y + 236, 64, 48), "<", PanelLight, TextCol, 26)) game.CycleVenue(-1);
+            Panel(new Rect(optX + 72, right.y + 236, 488, 92), PanelLight);
+            GUI.DrawTexture(new Rect(optX + 72, right.y + 236, 7, 92), Tex(venue.accent));
+            Label(new Rect(optX + 88, right.y + 242, 460, 40), venue.full, 26, venue.accent, true, TextAnchor.MiddleLeft);
+            Label(new Rect(optX + 88, right.y + 282, 460, 30), venue.sub, 16, Muted, false, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(optX + 568, right.y + 236, 64, 48), ">", PanelLight, TextCol, 26)) game.CycleVenue(1);
+
+            // camara
+            string[] camNames = { "AUTOMATICA", "CERCA", "AEREA", "LATERAL" };
+            int camMode = Mathf.Clamp(game.settings.cameraMode, 0, 3);
+            Label(new Rect(rowX, right.y + 346, 200, 44), "CAMARA", 20, Muted, true, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(optX, right.y + 342, 400, 44), camNames[camMode] + "  ›", PanelLight, TextCol, 20))
+                game.CycleCameraSetting();
+
+            // resumen
+            Panel(new Rect(right.x + 24, right.y + 408, right.width - 48, 170), new Color(0.03f, 0.055f, 0.105f, 0.9f));
+            GUI.DrawTexture(new Rect(right.x + 24, right.y + 408, 5, 170), Tex(Gold));
+            Label(new Rect(right.x + 42, right.y + 420, right.width - 80, 30), "5 VS 5 SIN REGLAS  ·  8 EQUIPOS  ·  8 ESTADIOS  ·  21 OBJETOS", 18, TextCol, true, TextAnchor.MiddleLeft);
+            Label(new Rect(right.x + 42, right.y + 458, right.width - 80, 28), "Trosky el perro roba la pelota, la enfermera revive a los caídos y si empatan se define por penales.", 16, Muted, false, TextAnchor.MiddleLeft);
+            Label(new Rect(right.x + 42, right.y + 490, right.width - 80, 28), "P1: teclas de movimiento + ESPACIO tiro / E pase / R pase largo / Q centro-objeto-plancha.", 16, Muted, false, TextAnchor.MiddleLeft);
+            Label(new Rect(right.x + 42, right.y + 520, right.width - 80, 28), "Mantén ESPACIO para cargar el disparo y SHIFT para pujar. F cambia de jugador y G suelta el pedo.", 16, Muted, false, TextAnchor.MiddleLeft);
+
+            // boton jugar
+            Color playBg = game.HumanCount() > 0 ? Gold : Color.Lerp(Gold, Color.black, 0.45f);
+            if (Btn(new Rect(right.x + 28, right.y + 604, right.width - 56, 104), "JUGAR", playBg, Ink, 48))
+            {
+                game.audioMgr.Play("ui", 0.6f);
+                game.StartMatch();
+            }
+            Label(new Rect(right.x + 28, right.y + 718, right.width - 56, 26), "ENTER = JUGAR   ·   H = AYUDA   ·   CLIC EN UN JUGADOR PARA UNIRLO", 16, TextCol, true);
+            if (Btn(new Rect(right.x + 28, right.y + 756, 240, 48), "AYUDA / CONTROLES", PanelLight, TextCol, 19))
+                ToggleHelp();
+            if (Btn(new Rect(right.x + 284, right.y + 756, 240, 48), "LOGROS", PanelLight, TextCol, 19))
+            {
+                showAchievements = !showAchievements;
+                if (showAchievements) helpOpen = false;
+            }
+
+            Label(new Rect(right.x + 24, right.y + 814, right.width - 48, 22), ToloData.RulesText, 14, Muted, false, TextAnchor.MiddleCenter);
+
+            if (showAchievements) DrawAchievements(new Rect(right.x + 24, right.y + 408, right.width - 48, 170));
+        }
+
+        private void DrawChoice(Rect r, string text, bool selected, Color accent, System.Action onClick)
+        {
+            Color bg = selected ? accent : PanelLight;
+            Color fg = selected ? Ink : TextCol;
+            if (Btn(r, text, bg, fg, 19)) onClick();
+        }
+
+        private void DrawTeamCard(int side, Rect r)
+        {
+            TeamInfo tm = game.matchTeams[side];
+            Panel(r, PanelLight);
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 8), Tex(tm.color));
+            GUI.DrawTexture(new Rect(r.x, r.y + 8, 8, r.height - 8), Tex(tm.accent));
+            Label(new Rect(r.x + 18, r.y + 14, 26, 30), side == 0 ? "A" : "B", 22, tm.accent, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 44, r.y + 12, 250, 36), tm.shortName, 27, tm.color, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 44, r.y + 46, 300, 24), tm.name, 14, Muted, false, TextAnchor.MiddleLeft);
+
+            if (Btn(new Rect(r.x + r.width - 100, r.y + 16, 38, 38), "<", PanelCol, TextCol, 20))
+                game.CycleTeamPreset(side, -1);
+            if (Btn(new Rect(r.x + r.width - 54, r.y + 16, 38, 38), ">", PanelCol, TextCol, 20))
+                game.CycleTeamPreset(side, 1);
+
+            bool hasHuman = false;
+            for (int slot = side; slot < 4; slot += 2) if (game.input.joined[slot]) hasHuman = true;
+            Label(new Rect(r.x + 44, r.y + 74, 300, 22), hasHuman ? "EQUIPO CONTROLADO POR JUGADOR LOCAL" : "EQUIPO DE LA IA", 13, hasHuman ? Green : Muted, true, TextAnchor.MiddleLeft);
+
+            for (int i = 0; i < tm.roster.Length; i++)
+            {
+                PlayerInfo p = tm.roster[i];
+                float y = r.y + 108 + i * 42;
+                Color dot = p.gk ? Cyan : tm.accent;
+                GUI.DrawTexture(new Rect(r.x + 18, y + 10, 8, 8), Tex(dot));
+                Label(new Rect(r.x + 34, y, 250, 26), p.name, 16, TextCol, true, TextAnchor.MiddleLeft);
+                string tag = p.gk ? "ARQUERO" : (p.size == "big" ? "GRANDE" : (p.size == "small" ? "HABIL" : "NORMAL"));
+                if (p.female) tag += " · ELLA";
+                Label(new Rect(r.x + 230, y, r.width - 248, 26), tag, 13, p.gk ? Cyan : Muted, false, TextAnchor.MiddleRight);
+            }
+        }
+
+        private void DrawAchievements(Rect r)
+        {
+            Panel(r, new Color(0.02f, 0.035f, 0.07f, 0.97f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 3), Tex(Gold));
+            Label(new Rect(r.x + 14, r.y + 4, 300, 24), "LOGROS DEL BARRIO", 16, Gold, true, TextAnchor.MiddleLeft);
+            if (ToloData.AchievementNames == null) return;
+            for (int i = 0; i < ToloData.AchievementNames.Length; i++)
+            {
+                bool got = game.settings.records != null && game.settings.records.achievements != null &&
+                           i < game.settings.records.achievements.Length && game.settings.records.achievements[i];
+                float x = r.x + 14 + (i % 2) * (r.width * 0.5f);
+                float y = r.y + 32 + (i / 2) * 22;
+                Label(new Rect(x, y, r.width * 0.48f, 22), (got ? "★ " : "· ") + ToloData.AchievementNames[i], 13, got ? Gold : Muted, got, TextAnchor.MiddleLeft);
+            }
+        }
+
+        // ------------------------------------------------------------
+        //  HUD DE PARTIDO
+        // ------------------------------------------------------------
+        private void DrawHud()
+        {
+            string st = game.state;
+            if (st == ToloGame.StateMenu) return;
+
+            // marcador arriba al centro
+            int s0, s1;
+            string clock;
+            if (game.penalty != null)
+            {
+                s0 = game.penalty.scored[0];
+                s1 = game.penalty.scored[1];
+                clock = "PENALES";
+            }
+            else
+            {
+                s0 = game.score[0];
+                s1 = game.score[1];
+                clock = game.gameMode == "practica" ? "PRACTICA" : game.FormatTime(game.matchTime);
+            }
+            Rect sb = new Rect(660, 20, 600, 112);
+            Panel(sb, new Color(0.03f, 0.055f, 0.11f, 0.92f));
+            TeamInfo t0 = game.matchTeams[0];
+            TeamInfo t1 = game.matchTeams[1];
+            GUI.DrawTexture(new Rect(sb.x, sb.y, 9, sb.height), Tex(t0.color));
+            GUI.DrawTexture(new Rect(sb.x + sb.width - 9, sb.y, 9, sb.height), Tex(t1.color));
+            GUI.DrawTexture(new Rect(sb.x, sb.y, sb.width, 3), Tex(Gold));
+            Label(new Rect(sb.x + 16, sb.y + 10, 190, 36), t0.shortName, 22, t0.color, true, TextAnchor.MiddleLeft);
+            Label(new Rect(sb.x + sb.width - 206, sb.y + 10, 190, 36), t1.shortName, 22, t1.color, true, TextAnchor.MiddleRight);
+            Label(new Rect(sb.x + 160, sb.y + 2, sb.width - 320, 62), s0 + " - " + s1, 54, TextCol, true);
+            Label(new Rect(sb.x + 160, sb.y + 66, sb.width - 320, 32), clock, 24, Gold, true);
+            string modeTag = game.gameMode == "practica" ? "PRACTICA LIBRE" : (game.gameMode == "penales" ? "PENALES" : "AMISTOSO");
+            Label(new Rect(sb.x + 16, sb.y + 74, 140, 24), modeTag, 13, Muted, true, TextAnchor.MiddleLeft);
+            Label(new Rect(sb.x + sb.width - 156, sb.y + 74, 140, 24), "DIF. " + game.DifficultyName(), 13, Muted, true, TextAnchor.MiddleRight);
+
+            // etiqueta de camara arriba derecha
+            string[] camNames = { "AUTO", "CERCA", "AEREA", "LATERAL" };
+            Panel(new Rect(1690, 26, 202, 40), new Color(0.03f, 0.055f, 0.11f, 0.85f));
+            Label(new Rect(1690, 26, 202, 40), "CAMARA: " + camNames[Mathf.Clamp(game.settings.cameraMode, 0, 3)] + "  [C]", 14, Muted, true);
+            if (st == ToloGame.StatePlay || st == ToloGame.StatePaused)
+            {
+                Panel(new Rect(1690, 72, 202, 36), new Color(0.03f, 0.055f, 0.11f, 0.85f));
+                Label(new Rect(1690, 72, 202, 36), "[ESC] PAUSA  ·  [F] CAMBIAR", 13, Muted, true);
+            }
+
+            // paneles de jugadores humanos abajo izquierda
+            DrawHumanPanels();
+
+            // ayudas de controles abajo derecha
+            DrawControlHint();
+
+            if (st == ToloGame.StatePlay || st == ToloGame.StateCountdown)
+            {
+                if (game.voiceMgr != null && game.voiceMgr.bannerTimer > 0f && !string.IsNullOrEmpty(game.voiceMgr.banner))
+                {
+                    DrawBanner(game.voiceMgr.banner, game.voiceMgr.bannerSub, false);
+                }
+                if (st == ToloGame.StateCountdown)
+                {
+                    int n = Mathf.CeilToInt(game.countdown);
+                    if (n < 1) n = 1;
+                    Panel(new Rect(760, 380, 400, 300), new Color(0.02f, 0.035f, 0.07f, 0.72f));
+                    Label(new Rect(760, 396, 400, 46), "¡PREPARADOS!", 31, Cyan, true);
+                    Label(new Rect(760, 440, 400, 210), n.ToString(), 170, Gold, true);
+                }
+            }
+            else if (st == ToloGame.StateGoal)
+            {
+                Panel(new Rect(410, 210, 1100, 250), new Color(0.03f, 0.05f, 0.1f, 0.86f));
+                GUI.DrawTexture(new Rect(410, 210, 1100, 6), Tex(Gold));
+                GUI.DrawTexture(new Rect(410, 454, 1100, 6), Tex(Gold));
+                string banner = game.voiceMgr != null && !string.IsNullOrEmpty(game.voiceMgr.banner) ? game.voiceMgr.banner : "¡GOOOL!";
+                string sub = game.voiceMgr != null ? game.voiceMgr.bannerSub : "";
+                Label(new Rect(440, 232, 1040, 110), banner, 52, Gold, true, TextAnchor.MiddleCenter, true);
+                Label(new Rect(440, 350, 1040, 60), sub, 30, TextCol, true, TextAnchor.MiddleCenter, true);
+                string teamName = game.goalTeam >= 0 && game.goalTeam < 2 ? game.matchTeams[game.goalTeam].name : "";
+                Color teamCol = game.goalTeam >= 0 && game.goalTeam < 2 ? game.matchTeams[game.goalTeam].color : Gold;
+                Label(new Rect(440, 410, 1040, 38), teamName + "  ·  " + s0 + " - " + s1, 22, teamCol, true);
+            }
+
+            if (st != ToloGame.StateEnded && game.voiceMgr != null && game.voiceMgr.subtitleTimer > 0f && !string.IsNullOrEmpty(game.voiceMgr.subtitle)
+                && !(game.voiceMgr.banner == game.voiceMgr.subtitle))
+            {
+                Panel(new Rect(510, 1016, 900, 44), new Color(0.02f, 0.03f, 0.06f, 0.8f));
+                Label(new Rect(520, 1018, 880, 40), game.voiceMgr.subtitle, 22, TextCol, false, TextAnchor.MiddleCenter, true);
+            }
+        }
+
+        private void DrawBanner(string text, string sub, bool big)
+        {
+            Rect r = new Rect(430, 148, 1060, 112);
+            Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.82f));
+            GUI.DrawTexture(new Rect(r.x, r.y, 6, r.height), Tex(Gold));
+            GUI.DrawTexture(new Rect(r.x + r.width - 6, r.y, 6, r.height), Tex(Cyan));
+            Label(new Rect(r.x + 20, r.y + 8, r.width - 40, 54), text, 34, Gold, true, TextAnchor.MiddleCenter, true);
+            Label(new Rect(r.x + 20, r.y + 64, r.width - 40, 38), sub, 21, TextCol, false, TextAnchor.MiddleCenter, true);
+        }
+
+        private void DrawHumanPanels()
+        {
+            Color[] slotCols = { Cyan, Gold, Pink, Green };
+            float y = 806f;
+            for (int slot = 0; slot < 4; slot++)
+            {
+                if (!game.input.joined[slot]) continue;
+                ToloPlayer p = game.controlled[slot];
+                Rect r = new Rect(24, y, 380, 78);
+                Panel(r, new Color(0.03f, 0.055f, 0.105f, 0.9f));
+                GUI.DrawTexture(new Rect(r.x, r.y, 7, r.height), Tex(slotCols[slot]));
+                if (p == null)
+                {
+                    Label(new Rect(r.x + 16, r.y + 8, 240, 30), "P" + (slot + 1), 22, slotCols[slot], true, TextAnchor.MiddleLeft);
+                    Label(new Rect(r.x + 16, r.y + 38, 340, 26), "SIN JUGADOR", 14, Muted, false, TextAnchor.MiddleLeft);
+                }
+                else
+                {
+                    Label(new Rect(r.x + 16, r.y + 4, 250, 28), "P" + (slot + 1) + " · " + p.name, 18, slotCols[slot], true, TextAnchor.MiddleLeft);
+                    Label(new Rect(r.x + 16, r.y + 2, r.width - 30, 26), p.team.shortName, 12, Muted, false, TextAnchor.MiddleRight);
+                    Bar(new Rect(r.x + 16, r.y + 36, 210, 14), p.maxHp > 0f ? p.hp / p.maxHp : 0f,
+                        p.hp / p.maxHp > 0.5f ? Green : (p.hp / p.maxHp > 0.25f ? Gold : Red), new Color(0.14f, 0.17f, 0.24f, 1f));
+                    Bar(new Rect(r.x + 16, r.y + 54, 210, 10), p.stamina / 100f, Cyan, new Color(0.14f, 0.17f, 0.24f, 1f));
+                    string itemText = "SIN OBJETO";
+                    Color itemCol = Muted;
+                    if (!string.IsNullOrEmpty(p.itemId))
+                    {
+                        ItemInfo def = ToloData.Item(p.itemId);
+                        itemText = def.name.ToUpper() + " x" + p.itemUses;
+                        itemCol = def.color;
+                    }
+                    Panel(new Rect(r.x + 238, r.y + 34, 132, 34), new Color(0.06f, 0.1f, 0.17f, 0.95f));
+                    GUI.DrawTexture(new Rect(r.x + 238, r.y + 34, 4, 34), Tex(itemCol));
+                    Label(new Rect(r.x + 246, r.y + 34, 120, 34), itemText, 12, itemCol, true);
+                    Label(new Rect(r.x + 238, r.y + 8, 132, 22), p.dead ? "CAIDO" : (p.stunTimer > 0f ? "ATURDIDO" : (p.cover ? "CUBIERTO" : "")),
+                        13, p.dead ? Red : Gold, true);
+                }
+                y -= 84f;
+            }
+        }
+
+        private void DrawControlHint()
+        {
+            Rect r = new Rect(1520, 890, 376, 156);
+            Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.82f));
+            Label(new Rect(r.x + 12, r.y + 6, r.width - 24, 24), "CONTROLES P1 (WASD)", 15, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 12, r.y + 32, r.width - 24, 22), "ESPACIO (mantener): tiro cargado / cabezazo", 13, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 12, r.y + 54, r.width - 24, 22), "E pase corto  ·  R pase largo  ·  Q centro", 13, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 12, r.y + 76, r.width - 24, 22), "Q sin pelota: objeto / plancha (mantener)", 13, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 12, r.y + 98, r.width - 24, 22), "SHIFT sprint  ·  F cambiar  ·  G pedo", 13, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 12, r.y + 124, r.width - 24, 22), "P2 FLECHAS · P3 IJKL · P4 NUMPAD", 12, Muted, true, TextAnchor.MiddleLeft);
+        }
+
+        // ------------------------------------------------------------
+        //  PAUSA / PENALES / FIN
+        // ------------------------------------------------------------
+        private void DrawPause()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.02f, 0.03f, 0.06f, 0.68f)));
+            Rect r = new Rect(610, 300, 700, 420);
+            Panel(r, PanelCol);
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Gold));
+            Label(new Rect(r.x, r.y + 26, r.width, 80), "PAUSA", 64, Gold, true);
+            Label(new Rect(r.x + 30, r.y + 112, r.width - 60, 30), game.matchTeams[0].name + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].name, 20, TextCol, true);
+            Label(new Rect(r.x + 30, r.y + 148, r.width - 60, 28), "Tiempo restante: " + game.FormatTime(game.matchTime), 18, Muted, true);
+            if (Btn(new Rect(r.x + 90, r.y + 200, 520, 70), "REANUDAR", Gold, Ink, 32))
+                game.TogglePause();
+            if (Btn(new Rect(r.x + 90, r.y + 290, 520, 56), "SALIR AL MENU", PanelLight, TextCol, 24))
+                game.ToMenu();
+            Label(new Rect(r.x, r.y + 362, r.width, 30), "ESC = REANUDAR", 15, Muted, true);
+        }
+
+        private void DrawPenaltyHud()
+        {
+            ToloPenalty pn = game.penalty;
+            if (pn == null) return;
+            Rect r = new Rect(500, 760, 920, 280);
+            Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.94f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 5), Tex(Gold));
+            Label(new Rect(r.x, r.y + 10, r.width, 34), "TANDA DE PENALES" + (pn.sudden ? "  ·  MUERTE SUBITA" : ""), 24, Gold, true);
+            TeamInfo tm = game.matchTeams[pn.turn];
+            string kickerName = pn.kicker != null ? pn.kicker.name : "ALGUIEN";
+            Label(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), "TURNO DE " + tm.name + "  ·  PATEA: " + kickerName, 22, tm.color, true);
+            Label(new Rect(r.x + 80, r.y + 92, 120, 26), "PUNTERIA", 14, Muted, true, TextAnchor.MiddleLeft);
+            Rect aimBar = new Rect(r.x + 210, r.y + 96, 500, 18);
+            Bar(aimBar, 0.5f, new Color(0.14f, 0.17f, 0.24f, 1f), new Color(0.14f, 0.17f, 0.24f, 1f));
+            float aimX = aimBar.x + (pn.aim * 0.5f + 0.5f) * aimBar.width;
+            GUI.DrawTexture(new Rect(aimX - 5f, aimBar.y - 6f, 10f, 30f), Tex(Gold));
+            Label(new Rect(r.x + 80, r.y + 122, 120, 26), "FUERZA", 14, Muted, true, TextAnchor.MiddleLeft);
+            Bar(new Rect(r.x + 210, r.y + 126, 500, 18), pn.charge, Gold, new Color(0.14f, 0.17f, 0.24f, 1f));
+            GUI.DrawTexture(new Rect(r.x + 722, r.y + 92, 4, 54), Tex(Muted));
+
+            // historial
+            for (int side = 0; side < 2; side++)
+            {
+                float y = r.y + 164 + side * 34;
+                Label(new Rect(r.x + 30, y, 180, 28), game.matchTeams[side].shortName, 17, game.matchTeams[side].color, true, TextAnchor.MiddleLeft);
+                List<string> hist = pn.history[side];
+                for (int i = 0; i < 8; i++)
+                {
+                    string mark = "";
+                    Color mc = new Color(0.2f, 0.25f, 0.34f, 1f);
+                    if (i < hist.Count)
+                    {
+                        if (hist[i] == "gol") { mark = "GOL"; mc = Green; }
+                        else if (hist[i] == "atajada") { mark = "ATAJ"; mc = Cyan; }
+                        else { mark = "FALLO"; mc = Red; }
+                    }
+                    Panel(new Rect(r.x + 220 + i * 72, y, 64, 26), new Color(0.06f, 0.1f, 0.17f, 0.95f));
+                    Label(new Rect(r.x + 220 + i * 72, y, 64, 26), mark, 12, mc, true);
+                }
+                Label(new Rect(r.x + r.width - 130, y, 100, 28), pn.scored[side].ToString(), 24, TextCol, true, TextAnchor.MiddleRight);
+            }
+
+            string resultText = "";
+            Color resultCol = Gold;
+            if (pn.phase == "result")
+            {
+                if (pn.result == "goal") { resultText = "¡GOL!"; resultCol = Green; }
+                else if (pn.result == "save") { resultText = "¡ATAJADA!"; resultCol = Cyan; }
+                else { resultText = "¡AFUERA!"; resultCol = Red; }
+            }
+            if (resultText != "")
+            {
+                Panel(new Rect(r.x + r.width * 0.5f - 180, r.y - 94, 360, 74), new Color(0.03f, 0.05f, 0.1f, 0.94f));
+                Label(new Rect(r.x + r.width * 0.5f - 180, r.y - 94, 360, 74), resultText, 50, resultCol, true);
+            }
+
+            int humanSlot = -1;
+            for (int slot = 0; slot < 4; slot++) if (game.input.joined[slot] && slot % 2 == pn.turn) { humanSlot = slot; break; }
+            string help = humanSlot >= 0
+                ? "A/D o FLECHAS: APUNTAR  ·  MANTENER " + KeyName(ToloData.KeyMaps[humanSlot].shoot) + ": CARGAR Y SOLTAR PARA PATEAR"
+                : "PATEA LA IA...";
+            Label(new Rect(r.x, r.y + r.height - 36, r.width, 30), help, 16, TextCol, true);
+
+            // nombre del arquero
+            if (pn.keeper != null)
+            {
+                string kname = "ARQUERO: " + pn.keeper.name;
+                Label(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), "", 20, Muted);
+                Label(new Rect(r.x + r.width - 380, r.y + 48, 360, 34), kname, 16, Muted, false, TextAnchor.MiddleRight);
+            }
+        }
+
+        private void DrawEnd()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.02f, 0.03f, 0.06f, 0.76f)));
+            Rect r = new Rect(220, 80, 1480, 920);
+            Panel(r, PanelCol);
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 7), Tex(Gold));
+            int winner = game.endWinner;
+            int humanTeam = game.HumanTeam();
+            string title;
+            Color titleCol;
+            if (winner < 0) { title = "¡EMPATE EN LA CANCHA!"; titleCol = Gold; }
+            else if (winner == humanTeam) { title = "¡VICTORIA DEL BARRIO!"; titleCol = Green; }
+            else { title = "¡DERROTA, PERO SE JUGO!"; titleCol = Red; }
+            Label(new Rect(r.x, r.y + 28, r.width, 76), title, 58, titleCol, true);
+            string matchLine = game.matchTeams[0].shortName + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].shortName;
+            Label(new Rect(r.x, r.y + 106, r.width, 56), matchLine, 42, TextCol, true);
+            string extra = "";
+            if (game.penaltyResult != null)
+                extra = "PENALES: " + game.matchTeams[0].shortName + " " + game.penaltyResult.score[0] + " - " + game.penaltyResult.score[1] + " " + game.matchTeams[1].shortName;
+            else
+                extra = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)].full + "  ·  " + game.SettingsModeName() + "  ·  DIF. " + game.DifficultyName();
+            Label(new Rect(r.x, r.y + 168, r.width, 32), extra, 22, Gold, true);
+
+            // tabla de goleadores/estadisticas humanas
+            float x0 = r.x + 80;
+            float tw = r.width - 160;
+            float ty = r.y + 232;
+            Panel(new Rect(x0, ty, tw, 40), PanelLight);
+            Label(new Rect(x0 + 14, ty + 4, 60, 32), "P", 16, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(x0 + 70, ty + 4, 360, 32), "JUGADOR", 16, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(x0 + 450, ty + 4, 150, 32), "EQUIPO", 16, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(x0 + 610, ty + 4, 100, 32), "GOLES", 16, Gold, true);
+            Label(new Rect(x0 + 730, ty + 4, 140, 32), "ASIST.", 16, Gold, true);
+            Label(new Rect(x0 + 870, ty + 4, 100, 32), "GOLPES", 16, Gold, true);
+            Label(new Rect(x0 + 990, ty + 4, 120, 32), "ATAJADAS", 16, Gold, true);
+            Label(new Rect(x0 + 1120, ty + 4, 100, 32), "BAJAS", 16, Gold, true);
+            int row = 0;
+            for (int i = 0; i < game.players.Count; i++)
+            {
+                ToloPlayer p = game.players[i];
+                if (p.humanSlot < 0) continue;
+                float y = ty + 48 + row * 46;
+                Panel(new Rect(x0, y, tw, 40), new Color(0.06f, 0.1f, 0.17f, 0.9f));
+                Label(new Rect(x0 + 14, y + 4, 60, 32), "P" + (p.humanSlot + 1), 17, Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 70, y + 4, 360, 32), p.name, 18, TextCol, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 450, y + 4, 150, 32), p.team.shortName, 16, p.team.color, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 610, y + 4, 100, 32), p.goals.ToString(), 19, TextCol, true);
+                Label(new Rect(x0 + 730, y + 4, 140, 32), p.assists.ToString(), 19, TextCol, true);
+                Label(new Rect(x0 + 870, y + 4, 100, 32), p.hits.ToString(), 19, TextCol, true);
+                Label(new Rect(x0 + 990, y + 4, 120, 32), p.saves.ToString(), 19, TextCol, true);
+                Label(new Rect(x0 + 1120, y + 4, 100, 32), p.kills.ToString(), 19, TextCol, true);
+                row++;
+            }
+            if (row == 0)
+            {
+                Label(new Rect(x0, ty + 54, tw, 36), "Sin jugadores humanos registrados", 18, Muted);
+            }
+
+            // posesion y equipo
+            float poss0 = game.possessionSeconds[0], poss1 = game.possessionSeconds[1];
+            float total = poss0 + poss1;
+            int pct0 = total > 1f ? Mathf.RoundToInt(poss0 / total * 100f) : 50;
+            int pct1 = 100 - pct0;
+            float py = ty + 320;
+            Label(new Rect(x0, py, 240, 30), "POSESION " + game.matchTeams[0].shortName + " " + pct0 + "%", 17, game.matchTeams[0].color, true, TextAnchor.MiddleLeft);
+            Bar(new Rect(x0 + 260, py + 6, tw - 520, 18), pct0 / 100f, game.matchTeams[0].color, new Color(0.14f, 0.17f, 0.24f, 1f));
+            Label(new Rect(x0 + tw - 240, py, 240, 30), game.matchTeams[1].shortName + " " + pct1 + "%", 17, game.matchTeams[1].color, true, TextAnchor.MiddleRight);
+
+            string logros = "LOGROS: ";
+            if (game.settings.records != null && game.settings.records.achievements != null)
+            {
+                for (int i = 0; i < game.settings.records.achievements.Length && i < ToloData.AchievementNames.Length; i++)
+                {
+                    if (game.settings.records.achievements[i]) logros += "★ " + ToloData.AchievementNames[i] + "   ";
+                }
+            }
+            Label(new Rect(r.x + 40, r.y + 690, r.width - 80, 30), logros, 17, Gold, true, TextAnchor.MiddleCenter);
+            Label(new Rect(r.x + 40, r.y + 728, r.width - 80, 30), ToloData.RulesText, 18, Muted, false, TextAnchor.MiddleCenter);
+
+            if (Btn(new Rect(r.x + 180, r.y + 790, 520, 84), "REVANCHA", Gold, Ink, 38))
+            {
+                game.audioMgr.Play("ui", 0.5f);
+                game.Rematch();
+            }
+            if (Btn(new Rect(r.x + 780, r.y + 790, 520, 84), "MENU PRINCIPAL", PanelLight, TextCol, 34))
+            {
+                game.ToMenu();
+            }
+            Label(new Rect(r.x, r.y + 882, r.width, 28), "ENTER = REVANCHA   ·   ESC = PAUSA EN JUEGO", 15, Muted, true);
+        }
+
+        // ------------------------------------------------------------
+        //  AYUDA
+        // ------------------------------------------------------------
+        private void DrawHelp()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.9f)));
+            Rect r = new Rect(130, 70, 1660, 940);
+            Panel(r, new Color(0.04f, 0.07f, 0.13f, 0.98f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Cyan));
+            Label(new Rect(r.x, r.y + 18, r.width, 56), "COMO SE JUEGA AL TOLO CALLEJERO", 42, Gold, true);
+            Label(new Rect(r.x, r.y + 76, r.width, 30), "5 vs 5 sin reglas. Se vale todo en este sandwich de salchicha. Hasta 4 jugadores locales en la misma pantalla.", 20, TextCol, false);
+
+            // columnas de controles
+            for (int slot = 0; slot < 4; slot++)
+            {
+                KeyMap km = ToloData.KeyMaps[slot];
+                float x = r.x + 40 + (slot % 2) * 800;
+                float y = r.y + 130 + (slot / 2) * 250;
+                Panel(new Rect(x, y, 770, 230), PanelLight);
+                GUI.DrawTexture(new Rect(x, y, 6, 230), Tex(slot % 2 == 0 ? Cyan : Gold));
+                Label(new Rect(x + 20, y + 10, 300, 34), "JUGADOR " + (slot + 1) + "  ·  " + km.label, 24, slot % 2 == 0 ? Cyan : Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 48, 730, 26), "MOVER: " + KeyName(km.up) + " / " + KeyName(km.left) + " / " + KeyName(km.down) + " / " + KeyName(km.right), 18, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 78, 730, 26), "TIRO: " + KeyName(km.shoot) + " (mantener para cargar)   ·   CABEZAZO: " + KeyName(km.shoot) + " con la pelota en el aire", 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 108, 730, 26), "PASE: " + KeyName(km.shortPass) + "   ·   PASE LARGO: " + KeyName(km.longPass) + "   ·   CENTRO: " + KeyName(km.cross), 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 138, 730, 26), "OBJETO / PLANCHA: " + KeyName(km.cross) + " (sin pelota)   ·   SPRINT: " + KeyName(km.sprint), 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 168, 730, 26), "CAMBIAR DE JUGADOR: " + KeyName(km.switchKey) + "   ·   " + (slot == 0 ? "PEDO: G" : "PEDO: solo P1"), 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 196, 730, 24), "Entra en el menu con tu tecla de TIRO o de CENTRO.", 14, Muted, false, TextAnchor.MiddleLeft);
+            }
+
+            // reglas y objetos
+            Panel(new Rect(r.x + 40, r.y + 640, 770, 230), PanelLight);
+            Label(new Rect(r.x + 60, r.y + 652, 400, 30), "REGLAS DE LA CALLE", 22, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 690, 730, 26), "· Gana el que mas goles meta cuando suena la chicharra. Si empatan, penales.", 17, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 720, 730, 26), "· Si te noquean quedas tirado. La enfermera llega a curarte; si la asustan, se va.", 17, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 750, 730, 26), "· Trosky el perro entra a robarse la pelota. Golpealo para que la suelte.", 17, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 780, 730, 26), "· El arquero ataja los misiles. Los objetos aparecen en la cancha y la tribuna regala.", 17, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 810, 730, 26), "· El pedo (P1, tecla G) aturde y frena a los rivales cerca de la zona apestosa.", 17, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 60, r.y + 840, 730, 26), "· P1 puede pedo cargado manteniendo G. Atras: ESC pausa. Camara: C.", 17, TextCol, false, TextAnchor.MiddleLeft);
+
+            Panel(new Rect(r.x + 850, r.y + 640, 770, 230), PanelLight);
+            Label(new Rect(r.x + 870, r.y + 652, 500, 30), "21 OBJETOS CALLEJEROS", 22, Cyan, true, TextAnchor.MiddleLeft);
+            string itemsText = "";
+            for (int i = 0; i < ToloData.Items.Length; i++)
+            {
+                itemsText += ToloData.Items[i].name;
+                if (i < ToloData.Items.Length - 1) itemsText += "  ·  ";
+            }
+            Label(new Rect(r.x + 870, r.y + 690, 730, 140), itemsText, 16, TextCol, false, TextAnchor.UpperLeft, true);
+            Label(new Rect(r.x + 870, r.y + 836, 730, 26), "Madera, cocina, barrio y hasta un pepino cohombro. Cada uno tiene su alcance y su mafia.", 14, Muted, false, TextAnchor.MiddleLeft);
+
+            if (Btn(new Rect(r.x + r.width * 0.5f - 180, r.y + 886, 360, 44), "CERRAR (H)", Gold, Ink, 22))
+                ToggleHelp();
+        }
+    }
+}
