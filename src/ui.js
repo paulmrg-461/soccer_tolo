@@ -2273,16 +2273,21 @@ export class UI {
       }
     }
 
-    // ayuda contextual por jugador: qué puede hacer ahora mismo
-    for (const c of this.cards) {
-      const tipData = c.tipData || (c.tipData = { text: '', warn: false });
-      const tip = this._tipFor(c.player, game, tipData);
-      const warn = !!tip.warn;
-      if (tip.text !== c.lastTip || warn !== c.lastTipWarn) {
-        c.tip.textContent = tip.text;
-        c.tip.classList.toggle('warn', warn);
-        c.lastTip = tip.text;
-        c.lastTipWarn = warn;
+    // ayuda contextual por jugador: se recalcula a 10 Hz (evita strings y
+    // busquedas de jugador en cada frame; sólo escribe el DOM si cambia).
+    const tipNow = game.time;
+    if (tipNow - (this._lastTipFrameAt ?? -999) >= 0.1 || tipNow < (this._lastTipFrameAt ?? -999)) {
+      this._lastTipFrameAt = tipNow;
+      for (const c of this.cards) {
+        const tipData = c.tipData || (c.tipData = { text: '', warn: false });
+        const tip = this._tipFor(c.player, game, tipData);
+        const warn = !!tip.warn;
+        if (tip.text !== c.lastTip || warn !== c.lastTipWarn) {
+          c.tip.textContent = tip.text;
+          c.tip.classList.toggle('warn', warn);
+          c.lastTip = tip.text;
+          c.lastTipWarn = warn;
+        }
       }
     }
 

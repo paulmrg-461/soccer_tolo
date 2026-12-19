@@ -39,6 +39,10 @@ namespace Tolo
         public int cupStage = 0;          // 0 cuartos, 1 semifinal, 2 final
         public int cupHumanPreset = 1;
         public int cupOpponentPreset = 2;
+        public int teamAColor = -1;
+        public int teamAAccent = -1;
+        public int teamBColor = -1;
+        public int teamBAccent = -1;
         public ToloRecords records = new ToloRecords();
 
         private const string Key = "ToloCallejeroUnitySettings_v1";
@@ -70,6 +74,10 @@ namespace Tolo
                         data.cupOpponentPreset = Mathf.Clamp(data.cupOpponentPreset, 0, ToloData.Teams.Length - 1);
                         if (data.cupHumanPreset == data.cupOpponentPreset)
                             data.cupOpponentPreset = (data.cupHumanPreset + 1) % ToloData.Teams.Length;
+                        data.teamAColor = Mathf.Clamp(data.teamAColor, -1, 11);
+                        data.teamAAccent = Mathf.Clamp(data.teamAAccent, -1, 11);
+                        data.teamBColor = Mathf.Clamp(data.teamBColor, -1, 11);
+                        data.teamBAccent = Mathf.Clamp(data.teamBAccent, -1, 11);
                         return data;
                     }
                 }

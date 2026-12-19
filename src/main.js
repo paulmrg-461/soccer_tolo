@@ -69,6 +69,7 @@ try {
     antialias: !lowQuality,
     powerPreference: 'high-performance',
     alpha: false,
+    desynchronized: true,
   });
 } catch (err) {
   fail('No se pudo iniciar WebGL. Actualizá la tarjeta gráfica o abrí el juego en Edge/Chrome actualizado.\n\n' + err);

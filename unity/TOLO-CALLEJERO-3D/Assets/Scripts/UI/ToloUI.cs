@@ -638,6 +638,18 @@ namespace Tolo
                 Label(new Rect(r.x + 34, y, 250, 26), p.name, 16, TextCol, true, TextAnchor.MiddleLeft);
                 Label(new Rect(r.x + 230, y, r.width - 248, 26), p.tag, 13, p.gk ? Cyan : Muted, false, TextAnchor.MiddleRight);
             }
+            bool locked = game.settings.cupMode;
+            if (!locked)
+            {
+                if (Btn(new Rect(r.x + 16, r.y + 316, 184, 26), "COLOR ▸", PanelCol, TextCol, 13))
+                    game.CycleTeamColor(side, false);
+                if (Btn(new Rect(r.x + 206, r.y + 316, 184, 26), "ACENTO ▸", PanelCol, TextCol, 13))
+                    game.CycleTeamColor(side, true);
+            }
+            else
+            {
+                Label(new Rect(r.x + 16, r.y + 316, r.width - 32, 26), "COLORES BLOQUEADOS EN COPA", 12, Muted, false, TextAnchor.MiddleLeft);
+            }
         }
 
         private void DrawAchievements(Rect r)

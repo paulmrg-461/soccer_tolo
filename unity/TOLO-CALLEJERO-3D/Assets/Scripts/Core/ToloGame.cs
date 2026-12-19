@@ -155,6 +155,7 @@ namespace Tolo
         public ToloChallenge challenge;
         public int challengeIndex = 0;
         public ToloFx fx;
+        public ToloCrowd crowd;
         private Light lightningLight;
         private float lightningTimer = 6f;
         private float lightningFlash;
@@ -263,10 +264,70 @@ namespace Tolo
             }
         }
 
+        private static readonly int[] TeamColorPalette =
+        {
+            0x2f6df6, 0xe8352f, 0x2fa84f, 0xffd23f, 0xff5b8d, 0xff8a2a,
+            0x8b5cf6, 0xffb703, 0x38e8ff, 0xf5f5f5, 0x1b2440, 0x37d67a,
+        };
+
+        private static Color HexColor(int hex)
+        {
+            return ToloData.C(hex & 0xffffff);
+        }
+
+        private static TeamInfo ResolveTeam(int preset, int colorIdx, int accentIdx)
+        {
+            TeamInfo tm = ToloData.Teams[Mathf.Clamp(preset, 0, ToloData.Teams.Length - 1)];
+            if (colorIdx < 0 && accentIdx < 0) return tm;
+            TeamInfo copy = new TeamInfo();
+            copy.id = tm.id;
+            copy.name = tm.name;
+            copy.shortName = tm.shortName;
+            copy.roster = tm.roster;
+            Color baseCol = tm.color;
+            if (colorIdx >= 0 && colorIdx < TeamColorPalette.Length) baseCol = HexColor(TeamColorPalette[colorIdx]);
+            copy.color = baseCol;
+            copy.dark = Color.Lerp(baseCol, Color.black, 0.55f);
+            copy.light = Color.Lerp(baseCol, Color.white, 0.42f);
+            copy.accent = tm.accent;
+            if (accentIdx >= 0 && accentIdx < TeamColorPalette.Length) copy.accent = HexColor(TeamColorPalette[accentIdx]);
+            return copy;
+        }
+
+        public void CycleTeamColor(int side, bool accent)
+        {
+            if (settings.cupMode) { audioMgr.Play("ui", 0.3f); return; }
+            int len = TeamColorPalette.Length;
+            if (side == 0)
+            {
+                if (accent) settings.teamAAccent = settings.teamAAccent >= len - 1 ? -1 : settings.teamAAccent + 1;
+                else settings.teamAColor = settings.teamAColor >= len - 1 ? -1 : settings.teamAColor + 1;
+            }
+            else
+            {
+                if (accent) settings.teamBAccent = settings.teamBAccent >= len - 1 ? -1 : settings.teamBAccent + 1;
+                else settings.teamBColor = settings.teamBColor >= len - 1 ? -1 : settings.teamBColor + 1;
+            }
+            settings.Save();
+            MatchTeamsRefresh();
+            RebuildPlayers();
+            AssignHumansInitial();
+            if (crowd != null) Destroy(crowd.gameObject);
+            BuildCrowd();
+            audioMgr.Play("ui", 0.45f);
+        }
+
         private void MatchTeamsRefresh()
         {
-            matchTeams[0] = ToloData.Teams[Mathf.Clamp(settings.teamA, 0, ToloData.Teams.Length - 1)];
-            matchTeams[1] = ToloData.Teams[Mathf.Clamp(settings.teamB, 0, ToloData.Teams.Length - 1)];
+            matchTeams[0] = ResolveTeam(settings.teamA, settings.teamAColor, settings.teamAAccent);
+            matchTeams[1] = ResolveTeam(settings.teamB, settings.teamBColor, settings.teamBAccent);
+        }
+
+        private void BuildCrowd()
+        {
+            TeamInfo ta = ResolveTeam(settings.teamA, settings.teamAColor, settings.teamAAccent);
+            TeamInfo tb = ResolveTeam(settings.teamB, settings.teamBColor, settings.teamBAccent);
+            crowd = ToloCrowd.Build(worldRoot, ta.color, tb.color);
         }
 
         public void BuildArena()
@@ -277,6 +338,8 @@ namespace Tolo
             arenaRoot.transform.SetParent(worldRoot, false);
             // El estadio no se mueve: combinamos mallas por material para bajar draw calls.
             StaticBatchingUtility.Combine(arenaRoot);
+            if (crowd != null) Destroy(crowd.gameObject);
+            BuildCrowd();
         }
 
         public void RebuildPlayers()
@@ -699,6 +762,8 @@ namespace Tolo
             MatchTeamsRefresh();
             RebuildPlayers();
             AssignHumansInitial();
+            if (crowd != null) Destroy(crowd.gameObject);
+            BuildCrowd();
             audioMgr.Play("ui", 0.45f);
         }
 
@@ -1312,6 +1377,7 @@ namespace Tolo
             time += dt;
             stateTime += dt;
             if (fx != null) fx.Update(dt);
+            if (crowd != null) crowd.SetExcitement(excitement);
             UpdateLightning(dt);
 
             // teclas globales

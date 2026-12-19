@@ -150,6 +150,11 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **FX 3D y clima**: pool de partículas sin allocations (`ToloFx`: chispas,
   humo, confeti, impactos, sangre/polvo), confeti en gol, relámpagos dinámicos
   en estadios nocturnos con luz y trueno (`Audio/ToloAudio` clip `thunder`).
+- **Hinchada 3D animada** (`ToloCrowd`): más de 80 hinchas de colores de ambos
+  equipos alrededor de la cancha, con rebote a 18 Hz en acción y 8 Hz en calma.
+- **Editor de colores de equipo**: en cada tarjeta de equipo se pueden ciclar
+  COLOR y ACENTO entre 12 colores (más AUTO) con guardado persistente; afecta
+  camisetas, UI, barras y estadio (bloqueado en Copa).
 - Se mantienen los 8 equipos, 8 estadios, 21 objetos, penales, Trosky, enfermera,
   logros, récords y pantalla dividida 1–4.
 
@@ -164,9 +169,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   (`com.unity.cloud.gltfast`), copiarlos a `Assets/StreamingAssets/Models/` y
   cargarlos desde `Application.streamingAssetsPath`; `link.xml` preserva todo
   `Assembly-CSharp` para IL2CPP.
-- **Multijugador en red**, **repeticiones en video**, **editor de equipos** y
-  **público 3D animado** quedan como siguientes iteraciones (requieren paquetes
-  o captura/red nativa y pruebas en dispositivos reales).
+- **Multijugador en red** y **repeticiones en video** quedan como siguientes
+  iteraciones (requieren paquetes o captura/red nativa y pruebas en dispositivos
+  reales). El editor de equipos cubre colores/acento; escudos personalizados
+  quedan pendientes.
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 
