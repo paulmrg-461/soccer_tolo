@@ -202,6 +202,17 @@ const voiceCheck = await p.evaluate(() => {
   }
 });
 check('voz en español: no usa inglés y elige la voz española', voiceCheck.skipped || (!voiceCheck.english.hasSpanish && voiceCheck.english.voice === null && voiceCheck.english.fallback && voiceCheck.spanish.hasSpanish && voiceCheck.spanish.voice.includes('Sabina') && voiceCheck.spanish.lang === 'es-MX' && voiceCheck.spanish.info.spanish), JSON.stringify(voiceCheck));
+const bankCheck = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const info = v.getVoiceInfo();
+  const fixed = v.bank.resolve('¡A jugar!');
+  const tpl = v.bank.resolve('¡Doblete de Vitor Tolo!');
+  const goal = v.bank.resolve('¡Gooool de Jorge Nitales!');
+  const pickup = v.bank.resolve('¡Vitor Tolo agarramela ver Gabriel Martillo!');
+  const unknown = v.bank.resolve('Una frase inventada que no esta grabada.');
+  return { bank: info.bank, clips: info.clips, templates: info.templates, fixed, tpl, goal, pickup, unknown };
+});
+check('voz grabada: frases fijas y plantillas se resuelven como clips sin TTS', bankCheck.bank && bankCheck.clips > 300 && bankCheck.templates > 50 && !!bankCheck.fixed?.length && bankCheck.tpl?.length >= 2 && bankCheck.goal?.length >= 2 && bankCheck.pickup?.length >= 3 && bankCheck.unknown === null, JSON.stringify(bankCheck));
 const paloVoice = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const orig = v.say;

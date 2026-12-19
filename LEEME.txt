@@ -20,11 +20,14 @@ WINDOWS (APP NATIVA INSTALABLE)
 - Usa la GPU dedicada (Nvidia/AMD): en Ajustes se muestra la GPU activa.
   Si la PC va lenta, el juego baja solo la calidad grafica (bloom, sombras
   y resolucion) y se recupera si se cuelga.
-- La voz del comentarista usa el speech en espanol de Windows. Si Windows
-  solo entrega voces en ingles, usa automaticamente la voz interna en
-  espanol (es-LA) para no leer espanol con acento ingles. En Ajustes podes
-  elegir la voz espanola, prender opcionalmente los textos de narracion y carteles
-  grandes (vienen apagados por defecto) y ver GPU/FPS/memoria.
+- La voz del comentarista usa GRABACIONES en espanol incluidas en el juego
+  (455 clips de voz colombiana, ~1,7 MB): no depende del TTS de Windows, que
+  falla o no tiene voces en espanol. Las frases con nombres se arman con
+  clips grabados de nombres, objetos, equipos y numeros. Solo si una frase
+  no existe (por ejemplo un equipo personalizado) cae al TTS del sistema o a
+  la voz interna meSpeak. En Ajustes podes elegir la voz de respaldo, prender
+  opcionalmente los textos de narracion y carteles grandes (vienen apagados
+  por defecto) y ver GPU/FPS/memoria.
 - En Ajustes tambien hay calidad grafica (Auto/Alto/Medio/Bajo), limite de
   FPS (30/60/120) y zoom de camara.
 - Para desinstalar: Inicio > Desinstalar TOLO CALLEJERO 3D, o
@@ -312,7 +315,10 @@ TECLADO (4 jugadores)
   P4: NUMPAD 8456 + 0(X) + 1(A) + 2(Y) + 3(B) + 7 + +(cambiar)
 
 VOZ / COMENTARISTA
-- El juego usa la voz en español del sistema (Windows/Android/Chrome).
+- El juego usa grabaciones de voz en español incluidas en el bundle (no el
+  TTS del sistema, que en Windows falla casi siempre). Son 455 clips: 215
+  frases fijas y 91 plantillas con nombres/objetos/equipos/numeros armadas
+  con clips grabados. En el APK/Windows/Linux/navegador suenan igual.
 - Cuando un jugador agarra la pelota, dice su nombre.
 - Cuando hay golpes, suelta frases como "¡Casi lo mata!",
   "¡Le pegó en las polainas!", "¡Sácalo, marrano!",
@@ -335,7 +341,9 @@ VOZ / COMENTARISTA
   yo ya ni sé!", "¡Quedé todo desfrangullao, quedé angarillo!"
   o "¡[nombre] está todo desfrangullao, entelerido!".
 - La tecla M (o el botón de sonido) apaga también la voz.
-- Si tu equipo no tiene voz en español instalada, el juego sigue igual.
+- Si una frase no esta grabada (nombres personalizados), el juego sigue
+  igual: muestra el subtitulo y, si hay TTS disponible, lo intenta como
+  respaldo.
 
 REGLAS
 - No hay reglas. No hay faltas, offside, outs ni tarjetas.
@@ -388,8 +396,9 @@ CÁMARA Y SONIDO
   reducir movimiento, tamaño/opacidad táctil, modo zurdo, remapeo de
   teclas P1-P4 y borrar récords. Se navegan con teclado o mando.
   Los botones PROBAR SONIDO y PROBAR VOZ sirven para verificar el audio.
-  En Linux, si el sistema no tiene voces, el juego usa una voz
-  interna en español (meSpeak) automáticamente.
+  La voz principal son las grabaciones incluidas; si una frase no esta
+  grabada y el sistema no tiene voces en español, usa la voz interna
+  (meSpeak) como ultimo respaldo.
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, se define por PENALES.

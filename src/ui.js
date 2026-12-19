@@ -427,7 +427,10 @@ export class UI {
       const voice = this.game.audio.voice;
       this.game.audio.unlock();
       const info = voice.getVoiceInfo();
-      if (info.native || info.spanish || info.fallback) {
+      if (info.bank) {
+        voice.say('Probando la voz del comentarista en español.', { priority: 3, rate: 1.05, pitch: 0.82 });
+        this.toast(`VOZ DE PRUEBA · GRABACIONES EN ESPAÑOL (${info.clips} CLIPS)`);
+      } else if (info.native || info.spanish || info.fallback) {
         voice.say('Probando la voz del comentarista en español.', { priority: 3, rate: 1.05, pitch: 0.82 });
         this.toast(`VOZ DE PRUEBA · ${info.native ? 'ANDROID' : info.spanish ? (info.voice || 'SISTEMA EN ESPAÑOL') : 'INTERNA EN ESPAÑOL'}`);
       } else {
@@ -961,7 +964,10 @@ export class UI {
     }
     if (this.voiceStatus) {
       const info = this.game.audio.voice.getVoiceInfo();
-      if (info.native) {
+      if (info.bank) {
+        this.voiceStatus.textContent = `VOZ: GRABACIONES EN ESPAÑOL · ${info.clips} clips`;
+        this.voiceStatus.classList.remove('warn');
+      } else if (info.native) {
         this.voiceStatus.textContent = 'VOZ: TTS NATIVO DE ANDROID';
         this.voiceStatus.classList.remove('warn');
       } else if (info.spanish) {

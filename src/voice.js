@@ -1,11 +1,14 @@
 // ============================================================
 //  Comentarista de voz en español:
-//  1) Web Speech API / TTS nativo de Android
-//  2) Respaldo interno con meSpeak/eSpeak si el sistema no tiene voces
+//  1) GRABACIONES reales (clips Opus generados offline, banca local)
+//  2) Solo si una frase no esta grabada: Web Speech API / TTS nativo
+//  3) Ultimo respaldo: meSpeak/eSpeak interno
+//  Las grabaciones no dependen de TTS del sistema (que en Windows falla).
 // ============================================================
 import meSpeak from 'mespeak';
 import msConfig from 'mespeak/src/mespeak_config.json';
 import esLA from 'mespeak/voices/es-la.json';
+import { RecordedVoiceBank } from './voicebank.js';
 
 const POSSESSION_LINES = [
   '¡{p} tiene las bolas!',
@@ -301,6 +304,8 @@ export class Commentator {
       && 'speechSynthesis' in window
       && typeof window.SpeechSynthesisUtterance !== 'undefined';
     this.supported = !!this.native || this.web;
+    this.bank = new RecordedVoiceBank();
+    this.bankEnabled = !!this.bank.enabled;
     this.muted = false;
     this.volume = 1;
     this.voice = null;
@@ -466,8 +471,11 @@ export class Commentator {
     let system = this.voiceCount;
     try { system = this.web ? (window.speechSynthesis.getVoices() || []).length : 0; } catch (e) { /* noop */ }
     const spanish = !this.native && this.hasSpanishVoice && !!this.voice;
-    const fallback = (!this.native && !spanish) ? this._initMeSpeak() : false;
+    const fallback = (!this.native && !spanish && !this.bankEnabled) ? this._initMeSpeak() : false;
     return {
+      bank: this.bankEnabled,
+      clips: this.bank ? this.bank.clipCount : 0,
+      templates: this.bank ? this.bank.templateCount : 0,
       native: !!this.native,
       web: !!this.web,
       system,
@@ -480,8 +488,27 @@ export class Commentator {
 
   // Desbloquea la voz dentro de un gesto del usuario (inicio de partida).
   prime() {
+    // La banca grabada usa WebAudio: crear/reanudar su contexto en el gesto.
+    if (this.bankEnabled && this.bank) {
+      try { this.bank.ensureContext(); } catch (e) { /* noop */ }
+    }
     if (this.native) {
       try { this.native.prime(); } catch (e) { /* noop */ }
+      return;
+    }
+    if (this.bankEnabled) {
+      // Con grabaciones no hace falta desbloquear meSpeak/eSpeak; el TTS del
+      // sistema solo se usa si alguna frase no existe en la banca.
+      if (this.web && this.hasSpanishVoice && this.voice) {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          const u = new window.SpeechSynthesisUtterance(' ');
+          u.lang = this.voice?.lang || 'es-419';
+          u.volume = 0.01;
+          u.rate = 2;
+          window.speechSynthesis.speak(u);
+        } catch (e) { /* noop */ }
+      }
       return;
     }
     if (this._shouldFallback()) {
@@ -515,6 +542,9 @@ export class Commentator {
     this.queue.length = 0;
     this.speaking = false;
     this.current = null;
+    if (this.bank) {
+      try { this.bank.stop(); } catch (e) { /* noop */ }
+    }
     if (this._watchdog) {
       clearTimeout(this._watchdog);
       this._watchdog = null;
@@ -574,45 +604,83 @@ export class Commentator {
       priority = 1, rate = 1.12, pitch = 0.82, volume = 0.95,
     } = opts;
     const finalVolume = Math.max(0, Math.min(1, volume * this.volume));
-    // APK Android: TTS nativo, con cola y flush para los goles.
-    if (this.native) {
+    // 1) Grabacion: nunca pasa por el TTS del sistema.
+    const bankParts = this.bankEnabled && this.bank ? this.bank.resolve(text) : null;
+    // 2) APK Android sin grabacion: TTS nativo, con cola y flush para los goles.
+    if (!bankParts && this.native) {
       try {
         this.native.speak(text, rate, pitch, priority >= 3);
         return true;
       } catch (e) { /* si falla, probamos Web Speech */ }
     }
-    if (!this.native && !this._shouldFallback() && !this.web) return false;
-    // El gol manda: corta lo que esté diciendo.
+    if (!bankParts && !this.native && !this._shouldFallback() && !this.web) return false;
+    // El gol manda: corta lo que este diciendo.
     if (priority >= 3 && this.speaking) this.cancel();
     if (this.queue.length >= 3) {
       this.queue.sort((a, b) => a.priority - b.priority);
       this.queue.shift();
     }
-    this.queue.push({ text, priority, rate, pitch, volume: finalVolume });
+    this.queue.push({ text, priority, rate, pitch, volume: finalVolume, bankParts });
     this._pump();
     return true;
   }
 
   _pump() {
     if (this.muted || this.speaking || !this.queue.length) return;
+    const item = this.queue.shift();
+    if (!item) return;
+
+    // 1) Grabacion local (sin TTS, sin red, sin demoras del sistema).
+    if (item.bankParts && this.bankEnabled && this.bank) {
+      this.speaking = true;
+      this.current = null;
+      const started = this.bank.play(item.bankParts, item.volume, () => {
+        if (!this.speaking) return;
+        if (this._watchdog) {
+          clearTimeout(this._watchdog);
+          this._watchdog = null;
+        }
+        this.speaking = false;
+        this.current = null;
+        this._pump();
+      });
+      if (started) return;
+      this.speaking = false;
+    }
+
+    // 2) Fallback: TTS nativo (Android) sin grabacion.
+    if (this.native) {
+      try {
+        this.native.speak(item.text, item.rate, item.pitch, item.priority >= 3);
+      } catch (e) { /* noop */ }
+      this.speaking = true;
+      const est = Math.max(1500, item.text.length * 120 + 900);
+      this._watchdog = setTimeout(() => {
+        this._watchdog = null;
+        this.speaking = false;
+        this.current = null;
+        this._pump();
+      }, est);
+      return;
+    }
+
+    // 3) Fallback: TTS Web Speech / meSpeak para frases no grabadas.
     if (this._shouldFallback()) {
-      const item = this.queue.shift();
       this._pumpMeSpeak(item);
       return;
     }
     if (!this.web) return;
     if (!this.voice) this._loadVoices();
     if (!this.hasSpanishVoice || !this.voice) {
-      const item = this.queue.shift();
-      if (item) this._pumpMeSpeak(item);
+      this._pumpMeSpeak(item);
       return;
     }
-    const item = this.queue.shift();
     const Utter = window.SpeechSynthesisUtterance;
     let u;
     try {
       u = new Utter(item.text);
     } catch (e) {
+      this.speaking = false;
       return;
     }
     if (this.voice) u.voice = this.voice;
@@ -863,11 +931,17 @@ export class Commentator {
 
   goal(name, own, now, taunt = null) {
     if (now - this.lastGoal < 3) return false;
-    const text = own
+    const main = own
       ? `¡Gol en propia de ${name}!`
-      : `¡Gooool de ${name}! ${taunt || this._pick(GOAL_TAUNTS)}`;
-    const ok = this.say(text, { priority: 3, rate: 1.05, pitch: 0.8 });
-    if (ok) this.lastGoal = now;
+      : `¡Gooool de ${name}!`;
+    const ok = this.say(main, { priority: 3, rate: 1.05, pitch: 0.8 });
+    if (ok) {
+      if (!own) {
+        const tail = taunt || this._pick(GOAL_TAUNTS);
+        if (tail) this.say(tail, { priority: 2, rate: 1.05, pitch: 0.8 });
+      }
+      this.lastGoal = now;
+    }
     return ok;
   }
 }
