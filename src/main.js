@@ -24,6 +24,7 @@ import { makeItemModel, disposeItemModel } from './models.js';
 const canvas = document.getElementById('game');
 const params = new URLSearchParams(location.search);
 const touchDevice = detectTouch();
+if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || '')) document.body.classList.add('electron');
 const lowQuality = (touchDevice && params.get('low') !== '0') || params.get('low') === '1';
 
 function setLoading(text) {

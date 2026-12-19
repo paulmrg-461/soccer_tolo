@@ -579,6 +579,7 @@ namespace Tolo
             ClearZones();
             ClearProjectiles();
             ClearNurses();
+            ClearStreaker();
             if (dog != null) dog.Reset();
             if (voiceMgr != null) voiceMgr.Clear();
             if (ball != null) ball.Reset(Vector3.zero);
@@ -607,6 +608,9 @@ namespace Tolo
             if (settings.cupMode) ConfigureCupMatch();
             gameMode = ModeFromSettings();
             ResetReplayBuffer();
+            ClearStreaker();
+            streakerTimer = gameMode == "practica" ? 999f : ToloMath.Rand(28f, 48f);
+            lastStreakerAt = -99f;
             if (gameMode == "practica") StartPracticeChallenge(challengeIndex);
             else challenge = null;
             score[0] = 0;
@@ -965,6 +969,7 @@ namespace Tolo
         public void Kickoff(bool first)
         {
             ResetReplayBuffer();
+            ClearStreaker();
             ClearZones();
             ClearProjectiles();
             ClearNurses();
@@ -1292,6 +1297,7 @@ namespace Tolo
             stateTime = 0f;
             hitStop = 0f;
             ClearNurses();
+            ClearStreaker();
             ClearZones();
             ClearProjectiles();
             int winner = -1;
@@ -1432,6 +1438,38 @@ namespace Tolo
                 p.vel = Vector2.zero;
                 p.speed = 0f;
                 p.UpdateVisual(dt, false, time);
+            }
+        }
+
+        public void ClearStreaker()
+        {
+            if (streaker != null) { streaker.Dispose(); streaker = null; }
+        }
+
+        private void SpawnStreaker()
+        {
+            if (streaker != null || state != StatePlay) return;
+            bool abuela = ToloMath.Chance(0.38f);
+            streaker = new ToloStreaker();
+            streaker.Spawn(actorsRoot, abuela, ToloMath.Chance(0.5f) ? 1f : -1f);
+            lastStreakerAt = time;
+            audioMgr.Play(abuela ? "fart" : "crowd", 0.45f);
+            voiceMgr.Banner(abuela ? "¡SE METIÓ LA ABUELA!" : "¡SE METIÓ UN PELADO!",
+                abuela ? "La abuela vino con la chancla" : "La hinchada enloqueció", 2f);
+        }
+
+        private void UpdateStreakerSim(float dt)
+        {
+            streakerTimer -= dt;
+            if (streaker == null && streakerTimer <= 0f && state == StatePlay && excitement > 0.25f)
+            {
+                SpawnStreaker();
+                streakerTimer = ToloMath.Rand(35f, 55f);
+            }
+            if (streaker != null)
+            {
+                streaker.Update(dt, this);
+                if (!streaker.active) streaker = null;
             }
         }
 
@@ -1610,6 +1648,7 @@ namespace Tolo
             if (ball != null) ball.Update(dt, this);
             ResolveBallInteractions(dt);
             UpdatePossession(dt);
+            UpdateStreakerSim(dt);
             replayAccum += dt;
             int guard = 0;
             while (replayAccum >= 1f / 30f && guard < 4)
@@ -1652,6 +1691,7 @@ namespace Tolo
                 if (pickups[i] != null && pickups[i].active) pickups[i].Update(dt);
             }
             if (ball != null && ball.visible && stateName != StateMenu && stateName != StateEnded) ball.Sync();
+            if (streaker != null && streaker.active) streaker.UpdateVisual(dt);
             if (rig != null)
             {
                 float target = stateName == StateGoal ? 1f : 0f;

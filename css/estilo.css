@@ -3555,3 +3555,11 @@ body.touch .ch-next { font-size: 6px; padding: 3px; }
 @media (max-width: 760px) {
   .hero-logo .logo-emblem, .load-logo .logo-emblem { width: 1.15em; height: 0.625em; }
 }
+
+/* En la app Electron evitamos backdrop-filter sobre el HUD en vivo (WebGL abajo):
+   ahorra lecturas de framebuffer por frame en GPU integradas. */
+body.electron #scoreboard,
+body.electron .card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

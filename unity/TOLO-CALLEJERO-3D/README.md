@@ -152,6 +152,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   en estadios nocturnos con luz y trueno (`Audio/ToloAudio` clip `thunder`).
 - **Hinchada 3D animada** (`ToloCrowd`): más de 80 hinchas de colores de ambos
   equipos alrededor de la cancha, con rebote a 18 Hz en acción y 8 Hz en calma.
+- **Invasores callejeros**: El Pelado y La Abuela cruzan la cancha cada 35-55 s
+  en partidos amistosos/copa; se pueden taclear/golpear para sacarlos con banner,
+  sonido y FX (modelos procedurales en `ToloStreaker`).
 - **Replay de gol** (`StateReplay` + `ToloReplayFrame`): buffer circular de
   4 segundos a 30 Hz (pelota y 10 jugadores) y repetición automática de 2,4 s
   antes de la celebración del gol, con overlay `REPLAY` y cámara orbital.

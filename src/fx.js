@@ -101,6 +101,7 @@ export class FX {
     scene.add(this.points);
     this.geo = geo;
     this._free = this.max - 1;
+    this._spawnCursor = 0;
     this._hadParticles = false;
     this._particleDirty = false;
     this.bloodEnabled = true;
@@ -203,9 +204,11 @@ export class FX {
     } = opts;
     const col = _tmpColor.set(color);
     let spawned = 0;
-    for (let i = 0; i < this.max && spawned < count; i++) {
+    for (let n = 0; n < this.max && spawned < count; n++) {
+      const i = (this._spawnCursor + n) % this.max;
       const p = this.particles[i];
       if (p.alive) continue;
+      this._spawnCursor = (i + 1) % this.max;
       p.alive = true;
       spawned++;
       p.pos.set(pos.x + rand(-jitter, jitter), pos.y + rand(-jitter, jitter), pos.z + rand(-jitter, jitter));
