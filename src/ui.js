@@ -2143,8 +2143,7 @@ export class UI {
     out.text = `B PLANCHA · X CUBRIRTE · ${swTxt}`; out.warn = false; return out;
   }
 
-  frame(game) {
-    let anyPower = false;
+  frame(game, throttleUi = false) {
     let touchSlot = !!game.input?.touchDevice;
     if (!touchSlot && game.input?.slots) {
       for (let i = 0; i < game.input.slots.length; i++) {
@@ -2157,6 +2156,13 @@ export class UI {
       this._radarAt = game.time;
       this.drawRadar(game);
     }
+    // El resto del HUD (tarjetas, reloj, marcador, power meters, momentum)
+    // se refresca a 20 Hz; el radar va a ~14 Hz y lo tactil/immediate se mantiene.
+    const uiNow = game.time;
+    const lastUi = this._lastUiFrameAt ?? -999;
+    if (throttleUi && uiNow > lastUi && uiNow - lastUi < 0.05) return;
+    this._lastUiFrameAt = uiNow;
+    let anyPower = false;
     for (const c of this.cards) {
       const p = c.player;
       const meter = this.powerRows.get(p.humanSlot);

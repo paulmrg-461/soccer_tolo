@@ -2481,7 +2481,7 @@ export class Game {
       );
     }
     this.updateCamera(dt);
-    this.ui?.frame(this);
+    this.ui?.frame(this, true);
     this.ui?.update(dt);
   }
 
@@ -2518,7 +2518,7 @@ export class Game {
       this.audio.update(dt, false);
       this.arena?.update?.(dt, this.excitement, this.rig.camera.position.z);
       this.updateCamera(dt);
-      if (this.ui?.frame) this.ui.frame(this);
+      if (this.ui?.frame) this.ui.frame(this, true);
       this.ui?.update(dt);
       return;
     }
@@ -2588,7 +2588,7 @@ export class Game {
       );
     }
     this.excitement = damp(this.excitement, 0, 1.2, dt);
-    if (this.ui && this.ui.frame) this.ui.frame(this);
+    if (this.ui && this.ui.frame) this.ui.frame(this, true);
     this.updateCamera(dt);
     this.ui?.update(dt);
   }
@@ -4635,7 +4635,7 @@ export class Game {
     this.arena?.update?.(dt, this.excitement, this.rig.camera.position.z);
     const pn = this.penalty;
     if (!pn) {
-      this.ui?.frame(this);
+      this.ui?.frame(this, true);
       this.ui?.update(dt);
       return;
     }
@@ -4675,7 +4675,7 @@ export class Game {
         for (const p of this.players) p.update(dt, this, NEUTRAL);
         this.applyPenaltyKeeperPose(keeper, pn);
         this.ball.group.position.copy(this.ball.pos);
-        this.ui?.frame(this);
+        this.ui?.frame(this, true);
         this.ui?.update(dt);
         return;
       }
@@ -4712,7 +4712,7 @@ export class Game {
       if (pn.phase === 'result') {
         for (const p of this.players) p.update(dt, this, NEUTRAL);
         this.applyPenaltyKeeperPose(keeper, pn);
-        this.ui?.frame(this);
+        this.ui?.frame(this, true);
         this.ui?.update(dt);
         return;
       }
@@ -4730,7 +4730,7 @@ export class Game {
     }
     this.excitement = damp(this.excitement, 0, 0.8, dt);
     this.ui?.updatePenalty?.(pn);
-    this.ui?.frame(this);
+    this.ui?.frame(this, true);
     this.ui?.update(dt);
   }
 
