@@ -203,24 +203,26 @@ export class InputManager {
       }
       let rec = this.pads.get(i);
       if (!rec) {
-        rec = { prev: pad.buttons.map(() => false), axesPrev: [0, 0] };
+        rec = { prev: new Array(pad.buttons.length).fill(false), axesPrev: [0, 0], just: {} };
         this.pads.set(i, rec);
       }
       const b = pad.buttons;
-      const pressed = (idx) => !!(b[idx] && b[idx].pressed);
-      rec.just = {
-        0: this._edge(rec, pressed, 0),
-        1: this._edge(rec, pressed, 1),
-        2: this._edge(rec, pressed, 2),
-        3: this._edge(rec, pressed, 3),
-        4: this._edge(rec, pressed, 4),
-        6: this._edge(rec, pressed, 6),
-        9: this._edge(rec, pressed, 9),
-      };
+      const just = rec.just || (rec.just = {});
+      just[0] = this._edge(rec, b, 0);
+      just[1] = this._edge(rec, b, 1);
+      just[2] = this._edge(rec, b, 2);
+      just[3] = this._edge(rec, b, 3);
+      just[4] = this._edge(rec, b, 4);
+      just[6] = this._edge(rec, b, 6);
+      just[9] = this._edge(rec, b, 9);
 
       // unirse con cualquier botón de cara (A/B/X/Y) o Start
-      const joinBtn = this.joinEnabled && (rec.just[0] || rec.just[1] || rec.just[2] || rec.just[3] || rec.just[9]);
-      const assigned = this.slots.some((s) => s && s.type === 'pad' && s.pad === i);
+      const joinBtn = this.joinEnabled && (just[0] || just[1] || just[2] || just[3] || just[9]);
+      let assigned = false;
+      for (let s = 0; s < this.slots.length; s++) {
+        const sl = this.slots[s];
+        if (sl && sl.type === 'pad' && sl.pad === i) { assigned = true; break; }
+      }
       if (!assigned && joinBtn) {
         const slot = this.freeSlot();
         if (slot >= 0) {
@@ -253,8 +255,9 @@ export class InputManager {
     if (this.touchJust.has('shoot')) this.anyShootEdge = true;
   }
 
-  _edge(rec, pressedFn, idx) {
-    const now = pressedFn(idx);
+  _edge(rec, buttons, idx) {
+    const btn = buttons[idx];
+    const now = !!(btn && btn.pressed);
     const was = !!rec.prev[idx];
     return now && !was;
   }
@@ -325,7 +328,8 @@ export class InputManager {
     // Entrada remota (multijugador en red): el host recibe los botones del invitado
     const rem = this.remoteInputs[slot];
     if (rem) {
-      const prev = this._remotePrev && this._remotePrev[slot] || {};
+      if (!this._remotePrev) this._remotePrev = [];
+      const prev = this._remotePrev[slot] || (this._remotePrev[slot] = {});
       const rx = Number(rem.mx) || 0;
       const rz = Number(rem.mz) || 0;
       out.mx = clamp(rx, -1, 1);
@@ -345,11 +349,8 @@ export class InputManager {
       out.fartHeld = !!rem.fartHeld;
       out.fartPressed = !!rem.fartPressed && !prev.fartPressed;
       out.isRemote = true;
-      if (!this._remotePrev) this._remotePrev = {};
-      this._remotePrev[slot] = {
-        shootHeld: out.shootHeld, shortPressed: out.shortPressed, longPressed: out.longPressed,
-        crossPressed: out.crossPressed, switchPressed: out.switchPressed, fartPressed: out.fartPressed,
-      };
+      prev.shootHeld = out.shootHeld;
+      prev.fartPressed = out.fartPressed;
       return out;
     }
     const s = this.slots[slot];
@@ -398,27 +399,36 @@ export class InputManager {
     } else {
       const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[s.pad];
       if (!pad) return out;
-      const st = stick(pad.axes[0] || 0, pad.axes[1] || 0);
-      out.mx = st.x;
-      out.mz = st.y;
-      out.moveLen = st.len;
+      const ax = pad.axes[0] || 0;
+      const ay = pad.axes[1] || 0;
+      const mag = Math.hypot(ax, ay);
+      if (mag <= DEADZONE) {
+        out.mx = 0; out.mz = 0; out.moveLen = 0;
+      } else {
+        const scaled = Math.min((mag - DEADZONE) / (1 - DEADZONE), 1);
+        const m = Math.pow(scaled, CURVE) / mag;
+        out.mx = ax * m;
+        out.mz = ay * m;
+        out.moveLen = Math.min(scaled, 1);
+      }
       out.isPad = true;
-      const pr = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
+      const b = pad.buttons;
       const rec = this.pads.get(s.pad);
+      const rj = rec && rec.just;
       // Xbox: A=0 pase corto, B=1 centro/planchazo/objeto, X=2 disparo/cubrirse, Y=3 pase largo/arquero
-      out.shootHeld = pr(2);
-      out.shootPressed = !!(rec && rec.just && rec.just[2]);
-      out.shortPressed = !!(rec && rec.just && rec.just[0]);
-      out.longHeld = pr(3);
-      out.longPressed = !!(rec && rec.just && rec.just[3]);
-      out.crossHeld = pr(1);
-      out.crossPressed = !!(rec && rec.just && rec.just[1]);
-      out.sprint = pr(7) || pr(5);
+      out.shootHeld = !!(b[2] && b[2].pressed);
+      out.shootPressed = !!(rj && rj[2]);
+      out.shortPressed = !!(rj && rj[0]);
+      out.longHeld = !!(b[3] && b[3].pressed);
+      out.longPressed = !!(rj && rj[3]);
+      out.crossHeld = !!(b[1] && b[1].pressed);
+      out.crossPressed = !!(rj && rj[1]);
+      out.sprint = !!((b[7] && b[7].pressed) || (b[5] && b[5].pressed));
       // LT (o LB) cambia al jugador más cercano cuando se defiende
-      out.switchPressed = !!(rec && rec.just && (rec.just[6] || rec.just[4]));
-      out.switchHeld = pr(6) || pr(4);
+      out.switchPressed = !!(rj && (rj[6] || rj[4]));
+      out.switchHeld = !!((b[6] && b[6].pressed) || (b[4] && b[4].pressed));
       // Botón de pánico: start también pausa
-      if (rec && rec.just && rec.just[9]) out.pause = true;
+      if (rj && rj[9]) out.pause = true;
     }
     return out;
   }

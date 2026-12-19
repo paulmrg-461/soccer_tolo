@@ -4526,7 +4526,7 @@ export class Game {
     const skill = clamp(this.gkSkill ?? 0.85, 0.45, 1.15);
     // El arquero lee el disparo a veces y otras adivina un palo; así los penales
     // son convertibles y el margen depende de la dificultad.
-    const readChance = 0.04 + skill * 0.18;
+    const readChance = 0.03 + skill * 0.10;
     let guess;
     if (Math.random() < readChance) {
       guess = targetZ + rand(-0.55, 0.55);

@@ -1056,8 +1056,9 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
           crowd.update(1 / 60, 0);
         }
       } else {
+        // En calma alcanza con 20 Hz para el balanceo de la hinchada.
         crowdAcc += dt;
-        if (crowdAcc >= 1 / 30) {
+        if (crowdAcc >= 1 / 20) {
           crowd.update(crowdAcc, 0);
           crowdAcc = 0;
         }

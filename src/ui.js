@@ -2088,59 +2088,59 @@ export class UI {
     ctx.stroke();
   }
 
-  _tipFor(p, game) {
+  _tipFor(p, game, out) {
+    if (!out) out = {};
     if (p.dead) {
       if (game.gameMode === 'practice') {
         const left = Math.max(0, Math.ceil(2.2 - (p._reviveT || 0)));
-        return { text: `CHUMADO · VOLVÉS EN ${left}s`, warn: true };
+        out.text = `CHUMADO · VOLVÉS EN ${left}s`; out.warn = true; return out;
       }
       if (game.nurses?.some((n) => n.target === p)) {
-        return { text: 'ENFERMERA EN CAMINO...', warn: false };
+        out.text = 'ENFERMERA EN CAMINO...'; out.warn = false; return out;
       }
       const left = Math.max(0, Math.ceil(p.reviveIn ?? 60));
-      return { text: `CHUMADO · ENFERMERA EN ${left}s`, warn: true };
+      out.text = `CHUMADO · ENFERMERA EN ${left}s`; out.warn = true; return out;
     }
-    if (p.stunTimer > 0) return { text: 'ATURDIDO...', warn: true };
+    if (p.stunTimer > 0) { out.text = 'ATURDIDO...'; out.warn = true; return out; }
     if (p.fartCharge > 0.02) {
       const pct = Math.min(99, Math.round((p.fartCharge / 0.85) * 100));
-      return { text: `CARGANDO PEDO · ${pct}%`, warn: false };
+      out.text = `CARGANDO PEDO · ${pct}%`; out.warn = false; return out;
     }
     if (p.fartCd > 0 && p.humanSlot >= 0) {
       const it = game.input.get(p.humanSlot);
-      if (this.touchDevice || (it.switchHeld && it.sprint)) return { text: `PEDO EN RECARGA · ${Math.ceil(p.fartCd)}s`, warn: true };
+      if (this.touchDevice || (it.switchHeld && it.sprint)) {
+        out.text = `PEDO EN RECARGA · ${Math.ceil(p.fartCd)}s`; out.warn = true; return out;
+      }
     }
     if (p.charging) {
       const word = p.charge > 0.9 ? 'BOMBAZO' : p.charge > 0.62 ? 'DURO' : p.charge > 0.3 ? 'MEDIO' : 'SUAVE';
-      return { text: `SOLTÁ X · ${word}`, warn: p.charge > 0.9 };
+      out.text = `SOLTÁ X · ${word}`; out.warn = p.charge > 0.9; return out;
     }
-    if (p.crossMode === 'item') return { text: 'SOLTÁ B · GOLPE FUERTE', warn: true };
-    if (p.crossMode === 'tackle') return { text: 'SOLTÁ B · PLANCHA', warn: true };
-    if (p.staminaBlocked) return { text: 'SIN AIRE · RECUPERÁ', warn: true };
+    if (p.crossMode === 'item') { out.text = 'SOLTÁ B · GOLPE FUERTE'; out.warn = true; return out; }
+    if (p.crossMode === 'tackle') { out.text = 'SOLTÁ B · PLANCHA'; out.warn = true; return out; }
+    if (p.staminaBlocked) { out.text = 'SIN AIRE · RECUPERÁ'; out.warn = true; return out; }
     const hasBall = game.possessionOwner === p || game.ballNear(p, 1.9);
     if (p.item && p.itemCooldown <= 0 && !hasBall) {
+      const def = ITEMS[p.item];
       const uses = p.itemUses > 1 ? ` x${p.itemUses}` : '';
-      return { text: `B USAR ${ITEMS[p.item].name.toUpperCase()}${uses}`, warn: false };
+      out.text = `B USAR ${def._upper || (def._upper = def.name.toUpperCase())}${uses}`; out.warn = false; return out;
     }
     if (hasBall) {
       if (p.isGK) {
-        return { text: this.touchDevice ? 'A PASAR · Y LARGO' : 'A PASAR · Y LARGO · X DESPEJAR', warn: false };
+        out.text = this.touchDevice ? 'A PASAR · Y LARGO' : 'A PASAR · Y LARGO · X DESPEJAR'; out.warn = false; return out;
       }
       if (p.oneTwo && p.oneTwo.timer > 0) {
-        return {
-          text: this.touchDevice ? 'PARED · A DEVOLVER · X TIRAR' : 'PARED · A DEVOLVER · X TIRAR · B CENTRO',
-          warn: false,
-        };
+        out.text = this.touchDevice ? 'PARED · A DEVOLVER · X TIRAR' : 'PARED · A DEVOLVER · X TIRAR · B CENTRO'; out.warn = false; return out;
       }
-      return {
-        text: this.touchDevice ? 'X TIRAR · A PASAR · B CENTRO' : 'X TIRAR · A PASAR · Y LARGO · B CENTRO',
-        warn: false,
-      };
+      out.text = this.touchDevice ? 'X TIRAR · A PASAR · B CENTRO' : 'X TIRAR · A PASAR · Y LARGO · B CENTRO'; out.warn = false; return out;
     }
-    if (p.paredTimer > 0.05) return { text: '¡PARED! CORRÉ AL ATAQUE', warn: false };
+    if (p.paredTimer > 0.05) { out.text = '¡PARED! CORRÉ AL ATAQUE'; out.warn = false; return out; }
     const swTarget = game.findSwitchTarget?.(p.humanSlot);
     const swTxt = swTarget ? `LT → ${swTarget.cfg.name}` : 'LT CAMBIA';
-    if (game.possessionTeam === p.teamId) return { text: this.touchDevice ? `APOYÁ · ${swTxt}` : `APOYÁ · RT SPRINT · ${swTxt}`, warn: false };
-    return { text: `B PLANCHA · X CUBRIRTE · ${swTxt}`, warn: false };
+    if (game.possessionTeam === p.teamId) {
+      out.text = this.touchDevice ? `APOYÁ · ${swTxt}` : `APOYÁ · RT SPRINT · ${swTxt}`; out.warn = false; return out;
+    }
+    out.text = `B PLANCHA · X CUBRIRTE · ${swTxt}`; out.warn = false; return out;
   }
 
   frame(game) {
@@ -2171,20 +2171,23 @@ export class UI {
     }
 
     this.refreshMomentum();
-    const scoreKey = `${game.score[0]}|${game.score[1]}`;
-    if (scoreKey !== this._lastScore) {
+    if (game.score[0] !== this._lastScoreA || game.score[1] !== this._lastScoreB) {
+      this._lastScoreA = game.score[0];
+      this._lastScoreB = game.score[1];
       this.scoreA.textContent = game.score[0];
       this.scoreB.textContent = game.score[1];
-      this._lastScore = scoreKey;
     }
     const practice = game.gameMode === 'practice';
     const penaltyMode = game.gameMode === 'penales';
     const specialClock = practice || penaltyMode;
-    const timeStr = practice ? 'PRÁCTICA' : penaltyMode ? 'PENALES' : formatTime(game.matchTime);
-    if (timeStr !== this._lastClock) {
+    const clockMode = practice ? 'P' : penaltyMode ? 'N' : 'T';
+    const clockSec = specialClock ? -1 : Math.ceil(game.matchTime);
+    if (clockMode !== this._lastClockMode || clockSec !== this._lastClockSec) {
+      this._lastClockMode = clockMode;
+      this._lastClockSec = clockSec;
+      const timeStr = practice ? 'PRÁCTICA' : penaltyMode ? 'PENALES' : formatTime(game.matchTime);
       this.clock.textContent = timeStr;
       this.clock.classList.toggle('practice', specialClock);
-      this._lastClock = timeStr;
     }
     if (game.sudden !== this._lastSudden || game.gameMode !== this._lastMode) {
       this.rulesTag.textContent = penaltyMode ? 'TANDA DE PENALES' : game.sudden ? 'MUERTE SÚBITA' : RULES_TEXT;
@@ -2272,7 +2275,8 @@ export class UI {
 
     // ayuda contextual por jugador: qué puede hacer ahora mismo
     for (const c of this.cards) {
-      const tip = this._tipFor(c.player, game);
+      const tipData = c.tipData || (c.tipData = { text: '', warn: false });
+      const tip = this._tipFor(c.player, game, tipData);
       const warn = !!tip.warn;
       if (tip.text !== c.lastTip || warn !== c.lastTipWarn) {
         c.tip.textContent = tip.text;
@@ -2345,24 +2349,24 @@ export class UI {
     if (!momActive && !counterActive) {
       if (!this.momentumTag.classList.contains('hidden')) {
         this.momentumTag.classList.add('hidden');
-        this._lastMomentumKey = '';
+        this._lastMomMode = 0;
+        this._lastMomTeam = -1;
       }
       return;
     }
-    let key, text, team;
-    if (momActive) {
-      team = TEAMS[g.momentumTeam];
-      const sec = Math.max(1, Math.ceil(g.momentumTimer));
-      key = `m|${g.momentumTeam}|${g.momentumChain}|${sec}`;
-      text = `${team.short} EN RACHA${g.momentumChain > 1 ? ` x${g.momentumChain}` : ''} · ${sec}s`;
-    } else {
-      team = TEAMS[g.counterTeam];
-      const sec = Math.max(1, Math.ceil(g.counterTimer));
-      key = `c|${g.counterTeam}|${sec}`;
-      text = `${team.short} CONTRAGOLPE · ${sec}s`;
-    }
-    if (key === this._lastMomentumKey) return;
-    this._lastMomentumKey = key;
+    const mode = momActive ? 1 : 2;
+    const teamId = momActive ? g.momentumTeam : g.counterTeam;
+    const chain = momActive ? g.momentumChain : 0;
+    const sec = Math.max(1, Math.ceil(momActive ? g.momentumTimer : g.counterTimer));
+    if (mode === this._lastMomMode && teamId === this._lastMomTeam && chain === this._lastMomChain && sec === this._lastMomSec) return;
+    this._lastMomMode = mode;
+    this._lastMomTeam = teamId;
+    this._lastMomChain = chain;
+    this._lastMomSec = sec;
+    const team = TEAMS[teamId];
+    const text = momActive
+      ? `${team.short} EN RACHA${chain > 1 ? ` x${chain}` : ''} · ${sec}s`
+      : `${team.short} CONTRAGOLPE · ${sec}s`;
     this.momentumTag.textContent = text;
     this.momentumTag.classList.toggle('counter', !momActive);
     this.momentumTag.style.setProperty('--momentum-color', team.css);
