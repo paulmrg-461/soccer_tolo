@@ -104,7 +104,12 @@ namespace Tolo
         public int saves;
         public int deaths;
 
+        private static readonly Color[] SlotMarkerCols =
+        {
+            ToloData.C(0x4b8cff), ToloData.C(0xffd23f), ToloData.C(0xff5b8d), ToloData.C(0x9bff5a),
+        };
         public ToloControl ctrl = new ToloControl();
+        public readonly ToloControl aiCtrl = new ToloControl();
         public ToloCharacterVisual vis;
         public Transform parent;
 
@@ -196,11 +201,12 @@ namespace Tolo
             prevLong = false;
             lowHealthSaid = false;
             lastSaveAt = -10f;
-            ClearItem();
+            if (fullHeal) ClearItem();
             aiShootCd = ToloMath.Rand(0.2f, 0.9f);
             oneTwoWith = null;
             oneTwoTimer = 0f;
             ctrl.Clear();
+            aiCtrl.Clear();
             if (fullHeal)
             {
                 hp = maxHp;
@@ -240,6 +246,7 @@ namespace Tolo
             deadTime = 0f;
             reviveTimer = 0f;
             reviveIn = 0f;
+            lowHealthSaid = false;
             stamina = Mathf.Max(stamina, 70f);
             pos = new Vector3(at.x, 0f, at.z);
             vel = Vector2.zero;
@@ -415,10 +422,13 @@ namespace Tolo
                     float pulse = 1f + Mathf.Sin(time * 5f) * 0.07f;
                     float baseScale = 1.42f * pulse;
                     vis.marker.localScale = new Vector3(baseScale, 0.02f, baseScale);
-                    Renderer mr = vis.marker.GetComponent<Renderer>();
                     int slot = humanSlot >= 0 ? humanSlot : 0;
-                    Color[] slotCols = { ToloData.C(0x4b8cff), ToloData.C(0xffd23f), ToloData.C(0xff5b8d), ToloData.C(0x9bff5a) };
-                    if (mr != null) mr.material = ToloVisuals.Mat(slotCols[Mathf.Clamp(slot, 0, 3)], 0f, 0.25f);
+                    if (vis.lastMarkerSlot != slot)
+                    {
+                        vis.lastMarkerSlot = slot;
+                        Renderer mr = vis.marker.GetComponent<Renderer>();
+                        if (mr != null) mr.sharedMaterial = ToloVisuals.Mat(SlotMarkerCols[Mathf.Clamp(slot, 0, 3)], 0f, 0.25f);
+                    }
                 }
             }
         }

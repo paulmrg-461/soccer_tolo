@@ -185,3 +185,32 @@ Assets/
 Packages/manifest.json
 ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
 ```
+
+## Optimizaciones aplicadas en la pasada de rendimiento
+
+- **Primitivas sin colliders**: `ToloVisuals.Prim` ya no usa `CreatePrimitive` por cada
+  pieza; cachea las 4 mallas base (cubo/esfera/cápsula/cilindro) y crea sólo
+  `MeshFilter + MeshRenderer`, compartiendo material. Elimina cientos de colliders
+  temporales y el costo de destruirlos al arrancar.
+- **Materiales compartidos**: todos los renderers usan `sharedMaterial` con caché por
+  color cuantizado a `Color32` + metal/brillo (sin instanciar materiales por objeto)
+  y un shader propio `Tolo/Lit` incluido en `Resources`.
+- **Estadio en static batching**: `StaticBatchingUtility.Combine` agrupa el estadio
+  (fijo) por material para reducir draw calls; los materiales únicos se reutilizan.
+- **IA sin basura por frame**: `ToloAI` reutiliza el `aiCtrl` persistente de cada
+  jugador (antes creaba un `ToloControl` nuevo por jugador y por frame) y usa arrays
+  estáticos para roles/posiciones. También se corrigió el aliasing entre el control
+  del input y el de la IA al cambiar de jugador.
+- **Pelota**: `ToloBall` ya no sincroniza el transform en cada subpaso de 120 Hz; se
+  sincroniza una vez por frame en `UpdateWorldVisuals`.
+- **Recogibles**: transform del ítem cacheado (sin `GetChild` por frame) y búsqueda de
+  puntos libres sin listas temporales.
+- **IMGUI optimizado**: se ignora el evento `Layout` (no se usa `GUILayout`), los
+  estilos de label/botón y las texturas se cachean en diccionarios con claves struct
+  (`Color32`, `LabelKey`, `BtnKey`) sin strings por frame, y el HUD cachea marcador,
+  reloj, modo, dificultad, cámara, títulos e ítems de los paneles humanos.
+- **Menos asignaciones de strings**: `ItemInfo.upperName` precalculado, textos de
+  ayuda y listas de opciones cacheados, log de voz sólo en editor/development.
+- **Elementos conservados en el saque**: los jugadores mantienen su objeto entre
+  goles/saques (se limpian en menú, inicio de partido y penales), y al revivir se
+  reinicia el aviso de vida baja.

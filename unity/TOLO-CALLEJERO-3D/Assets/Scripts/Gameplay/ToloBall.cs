@@ -185,7 +185,7 @@ namespace Tolo
                 spin += spd * dt * 1.4f;
                 bodyT.localRotation = Quaternion.Euler(spin * 42f, spin * 17f, 0f);
             }
-            Sync();
+            // El transform se sincroniza una vez por frame en ToloGame.UpdateWorldVisuals.
         }
 
         public void Kick(Vector2 dir, float power, float lift, ToloPlayer kicker = null)

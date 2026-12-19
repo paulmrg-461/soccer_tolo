@@ -48,6 +48,7 @@ namespace Tolo
     {
         public string id;
         public string name;
+        public string upperName;
         public string emoji;
         public string desc;
         public string anim;
@@ -299,7 +300,7 @@ namespace Tolo
         {
             return new ItemInfo
             {
-                id = id, name = name, emoji = emoji, color = C(color), uses = uses, cooldown = cooldown,
+                id = id, name = name, upperName = name.ToUpperInvariant(), emoji = emoji, color = C(color), uses = uses, cooldown = cooldown,
                 range = range, arc = arc, knock = knock, stun = stun, damage = damage, slow = slow,
                 ballPower = ballPower, projectile = projectile, equip = equip, breakable = breakable,
                 zap = zap, smoke = smoke, anim = anim, desc = desc,

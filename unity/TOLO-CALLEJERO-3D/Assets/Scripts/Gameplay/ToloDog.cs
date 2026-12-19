@@ -236,7 +236,6 @@ namespace Tolo
                         game.ball.pos = new Vector3(x + fx * 0.42f, 0.5f + Mathf.Sin(t * 14f) * 0.03f, z + fz * 0.42f);
                         game.ball.vel = Vector3.zero;
                         game.ball.lastTouch = null;
-                        game.ball.Sync();
                         if (carryTime > 5f || Mathf.Abs(x) > ToloData.HalfL + 0.6f || Mathf.Abs(z) > ToloData.HalfW + 0.6f || dist < 0.45f)
                         {
                             Escape(game);

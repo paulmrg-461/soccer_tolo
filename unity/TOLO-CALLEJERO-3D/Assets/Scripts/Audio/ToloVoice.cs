@@ -31,7 +31,9 @@ namespace Tolo
             {
                 Banner(text, bannerSecondary, Mathf.Min(duration, 2.2f));
             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log("[VOZ] " + text);
+#endif
         }
 
         public void Banner(string text, string sub, float duration = 2.1f)

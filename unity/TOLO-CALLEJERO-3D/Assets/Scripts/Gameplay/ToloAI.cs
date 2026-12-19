@@ -6,10 +6,8 @@ namespace Tolo
     // Portada de src/ai.js con reacciones humanas, errores y algo de picardia callejera.
     public static class ToloAI
     {
-        private static ToloControl Empty()
-        {
-            return new ToloControl();
-        }
+        private static readonly float[] RoleOffsets = { 6.5f, 3.2f, 0f, -5.2f };
+        private static readonly float[] ZBaseArr = { -4.3f, 3.8f, 0.2f, -1.5f };
 
         private static Vector2 Sep(ToloGame game, ToloPlayer p, float tx, float tz)
         {
@@ -115,9 +113,9 @@ namespace Tolo
             return Mathf.Clamp(baseVal, 0.35f, 1f);
         }
 
-        private static ToloControl DecideGK(ToloPlayer p, ToloGame game)
+        private static void DecideGK(ToloPlayer p, ToloGame game, ToloControl c)
         {
-            ToloControl c = Empty();
+            c.Clear();
             ToloBall ball = game.ball;
             float ogx = OwnGoalX(p, game);
             float sign = Mathf.Sign(ogx);
@@ -167,12 +165,11 @@ namespace Tolo
                 if (ToloMath.Chance(0.55f)) c.forceClear = true;
             }
             if (ballDist < 1.5f && onMySide) c.itemPressed = true;
-            return c;
         }
 
-        private static ToloControl DecideField(ToloPlayer p, ToloGame game)
+        private static void DecideField(ToloPlayer p, ToloGame game, ToloControl c)
         {
-            ToloControl c = Empty();
+            c.Clear();
             ToloBall ball = game.ball;
             int attack = AttackOf(p, game);
             ToloPlayer chaser = null;
@@ -184,7 +181,7 @@ namespace Tolo
                 float d = ToloMath.Dist(m.pos, ball.pos);
                 if (d < bestChase) { bestChase = d; chaser = m; }
             }
-            if (chaser == null) return c;
+            if (chaser == null) return;
             bool iAmChaser = chaser == p;
             float dBall = ToloMath.Dist(p.pos, ball.pos);
             bool weHave = game.possessionTeam == p.teamId;
@@ -210,7 +207,7 @@ namespace Tolo
                             c.faceX = passer.pos.x - p.pos.x + game.TeamAttack(p.teamId) * 0.8f;
                             c.faceZ = passer.pos.z - p.pos.z;
                             p.aiShootCd = 0.7f;
-                            return c;
+                            return;
                         }
                     }
                 }
@@ -267,7 +264,7 @@ namespace Tolo
                     c.faceZ = dir.y;
                     c.sprint = distGoal > 5f && pressure && p.stamina > 25f;
                 }
-                return c;
+                return;
             }
 
             // ---------- SIN PELOTA ----------
@@ -280,7 +277,7 @@ namespace Tolo
                 c.sprint = true;
                 c.faceX = n.x;
                 c.faceZ = n.y;
-                return c;
+                return;
             }
 
             if (iAmChaser)
@@ -316,16 +313,14 @@ namespace Tolo
                     c.faceX = opp.pos.x - p.pos.x;
                     c.faceZ = opp.pos.z - p.pos.z;
                 }
-                return c;
+                return;
             }
 
             // ---------- POSICION DE EQUIPO ----------
             float progress = Mathf.Clamp(ball.pos.x * attack, -15f, 15f);
-            float[] roleOffsets = { 6.5f, 3.2f, 0f, -5.2f };
-            float[] zBaseArr = { -4.3f, 3.8f, 0.2f, -1.5f };
             int role = Mathf.Clamp(p.index, 0, 3);
-            float baseX = attack * (2f + progress * 0.52f + roleOffsets[role]);
-            float zBase = zBaseArr[role];
+            float baseX = attack * (2f + progress * 0.52f + RoleOffsets[role]);
+            float zBase = ZBaseArr[role];
             float txF = baseX;
             float tzF = zBase + ball.pos.z * 0.24f;
 
@@ -408,12 +403,14 @@ namespace Tolo
                     }
                 }
             }
-            return c;
+            return;
         }
 
         public static void Compute(ToloPlayer p, ToloGame game)
         {
-            ToloControl c = p.IsGK ? DecideGK(p, game) : DecideField(p, game);
+            ToloControl c = p.aiCtrl;
+            p.ctrl = c;
+            if (p.IsGK) DecideGK(p, game, c); else DecideField(p, game, c);
 
             // Evitar las zonas apestosas del pedo rival.
             for (int i = 0; i < game.fartZones.Count; i++)
@@ -460,7 +457,6 @@ namespace Tolo
                     c.faceZ = dz;
                     c.mx = 0f;
                     c.mz = 0f;
-                    p.ctrl = c;
                     return;
                 }
                 if (d < 2.6f && d > 0.01f)

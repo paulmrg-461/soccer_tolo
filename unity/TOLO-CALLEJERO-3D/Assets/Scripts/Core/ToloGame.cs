@@ -155,6 +155,9 @@ namespace Tolo
         private float accumulator;
         private const float Step = 1f / 120f;
 
+        private static readonly float[] PenaltyAimOptions = { -0.86f, -0.48f, 0f, 0.48f, 0.86f };
+        private readonly List<int> freeSpawns = new List<int>(12);
+
         private static readonly Vector3[] SpawnPoints =
         {
             new Vector3(-10f, 0f, 6f), new Vector3(-10f, 0f, -6f), new Vector3(-4f, 0f, 8f),
@@ -249,6 +252,8 @@ namespace Tolo
             VenueInfo venue = ToloData.Venues[Mathf.Clamp(venueIndex, 0, ToloData.Venues.Length - 1)];
             arenaRoot = ArenaBuilder.Build(venue);
             arenaRoot.transform.SetParent(worldRoot, false);
+            // El estadio no se mueve: combinamos mallas por material para bajar draw calls.
+            StaticBatchingUtility.Combine(arenaRoot);
         }
 
         public void RebuildPlayers()
@@ -880,6 +885,7 @@ namespace Tolo
                 p.charging = false;
                 p.charge = 0f;
                 p.tackleTimer = 0f;
+                p.ClearItem();
             }
             if (ball != null)
             {
@@ -911,8 +917,7 @@ namespace Tolo
             float power = pn.charge;
             if (humanSlot < 0)
             {
-                float[] options = { -0.86f, -0.48f, 0f, 0.48f, 0.86f };
-                aim = options[ToloMath.RandInt(0, options.Length)] + ToloMath.Rand(-0.08f, 0.08f);
+                aim = PenaltyAimOptions[ToloMath.RandInt(0, PenaltyAimOptions.Length)] + ToloMath.Rand(-0.08f, 0.08f);
                 power = ToloMath.Rand(0.65f, 1f);
             }
             aim = Mathf.Clamp(aim, -1f, 1f);
@@ -1994,9 +1999,9 @@ namespace Tolo
                 rig.PunchFov(heavy ? 4f : (mid ? 2f : 1f));
                 if (targets.Count == 0) audioMgr.Play("whoosh", 0.45f);
                 if (targets.Count == 0 && ToloMath.Dist(p.pos, ball.pos) >= range + 0.5f)
-                    Say(def.name.ToUpper() + " AL AIRE", p.name + " se quedó con las ganas", "hit");
+                    Say(def.upperName + " AL AIRE", p.name + " se quedó con las ganas", "hit");
                 else if (targets.Count > 0)
-                    Say(def.name.ToUpper() + "!", ToloData.Pick(HitBanners), "hit");
+                    Say(def.upperName + "!", ToloData.Pick(HitBanners), "hit");
                 return;
             }
             audioMgr.Play("whoosh", 0.4f);
@@ -2395,26 +2400,37 @@ namespace Tolo
             pickups.Add(pk);
         }
 
+        private int PickFreeSpawnIndex()
+        {
+            freeSpawns.Clear();
+            for (int s = 0; s < SpawnPoints.Length; s++)
+            {
+                bool occupied = false;
+                for (int k = 0; k < pickups.Count; k++)
+                {
+                    ToloPickup pk = pickups[k];
+                    if (pk == null || !pk.active) continue;
+                    if ((pk.pos.x - SpawnPoints[s].x) * (pk.pos.x - SpawnPoints[s].x) +
+                        (pk.pos.z - SpawnPoints[s].z) * (pk.pos.z - SpawnPoints[s].z) < 2.2f * 2.2f)
+                    {
+                        occupied = true;
+                        break;
+                    }
+                }
+                if (!occupied) freeSpawns.Add(s);
+            }
+            if (freeSpawns.Count == 0) return -1;
+            return freeSpawns[ToloMath.RandInt(0, freeSpawns.Count)];
+        }
+
         private void SpawnInitialItems()
         {
             if (pickupsRoot == null) return;
-            int count = 3;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < 3; i++)
             {
                 if (pickups.Count >= 5) break;
-                List<int> free = new List<int>();
-                for (int s = 0; s < SpawnPoints.Length; s++)
-                {
-                    bool occupied = false;
-                    for (int k = 0; k < pickups.Count; k++)
-                    {
-                        if (pickups[k] == null) continue;
-                        if (ToloMath.Dist(pickups[k].pos, SpawnPoints[s]) < 2.2f) { occupied = true; break; }
-                    }
-                    if (!occupied) free.Add(s);
-                }
-                if (free.Count == 0) break;
-                int idx = free[ToloMath.RandInt(0, free.Count)];
+                int idx = PickFreeSpawnIndex();
+                if (idx < 0) break;
                 string type = ToloData.Pick(ToloData.ItemPool);
                 SpawnPickup(type, SpawnPoints[idx]);
             }
@@ -2434,20 +2450,9 @@ namespace Tolo
                 itemTimer = ToloMath.Rand(3.4f, 5.4f);
                 if (pickups.Count < 5)
                 {
-                    List<int> free = new List<int>();
-                    for (int s = 0; s < SpawnPoints.Length; s++)
+                    int idx = PickFreeSpawnIndex();
+                    if (idx >= 0)
                     {
-                        bool occupied = false;
-                        for (int k = 0; k < pickups.Count; k++)
-                        {
-                            if (pickups[k] == null) continue;
-                            if (ToloMath.Dist(pickups[k].pos, SpawnPoints[s]) < 2.2f) { occupied = true; break; }
-                        }
-                        if (!occupied) free.Add(s);
-                    }
-                    if (free.Count > 0)
-                    {
-                        int idx = free[ToloMath.RandInt(0, free.Count)];
                         string type = ToloData.Pick(ToloData.ItemPool);
                         SpawnPickup(type, SpawnPoints[idx]);
                     }
@@ -2459,21 +2464,12 @@ namespace Tolo
                 crowdGiftTimer = ToloMath.Rand(18f, 30f);
                 if (pickups.Count < 5)
                 {
-                    for (int s = 0; s < SpawnPoints.Length; s++)
+                    int idx = PickFreeSpawnIndex();
+                    if (idx >= 0)
                     {
-                        bool occupied = false;
-                        for (int k = 0; k < pickups.Count; k++)
-                        {
-                            if (pickups[k] == null) continue;
-                            if (ToloMath.Dist(pickups[k].pos, SpawnPoints[s]) < 2.2f) { occupied = true; break; }
-                        }
-                        if (!occupied)
-                        {
-                            string type = ToloData.Pick(ToloData.ItemPool);
-                            SpawnPickup(type, SpawnPoints[s]);
-                            Say("¡LA TRIBUNA TIRÓ " + ToloData.Item(type).name.ToUpper() + "!", "", "info");
-                            break;
-                        }
+                        string type = ToloData.Pick(ToloData.ItemPool);
+                        SpawnPickup(type, SpawnPoints[idx]);
+                        Say("¡LA TRIBUNA TIRÓ " + ToloData.Item(type).upperName + "!", "", "info");
                     }
                 }
             }
@@ -2499,7 +2495,7 @@ namespace Tolo
                     {
                         p.itemCooldown = 0.1f;
                         audioMgr.Play("pickup", 0.7f);
-                        Say(p.name + " AGARRÓ " + pk.def.name.ToUpper(), "", "info");
+                        Say(p.name + " AGARRÓ " + pk.def.upperName, "", "info");
                         pk.Dispose();
                         pickups.RemoveAt(i);
                     }
@@ -2580,11 +2576,7 @@ namespace Tolo
             for (int i = 0; i < players.Count; i++)
             {
                 ToloPlayer p = players[i];
-                if (p.reviveIn > 0f)
-                {
-                    p.reviveIn = Mathf.Max(0f, p.reviveIn - dt);
-                    if (p.dead) p.deadTime += 0f; // sin cambio
-                }
+                if (p.reviveIn > 0f) p.reviveIn = Mathf.Max(0f, p.reviveIn - dt);
                 if (!p.dead) continue;
                 if (p.deadTime < 10f || p.reviveIn > 0f) continue;
                 bool hasNurse = false;
@@ -2873,8 +2865,7 @@ namespace Tolo
                     pn.timer -= dt;
                     if (pn.timer <= 0.75f)
                     {
-                        float[] options = { -0.86f, -0.48f, 0f, 0.48f, 0.86f };
-                        if (pn.aim == 0f) pn.aim = options[ToloMath.RandInt(0, options.Length)];
+                        if (pn.aim == 0f) pn.aim = PenaltyAimOptions[ToloMath.RandInt(0, PenaltyAimOptions.Length)];
                         pn.charge = Mathf.Min(0.95f, 0.55f + (1.7f - pn.timer) * 0.35f);
                     }
                     if (pn.timer <= 0f) TakePenaltyShot();

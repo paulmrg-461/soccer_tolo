@@ -18,16 +18,53 @@ namespace Tolo
         public Transform heldItem;
         public Color jerseyColor;
         public float baseScale;
+        public int lastMarkerSlot = -1;
     }
 
     public static class ToloVisuals
     {
-        private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+        private struct MatKey : System.IEquatable<MatKey>
+        {
+            public Color32 color;
+            public int metallic;
+            public int smoothness;
+
+            public bool Equals(MatKey o)
+            {
+                return color.r == o.color.r && color.g == o.color.g && color.b == o.color.b && color.a == o.color.a &&
+                       metallic == o.metallic && smoothness == o.smoothness;
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is MatKey && Equals((MatKey)obj);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = color.r;
+                    h = h * 31 + color.g;
+                    h = h * 31 + color.b;
+                    h = h * 31 + color.a;
+                    h = h * 31 + metallic;
+                    h = h * 31 + smoothness;
+                    return h;
+                }
+            }
+        }
+
+        private static readonly Dictionary<MatKey, Material> cache = new Dictionary<MatKey, Material>();
+        private static readonly Dictionary<PrimitiveType, Mesh> meshCache = new Dictionary<PrimitiveType, Mesh>();
         private static Shader standardShader;
 
         public static Material Mat(Color color, float metallic = 0f, float smoothness = 0.32f)
         {
-            string key = ColorUtility.ToHtmlStringRGBA(color) + "_" + metallic.ToString("F2") + "_" + smoothness.ToString("F2");
+            MatKey key = new MatKey();
+            key.color = color;
+            key.metallic = Mathf.RoundToInt(metallic * 100f);
+            key.smoothness = Mathf.RoundToInt(smoothness * 100f);
             Material m;
             if (cache.TryGetValue(key, out m) && m != null) return m;
 
@@ -42,32 +79,45 @@ namespace Tolo
             }
             if (standardShader == null) standardShader = Shader.Find("Sprites/Default");
             m = new Material(standardShader);
-            m.name = "Tolo_" + key;
-            if (m.HasProperty("_Color")) m.SetColor("_Color", color);
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
-            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            m.name = "Tolo_" + key.metallic + "_" + key.smoothness;
+            Color32 quantized = key.color;
+            Color c = quantized;
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", key.metallic * 0.01f);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", key.smoothness * 0.01f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", key.smoothness * 0.01f);
             cache[key] = m;
             return m;
         }
 
+        private static Mesh GetPrimitiveMesh(PrimitiveType type)
+        {
+            Mesh m;
+            if (meshCache.TryGetValue(type, out m) && m != null) return m;
+            GameObject tmp = GameObject.CreatePrimitive(type);
+            MeshFilter mf = tmp.GetComponent<MeshFilter>();
+            m = mf != null ? mf.sharedMesh : null;
+            tmp.SetActive(false);
+            Object.Destroy(tmp);
+            meshCache[type] = m;
+            return m;
+        }
+
+        // Crea una primitiva compartiendo malla y material: sin colliders ni
+        // instancias de material, mucho mas liviano que GameObject.CreatePrimitive.
         public static GameObject Prim(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color, float metallic = 0f, float smoothness = 0.32f)
         {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
+            GameObject go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
-            Renderer rend = go.GetComponent<Renderer>();
-            if (rend != null)
-            {
-                rend.material = Mat(color, metallic, smoothness);
-                rend.shadowCastingMode = ShadowCastingMode.On;
-                rend.receiveShadows = true;
-            }
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = GetPrimitiveMesh(type);
+            MeshRenderer rend = go.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = Mat(color, metallic, smoothness);
+            rend.shadowCastingMode = ShadowCastingMode.On;
+            rend.receiveShadows = true;
             return go;
         }
 
@@ -165,7 +215,7 @@ namespace Tolo
             }
             v.heldItem.gameObject.SetActive(true);
             Renderer r = v.heldItem.GetComponent<Renderer>();
-            if (r != null) r.material = Mat(item.color, 0.25f, 0.45f);
+            if (r != null) r.sharedMaterial = Mat(item.color, 0.25f, 0.45f);
             Vector3 scale = new Vector3(0.26f, 0.72f, 0.26f);
             if (item.id == "chancla" || item.id == "silla" || item.id == "sarten") scale = new Vector3(0.42f, 0.75f, 0.34f);
             else if (item.id == "pepino" || item.id == "palo" || item.id == "bolillo") scale = new Vector3(0.26f, 0.95f, 0.26f);

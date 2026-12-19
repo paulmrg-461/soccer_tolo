@@ -13,6 +13,7 @@ namespace Tolo
         public bool active = true;
         public float age;
         public float phase;
+        private Transform itemT;
 
         public ToloPickup(string type, Vector3 pos, Transform parent)
         {
@@ -22,6 +23,7 @@ namespace Tolo
             go = ToloVisuals.BuildPickupVisual(parent, def);
             go.transform.position = this.pos;
             t = go.transform;
+            itemT = t.childCount > 2 ? t.GetChild(2) : null;
             phase = ToloMath.Rand(0f, ToloMath.Tau);
             age = 0f;
             active = true;
@@ -34,16 +36,11 @@ namespace Tolo
             phase += dt;
             t.position = new Vector3(pos.x, 0f, pos.z);
             t.Rotate(0f, dt * 42f, 0f, Space.World);
-            float bob = Mathf.Sin(phase * 2.1f) * 0.08f;
-            if (t.childCount > 2)
+            if (itemT != null)
             {
-                Transform item = t.GetChild(2);
-                if (item != null)
-                {
-                    Vector3 lp = item.localPosition;
-                    lp.y = 0.62f + bob;
-                    item.localPosition = lp;
-                }
+                Vector3 lp = itemT.localPosition;
+                lp.y = 0.62f + Mathf.Sin(phase * 2.1f) * 0.08f;
+                itemT.localPosition = lp;
             }
         }
 
@@ -52,6 +49,7 @@ namespace Tolo
             if (go != null) Object.Destroy(go);
             go = null;
             t = null;
+            itemT = null;
             active = false;
         }
     }
