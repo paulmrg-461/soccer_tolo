@@ -178,6 +178,11 @@ namespace Tolo
             Instance = this;
             DontDestroyOnLoad(gameObject);
             Application.targetFrameRate = 120;
+            // Presupuesto grafico pensado para PC modestos: 1 luz por pixel,
+            // sin shadow maps (las sombras son blobs procedurales) y VSync normal.
+            QualitySettings.pixelLightCount = 1;
+            QualitySettings.shadows = ShadowQuality.Disable;
+            QualitySettings.realtimeReflectionProbes = false;
 
             settings = ToloSettings.Load();
             if (settings.teamA == settings.teamB) settings.teamB = (settings.teamA + 1) % ToloData.Teams.Length;
@@ -656,7 +661,7 @@ namespace Tolo
             }
         }
 
-        private void UpdateHumanControl()
+        private void UpdateHumanControl(float dt)
         {
             for (int slot = 0; slot < ToloData.MaxHumans; slot++)
             {
@@ -693,7 +698,17 @@ namespace Tolo
                 else
                 {
                     if (p.humanSlot >= 0) p.humanSlot = -1;
-                    ToloAI.Compute(p, this);
+                    // La IA piensa a 20 Hz y su intencion se mantiene entre frames.
+                    p.aiThinkTimer -= dt;
+                    if (p.aiThinkTimer <= 0f || p.ctrl != p.aiCtrl)
+                    {
+                        p.aiThinkTimer = 0.05f;
+                        ToloAI.Compute(p, this);
+                    }
+                    else
+                    {
+                        p.ctrl = p.aiCtrl;
+                    }
                 }
             }
         }
@@ -1171,7 +1186,7 @@ namespace Tolo
             }
 
             // StatePlay
-            UpdateHumanControl();
+            UpdateHumanControl(dt);
             float scale = 1f;
             if (hitStop > 0f)
             {

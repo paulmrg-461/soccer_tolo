@@ -72,6 +72,7 @@ namespace Tolo
         public float hitFlash;
         public float stepTimer;
         public float aiShootCd;
+        public float aiThinkTimer;
         public float aiMood;
         public float reviveTimer;
         public float buffSpeed;
@@ -203,6 +204,7 @@ namespace Tolo
             lastSaveAt = -10f;
             if (fullHeal) ClearItem();
             aiShootCd = ToloMath.Rand(0.2f, 0.9f);
+            aiThinkTimer = 0f;
             oneTwoWith = null;
             oneTwoTimer = 0f;
             ctrl.Clear();
@@ -416,8 +418,13 @@ namespace Tolo
 
             if (vis.marker != null)
             {
-                vis.marker.gameObject.SetActive(isControlled && !dead);
-                if (isControlled && !dead)
+                bool showMarker = isControlled && !dead;
+                if (vis.markerActive != showMarker)
+                {
+                    vis.markerActive = showMarker;
+                    vis.marker.gameObject.SetActive(showMarker);
+                }
+                if (showMarker)
                 {
                     float pulse = 1f + Mathf.Sin(time * 5f) * 0.07f;
                     float baseScale = 1.42f * pulse;

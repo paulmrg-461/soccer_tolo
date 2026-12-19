@@ -23,6 +23,7 @@ namespace Tolo
         public bool beard;
         public bool mustache;
         public bool glasses;
+        public string tag;
         public Color skin;
         public Color hair;
         public Color shirt;
@@ -138,13 +139,17 @@ namespace Tolo
             float build = 1f, string acc = "ninguno", bool beard = false, bool mustache = false,
             bool glasses = false, string hairStyle = "short")
         {
-            return new PlayerInfo
+            PlayerInfo info = new PlayerInfo
             {
                 name = name, full = name, size = size, bodyType = bodyType, build = build,
                 number = number, gk = gk, female = female, acc = acc, beard = beard,
                 mustache = mustache, glasses = glasses, hairStyle = hairStyle,
                 skin = C(skin), hair = C(hair), shirt = C(shirt), shorts = C(shorts), shoe = C(shoe),
             };
+            string tag = gk ? "ARQUERO" : (size == "big" ? "GRANDE" : (size == "small" ? "HABIL" : "NORMAL"));
+            if (female) tag += " · ELLA";
+            info.tag = tag;
+            return info;
         }
 
         private static TeamInfo Team(int id, string name, string shortName, int color, int dark, int light, int accent, PlayerInfo[] roster)

@@ -19,6 +19,7 @@ namespace Tolo
         public Color jerseyColor;
         public float baseScale;
         public int lastMarkerSlot = -1;
+        public bool markerActive;
     }
 
     public static class ToloVisuals
@@ -116,7 +117,7 @@ namespace Tolo
             mf.sharedMesh = GetPrimitiveMesh(type);
             MeshRenderer rend = go.AddComponent<MeshRenderer>();
             rend.sharedMaterial = Mat(color, metallic, smoothness);
-            rend.shadowCastingMode = ShadowCastingMode.On;
+            rend.shadowCastingMode = ShadowCastingMode.Off;
             rend.receiveShadows = true;
             return go;
         }

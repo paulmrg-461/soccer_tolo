@@ -64,6 +64,7 @@ namespace Tolo
             legBR = ToloVisuals.Prim(tRoot, PrimitiveType.Capsule, "PataBR", new Vector3(0.2f, 0.26f, -0.3f), new Vector3(0.13f, 0.3f, 0.13f), brown).transform;
             tail = ToloVisuals.Prim(tRoot, PrimitiveType.Capsule, "Cola", new Vector3(0f, 0.85f, -0.48f), new Vector3(0.11f, 0.34f, 0.11f), brown).transform;
             tail.localRotation = Quaternion.Euler(-38f, 0f, 0f);
+            ToloVisuals.Prim(tRoot, PrimitiveType.Cylinder, "Sombra", new Vector3(0f, 0.035f, 0f), new Vector3(0.9f, 0.012f, 1.2f), new Color(0f, 0f, 0f, 1f), 0f, 0.05f);
             go.SetActive(false);
         }
 

@@ -330,8 +330,9 @@ namespace Tolo
             sun.type = LightType.Directional;
             sun.color = Color.Lerp(Color.white, venue.accent, 0.12f);
             sun.intensity = 1.15f;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.58f;
+            // Sin shadow maps: el estadio y los personajes usan sombras blob baratas.
+            sun.shadows = LightShadows.None;
+            sun.shadowStrength = 0f;
 
             // torres de luz en las esquinas
             for (int sx = -1; sx <= 1; sx += 2)
@@ -351,6 +352,7 @@ namespace Tolo
                     l.intensity = 1.25f;
                     l.color = Color.Lerp(Color.white, venue.accent, 0.3f);
                     l.shadows = LightShadows.None;
+                    l.renderMode = LightRenderMode.ForceVertex;
                 }
             }
         }

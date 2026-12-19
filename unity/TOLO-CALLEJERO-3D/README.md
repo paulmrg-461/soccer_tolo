@@ -116,7 +116,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Personajes** (`Gameplay/ToloVisuals.cs` + `ToloPlayer.UpdateVisual`): modelos
   procedurales con colores de equipo, piel, pelo, accesorios, gorra/casco, objeto
   en la mano y animación de correr, patear, cubrirse, plancha, festejo, aturdido y
-  caído. (Los GLB originales están copiados en `StreamingAssets/Models`, ver abajo.)
+  caído. (Los GLB originales están en `ModelosGLB/`, fuera de `Assets/`, ver abajo.)
 - **Audio** (`Audio/ToloAudio.cs`): todos los sonidos sintetizados en runtime con
   `AudioClip.Create` (patadas, golpes, rebote, poste, silbato, bocina, pedo, perro,
   curación, pickup, gol, jingle de logro, ambiente de tribuna y música suave).
@@ -137,11 +137,13 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Compilar y probar en Unity**: no se pudo ejecutar PlayMode/EditMode acá por
   falta de Unity/dotnet. El primer paso al abrir Unity es revisar la consola de
   importación y jugar una partida; los checkers estáticos ya pasaron.
-- **Modelos GLB originales**: `Assets/StreamingAssets/Models/` contiene
-  `bird_jay.glb`, `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`,
+- **Modelos GLB originales**: `ModelosGLB/` (en la raíz del proyecto Unity, **fuera
+  de `Assets/`** para no inflar el build con 6,3 MB que el juego todavía no carga)
+  contiene `bird_jay.glb`, `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`,
   `player_male.glb` y sus licencias CC0, pero el juego usa modelos procedurales.
   Para usar los GLB hay que instalar **glTFast** (`com.unity.cloud.gltfast`,
-  compatible con Unity 6.3) desde Package Manager y cargarlos desde
+  compatible con Unity 6.3) desde Package Manager, copiar `ModelosGLB/` a
+  `Assets/StreamingAssets/Models/` y cargarlos desde
   `Application.streamingAssetsPath + "/Models/..."`; `link.xml` ya preserva todo
   `Assembly-CSharp` por si se compila con IL2CPP.
 - **Voz TTS nativa** (SAPI/Windows o Android): sólo están los subtítulos/banners y
@@ -173,7 +175,8 @@ Assets/
   Scenes/Main.unity              escena mínima (cámara + bootstrap runtime)
   Resources/ToloLit.shader       shader propio incluido en el build
   link.xml                       preserva Assembly-CSharp para IL2CPP
-  StreamingAssets/               logo.svg + Models/*.glb y licencias CC0
+  StreamingAssets/               logo.svg
+  (ModelosGLB/ en la raíz del proyecto: GLB + licencias CC0, fuera del build)
   Scripts/
     Core/      ToloData, ToloSettings, ToloInput, ToloGame, GameBootstrap
     Gameplay/  ToloPlayer, ToloBall, ToloPickup, ToloAI, ToloDog, ToloNurse,
@@ -214,3 +217,23 @@ ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
 - **Elementos conservados en el saque**: los jugadores mantienen su objeto entre
   goles/saques (se limpian en menú, inicio de partido y penales), y al revivir se
   reinicia el aviso de vida baja.
+
+## Segunda pasada de optimizacion
+
+- **Sin shadow maps**: `QualitySettings.shadows = Disable` y luces direccionales
+  sin sombras; las esquinas usan `LightRenderMode.ForceVertex` (solo 1 luz pixel:
+  la direccional). El estadio y los actores usan sombras blob procedurales
+  (jugadores, pelota, Trosky y enfermera), así que se elimina el pase de sombras
+  y los forward-add passes de las 4 luces puntuales.
+- **Calidad gráfica acotada al arranque**: `QualitySettings.pixelLightCount = 1`,
+  `realtimeReflectionProbes = false`, `Application.targetFrameRate = 120`.
+- **IA a 20 Hz**: cada jugador IA piensa cada 0,05 s (con `aiThinkTimer`) y su
+  intención se mantiene entre frames; se acabaron las evaluaciones de decisión y
+  `Random` 60 veces por segundo y jugador.
+- **Menos trabajo por frame en el HUD/menú**: textos de tarjetas de jugador,
+  etiqueta de cámara, listas de equipos (`PlayerInfo.tag`) y estados del menú se
+  cachean; se evita `SetActive` repetido del anillo de control (solo cambia cuando
+  el estado cambia) y las matrices de jugador muerto no se recalculan de más.
+- **Build más chico**: los 5 GLB y licencias (6,3 MB) salieron de
+  `Assets/StreamingAssets/` a `ModelosGLB/` en la raíz del proyecto; el build ya no
+  copia assets que el código todavía no referencia.

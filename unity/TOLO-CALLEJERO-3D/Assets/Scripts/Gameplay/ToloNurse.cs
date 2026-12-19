@@ -54,6 +54,7 @@ namespace Tolo
             ToloVisuals.Prim(head, PrimitiveType.Cube, "Cofia", new Vector3(0f, 0.46f, 0.05f), new Vector3(0.95f, 0.32f, 0.95f), uniform);
             ToloVisuals.Prim(head, PrimitiveType.Cube, "CofiaCruz", new Vector3(0f, 0.46f, 0.5f), new Vector3(0.08f, 0.2f, 0.04f), ToloData.C(0xe8352f));
             ToloVisuals.Prim(tRoot, PrimitiveType.Cube, "Botiquin", new Vector3(0.42f, 1.08f, 0.12f), new Vector3(0.26f, 0.22f, 0.14f), ToloData.C(0xff4b42));
+            ToloVisuals.Prim(tRoot, PrimitiveType.Cylinder, "Sombra", new Vector3(0f, 0.03f, 0f), new Vector3(0.72f, 0.012f, 0.72f), new Color(0f, 0f, 0f, 1f), 0f, 0.05f);
             tRoot.position = pos;
         }
 

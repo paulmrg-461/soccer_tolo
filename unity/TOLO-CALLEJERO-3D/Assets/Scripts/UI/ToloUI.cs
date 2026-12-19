@@ -24,7 +24,8 @@ namespace Tolo
         private static readonly Color Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
         private static readonly Color[] SlotCols = { Cyan, Gold, Pink, Green };
         private static readonly string[] CamNames = { "AUTO", "CERCA", "AEREA", "LATERAL" };
-        private static readonly string[] MenuCamNames = { "AUTOMATICA", "CERCA", "AEREA", "LATERAL" };
+        private static readonly string[] MenuCamLabels = { "AUTOMATICA  ›", "CERCA  ›", "AEREA  ›", "LATERAL  ›" };
+        private static readonly Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
 
         // Cache de textos del HUD para no concatenar strings en cada OnGUI.
         private int hudS0 = -999;
@@ -45,6 +46,9 @@ namespace Tolo
         private readonly ToloPlayer[] hudPlayerRefs = new ToloPlayer[4];
         private readonly string[] hudPlayerTitles = new string[4];
         private string helpItemsText;
+        private int menuSlotsKey = -1;
+        private readonly string[] menuSlotTitles = new string[4];
+        private readonly string[] menuSlotSubs = new string[4];
 
         private struct LabelKey : System.IEquatable<LabelKey>
         {
@@ -349,7 +353,22 @@ namespace Tolo
 
             Label(new Rect(left.x + 24, left.y + 420, 400, 34), "JUGADORES LOCALES", 24, Gold, true, TextAnchor.MiddleLeft);
             Label(new Rect(left.x + 450, left.y + 424, 410, 28), "TOCA TU TECLA DE TIRO O ENTRA CON CLIC", 14, Muted, false, TextAnchor.MiddleRight);
-            Color[] slotCols = { Cyan, Gold, Pink, Green };
+            int slotsKey = game.settings.teamA | (game.settings.teamB << 4);
+            for (int sl = 0; sl < 4; sl++) if (game.input.joined[sl]) slotsKey |= 1 << (8 + sl);
+            if (slotsKey != menuSlotsKey)
+            {
+                menuSlotsKey = slotsKey;
+                for (int sl = 0; sl < 4; sl++)
+                {
+                    bool j = game.input.joined[sl];
+                    int sd = sl % 2;
+                    KeyMap km = ToloData.KeyMaps[sl];
+                    string ts = game.matchTeams[sd].shortName;
+                    menuSlotTitles[sl] = "P" + (sl + 1) + "  ·  " + km.label + (j ? "  ·  " + ts : "  ·  UNIRSE");
+                    string keys = KeyName(km.up) + KeyName(km.left) + KeyName(km.down) + KeyName(km.right) + " / " + KeyName(km.shoot);
+                    menuSlotSubs[sl] = j ? ("LADO " + (sd == 0 ? "A" : "B") + " · " + keys) : "WASD / FLECHAS / IJKL / NUMPAD";
+                }
+            }
             for (int slot = 0; slot < 4; slot++)
             {
                 int col = slot % 2;
@@ -360,23 +379,12 @@ namespace Tolo
                 Color teamCol = game.matchTeams[side].color;
                 Color bg = joined ? Color.Lerp(teamCol, Color.black, 0.15f) : PanelLight;
                 Color fg = joined ? Ink : TextCol;
-                string teamShort = game.matchTeams[side].shortName;
-                KeyMap km = ToloData.KeyMaps[slot];
-                string txt = "P" + (slot + 1) + "  ·  " + km.label + (joined ? "  ·  " + teamShort : "  ·  UNIRSE");
-                if (Btn(r, txt, bg, fg, 22))
+                if (Btn(r, menuSlotTitles[slot], bg, fg, 22))
                 {
                     game.ToggleJoin(slot);
                 }
-                GUI.DrawTexture(new Rect(r.x, r.y, 7, r.height), Tex(slotCols[slot]));
-                string keys = KeyName(km.up) + KeyName(km.left) + KeyName(km.down) + KeyName(km.right) + " / " + KeyName(km.shoot);
-                if (!joined)
-                {
-                    Label(new Rect(r.x + 16, r.y + r.height - 26, r.width - 24, 22), "WASD / FLECHAS / IJKL / NUMPAD", 13, Muted, false, TextAnchor.MiddleLeft);
-                }
-                else
-                {
-                    Label(new Rect(r.x + 16, r.y + r.height - 26, r.width - 24, 22), "LADO " + (side == 0 ? "A" : "B") + " · " + keys, 13, new Color(1f, 1f, 1f, 0.82f), false, TextAnchor.MiddleLeft);
-                }
+                GUI.DrawTexture(new Rect(r.x, r.y, 7, r.height), Tex(SlotCols[slot]));
+                Label(new Rect(r.x + 16, r.y + r.height - 26, r.width - 24, 22), menuSlotSubs[slot], 13, joined ? SubWhite : Muted, false, TextAnchor.MiddleLeft);
             }
 
             // ---------- Panel derecho: opciones de partido ----------
@@ -418,7 +426,7 @@ namespace Tolo
             // camara
             int camMode = Mathf.Clamp(game.settings.cameraMode, 0, 3);
             Label(new Rect(rowX, right.y + 346, 200, 44), "CAMARA", 20, Muted, true, TextAnchor.MiddleLeft);
-            if (Btn(new Rect(optX, right.y + 342, 400, 44), MenuCamNames[camMode] + "  ›", PanelLight, TextCol, 20))
+            if (Btn(new Rect(optX, right.y + 342, 400, 44), MenuCamLabels[camMode], PanelLight, TextCol, 20))
                 game.CycleCameraSetting();
 
             // resumen
@@ -483,9 +491,7 @@ namespace Tolo
                 Color dot = p.gk ? Cyan : tm.accent;
                 GUI.DrawTexture(new Rect(r.x + 18, y + 10, 8, 8), Tex(dot));
                 Label(new Rect(r.x + 34, y, 250, 26), p.name, 16, TextCol, true, TextAnchor.MiddleLeft);
-                string tag = p.gk ? "ARQUERO" : (p.size == "big" ? "GRANDE" : (p.size == "small" ? "HABIL" : "NORMAL"));
-                if (p.female) tag += " · ELLA";
-                Label(new Rect(r.x + 230, y, r.width - 248, 26), tag, 13, p.gk ? Cyan : Muted, false, TextAnchor.MiddleRight);
+                Label(new Rect(r.x + 230, y, r.width - 248, 26), p.tag, 13, p.gk ? Cyan : Muted, false, TextAnchor.MiddleRight);
             }
         }
 
