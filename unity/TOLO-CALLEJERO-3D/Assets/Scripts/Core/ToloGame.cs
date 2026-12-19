@@ -44,6 +44,7 @@ namespace Tolo
         public const string StateCountdown = "countdown";
         public const string StatePlay = "play";
         public const string StateGoal = "goal";
+        public const string StateReplay = "replay";
         public const string StatePaused = "paused";
         public const string StateEnded = "ended";
         public const string StatePenalties = "penalties";
@@ -156,6 +157,11 @@ namespace Tolo
         public int challengeIndex = 0;
         public ToloFx fx;
         public ToloCrowd crowd;
+        private const int ReplayCap = 120;
+        private readonly ToloReplayFrame[] replayPool = new ToloReplayFrame[ReplayCap];
+        private int replayWrite, replayTotal, replayPlayStart, replayPlayCount;
+        private float replayAccum, replayTime, replayDuration;
+        public bool ReplayActive { get { return state == StateReplay; } }
         private Light lightningLight;
         private float lightningTimer = 6f;
         private float lightningFlash;
@@ -586,6 +592,7 @@ namespace Tolo
             cupResult = "";
             if (settings.cupMode) ConfigureCupMatch();
             gameMode = ModeFromSettings();
+            ResetReplayBuffer();
             if (gameMode == "practica") StartPracticeChallenge(challengeIndex);
             else challenge = null;
             score[0] = 0;
@@ -943,6 +950,7 @@ namespace Tolo
         // ------------------------------------------------------------
         public void Kickoff(bool first)
         {
+            ResetReplayBuffer();
             ClearZones();
             ClearProjectiles();
             ClearNurses();
@@ -1345,6 +1353,74 @@ namespace Tolo
         // ------------------------------------------------------------
         //  Bucle principal
         // ------------------------------------------------------------
+        private void ResetReplayBuffer()
+        {
+            replayWrite = 0;
+            replayTotal = 0;
+            replayAccum = 0f;
+        }
+
+        private void RecordReplayFrame()
+        {
+            ToloReplayFrame f = replayPool[replayWrite];
+            if (f == null)
+            {
+                f = new ToloReplayFrame();
+                replayPool[replayWrite] = f;
+            }
+            f.ballPos = ball != null ? ball.pos : Vector3.zero;
+            f.ballVel = ball != null ? ball.vel : Vector3.zero;
+            int n = Mathf.Min(players.Count, f.playerPos.Length);
+            for (int i = 0; i < n; i++)
+            {
+                ToloPlayer p = players[i];
+                f.playerPos[i] = p.pos;
+                f.playerFace[i] = p.faceAngle;
+            }
+            replayWrite = (replayWrite + 1) % ReplayCap;
+            if (replayTotal < ReplayCap) replayTotal++;
+        }
+
+        private void StartReplay()
+        {
+            int span = Mathf.Min(replayTotal, 96);
+            if (span < 12) return;
+            replayPlayCount = span;
+            replayPlayStart = ((replayWrite - span) % ReplayCap + ReplayCap) % ReplayCap;
+            replayTime = 0f;
+            replayDuration = 2.4f;
+            state = StateReplay;
+            stateTime = 0f;
+            if (voiceMgr != null) voiceMgr.Banner("REPLAY", "Ultimos segundos", 2.4f);
+            if (audioMgr != null) audioMgr.Play("whoosh", 0.6f);
+        }
+
+        private void ApplyReplayFrame(float dt)
+        {
+            if (replayPlayCount <= 0) return;
+            float t = replayDuration > 0.01f ? Mathf.Clamp01(replayTime / replayDuration) : 1f;
+            int k = Mathf.Min(replayPlayCount - 1, Mathf.FloorToInt(t * (replayPlayCount - 1)));
+            ToloReplayFrame f = replayPool[(replayPlayStart + k) % ReplayCap];
+            if (f == null) return;
+            if (ball != null)
+            {
+                ball.pos = f.ballPos;
+                ball.vel = f.ballVel;
+                ball.prev = f.ballPos;
+                ball.Sync();
+            }
+            int n = Mathf.Min(players.Count, f.playerPos.Length);
+            for (int i = 0; i < n; i++)
+            {
+                ToloPlayer p = players[i];
+                p.pos = f.playerPos[i];
+                p.faceAngle = f.playerFace[i];
+                p.vel = Vector2.zero;
+                p.speed = 0f;
+                p.UpdateVisual(dt, false, time);
+            }
+        }
+
         private void UpdateLightning(float dt)
         {
             if (lightningFlash > 0f)
@@ -1438,6 +1514,22 @@ namespace Tolo
                 voiceMgr.Update(dt);
                 return;
             }
+            if (state == StateReplay)
+            {
+                replayTime += dt;
+                ApplyReplayFrame(dt);
+                UpdateCameraRig(dt, StateReplay);
+                voiceMgr.Update(dt);
+                if (replayTime >= replayDuration)
+                {
+                    state = StateGoal;
+                    stateTime = 0f;
+                    goalTimer = 1.9f;
+                    if (voiceMgr != null)
+                        voiceMgr.Banner(goalScorer != null ? "¡GOOOL DE " + goalScorer.name + "!" : "¡GOOOL!", "", 1.9f);
+                }
+                return;
+            }
             if (state == StateGoal)
             {
                 goalTimer -= dt;
@@ -1504,6 +1596,14 @@ namespace Tolo
             if (ball != null) ball.Update(dt, this);
             ResolveBallInteractions(dt);
             UpdatePossession(dt);
+            replayAccum += dt;
+            int guard = 0;
+            while (replayAccum >= 1f / 30f && guard < 4)
+            {
+                replayAccum -= 1f / 30f;
+                RecordReplayFrame();
+                guard++;
+            }
             CheckGoal();
             if (state != StatePlay) return;
             UpdatePickupsSim(dt);
@@ -1550,7 +1650,7 @@ namespace Tolo
             if (rig == null) return;
             string phase = "play";
             if (stateName == StateMenu) phase = "menu";
-            else if (stateName == StateGoal || stateName == StateEnded) phase = "goal";
+            else if (stateName == StateGoal || stateName == StateEnded || stateName == StateReplay) phase = "goal";
             else if (stateName == StateCountdown) phase = "play";
             else if (stateName == StatePenalties) phase = "penalties";
             Vector3 bp = ball != null ? ball.pos : Vector3.zero;
@@ -3171,10 +3271,17 @@ namespace Tolo
             rig.PunchFov(7f);
             excitement = 1f;
             hitStop = 0.09f;
-            state = StateGoal;
-            stateTime = 0f;
-            goalTimer = 2.7f;
             pendingEnd = sudden || (gameMode != "practica" && matchTime <= 0f);
+            if (replayTotal >= 12)
+            {
+                StartReplay();
+            }
+            else
+            {
+                state = StateGoal;
+                stateTime = 0f;
+                goalTimer = 2.7f;
+            }
             audioMgr.StartAmbient();
         }
 

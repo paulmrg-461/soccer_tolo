@@ -768,6 +768,13 @@ namespace Tolo
             // ayudas de controles abajo derecha
             DrawControlHint();
 
+            if (st == ToloGame.StateReplay)
+            {
+                Panel(new Rect(720, 180, 480, 130), new Color(0.03f, 0.05f, 0.1f, 0.9f));
+                GUI.DrawTexture(new Rect(720, 180, 480, 5), Tex(Cyan));
+                Label(new Rect(720, 194, 480, 64), "⏪ REPLAY", 50, Cyan, true);
+                Label(new Rect(720, 256, 480, 32), "ULTIMOS SEGUNDOS", 18, Gold, true);
+            }
             if (st == ToloGame.StatePlay || st == ToloGame.StateCountdown)
             {
                 if (game.voiceMgr != null && game.voiceMgr.bannerTimer > 0f && !string.IsNullOrEmpty(game.voiceMgr.banner))

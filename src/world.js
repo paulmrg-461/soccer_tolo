@@ -1310,7 +1310,10 @@ export function makeWeather(scene, sky, arena, renderer, opts = {}) {
       drop.y -= drop.speed * d;
       drop.x -= 2.4 * d;
       if (drop.y < -1.2) resetDrop(drop, true);
-      writeDrop(i, drop);
+      const o = i * 6;
+      const x = drop.x, y = drop.y, z = drop.z;
+      rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z;
+      rainPos[o + 3] = x + 0.16; rainPos[o + 4] = y + drop.len; rainPos[o + 5] = z + 0.04;
     }
     rainGeo.attributes.position.needsUpdate = true;
   }

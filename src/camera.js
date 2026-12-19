@@ -61,8 +61,11 @@ export class CameraRig {
     );
     this._follow(dt, 2.8);
     const targetFov = 56 + this.fovKick + this.trauma * 2.5;
-    this.camera.fov = damp(this.camera.fov, targetFov, 3.2, dt);
-    this.camera.updateProjectionMatrix();
+    const newFov = damp(this.camera.fov, targetFov, 3.2, dt);
+    if (Math.abs(newFov - this.camera.fov) > 0.002) {
+      this.camera.fov = newFov;
+      this.camera.updateProjectionMatrix();
+    }
     this._applyShake(dt);
   }
 
@@ -103,8 +106,10 @@ export class CameraRig {
       this.desiredPos.set(Math.cos(a) * 21, 7.2 + Math.sin(a * 0.7) * 0.8, Math.sin(a) * 21);
       this.desiredTarget.set(0, 1.2, 0);
       this._follow(dt, 2.4);
-      this.camera.fov = 52;
-      this.camera.updateProjectionMatrix();
+      if (Math.abs(this.camera.fov - 52) > 0.01) {
+        this.camera.fov = 52;
+        this.camera.updateProjectionMatrix();
+      }
       this._applyShake(0);
       return;
     }
@@ -118,8 +123,11 @@ export class CameraRig {
       );
       this.desiredTarget.copy(ball).setY(1.0);
       this._follow(dt, 4.2);
-      this.camera.fov = damp(this.camera.fov, 52, 4, dt);
-      this.camera.updateProjectionMatrix();
+      const goalFov = damp(this.camera.fov, 52, 4, dt);
+      if (Math.abs(goalFov - this.camera.fov) > 0.002) {
+        this.camera.fov = goalFov;
+        this.camera.updateProjectionMatrix();
+      }
       this._applyShake(dt);
       return;
     }
@@ -134,8 +142,11 @@ export class CameraRig {
       );
       this.desiredTarget.copy(ball).setY(0.8);
       this._follow(dt, 3.7);
-      this.camera.fov = damp(this.camera.fov, 49, 3, dt);
-      this.camera.updateProjectionMatrix();
+      const replayFov = damp(this.camera.fov, 49, 3, dt);
+      if (Math.abs(replayFov - this.camera.fov) > 0.002) {
+        this.camera.fov = replayFov;
+        this.camera.updateProjectionMatrix();
+      }
       this._applyShake(dt);
       return;
     }
@@ -219,8 +230,11 @@ export class CameraRig {
     this.desiredPos.z = clamp(this.desiredPos.z, -34, 34);
 
     const targetFov = fov + this.fovKick + this.trauma * 2.5;
-    this.camera.fov = damp(this.camera.fov, targetFov, 3.2, dt);
-    this.camera.updateProjectionMatrix();
+    const newFov = damp(this.camera.fov, targetFov, 3.2, dt);
+    if (Math.abs(newFov - this.camera.fov) > 0.002) {
+      this.camera.fov = newFov;
+      this.camera.updateProjectionMatrix();
+    }
     this._applyShake(dt);
 
     // roll suave por movimiento lateral

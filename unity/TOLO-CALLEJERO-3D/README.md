@@ -152,6 +152,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   en estadios nocturnos con luz y trueno (`Audio/ToloAudio` clip `thunder`).
 - **Hinchada 3D animada** (`ToloCrowd`): más de 80 hinchas de colores de ambos
   equipos alrededor de la cancha, con rebote a 18 Hz en acción y 8 Hz en calma.
+- **Replay de gol** (`StateReplay` + `ToloReplayFrame`): buffer circular de
+  4 segundos a 30 Hz (pelota y 10 jugadores) y repetición automática de 2,4 s
+  antes de la celebración del gol, con overlay `REPLAY` y cámara orbital.
 - **Editor de colores de equipo**: en cada tarjeta de equipo se pueden ciclar
   COLOR y ACENTO entre 12 colores (más AUTO) con guardado persistente; afecta
   camisetas, UI, barras y estadio (bloqueado en Copa).
@@ -169,10 +172,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   (`com.unity.cloud.gltfast`), copiarlos a `Assets/StreamingAssets/Models/` y
   cargarlos desde `Application.streamingAssetsPath`; `link.xml` preserva todo
   `Assembly-CSharp` para IL2CPP.
-- **Multijugador en red** y **repeticiones en video** quedan como siguientes
-  iteraciones (requieren paquetes o captura/red nativa y pruebas en dispositivos
-  reales). El editor de equipos cubre colores/acento; escudos personalizados
-  quedan pendientes.
+- **Multijugador en red** queda como siguiente iteración (requiere sockets/red
+  nativa y pruebas en dispositivos reales). El editor de equipos cubre
+  colores/acento; escudos personalizados quedan pendientes.
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 
