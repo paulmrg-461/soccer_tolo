@@ -131,11 +131,17 @@ export class RecordedVoiceBank {
     if (typeof window === 'undefined') return null;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
+    // El audio grabado esta a 24 kHz: decodificar a la misma frecuencia
+    // reduce a la mitad la memoria de los buffers (y se remuestrea al salir).
     try {
-      this.ctx = new AC();
+      this.ctx = new AC({ sampleRate: 24000, latencyHint: 'interactive' });
     } catch (e) {
-      this.ctx = null;
-      return null;
+      try {
+        this.ctx = new AC();
+      } catch (err) {
+        this.ctx = null;
+        return null;
+      }
     }
     if (this.ctx.state === 'suspended') {
       try { this.ctx.resume().catch(() => {}); } catch (e) { /* noop */ }
@@ -210,6 +216,33 @@ export class RecordedVoiceBank {
 
   stop() {
     this._cancelCurrent();
+  }
+
+  // Decodifica en segundo plano clips de frases frecuentes (sin bloquear).
+  warmUp(texts) {
+    if (!this.enabled || !Array.isArray(texts)) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const ids = [];
+    const seen = new Set();
+    for (let i = 0; i < texts.length; i++) {
+      const parts = this.resolve(texts[i]);
+      if (!parts) continue;
+      for (let k = 0; k < parts.length; k++) {
+        if (!seen.has(parts[k])) { seen.add(parts[k]); ids.push(parts[k]); }
+      }
+    }
+    let idx = 0;
+    const next = () => {
+      if (idx >= ids.length) return;
+      const id = ids[idx++];
+      this._getBuffer(ctx, id).then(() => {
+        setTimeout(next, 25);
+      }, () => {
+        setTimeout(next, 25);
+      });
+    };
+    next();
   }
 
   // Reproduce la secuencia de clips sin huecos. Devuelve false si no hay audio.

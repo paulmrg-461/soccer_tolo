@@ -180,7 +180,7 @@ const voiceCheck = await p.evaluate(() => {
     const english = {
       voice: v.voice?.name || null,
       hasSpanish: v.hasSpanishVoice,
-      fallback: v._shouldFallback(),
+      info: v.getVoiceInfo(),
     };
     setVoices(() => [
       { name: 'Microsoft David - English (United States)', lang: 'en-US' },
@@ -201,7 +201,7 @@ const voiceCheck = await p.evaluate(() => {
     v._loadVoices();
   }
 });
-check('voz en español: no usa inglés y elige la voz española', voiceCheck.skipped || (!voiceCheck.english.hasSpanish && voiceCheck.english.voice === null && voiceCheck.english.fallback && voiceCheck.spanish.hasSpanish && voiceCheck.spanish.voice.includes('Sabina') && voiceCheck.spanish.lang === 'es-MX' && voiceCheck.spanish.info.spanish), JSON.stringify(voiceCheck));
+check('voz en español: grabada, sin usar inglés y elige la voz española si existe', voiceCheck.skipped || (!voiceCheck.english.hasSpanish && voiceCheck.english.voice === null && voiceCheck.english.info.bank && voiceCheck.spanish.hasSpanish && voiceCheck.spanish.voice.includes('Sabina') && voiceCheck.spanish.lang === 'es-MX' && voiceCheck.spanish.info.spanish), JSON.stringify(voiceCheck));
 const bankCheck = await p.evaluate(() => {
   const v = window.__TOLO__.audio.voice;
   const info = v.getVoiceInfo();

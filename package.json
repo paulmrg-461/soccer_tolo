@@ -17,8 +17,7 @@
     "build:appimage": "node linux/build-appimage.mjs"
   },
   "dependencies": {
-    "three": "^0.170.0",
-    "mespeak": "^2.0.2"
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

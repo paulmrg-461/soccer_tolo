@@ -1,13 +1,11 @@
 // ============================================================
 //  Comentarista de voz en español:
-//  1) GRABACIONES reales (clips Opus generados offline, banca local)
+//  1) GRABACIONES reales (455 clips Opus, banca local sin TTS)
 //  2) Solo si una frase no esta grabada: Web Speech API / TTS nativo
-//  3) Ultimo respaldo: meSpeak/eSpeak interno
-//  Las grabaciones no dependen de TTS del sistema (que en Windows falla).
+//     (si no hay voz en español, se muestra el subtitulo y no se lee
+//      español con acento inglés)
+//  Se quitó meSpeak/eSpeak: sumaba ~3 MB al bundle y fallaba casi siempre.
 // ============================================================
-import meSpeak from 'mespeak';
-import msConfig from 'mespeak/src/mespeak_config.json';
-import esLA from 'mespeak/voices/es-la.json';
 import { RecordedVoiceBank } from './voicebank.js';
 
 const POSSESSION_LINES = [
@@ -342,9 +340,6 @@ export class Commentator {
     this.preferredVoice = '';
     this.onSay = null;
     this._ttsFailures = 0;
-    this.meSpeak = null;
-    this.meSpeakReady = false;
-    this._meSpeakTried = false;
     if (this.web) {
       this._loadVoices();
       try {
@@ -385,7 +380,8 @@ export class Commentator {
     if (!spanish.length) {
       // En Windows/Electron a veces solo aparecen voces en inglés aunque el
       // sistema tenga español instalado. Nunca leemos español con voz inglesa:
-      // mejor usamos la voz interna es-LA (meSpeak), que siempre es español.
+      // las frases normales salen de las grabaciones y las no grabadas quedan
+      // en subtitulo si no hay una voz española.
       this.voice = null;
       this.hasSpanishVoice = false;
       return;
@@ -446,32 +442,10 @@ export class Commentator {
     return true;
   }
 
-  _initMeSpeak() {
-    if (this._meSpeakTried) return this.meSpeakReady;
-    this._meSpeakTried = true;
-    try {
-      meSpeak.loadConfig(msConfig);
-      meSpeak.loadVoice(esLA);
-      meSpeak.setDefaultVoice('es-la');
-      this.meSpeak = meSpeak;
-      this.meSpeakReady = true;
-    } catch (e) {
-      this.meSpeakReady = false;
-    }
-    return this.meSpeakReady;
-  }
-
-  _shouldFallback() {
-    if (this.native) return false;
-    if (this.web && this.hasSpanishVoice && this.voice && this._ttsFailures < 2) return false;
-    return this._initMeSpeak();
-  }
-
   getVoiceInfo() {
     let system = this.voiceCount;
     try { system = this.web ? (window.speechSynthesis.getVoices() || []).length : 0; } catch (e) { /* noop */ }
     const spanish = !this.native && this.hasSpanishVoice && !!this.voice;
-    const fallback = (!this.native && !spanish && !this.bankEnabled) ? this._initMeSpeak() : false;
     return {
       bank: this.bankEnabled,
       clips: this.bank ? this.bank.clipCount : 0,
@@ -482,7 +456,7 @@ export class Commentator {
       spanish,
       voice: spanish ? this.voice.name : null,
       lang: spanish ? this.voice.lang : null,
-      fallback,
+      fallback: false,
     };
   }
 
@@ -490,43 +464,25 @@ export class Commentator {
   prime() {
     // La banca grabada usa WebAudio: crear/reanudar su contexto en el gesto.
     if (this.bankEnabled && this.bank) {
-      try { this.bank.ensureContext(); } catch (e) { /* noop */ }
+      try {
+        this.bank.ensureContext();
+        this.bank.warmUp(['¡A jugar!', '¡Últimos diez segundos!']);
+      } catch (e) { /* noop */ }
     }
     if (this.native) {
       try { this.native.prime(); } catch (e) { /* noop */ }
       return;
     }
-    if (this.bankEnabled) {
-      // Con grabaciones no hace falta desbloquear meSpeak/eSpeak; el TTS del
-      // sistema solo se usa si alguna frase no existe en la banca.
-      if (this.web && this.hasSpanishVoice && this.voice) {
-        try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          const u = new window.SpeechSynthesisUtterance(' ');
-          u.lang = this.voice?.lang || 'es-419';
-          u.volume = 0.01;
-          u.rate = 2;
-          window.speechSynthesis.speak(u);
-        } catch (e) { /* noop */ }
-      }
-      return;
-    }
-    if (this._shouldFallback()) {
+    if (this.web && this.hasSpanishVoice && this.voice) {
       try {
-        // Desbloquea el AudioContext interno de meSpeak dentro del gesto.
-        this.meSpeak.speak(' ', { voice: 'es-la', volume: 0.01, speed: 160, pitch: 45 });
-      } catch (e) { /* noop */ }
-      return;
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        const u = new window.SpeechSynthesisUtterance(' ');
+        u.lang = this.voice?.lang || 'es-419';
+        u.volume = 0.01;
+        u.rate = 2;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* sin voz, no pasa nada */ }
     }
-    if (!this.web) return;
-    try {
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      const u = new window.SpeechSynthesisUtterance(' ');
-      u.lang = this.voice?.lang || 'es-419';
-      u.volume = 0.01;
-      u.rate = 2;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* sin voz, no pasa nada */ }
   }
 
   setVolume(v) {
@@ -555,9 +511,6 @@ export class Commentator {
     }
     if (this.web) {
       try { window.speechSynthesis.cancel(); } catch (e) { /* noop */ }
-    }
-    if (this.meSpeak) {
-      try { this.meSpeak.resetQueue(); } catch (e) { /* noop */ }
     }
   }
 
@@ -613,7 +566,11 @@ export class Commentator {
         return true;
       } catch (e) { /* si falla, probamos Web Speech */ }
     }
-    if (!bankParts && !this.native && !this._shouldFallback() && !this.web) return false;
+    if (!bankParts) {
+      // Sin grabacion: solo Web Speech si hay una voz en español disponible.
+      if (!this.web) return false;
+      if (!this.hasSpanishVoice || !this.voice) return false;
+    }
     // El gol manda: corta lo que este diciendo.
     if (priority >= 3 && this.speaking) this.cancel();
     if (this.queue.length >= 3) {
@@ -664,15 +621,12 @@ export class Commentator {
       return;
     }
 
-    // 3) Fallback: TTS Web Speech / meSpeak para frases no grabadas.
-    if (this._shouldFallback()) {
-      this._pumpMeSpeak(item);
-      return;
-    }
+    // 3) Fallback: Web Speech (solo voces en español) para frases no grabadas.
     if (!this.web) return;
     if (!this.voice) this._loadVoices();
     if (!this.hasSpanishVoice || !this.voice) {
-      this._pumpMeSpeak(item);
+      this.speaking = false;
+      this.current = null;
       return;
     }
     const Utter = window.SpeechSynthesisUtterance;
@@ -714,36 +668,6 @@ export class Commentator {
     try {
       window.speechSynthesis.speak(u);
     } catch (e) {
-      done();
-    }
-  }
-
-  _pumpMeSpeak(item) {
-    this.speaking = true;
-    const done = () => {
-      if (this._watchdog) {
-        clearTimeout(this._watchdog);
-        this._watchdog = null;
-      }
-      this.speaking = false;
-      this._pump();
-    };
-    const ms = Math.max(2200, item.text.length * 135 + 1600);
-    this._watchdog = setTimeout(() => {
-      try { this.meSpeak.resetQueue(); } catch (e) { /* noop */ }
-      done();
-    }, ms);
-    try {
-      const opts = {
-        voice: 'es-la',
-        speed: Math.max(90, Math.min(260, Math.round(165 * (item.rate || 1)))),
-        pitch: Math.max(20, Math.min(80, Math.round(55 * (item.pitch || 1)))),
-        amplitude: 100,
-        volume: Math.max(0, Math.min(1, item.volume)),
-      };
-      this.meSpeak.speak(item.text, opts, () => done());
-    } catch (e) {
-      try { this.meSpeak.resetQueue(); } catch (err) { /* noop */ }
       done();
     }
   }

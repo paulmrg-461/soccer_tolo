@@ -24,8 +24,9 @@ WINDOWS (APP NATIVA INSTALABLE)
   (455 clips de voz colombiana, ~1,7 MB): no depende del TTS de Windows, que
   falla o no tiene voces en espanol. Las frases con nombres se arman con
   clips grabados de nombres, objetos, equipos y numeros. Solo si una frase
-  no existe (por ejemplo un equipo personalizado) cae al TTS del sistema o a
-  la voz interna meSpeak. En Ajustes podes elegir la voz de respaldo, prender
+  no existe (por ejemplo un equipo personalizado) intenta el TTS del sistema
+  en espanol; si no hay, deja el subtitulo. Se quito meSpeak/eSpeak (pesaba
+  ~3 MB y fallaba). En Ajustes podes elegir la voz de respaldo, prender
   opcionalmente los textos de narracion y carteles grandes (vienen apagados
   por defecto) y ver GPU/FPS/memoria.
 - En Ajustes tambien hay calidad grafica (Auto/Alto/Medio/Bajo), limite de
@@ -397,8 +398,8 @@ CÁMARA Y SONIDO
   teclas P1-P4 y borrar récords. Se navegan con teclado o mando.
   Los botones PROBAR SONIDO y PROBAR VOZ sirven para verificar el audio.
   La voz principal son las grabaciones incluidas; si una frase no esta
-  grabada y el sistema no tiene voces en español, usa la voz interna
-  (meSpeak) como ultimo respaldo.
+  grabada y el sistema no tiene voces en español, queda el subtitulo (no se
+  lee español con acento ingles).
 
 BANDAS / EXTRAS
 - Partido de 3 minutos. Si hay empate, se define por PENALES.
