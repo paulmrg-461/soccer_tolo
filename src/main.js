@@ -178,6 +178,7 @@ if (!lowQuality) {
 }
 
 let perfLevel = 0;
+let resScale = 1;
 let composerActive = false;
 function performanceModeOn() {
   return !!(game && game.audioSettings && game.audioSettings.performance);
@@ -204,8 +205,8 @@ function applyQuality() {
     wantShadows = !lowQuality;
     wantComposer = !lowQuality;
   } else {
-    const perfScale = perfLevel >= 2 ? 0.62 : perfLevel === 1 ? 0.82 : 1;
-    pr = basePixelRatio * perfScale;
+    const perfScale = perfLevel >= 2 ? 0.68 : perfLevel === 1 ? 0.85 : 1;
+    pr = basePixelRatio * perfScale * resScale;
     wantShadows = !lowQuality && perfLevel === 0;
     wantComposer = !lowQuality && perfLevel === 0;
   }
@@ -241,6 +242,7 @@ function onResize() {
   renderer.setSize(w, h);
   rig.resize(w / h);
   if (composer) composer.setSize(w, h);
+  applyQuality();
 }
 window.addEventListener('resize', onResize);
 
@@ -349,8 +351,26 @@ function loop() {
       perfFrames = 0;
       slowFrames = 0;
       perfSince = renderNow;
-      if ((realFps < cap * 0.82 || slowRatio > 0.15) && perfLevel < 2) {
+      const severe = realFps < cap * 0.68 || slowRatio > 0.34;
+      if (severe && perfLevel < 2) {
         perfLevel++;
+        resScale = 1;
+        applyQuality();
+      } else if (realFps < cap * 0.88 || slowRatio > 0.16) {
+        if (resScale > 0.66) {
+          resScale = Math.max(0.64, resScale - 0.08);
+          if (perfLevel === 0 && resScale <= 0.64) {
+            perfLevel = 1;
+            resScale = 1;
+          }
+          applyQuality();
+        } else if (perfLevel < 2) {
+          perfLevel++;
+          resScale = 1;
+          applyQuality();
+        }
+      } else if (realFps > cap * 0.96 && slowRatio < 0.05 && resScale < 1) {
+        resScale = Math.min(1, resScale + 0.04);
         applyQuality();
       }
     }

@@ -53,6 +53,7 @@ namespace Tolo
             clips["fart"] = MakeTone("fart", 150f, 62f, 0.34f, 0.45f, true, 0.22f, 0.15f);
             clips["jingle"] = MakeChord("jingle", 0.45f, 392f, 493.9f, 587.3f, 0.24f);
             clips["end"] = MakeChord("end", 1.2f, 261.6f, 311.1f, 392f, 0.28f);
+            clips["thunder"] = MakeNoise("thunder", 0.95f, 0.55f, 170f);
 
             AudioClip crowdClip = MakeNoise("crowd", 2.2f, 0.26f, 480f);
             clips["crowd"] = crowdClip;

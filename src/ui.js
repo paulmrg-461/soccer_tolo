@@ -2785,20 +2785,27 @@ export class UI {
     }
     if (this.quickChat) {
       const show = !!(this.game.net && this.game.net.connected);
-      this.quickChat.classList.toggle('hidden', !show);
+      if (show !== this._quickChatShown) {
+        this._quickChatShown = show;
+        this.quickChat.classList.toggle('hidden', !show);
+      }
     }
     if (this.game.tutorial) this.updateTutorial(this.game.tutorial);
     if (this.touchDevice && this.touchEl) {
       const input = this.game.input;
-      const hasTouch = input.slots.some((s) => s && s.type === 'touch');
-      const show = hasTouch && ['play', 'countdown', 'goal', 'replay', 'penalties'].includes(this.game.state);
-      this.touchEl.classList.toggle('hidden', !show);
-      if (!show && this._touchWasVisible) {
-        input.clearTouch();
-        this._resetStick();
-        this.touchEl.querySelectorAll('.tbtn.active').forEach((b) => b.classList.remove('active'));
+      let hasTouch = false;
+      for (let i = 0; i < input.slots.length; i++) { const sl = input.slots[i]; if (sl && sl.type === 'touch') { hasTouch = true; break; } }
+      const st = this.game.state;
+      const show = hasTouch && (st === 'play' || st === 'countdown' || st === 'goal' || st === 'replay' || st === 'penalties');
+      if (show !== this._touchWasVisible) {
+        this.touchEl.classList.toggle('hidden', !show);
+        if (!show) {
+          input.clearTouch();
+          this._resetStick();
+          this.touchEl.querySelectorAll('.tbtn.active').forEach((b) => b.classList.remove('active'));
+        }
+        this._touchWasVisible = show;
       }
-      this._touchWasVisible = show;
     }
 
     if (this.bannerTimer > 0) {

@@ -50,12 +50,39 @@ namespace Tolo
         }
     }
 
-    // Entrada de teclado para P1-P4, con hot-join igual que la version web.
-    // El mando/tactil se integra en la siguiente etapa sobre esta misma intencion.
+    // Entrada de teclado P1-P4 + mandos (Joy1X..Joy4Y de InputManager.asset)
+    // + controles tactiles para Android. Mantiene hot-join por tecla/boton.
     public class ToloInput
     {
         public readonly bool[] joined = new bool[ToloData.MaxHumans];
         private readonly ToloControl[] pool = new ToloControl[ToloData.MaxHumans];
+
+        private static readonly string[] JoyXNames = { "Joy1X", "Joy2X", "Joy3X", "Joy4X" };
+        private static readonly string[] JoyYNames = { "Joy1Y", "Joy2Y", "Joy3Y", "Joy4Y" };
+        private static readonly KeyCode[] JoyA = { KeyCode.Joystick1Button0, KeyCode.Joystick2Button0, KeyCode.Joystick3Button0, KeyCode.Joystick4Button0 };
+        private static readonly KeyCode[] JoyB = { KeyCode.Joystick1Button1, KeyCode.Joystick2Button1, KeyCode.Joystick3Button1, KeyCode.Joystick4Button1 };
+        private static readonly KeyCode[] JoyX = { KeyCode.Joystick1Button2, KeyCode.Joystick2Button2, KeyCode.Joystick3Button2, KeyCode.Joystick4Button2 };
+        private static readonly KeyCode[] JoyY = { KeyCode.Joystick1Button3, KeyCode.Joystick2Button3, KeyCode.Joystick3Button3, KeyCode.Joystick4Button3 };
+        private static readonly KeyCode[] JoyLB = { KeyCode.Joystick1Button4, KeyCode.Joystick2Button4, KeyCode.Joystick3Button4, KeyCode.Joystick4Button4 };
+        private static readonly KeyCode[] JoyRB = { KeyCode.Joystick1Button5, KeyCode.Joystick2Button5, KeyCode.Joystick3Button5, KeyCode.Joystick4Button5 };
+        private static readonly KeyCode[] JoyStart = { KeyCode.Joystick1Button7, KeyCode.Joystick2Button7, KeyCode.Joystick3Button7, KeyCode.Joystick4Button7 };
+        private static bool joyAxesChecked;
+        private static bool joyAxesOk = true;
+
+        // Tactil Android (lo escribe ToloUI con los botones en pantalla).
+        public bool TouchUp;
+        public bool TouchDown;
+        public bool TouchLeft;
+        public bool TouchRight;
+        public bool TouchShoot;
+        public bool TouchShort;
+        public bool TouchCross;
+        public bool TouchLong;
+        public bool TouchSprint;
+        private bool prevTouchShoot;
+        private bool prevTouchShort;
+        private bool prevTouchCross;
+        private bool prevTouchLong;
 
         public ToloInput()
         {
@@ -72,9 +99,37 @@ namespace Tolo
             }
         }
 
+        private static float JoyAxis(string[] names, int slot)
+        {
+            if (!joyAxesChecked)
+            {
+                joyAxesChecked = true;
+                try { Input.GetAxisRaw(JoyXNames[0]); }
+                catch (System.Exception) { joyAxesOk = false; }
+            }
+            if (!joyAxesOk) return 0f;
+            try { return Input.GetAxisRaw(names[Mathf.Clamp(slot, 0, 3)]); }
+            catch (System.Exception) { return 0f; }
+        }
+
+        public static bool GamepadStartPressed()
+        {
+            for (int i = 0; i < JoyStart.Length; i++)
+                if (Input.GetKeyDown(JoyStart[i])) return true;
+            return false;
+        }
+
+        public void ClearTouch()
+        {
+            TouchUp = false; TouchDown = false; TouchLeft = false; TouchRight = false;
+            TouchShoot = false; TouchShort = false; TouchCross = false; TouchLong = false; TouchSprint = false;
+            prevTouchShoot = false; prevTouchShort = false; prevTouchCross = false; prevTouchLong = false;
+        }
+
         public void Reset()
         {
             for (int i = 0; i < joined.Length; i++) joined[i] = false;
+            ClearTouch();
         }
 
         public void PollHotJoin()
@@ -82,17 +137,20 @@ namespace Tolo
             for (int i = 0; i < ToloData.KeyMaps.Length; i++)
             {
                 if (joined[i]) continue;
+                if (i >= 4) continue;
                 KeyMap km = ToloData.KeyMaps[i];
-                if (Input.GetKeyDown(km.shoot) || Input.GetKeyDown(km.cross))
-                {
-                    joined[i] = true;
-                }
+                bool key = Input.GetKeyDown(km.shoot) || Input.GetKeyDown(km.cross);
+                bool pad = Input.GetKeyDown(JoyA[i]) || Input.GetKeyDown(JoyB[i]) ||
+                           Input.GetKeyDown(JoyX[i]) || Input.GetKeyDown(JoyY[i]) ||
+                           Input.GetKeyDown(JoyStart[i]);
+                if (key || pad) joined[i] = true;
             }
         }
 
         public ToloControl Get(int slot)
         {
-            ToloControl c = pool[Mathf.Clamp(slot, 0, pool.Length - 1)];
+            slot = Mathf.Clamp(slot, 0, pool.Length - 1);
+            ToloControl c = pool[slot];
             c.Clear();
             if (!joined[slot]) return c;
             KeyMap km = ToloData.KeyMaps[slot];
@@ -102,14 +160,6 @@ namespace Tolo
             if (Input.GetKey(km.right)) x += 1f;
             if (Input.GetKey(km.up)) z -= 1f;
             if (Input.GetKey(km.down)) z += 1f;
-            float len = Mathf.Sqrt(x * x + z * z);
-            if (len > 1f)
-            {
-                x /= len;
-                z /= len;
-            }
-            c.mx = x;
-            c.mz = z;
             c.shootHeld = Input.GetKey(km.shoot);
             c.shootPressed = Input.GetKeyDown(km.shoot);
             c.shortPressed = Input.GetKeyDown(km.shortPass);
@@ -122,6 +172,53 @@ namespace Tolo
             c.switchHeld = Input.GetKey(km.switchKey);
             c.fartPressed = slot == 0 && Input.GetKeyDown(KeyCode.G);
             c.fartHeld = slot == 0 && Input.GetKey(KeyCode.G);
+
+            // Mando del jugador (Joy{slot+1}X / Y + botones Xbox).
+            int js = Mathf.Clamp(slot, 0, 3);
+            float jx = JoyAxis(JoyXNames, js);
+            float jy = JoyAxis(JoyYNames, js);
+            if (Mathf.Abs(jx) > 0.19f) x += jx;
+            if (Mathf.Abs(jy) > 0.19f) z -= jy;
+            c.shootHeld |= Input.GetKey(JoyX[js]);
+            c.shootPressed |= Input.GetKeyDown(JoyX[js]);
+            c.shortPressed |= Input.GetKeyDown(JoyA[js]);
+            c.longHeld |= Input.GetKey(JoyY[js]);
+            c.longPressed |= Input.GetKeyDown(JoyY[js]);
+            c.crossHeld |= Input.GetKey(JoyB[js]);
+            c.crossPressed |= Input.GetKeyDown(JoyB[js]);
+            c.sprint |= Input.GetKey(JoyRB[js]);
+            c.switchHeld |= Input.GetKey(JoyLB[js]);
+            c.switchPressed |= Input.GetKeyDown(JoyLB[js]);
+
+            // Tactil solo para P1.
+            if (slot == 0)
+            {
+                if (TouchLeft) x -= 1f;
+                if (TouchRight) x += 1f;
+                if (TouchUp) z -= 1f;
+                if (TouchDown) z += 1f;
+                c.shootHeld |= TouchShoot;
+                c.shootPressed |= TouchShoot && !prevTouchShoot;
+                c.shortPressed |= TouchShort && !prevTouchShort;
+                c.longHeld |= TouchLong;
+                c.longPressed |= TouchLong && !prevTouchLong;
+                c.crossHeld |= TouchCross;
+                c.crossPressed |= TouchCross && !prevTouchCross;
+                c.sprint |= TouchSprint;
+                prevTouchShoot = TouchShoot;
+                prevTouchShort = TouchShort;
+                prevTouchCross = TouchCross;
+                prevTouchLong = TouchLong;
+            }
+
+            float len = Mathf.Sqrt(x * x + z * z);
+            if (len > 1f)
+            {
+                x /= len;
+                z /= len;
+            }
+            c.mx = x;
+            c.mz = z;
             return c;
         }
     }

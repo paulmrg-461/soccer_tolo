@@ -10,6 +10,15 @@ namespace Tolo
         public ToloGame game;
         public bool helpOpen;
         private bool showAchievements;
+        private static readonly Rect TrUp = new Rect(160f, 716f, 104f, 100f);
+        private static readonly Rect TrDown = new Rect(160f, 920f, 104f, 100f);
+        private static readonly Rect TrLeft = new Rect(54f, 818f, 104f, 100f);
+        private static readonly Rect TrRight = new Rect(266f, 818f, 104f, 100f);
+        private static readonly Rect TrShoot = new Rect(1610f, 900f, 220f, 128f);
+        private static readonly Rect TrShort = new Rect(1578f, 786f, 140f, 98f);
+        private static readonly Rect TrCross = new Rect(1728f, 786f, 130f, 98f);
+        private static readonly Rect TrLong = new Rect(1468f, 786f, 104f, 98f);
+        private static readonly Rect TrSprint = new Rect(1468f, 900f, 132f, 128f);
 
         private static readonly Color BgDark = new Color(0.02f, 0.035f, 0.075f, 0.78f);
         private static readonly Color PanelCol = new Color(0.045f, 0.08f, 0.15f, 0.94f);
@@ -48,6 +57,10 @@ namespace Tolo
         private string helpItemsText;
         private string[] helpSlotLines;
         private int menuSlotsKey = -1;
+        private ToloChallenge practiceRef;
+        private int practiceProgInt = -1, practiceTimeInt = -1;
+        private bool practiceDoneFlag;
+        private string practiceProgTxt = "", practiceTimeTxt = "", practiceStatusTxt = "";
         private readonly string[] menuSlotTitles = new string[4];
         private readonly string[] menuSlotSubs = new string[4];
 
@@ -330,6 +343,76 @@ namespace Tolo
             }
         }
 
+        private void Update()
+        {
+            if (game == null) game = ToloGame.Instance;
+            if (game == null || game.input == null) return;
+            bool mobile = Application.isMobilePlatform;
+            if (!mobile) return;
+            bool active = game.state == ToloGame.StatePlay || game.state == ToloGame.StateCountdown || game.state == ToloGame.StatePenalties;
+            if (!active)
+            {
+                game.input.ClearTouch();
+                return;
+            }
+            bool up = false, down = false, left = false, right = false, shoot = false, shortP = false, cross = false, longP = false, sprint = false;
+            float sw = Mathf.Max(1, Screen.width);
+            float sh = Mathf.Max(1, Screen.height);
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
+                float vx = t.position.x * 1920f / sw;
+                float vy = (sh - t.position.y) * 1080f / sh;
+                if (PointIn(TrUp, vx, vy)) up = true;
+                if (PointIn(TrDown, vx, vy)) down = true;
+                if (PointIn(TrLeft, vx, vy)) left = true;
+                if (PointIn(TrRight, vx, vy)) right = true;
+                if (PointIn(TrShoot, vx, vy)) shoot = true;
+                if (PointIn(TrShort, vx, vy)) shortP = true;
+                if (PointIn(TrCross, vx, vy)) cross = true;
+                if (PointIn(TrLong, vx, vy)) longP = true;
+                if (PointIn(TrSprint, vx, vy)) sprint = true;
+            }
+            game.input.TouchUp = up;
+            game.input.TouchDown = down;
+            game.input.TouchLeft = left;
+            game.input.TouchRight = right;
+            game.input.TouchShoot = shoot;
+            game.input.TouchShort = shortP;
+            game.input.TouchCross = cross;
+            game.input.TouchLong = longP;
+            game.input.TouchSprint = sprint;
+        }
+
+        private static bool PointIn(Rect r, float x, float y)
+        {
+            return x >= r.x && x <= r.xMax && y >= r.y && y <= r.yMax;
+        }
+
+        private void TouchBtn(Rect r, string text, bool active, Color col)
+        {
+            Panel(r, active ? Color.Lerp(col, Color.black, 0.15f) : new Color(0.04f, 0.07f, 0.13f, 0.6f));
+            Label(r, text, 22, active ? Ink : TextCol, true);
+        }
+
+        private void DrawTouchOverlay()
+        {
+            if (game == null || game.input == null || !Application.isMobilePlatform) return;
+            string st = game.state;
+            if (st != ToloGame.StatePlay && st != ToloGame.StateCountdown && st != ToloGame.StatePenalties) return;
+            ToloInput inp = game.input;
+            TouchBtn(TrUp, "▲", inp.TouchUp, Cyan);
+            TouchBtn(TrDown, "▼", inp.TouchDown, Cyan);
+            TouchBtn(TrLeft, "◀", inp.TouchLeft, Cyan);
+            TouchBtn(TrRight, "▶", inp.TouchRight, Cyan);
+            TouchBtn(TrShoot, "TIRO", inp.TouchShoot, Gold);
+            TouchBtn(TrShort, "PASE", inp.TouchShort, Green);
+            TouchBtn(TrCross, "CENTRO", inp.TouchCross, Pink);
+            TouchBtn(TrLong, "LARGO", inp.TouchLong, Cyan);
+            TouchBtn(TrSprint, "SPRINT", inp.TouchSprint, Gold);
+        }
+
         private void OnGUI()
         {
             if (game == null)
@@ -361,6 +444,7 @@ namespace Tolo
             else
             {
                 DrawHud();
+                DrawTouchOverlay();
                 if (st == ToloGame.StatePaused) DrawPause();
                 else if (st == ToloGame.StateEnded) DrawEnd();
                 else if (st == ToloGame.StatePenalties) DrawPenaltyHud();
@@ -440,9 +524,13 @@ namespace Tolo
             float rowX = right.x + 28;
             float optX = right.x + 238;
             Label(new Rect(rowX, right.y + 66, 200, 44), "MODO", 20, Muted, true, TextAnchor.MiddleLeft);
-            if (DrawChoice(new Rect(optX, right.y + 62, 204, 48), "AMISTOSO", game.settings.mode == 0, Gold)) game.SetModeIndex(0);
-            if (DrawChoice(new Rect(optX + 212, right.y + 62, 204, 48), "PRACTICA", game.settings.mode == 1, Gold)) game.SetModeIndex(1);
-            if (DrawChoice(new Rect(optX + 424, right.y + 62, 204, 48), "PENALES", game.settings.mode == 2, Gold)) game.SetModeIndex(2);
+            if (DrawChoice(new Rect(optX, right.y + 62, 150, 48), "AMISTOSO", !game.settings.cupMode && game.settings.mode == 0, Gold)) game.SetModeIndex(0);
+            if (DrawChoice(new Rect(optX + 158, right.y + 62, 150, 48), "PRACTICA", !game.settings.cupMode && game.settings.mode == 1, Gold)) game.SetModeIndex(1);
+            if (DrawChoice(new Rect(optX + 316, right.y + 62, 150, 48), "PENALES", !game.settings.cupMode && game.settings.mode == 2, Gold)) game.SetModeIndex(2);
+            if (DrawChoice(new Rect(optX + 474, right.y + 62, 150, 48), "COPA", game.settings.cupMode, Green))
+            {
+                if (!game.settings.cupMode) game.SetCupMode(true);
+            }
 
             // duracion
             Label(new Rect(rowX, right.y + 124, 200, 44), "DURACION", 20, Muted, true, TextAnchor.MiddleLeft);
@@ -475,10 +563,24 @@ namespace Tolo
             // resumen
             Panel(new Rect(right.x + 24, right.y + 408, right.width - 48, 170), new Color(0.03f, 0.055f, 0.105f, 0.9f));
             GUI.DrawTexture(new Rect(right.x + 24, right.y + 408, 5, 170), Tex(Gold));
-            Label(new Rect(right.x + 42, right.y + 420, right.width - 80, 30), "5 VS 5 SIN REGLAS  ·  8 EQUIPOS  ·  8 ESTADIOS  ·  21 OBJETOS", 18, TextCol, true, TextAnchor.MiddleLeft);
-            Label(new Rect(right.x + 42, right.y + 458, right.width - 80, 28), "Trosky el perro roba la pelota, la enfermera revive a los caídos y si empatan se define por penales.", 16, Muted, false, TextAnchor.MiddleLeft);
-            Label(new Rect(right.x + 42, right.y + 490, right.width - 80, 28), "P1: teclas de movimiento + ESPACIO tiro / E pase / R pase largo / Q centro-objeto-plancha.", 16, Muted, false, TextAnchor.MiddleLeft);
-            Label(new Rect(right.x + 42, right.y + 520, right.width - 80, 28), "Mantén ESPACIO para cargar el disparo y SHIFT para pujar. F cambia de jugador y G suelta el pedo.", 16, Muted, false, TextAnchor.MiddleLeft);
+            if (game.settings.cupMode)
+            {
+                Label(new Rect(right.x + 42, right.y + 420, right.width - 80, 30), "COPA DEL BARRIO · " + game.CupStageName(), 18, Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 458, right.width - 80, 28), game.matchTeams[0].shortName + " vs " + game.matchTeams[1].shortName + " · ganá para avanzar; si perdés quedás afuera.", 16, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 490, right.width - 80, 28), "3 fechas: cuartos, semifinal y final. En Copa se bloquean equipos y modo.", 16, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 520, right.width - 80, 28), "Jugá con tu equipo en el lado A (P1/P3). P2/P4 juegan del lado rival.", 16, Muted, false, TextAnchor.MiddleLeft);
+            }
+            else
+            {
+                Label(new Rect(right.x + 42, right.y + 420, right.width - 80, 30), "5 VS 5 SIN REGLAS  ·  8 EQUIPOS  ·  8 ESTADIOS  ·  21 OBJETOS", 18, TextCol, true, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 458, right.width - 80, 28), "Trosky el perro roba la pelota, la enfermera revive a los caídos y si empatan se define por penales.", 16, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 490, right.width - 80, 28), "P1: teclas de movimiento + ESPACIO tiro / E pase / R pase largo / Q centro-objeto-plancha.", 16, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 520, right.width - 80, 28), "Mantén ESPACIO para cargar el disparo y SHIFT para pujar. F cambia de jugador y G suelta el pedo.", 16, Muted, false, TextAnchor.MiddleLeft);
+            }
+            if (game.settings.cupMode && Btn(new Rect(right.x + 550, right.y + 756, 320, 48), "ABANDONAR COPA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 18))
+            {
+                game.AbandonCup();
+            }
 
             // boton jugar
             Color playBg = game.HumanCount() > 0 ? Gold : Color.Lerp(Gold, Color.black, 0.45f);
@@ -557,6 +659,35 @@ namespace Tolo
         // ------------------------------------------------------------
         //  HUD DE PARTIDO
         // ------------------------------------------------------------
+        private void DrawPracticeHud()
+        {
+            ToloChallenge ch = game.challenge;
+            if (game.gameMode != "practica" || ch == null) { practiceRef = null; return; }
+            int progInt = Mathf.FloorToInt(Mathf.Min(ch.progress, ch.target));
+            int timeInt = Mathf.CeilToInt(Mathf.Max(0f, ch.timeLeft));
+            if (practiceRef != ch || practiceProgInt != progInt || practiceTimeInt != timeInt || practiceDoneFlag != ch.done)
+            {
+                practiceRef = ch;
+                practiceProgInt = progInt;
+                practiceTimeInt = timeInt;
+                practiceDoneFlag = ch.done;
+                practiceProgTxt = progInt + "/" + Mathf.RoundToInt(ch.target);
+                practiceTimeTxt = ch.done ? (ch.won ? "✔ LISTO" : "✖ TIEMPO") : timeInt + "s";
+                practiceStatusTxt = ch.done ? (ch.won ? "MEDALLA " + (ch.medal ?? "ORO") : "FALLÓ · REINTENTÁ") : "RETO EN CURSO";
+            }
+            Rect r = new Rect(24, 24, 440, 132);
+            Panel(r, new Color(0.03f, 0.055f, 0.11f, 0.9f));
+            GUI.DrawTexture(new Rect(r.x, r.y, 6, r.height), Tex(ch.done ? (ch.won ? Green : Red) : Gold));
+            Label(new Rect(r.x + 18, r.y + 8, 300, 28), "🎯 " + ch.title, 19, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 320, r.y + 8, 106, 28), practiceTimeTxt, 19, ch.timeLeft < 10f && !ch.done ? Red : TextCol, true, TextAnchor.MiddleRight);
+            Label(new Rect(r.x + 18, r.y + 40, 404, 24), ch.desc, 15, TextCol, false, TextAnchor.MiddleLeft);
+            Panel(new Rect(r.x + 18, r.y + 72, 300, 16), new Color(0.12f, 0.15f, 0.22f, 1f));
+            float ratio = ch.target > 0.01f ? Mathf.Clamp01(ch.progress / ch.target) : 0f;
+            if (ratio > 0f) GUI.DrawTexture(new Rect(r.x + 18, r.y + 72, 300 * ratio, 16), Tex(ch.done ? Green : Cyan));
+            Label(new Rect(r.x + 326, r.y + 68, 100, 24), practiceProgTxt, 16, TextCol, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 18, r.y + 96, 404, 24), practiceStatusTxt, 14, Muted, false, TextAnchor.MiddleLeft);
+        }
+
         private void DrawHud()
         {
             string st = game.state;
@@ -593,7 +724,7 @@ namespace Tolo
             if (game.gameMode != hudModeKey)
             {
                 hudModeKey = game.gameMode;
-                hudModeText = hudModeKey == "practica" ? "PRACTICA LIBRE" : (hudModeKey == "penales" ? "PENALES" : "AMISTOSO");
+                hudModeText = hudModeKey == "practica" ? "PRACTICA LIBRE" : (hudModeKey == "penales" ? "PENALES" : (hudModeKey == "copa" ? "COPA DEL BARRIO" : "AMISTOSO"));
             }
             if (game.settings.difficulty != hudDiffLevel)
             {
@@ -617,6 +748,7 @@ namespace Tolo
                 Panel(new Rect(1690, 72, 202, 36), new Color(0.03f, 0.055f, 0.11f, 0.85f));
                 Label(new Rect(1690, 72, 202, 36), "[ESC] PAUSA  ·  [F] CAMBIAR", 13, Muted, true);
             }
+            DrawPracticeHud();
 
             // paneles de jugadores humanos abajo izquierda
             DrawHumanPanels();
@@ -860,14 +992,21 @@ namespace Tolo
         {
             int winner = game.endWinner;
             int humanTeam = game.HumanTeam();
-            if (winner < 0) { endTitle = "¡EMPATE EN LA CANCHA!"; endTitleColor = Gold; }
+            if (!string.IsNullOrEmpty(game.cupResult))
+            {
+                if (game.cupResult == "champion") { endTitle = "¡CAMPEÓN DE LA COPA!"; endTitleColor = Gold; }
+                else if (game.cupResult == "runnerup") { endTitle = "SUBCAMPEÓN DE LA COPA"; endTitleColor = Cyan; }
+                else if (game.cupResult == "eliminated") { endTitle = "AFUERA DE LA COPA"; endTitleColor = Red; }
+                else { endTitle = game.settings.cupStage >= 2 ? "¡A LA FINAL!" : "¡A SEMIFINALES!"; endTitleColor = Green; }
+            }
+            else if (winner < 0) { endTitle = "¡EMPATE EN LA CANCHA!"; endTitleColor = Gold; }
             else if (winner == humanTeam) { endTitle = "¡VICTORIA DEL BARRIO!"; endTitleColor = Green; }
             else { endTitle = "¡DERROTA, PERO SE JUGO!"; endTitleColor = Red; }
             endMatchLine = game.matchTeams[0].shortName + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].shortName;
             if (game.penaltyResult != null)
                 endExtra = "PENALES: " + game.matchTeams[0].shortName + " " + game.penaltyResult.score[0] + " - " + game.penaltyResult.score[1] + " " + game.matchTeams[1].shortName;
             else
-                endExtra = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)].full + "  ·  " + game.SettingsModeName() + "  ·  DIF. " + game.DifficultyName();
+                endExtra = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)].full + "  ·  " + game.SettingsModeName() + "  ·  DIF. " + game.DifficultyName() + (string.IsNullOrEmpty(game.cupResult) ? "" : "  ·  COPA DEL BARRIO");
             endRowCount = 0;
             for (int i = 0; i < game.players.Count && endRowCount < 4; i++)
             {
@@ -959,7 +1098,8 @@ namespace Tolo
             Label(new Rect(r.x + 40, r.y + 690, r.width - 80, 30), endLogros, 17, Gold, true, TextAnchor.MiddleCenter);
             Label(new Rect(r.x + 40, r.y + 728, r.width - 80, 30), ToloData.RulesText, 18, Muted, false, TextAnchor.MiddleCenter);
 
-            if (Btn(new Rect(r.x + 180, r.y + 790, 520, 84), "REVANCHA", Gold, Ink, 38))
+            string cupBtn = game.settings.cupMode && game.cupResult == "advanced" ? "SIGUIENTE FASE" : "REVANCHA";
+            if (Btn(new Rect(r.x + 180, r.y + 790, 520, 84), cupBtn, Gold, Ink, 38))
             {
                 game.audioMgr.Play("ui", 0.5f);
                 game.Rematch();

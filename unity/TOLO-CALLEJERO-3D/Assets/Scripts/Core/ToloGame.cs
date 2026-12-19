@@ -151,6 +151,13 @@ namespace Tolo
         public ToloPenalty penalty;
         public ToloPenaltyResult penaltyResult;
         public string sponsorAd;
+        public string cupResult = "";
+        public ToloChallenge challenge;
+        public int challengeIndex = 0;
+        public ToloFx fx;
+        private Light lightningLight;
+        private float lightningTimer = 6f;
+        private float lightningFlash;
 
         private float accumulator;
         private const float Step = 1f / 120f;
@@ -207,6 +214,16 @@ namespace Tolo
             audioMgr.SetVolumes(settings.music, settings.sfx);
             audioMgr.StartAmbient();
             voiceMgr = new ToloVoice();
+            fx = new ToloFx();
+            fx.Init(transform);
+            GameObject flashGo = new GameObject("Relampago");
+            flashGo.transform.SetParent(transform, false);
+            lightningLight = flashGo.AddComponent<Light>();
+            lightningLight.type = LightType.Point;
+            lightningLight.range = 90f;
+            lightningLight.intensity = 0f;
+            lightningLight.color = new Color(0.82f, 0.9f, 1f, 1f);
+            lightningLight.shadows = LightShadows.None;
 
             input = new ToloInput();
             for (int i = 0; i < slotCtrl.Length; i++) slotCtrl[i] = null;
@@ -224,6 +241,7 @@ namespace Tolo
 
         private void OnDestroy()
         {
+            if (voiceMgr != null) voiceMgr.Shutdown();
             if (Instance == this) Instance = null;
         }
 
@@ -288,21 +306,133 @@ namespace Tolo
         {
             if (audioMgr != null) audioMgr.SetVolumes(settings.music, settings.sfx);
             if (rig != null) rig.shakeEnabled = settings.screenShake;
+            if (voiceMgr != null) voiceMgr.SetMuted(settings.voice <= 0.01f);
         }
 
         public string ModeFromSettings()
         {
+            if (settings.cupMode) return "copa";
             return settings.mode == 1 ? "practica" : (settings.mode == 2 ? "penales" : "amistoso");
         }
 
         public string ModeName()
         {
+            if (gameMode == "copa") return "COPA";
             return gameMode == "practica" ? "PRACTICA" : (gameMode == "penales" ? "PENALES" : "AMISTOSO");
         }
 
         public string SettingsModeName()
         {
+            if (settings.cupMode) return "COPA";
             return settings.mode == 1 ? "PRACTICA" : (settings.mode == 2 ? "PENALES" : "AMISTOSO");
+        }
+
+        public string CupStageName()
+        {
+            return settings.cupStage == 0 ? "CUARTOS DE FINAL" : (settings.cupStage == 1 ? "SEMIFINAL" : "FINAL");
+        }
+
+        private int CupOpponentForStage(int stage)
+        {
+            int human = Mathf.Clamp(settings.cupHumanPreset, 0, ToloData.Teams.Length - 1);
+            int opp = (human + 1 + stage * 2) % ToloData.Teams.Length;
+            if (opp == human) opp = (opp + 1) % ToloData.Teams.Length;
+            return opp;
+        }
+
+        public void ConfigureCupMatch()
+        {
+            settings.mode = 0;
+            int human = Mathf.Clamp(settings.cupHumanPreset, 0, ToloData.Teams.Length - 1);
+            int opp = CupOpponentForStage(settings.cupStage);
+            bool changed = settings.teamA != human || settings.teamB != opp;
+            settings.teamA = human;
+            settings.teamB = opp;
+            settings.cupOpponentPreset = opp;
+            if (changed)
+            {
+                MatchTeamsRefresh();
+                RebuildPlayers();
+                AssignHumansInitial();
+            }
+        }
+
+        public void SetCupMode(bool on)
+        {
+            if (state != StateMenu) return;
+            if (on)
+            {
+                settings.cupMode = true;
+                settings.mode = 0;
+                settings.cupStage = 0;
+                settings.cupHumanPreset = Mathf.Clamp(settings.teamA, 0, ToloData.Teams.Length - 1);
+                settings.cupOpponentPreset = CupOpponentForStage(0);
+                settings.teamB = settings.cupOpponentPreset;
+                cupResult = "";
+                MatchTeamsRefresh();
+                RebuildPlayers();
+                AssignHumansInitial();
+                settings.Save();
+                audioMgr.Play("ui", 0.45f);
+                voiceMgr.Banner("COPA DEL BARRIO", "Cuartos, semifinal y final · ganá para avanzar", 2.4f);
+            }
+            else
+            {
+                settings.cupMode = false;
+                cupResult = "";
+                settings.Save();
+                audioMgr.Play("ui", 0.45f);
+            }
+        }
+
+        public void AbandonCup()
+        {
+            if (!settings.cupMode) return;
+            settings.cupMode = false;
+            cupResult = "";
+            settings.Save();
+            audioMgr.Play("ui", 0.45f);
+            voiceMgr.Banner("COPA ABANDONADA", "Volvés al modo amistoso", 2f);
+        }
+
+        // ----------------- Retos de practica -----------------
+        private void StartPracticeChallenge(int index)
+        {
+            challengeIndex = ((index % 6) + 6) % 6;
+            ToloChallenge c = new ToloChallenge();
+            c.timeLimit = 55f;
+            c.timeLeft = c.timeLimit;
+            switch (challengeIndex)
+            {
+                case 0: c.id = "goles"; c.title = "GOLES AL ARCO"; c.desc = "Meté 3 goles con tu equipo"; c.target = 3f; break;
+                case 1: c.id = "objetos"; c.title = "GUERRA DE OBJETOS"; c.desc = "Acertá 2 golpes con objetos"; c.target = 2f; break;
+                case 2: c.id = "perro"; c.title = "AHUYENTÁ A TROSKY"; c.desc = "Golpeá a Trosky 2 veces"; c.target = 2f; c.timeLimit = 45f; break;
+                case 3: c.id = "planchas"; c.title = "PLANCHAS CALLEJERAS"; c.desc = "Acertá 3 planchas a rivales"; c.target = 3f; break;
+                case 4: c.id = "bajas"; c.title = "MATÓN DEL BARRIO"; c.desc = "Dejá chumados a 3 rivales"; c.target = 3f; c.timeLimit = 60f; break;
+                default: c.id = "asistencias"; c.title = "PASE DE GOL"; c.desc = "Dá 2 asistencias a tu equipo"; c.target = 2f; break;
+            }
+            c.timeLeft = c.timeLimit;
+            challenge = c;
+        }
+
+        public void AdvancePractice(string id, float amount = 1f)
+        {
+            if (gameMode != "practica" || challenge == null || challenge.done) return;
+            if (challenge.id != id) return;
+            challenge.progress = Mathf.Min(challenge.target, challenge.progress + amount);
+            if (challenge.progress >= challenge.target)
+            {
+                challenge.done = true;
+                challenge.won = true;
+                challenge.medal = challenge.timeLeft > challenge.timeLimit * 0.5f ? "ORO" : (challenge.timeLeft > challenge.timeLimit * 0.25f ? "PLATA" : "BRONCE");
+                if (settings.records == null) settings.records = new ToloRecords();
+                settings.records.challengesDone++;
+                settings.Save();
+                voiceMgr.Banner("¡RETO COMPLETADO!", challenge.title + " · MEDALLA " + challenge.medal, 2.6f);
+                audioMgr.Play("jingle", 0.8f);
+                if (fx != null) fx.Confetti(Vector3.zero + new Vector3(0f, 1.5f, 0f), 26);
+                challengeIndex = (challengeIndex + 1) % 6;
+            }
         }
 
         public string DifficultyName()
@@ -390,7 +520,11 @@ namespace Tolo
         {
             if (input.JoinedCount == 0) input.joined[0] = true;
             if (ui != null) ui.CloseOverlays();
+            cupResult = "";
+            if (settings.cupMode) ConfigureCupMatch();
             gameMode = ModeFromSettings();
+            if (gameMode == "practica") StartPracticeChallenge(challengeIndex);
+            else challenge = null;
             score[0] = 0;
             score[1] = 0;
             matchTime = settings.duration;
@@ -486,6 +620,12 @@ namespace Tolo
 
         public void SetModeIndex(int idx)
         {
+            if (settings.cupMode)
+            {
+                settings.cupMode = false;
+                cupResult = "";
+                settings.Save();
+            }
             settings.mode = Mathf.Clamp(idx, 0, 2);
             settings.Save();
             audioMgr.Play("ui", 0.45f);
@@ -545,6 +685,7 @@ namespace Tolo
 
         public void CycleTeamPreset(int side, int dir)
         {
+            if (settings.cupMode) { audioMgr.Play("ui", 0.3f); return; }
             int other = side == 0 ? settings.teamB : settings.teamA;
             int val = side == 0 ? settings.teamA : settings.teamB;
             int guard = 0;
@@ -1075,7 +1216,42 @@ namespace Tolo
             audioMgr.Play("whistle", 0.6f);
             int humanTeam = HumanTeam();
             string title;
-            if (winner < 0) title = "¡EMPATE EN LA CANCHA!";
+            bool cupMatch = settings.cupMode && gameMode == "copa";
+            bool cupAdvanced = false;
+            bool cupChampion = false;
+            if (cupMatch)
+            {
+                bool humanWon = winner >= 0 && winner == humanTeam;
+                if (settings.cupStage >= 2)
+                {
+                    if (humanWon)
+                    {
+                        cupResult = "champion";
+                        cupChampion = true;
+                        title = "¡CAMPEÓN DE LA COPA!";
+                    }
+                    else
+                    {
+                        cupResult = "runnerup";
+                        title = "SUBCAMPEÓN DE LA COPA";
+                    }
+                    settings.cupMode = false;
+                }
+                else if (humanWon)
+                {
+                    cupResult = "advanced";
+                    cupAdvanced = true;
+                    title = settings.cupStage == 0 ? "¡A SEMIFINALES!" : "¡A LA FINAL!";
+                    settings.cupStage++;
+                }
+                else
+                {
+                    cupResult = "eliminated";
+                    title = "AFUERA DE LA COPA";
+                    settings.cupMode = false;
+                }
+            }
+            else if (winner < 0) title = "¡EMPATE EN LA CANCHA!";
             else if (winner == humanTeam) title = "¡GANÓ " + matchTeams[winner].shortName + "!";
             else title = "¡PERDIÓ " + matchTeams[humanTeam].shortName + "!";
             voiceMgr.Banner(title, matchTeams[0].shortName + " " + score[0] + " - " + score[1] + " " + matchTeams[1].shortName, 999f);
@@ -1088,7 +1264,8 @@ namespace Tolo
             {
                 r.wins++;
                 r.goals += Mathf.Max(0, score[humanTeam]);
-                UnlockAchievement(3);
+                if (cupChampion) { r.cups++; UnlockAchievement(3); }
+                else if (!cupMatch) UnlockAchievement(3);
                 if (score[1 - humanTeam] == 0) UnlockAchievement(5);
                 if (penaltyResult != null && penaltyResult.winner == humanTeam)
                 {
@@ -1096,20 +1273,49 @@ namespace Tolo
                     UnlockAchievement(4);
                 }
             }
+            if (cupAdvanced && fx != null) fx.Confetti(new Vector3(0f, 1.6f, 0f), 24);
             settings.Save();
         }
 
         // ------------------------------------------------------------
         //  Bucle principal
         // ------------------------------------------------------------
+        private void UpdateLightning(float dt)
+        {
+            if (lightningFlash > 0f)
+            {
+                lightningFlash = Mathf.Max(0f, lightningFlash - dt * 3.2f);
+                if (lightningLight != null) lightningLight.intensity = lightningFlash * 3.6f;
+            }
+            bool night = settings.weather == 3 || (settings.weather == 0 && (venueIndex == 2 || venueIndex == 6));
+            if (state == StatePlay && gameMode != "practica" && night)
+            {
+                lightningTimer -= dt;
+                if (lightningTimer <= 0f && lightningFlash <= 0f)
+                {
+                    lightningTimer = ToloMath.Rand(4.5f, 9f);
+                    lightningFlash = 1f;
+                    if (lightningLight != null)
+                    {
+                        Vector3 c = rig != null && rig.cam != null ? rig.cam.transform.position : Vector3.zero;
+                        lightningLight.transform.position = new Vector3(c.x + ToloMath.Rand(-15f, 15f), 18f, c.z + 12f);
+                    }
+                    if (audioMgr != null) audioMgr.Play("thunder", 0.85f);
+                    if (rig != null) rig.AddTrauma(0.22f);
+                }
+            }
+        }
+
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             time += dt;
             stateTime += dt;
+            if (fx != null) fx.Update(dt);
+            UpdateLightning(dt);
 
             // teclas globales
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Input.GetKeyDown(KeyCode.Escape) || ToloInput.GamepadStartPressed())
             {
                 if (state == StatePlay || state == StatePaused) TogglePause();
             }
@@ -1214,6 +1420,18 @@ namespace Tolo
             if (gameMode != "practica")
             {
                 matchTime -= dt;
+            }
+            else if (challenge != null && !challenge.done)
+            {
+                challenge.timeLeft -= dt;
+                if (challenge.timeLeft <= 0f)
+                {
+                    challenge.timeLeft = 0f;
+                    challenge.done = true;
+                    challenge.won = false;
+                    voiceMgr.Banner("TIEMPO AGOTADO", challenge.title, 2.2f);
+                    audioMgr.Play("end", 0.6f);
+                }
             }
             for (int i = 0; i < players.Count; i++) UpdatePlayer(players[i], dt, true);
             ResolvePlayerCollisions(dt);
@@ -2220,9 +2438,19 @@ namespace Tolo
             if (defSlow > 0f) target.slowTimer = Mathf.Max(target.slowTimer, defSlow * (0.8f + powerMult * 0.4f));
             if (ToloMath.Chance(itemType == "silla" ? 0.9f : 0.45f)) DropItemFrom(target);
             if (source != null) source.hits++;
+            if (source != null && source.humanSlot >= 0)
+            {
+                if (itemType == "tackle") AdvancePractice("planchas");
+                else AdvancePractice("objetos");
+            }
 
             audioMgr.Play(defSound, Mathf.Clamp(0.6f + charge * 0.2f, 0.5f, 1f));
             rig.AddTrauma(itemType == "tackle" ? 0.32f : 0.5f);
+            if (fx != null)
+            {
+                bool heavy = itemType == "silla" || itemType == "ladrillo" || itemType == "martillo" || charge > 1.25f;
+                fx.Hit(new Vector3(target.pos.x, 1.15f, target.pos.z), heavy ? 0xff5b42 : 0xffe08a, heavy);
+            }
             hitStop = Mathf.Max(hitStop, itemType == "silla" ? 0.1f : 0.055f);
 
             float dmg = Mathf.Max(1f, defDamage) * charge * attackerPower;
@@ -2247,7 +2475,11 @@ namespace Tolo
             if (killer != null)
             {
                 killer.kills++;
-                if (killer.humanSlot >= 0 && killer.kills >= 3) UnlockAchievement(2);
+                if (killer.humanSlot >= 0)
+                {
+                    AdvancePractice("bajas");
+                    if (killer.kills >= 3) UnlockAchievement(2);
+                }
             }
             string kName = killer != null ? killer.name : "LA CALLE";
             string line = ToloData.Fmt(ToloData.Pick(ToloData.KillPhrases), victim.name, kName);
@@ -2260,6 +2492,12 @@ namespace Tolo
             }
             rig.AddTrauma(0.7f);
             rig.PunchFov(5f);
+            if (fx != null)
+            {
+                Vector3 vp = new Vector3(victim.pos.x, 1f, victim.pos.z);
+                fx.Sparks(vp, 0xff4b42, 16, 7f);
+                fx.SmokePuff(vp, 0xcfd9e2, 4);
+            }
             hitStop = Mathf.Max(hitStop, 0.14f);
             excitement = 1f;
         }
@@ -2303,6 +2541,7 @@ namespace Tolo
                 if (old != null) old.Dispose();
                 fartZones.RemoveAt(0);
             }
+            if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.4f, p.pos.z), 0x9bff5a, 5);
             ToloFartZone z = new ToloFartZone(p.pos.x, p.pos.z, p.teamId, actorsRoot);
             fartZones.Add(z);
             for (int i = 0; i < players.Count; i++)
@@ -2393,6 +2632,7 @@ namespace Tolo
                     p.tackleTimer = 0f;
                     p.vel *= 0.25f;
                     audioMgr.Play("bounce", 0.5f);
+                    if (fx != null) fx.Sparks(new Vector3(p.pos.x, 0.5f, p.pos.z), 0xffe14a, 8, 5f);
                     if (z.owner != null && z.owner.humanSlot >= 0 && p.teamId != z.owner.teamId) UnlockAchievement(8);
                     Say("¡RESBALÓN!", p.name + " pisó la cáscara de plátano", "hit");
                     z.Dispose();
@@ -2545,6 +2785,7 @@ namespace Tolo
             if (d.carrying) d.DropBall(this, nx, nz);
             audioMgr.Play("bark", 0.6f);
             if (source != null) source.hits++;
+            if (source != null && source.humanSlot >= 0) AdvancePractice("perro");
             if (d.lineCd <= 0f)
             {
                 Say(ToloData.Pick(DogHit), "TROSKY", "info");
@@ -2800,6 +3041,12 @@ namespace Tolo
             }
         }
 
+        private static int ColorHex(Color c)
+        {
+            Color32 q = c;
+            return (q.r << 16) | (q.g << 8) | q.b;
+        }
+
         private void ScoreGoal(int teamId)
         {
             if (state != StatePlay) return;
@@ -2815,6 +3062,7 @@ namespace Tolo
                 lastPasser.teamId == scorer.teamId && time - lastPassTime < 8f)
             {
                 lastPasser.assists++;
+                if (lastPasser.humanSlot >= 0) AdvancePractice("asistencias");
                 Say("¡ASISTENCIA!", lastPasser.name + " se la puso a " + scorer.name, "info");
                 if (lastPasser.humanSlot >= 0 && lastPasser.assists >= 3) UnlockAchievement(10);
             }
@@ -2831,6 +3079,7 @@ namespace Tolo
             {
                 if (scorer.humanSlot >= 0)
                 {
+                    AdvancePractice("goles");
                     UnlockAchievement(0);
                     if (scorer.goals >= 3) UnlockAchievement(1);
                 }
@@ -2845,6 +3094,13 @@ namespace Tolo
             }
             audioMgr.Play("goal", 1f);
             audioMgr.Play("crowd", 0.7f);
+            if (fx != null)
+            {
+                Vector3 c = new Vector3(ball != null ? ball.pos.x : 0f, 1.4f, ball != null ? ball.pos.z : 0f);
+                fx.Confetti(c, 34);
+                fx.Confetti(Vector3.zero + new Vector3(0f, 1.6f, 0f), 24);
+                if (scorer != null) fx.Sparks(new Vector3(scorer.pos.x, 1.2f, scorer.pos.z), ColorHex(teamId == 0 ? ToloData.Teams[settings.teamA].color : ToloData.Teams[settings.teamB].color), 14, 6f);
+            }
             rig.AddTrauma(1f);
             rig.PunchFov(7f);
             excitement = 1f;

@@ -12,6 +12,7 @@ namespace Tolo
         public int cups;
         public int penaltyWins;
         public int bestWinStreak;
+        public int challengesDone;
         public bool[] achievements = new bool[11];
         public bool[] venuesVisited = new bool[8];
     }
@@ -34,6 +35,10 @@ namespace Tolo
         public int teamA = 0;
         public int teamB = 1;
         public int cameraMode = 0;
+        public bool cupMode = false;
+        public int cupStage = 0;          // 0 cuartos, 1 semifinal, 2 final
+        public int cupHumanPreset = 1;
+        public int cupOpponentPreset = 2;
         public ToloRecords records = new ToloRecords();
 
         private const string Key = "ToloCallejeroUnitySettings_v1";
@@ -60,6 +65,11 @@ namespace Tolo
                         data.difficulty = Mathf.Clamp(data.difficulty, 0, 2);
                         data.mode = Mathf.Clamp(data.mode, 0, 2);
                         data.cameraMode = Mathf.Clamp(data.cameraMode, 0, 3);
+                        data.cupStage = Mathf.Clamp(data.cupStage, 0, 2);
+                        data.cupHumanPreset = Mathf.Clamp(data.cupHumanPreset, 0, ToloData.Teams.Length - 1);
+                        data.cupOpponentPreset = Mathf.Clamp(data.cupOpponentPreset, 0, ToloData.Teams.Length - 1);
+                        if (data.cupHumanPreset == data.cupOpponentPreset)
+                            data.cupOpponentPreset = (data.cupHumanPreset + 1) % ToloData.Teams.Length;
                         return data;
                     }
                 }
@@ -108,6 +118,7 @@ namespace Tolo
 
         public string ModeName()
         {
+            if (cupMode) return "COPA";
             return mode == 0 ? "AMISTOSO" : mode == 1 ? "PRACTICA" : "PENALES";
         }
     }

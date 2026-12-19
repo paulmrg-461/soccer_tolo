@@ -6,12 +6,33 @@ namespace Tolo
     // el puente de sintesis de voz nativo se enchufa en SayNative cuando este disponible.
     public class ToloVoice
     {
+        private NativeTts tts;
+        public bool voiceEnabled = true;
         public string subtitle = "";
         public float subtitleTimer;
         public string banner = "";
         public string bannerSub = "";
         public float bannerTimer;
         public float bannerDuration = 2.2f;
+
+        public void SetMuted(bool muted)
+        {
+            voiceEnabled = !muted;
+            if (tts != null) tts.Enabled = voiceEnabled;
+        }
+
+        private void SpeakNative(string text)
+        {
+            if (!voiceEnabled) return;
+            if (tts == null) tts = new NativeTts();
+            tts.Enabled = true;
+            tts.Speak(text);
+        }
+
+        public void Shutdown()
+        {
+            if (tts != null) { tts.Shutdown(); tts = null; }
+        }
 
         public void Clear()
         {
@@ -27,6 +48,7 @@ namespace Tolo
             if (string.IsNullOrEmpty(text)) return;
             subtitle = text;
             subtitleTimer = Mathf.Max(subtitleTimer, duration);
+            SpeakNative(text);
             if (alsoBanner)
             {
                 Banner(text, bannerSecondary, Mathf.Min(duration, 2.2f));

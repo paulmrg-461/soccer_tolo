@@ -132,27 +132,41 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Escena y build**: `Assets/Scenes/Main.unity`, `EditorBuildSettings.asset`,
   `Scripts/Editor/ToloBuild.cs` (menús y métodos batch para Windows/Linux x64).
 
+## Pasada de contenido completada
+
+- **Voz nativa**: `Audio/ToloNativeTts.cs` usa System.Speech vía PowerShell en
+  Windows y `android.speech.tts.TextToSpeech` en Android; los subtítulos siguen
+  como respaldo.
+- **Mandos y táctil**: `ProjectSettings/InputManager.asset` define `Joy1X..Joy4Y`;
+  hot-join de mandos por botón, stick + A pase corto, B centro/plancha, X tiro,
+  Y pase largo, LB cambio, RB sprint, Start pausa; en Android se agrega overlay
+  táctil (D-pad, TIRO, PASE, CENTRO, LARGO, SPRINT).
+- **Copa del Barrio**: 3 rondas (cuartos, semifinal y final) con 8 equipos,
+  bloqueo de equipos/modo en copa, botón siguiente fase, abandono, título de
+  campeón/subcampeón/eliminado y contador de copas persistente.
+- **Retos de práctica**: 6 desafíos rotativos (goles, objetos, Trosky, planchas,
+  bajas, asistencias) con tiempo límite, medalla ORO/PLATA/BRONCE, banner,
+  confeti y contador guardado.
+- **FX 3D y clima**: pool de partículas sin allocations (`ToloFx`: chispas,
+  humo, confeti, impactos, sangre/polvo), confeti en gol, relámpagos dinámicos
+  en estadios nocturnos con luz y trueno (`Audio/ToloAudio` clip `thunder`).
+- Se mantienen los 8 equipos, 8 estadios, 21 objetos, penales, Trosky, enfermera,
+  logros, récords y pantalla dividida 1–4.
+
 ## Qué falta / no migrado todavía
 
 - **Compilar y probar en Unity**: no se pudo ejecutar PlayMode/EditMode acá por
   falta de Unity/dotnet. El primer paso al abrir Unity es revisar la consola de
   importación y jugar una partida; los checkers estáticos ya pasaron.
-- **Modelos GLB originales**: `ModelosGLB/` (en la raíz del proyecto Unity, **fuera
-  de `Assets/`** para no inflar el build con 6,3 MB que el juego todavía no carga)
-  contiene `bird_jay.glb`, `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`,
-  `player_male.glb` y sus licencias CC0, pero el juego usa modelos procedurales.
-  Para usar los GLB hay que instalar **glTFast** (`com.unity.cloud.gltfast`,
-  compatible con Unity 6.3) desde Package Manager, copiar `ModelosGLB/` a
-  `Assets/StreamingAssets/Models/` y cargarlos desde
-  `Application.streamingAssetsPath + "/Models/..."`; `link.xml` ya preserva todo
-  `Assembly-CSharp` por si se compila con IL2CPP.
-- **Voz TTS nativa** (SAPI/Windows o Android): sólo están los subtítulos/banners y
-  `Debug.Log("[VOZ] ...")`.
-- **Multijugador en red**, **repeticiones en video**, **gamepads/táctil**,
-  **Copa del Barrio**, **editor de equipos**, **desafíos de entrenamiento**,
-  **rayos/clima dinámico**, **público 3D animado** y **detalles de FX** (sangre,
-  confeti, chispas, humo 3D) quedan como siguientes iteraciones; los datos base
-  (nombres de copa/desafíos/frases) ya están en `ToloData`.
+- **Modelos GLB originales**: `ModelosGLB/` contiene `bird_jay.glb`,
+  `dog_shiba.glb`, `player_anims.glb`, `player_female.glb`, `player_male.glb` y
+  licencias CC0. Para usarlos hay que instalar **glTFast**
+  (`com.unity.cloud.gltfast`), copiarlos a `Assets/StreamingAssets/Models/` y
+  cargarlos desde `Application.streamingAssetsPath`; `link.xml` preserva todo
+  `Assembly-CSharp` para IL2CPP.
+- **Multijugador en red**, **repeticiones en video**, **editor de equipos** y
+  **público 3D animado** quedan como siguientes iteraciones (requieren paquetes
+  o captura/red nativa y pruebas en dispositivos reales).
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 
