@@ -15,6 +15,7 @@ Shader "Tolo/Lit"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
+        #pragma multi_compile_instancing
 
         struct Input
         {
@@ -24,6 +25,9 @@ Shader "Tolo/Lit"
         fixed4 _Color;
         half _Metallic;
         half _Glossiness;
+
+        UNITY_INSTANCING_BUFFER_START(Props)
+        UNITY_INSTANCING_BUFFER_END(Props)
 
         void surf (Input IN, inout SurfaceOutputStandard o)
         {

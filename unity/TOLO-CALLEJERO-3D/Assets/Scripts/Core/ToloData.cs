@@ -191,6 +191,18 @@ namespace Tolo
             "bolillo", "pepino", "globo", "bomba", "banana", "bocina",
         };
 
+        private static readonly Dictionary<string, ItemInfo> ItemMap = BuildItemMap();
+
+        private static Dictionary<string, ItemInfo> BuildItemMap()
+        {
+            Dictionary<string, ItemInfo> map = new Dictionary<string, ItemInfo>(Items.Length + 1);
+            for (int i = 0; i < Items.Length; i++)
+            {
+                if (Items[i] != null && !string.IsNullOrEmpty(Items[i].id)) map[Items[i].id] = Items[i];
+            }
+            return map;
+        }
+
         private static TeamInfo[] BuildTeams()
         {
             // Orden de seleccion: 0 Azules SML, 1 Rojos Abericanos, 2 Verdes Panaderas,
@@ -342,7 +354,11 @@ namespace Tolo
 
         public static ItemInfo Item(string id)
         {
-            for (int i = 0; i < Items.Length; i++) if (Items[i].id == id) return Items[i];
+            if (!string.IsNullOrEmpty(id))
+            {
+                ItemInfo def;
+                if (ItemMap.TryGetValue(id, out def)) return def;
+            }
             return Items[0];
         }
 

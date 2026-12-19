@@ -46,9 +46,46 @@ namespace Tolo
         private readonly ToloPlayer[] hudPlayerRefs = new ToloPlayer[4];
         private readonly string[] hudPlayerTitles = new string[4];
         private string helpItemsText;
+        private string[] helpSlotLines;
         private int menuSlotsKey = -1;
         private readonly string[] menuSlotTitles = new string[4];
         private readonly string[] menuSlotSubs = new string[4];
+
+        private int pauseCacheKey = -1;
+        private string pauseScoreLine = "";
+        private string pauseTimeLine = "";
+        private int penCacheTurn = -1;
+        private bool penCacheSudden;
+        private ToloPlayer penCacheKicker;
+        private ToloPlayer penCacheKeeper;
+        private int penCacheHuman = -2;
+        private string penHeader = "";
+        private string penTurnLine = "";
+        private string penKeeperLine = "";
+        private string penHelp = "";
+        private int penScoreShown0 = -1;
+        private int penScoreShown1 = -1;
+        private string penScoreText0 = "0";
+        private string penScoreText1 = "0";
+        private bool endCacheValid;
+        private string endTitle = "";
+        private Color endTitleColor;
+        private string endMatchLine = "";
+        private string endExtra = "";
+        private int endRowCount;
+        private readonly string[] endRowP = new string[4];
+        private readonly string[] endRowName = new string[4];
+        private readonly string[] endRowTeam = new string[4];
+        private readonly Color[] endRowTeamColor = new Color[4];
+        private readonly string[] endRowGoals = new string[4];
+        private readonly string[] endRowAssists = new string[4];
+        private readonly string[] endRowHits = new string[4];
+        private readonly string[] endRowSaves = new string[4];
+        private readonly string[] endRowKills = new string[4];
+        private string endPossL = "";
+        private string endPossR = "";
+        private int endPct0 = 50;
+        private string endLogros = "";
 
         private struct LabelKey : System.IEquatable<LabelKey>
         {
@@ -240,16 +277,19 @@ namespace Tolo
         private void Label(Rect r, string text, int size, Color col, bool bold = false,
             TextAnchor anchor = TextAnchor.MiddleCenter, bool wrap = false)
         {
+            if (Event.current != null && Event.current.type != EventType.Repaint) return;
             GUI.Label(r, text, LabelStyle(size, col, bold, anchor, wrap));
         }
 
         private void Panel(Rect r, Color bg)
         {
+            if (Event.current != null && Event.current.type != EventType.Repaint) return;
             GUI.DrawTexture(r, Tex(bg));
         }
 
         private void Bar(Rect r, float frac, Color fill, Color back)
         {
+            if (Event.current != null && Event.current.type != EventType.Repaint) return;
             GUI.DrawTexture(r, Tex(back));
             frac = Mathf.Clamp01(frac);
             if (frac > 0.001f)
@@ -310,6 +350,9 @@ namespace Tolo
             GUI.matrix = Matrix4x4.TRS(new Vector3(ox, oy, 0f), Quaternion.identity, new Vector3(scale, scale, 1f));
 
             string st = game.state;
+            if (st != ToloGame.StateEnded) endCacheValid = false;
+            if (st != ToloGame.StatePaused) pauseCacheKey = -1;
+            if (st != ToloGame.StatePenalties) penCacheTurn = -1;
             if (st == ToloGame.StateMenu)
             {
                 if (helpOpen) DrawHelp();
@@ -711,8 +754,15 @@ namespace Tolo
             Panel(r, PanelCol);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Gold));
             Label(new Rect(r.x, r.y + 26, r.width, 80), "PAUSA", 64, Gold, true);
-            Label(new Rect(r.x + 30, r.y + 112, r.width - 60, 30), game.matchTeams[0].name + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].name, 20, TextCol, true);
-            Label(new Rect(r.x + 30, r.y + 148, r.width - 60, 28), "Tiempo restante: " + game.FormatTime(game.matchTime), 18, Muted, true);
+            int key = game.score[0] * 100000 + game.score[1] * 1000 + Mathf.CeilToInt(game.matchTime);
+            if (key != pauseCacheKey)
+            {
+                pauseCacheKey = key;
+                pauseScoreLine = game.matchTeams[0].name + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].name;
+                pauseTimeLine = "Tiempo restante: " + game.FormatTime(game.matchTime);
+            }
+            Label(new Rect(r.x + 30, r.y + 112, r.width - 60, 30), pauseScoreLine, 20, TextCol, true);
+            Label(new Rect(r.x + 30, r.y + 148, r.width - 60, 28), pauseTimeLine, 18, Muted, true);
             if (Btn(new Rect(r.x + 90, r.y + 200, 520, 70), "REANUDAR", Gold, Ink, 32))
                 game.TogglePause();
             if (Btn(new Rect(r.x + 90, r.y + 290, 520, 56), "SALIR AL MENU", PanelLight, TextCol, 24))
@@ -727,15 +777,38 @@ namespace Tolo
             Rect r = new Rect(500, 760, 920, 280);
             Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.94f));
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 5), Tex(Gold));
-            Label(new Rect(r.x, r.y + 10, r.width, 34), "TANDA DE PENALES" + (pn.sudden ? "  ·  MUERTE SUBITA" : ""), 24, Gold, true);
-            TeamInfo tm = game.matchTeams[pn.turn];
-            string kickerName = pn.kicker != null ? pn.kicker.name : "ALGUIEN";
-            Label(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), "TURNO DE " + tm.name + "  ·  PATEA: " + kickerName, 22, tm.color, true);
+            int humanSlot = -1;
+            for (int slot = 0; slot < 4; slot++)
+                if (game.input.joined[slot] && slot % 2 == pn.turn) { humanSlot = slot; break; }
+            if (pn.turn != penCacheTurn || pn.sudden != penCacheSudden || pn.kicker != penCacheKicker ||
+                pn.keeper != penCacheKeeper || humanSlot != penCacheHuman)
+            {
+                penCacheTurn = pn.turn;
+                penCacheSudden = pn.sudden;
+                penCacheKicker = pn.kicker;
+                penCacheKeeper = pn.keeper;
+                penCacheHuman = humanSlot;
+                penHeader = pn.sudden ? "TANDA DE PENALES  ·  MUERTE SUBITA" : "TANDA DE PENALES";
+                TeamInfo tm = game.matchTeams[pn.turn];
+                string kickerName = pn.kicker != null ? pn.kicker.name : "ALGUIEN";
+                penTurnLine = "TURNO DE " + tm.name + "  ·  PATEA: " + kickerName;
+                penKeeperLine = pn.keeper != null ? "ARQUERO: " + pn.keeper.name : "";
+                penHelp = humanSlot >= 0
+                    ? "A/D o FLECHAS: APUNTAR  ·  MANTENER " + KeyName(ToloData.KeyMaps[humanSlot].shoot) + ": CARGAR Y SOLTAR PARA PATEAR"
+                    : "PATEA LA IA...";
+            }
+            if (pn.scored[0] != penScoreShown0) { penScoreShown0 = pn.scored[0]; penScoreText0 = penScoreShown0.ToString(); }
+            if (pn.scored[1] != penScoreShown1) { penScoreShown1 = pn.scored[1]; penScoreText1 = penScoreShown1.ToString(); }
+            Label(new Rect(r.x, r.y + 10, r.width, 34), penHeader, 24, Gold, true);
+            Label(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), penTurnLine, 22, game.matchTeams[pn.turn].color, true);
             Label(new Rect(r.x + 80, r.y + 92, 120, 26), "PUNTERIA", 14, Muted, true, TextAnchor.MiddleLeft);
             Rect aimBar = new Rect(r.x + 210, r.y + 96, 500, 18);
             Bar(aimBar, 0.5f, new Color(0.14f, 0.17f, 0.24f, 1f), new Color(0.14f, 0.17f, 0.24f, 1f));
-            float aimX = aimBar.x + (pn.aim * 0.5f + 0.5f) * aimBar.width;
-            GUI.DrawTexture(new Rect(aimX - 5f, aimBar.y - 6f, 10f, 30f), Tex(Gold));
+            if (Event.current == null || Event.current.type == EventType.Repaint)
+            {
+                float aimX = aimBar.x + (pn.aim * 0.5f + 0.5f) * aimBar.width;
+                GUI.DrawTexture(new Rect(aimX - 5f, aimBar.y - 6f, 10f, 30f), Tex(Gold));
+            }
             Label(new Rect(r.x + 80, r.y + 122, 120, 26), "FUERZA", 14, Muted, true, TextAnchor.MiddleLeft);
             Bar(new Rect(r.x + 210, r.y + 126, 500, 18), pn.charge, Gold, new Color(0.14f, 0.17f, 0.24f, 1f));
             GUI.DrawTexture(new Rect(r.x + 722, r.y + 92, 4, 54), Tex(Muted));
@@ -759,7 +832,7 @@ namespace Tolo
                     Panel(new Rect(r.x + 220 + i * 72, y, 64, 26), new Color(0.06f, 0.1f, 0.17f, 0.95f));
                     Label(new Rect(r.x + 220 + i * 72, y, 64, 26), mark, 12, mc, true);
                 }
-                Label(new Rect(r.x + r.width - 130, y, 100, 28), pn.scored[side].ToString(), 24, TextCol, true, TextAnchor.MiddleRight);
+                Label(new Rect(r.x + r.width - 130, y, 100, 28), side == 0 ? penScoreText0 : penScoreText1, 24, TextCol, true, TextAnchor.MiddleRight);
             }
 
             string resultText = "";
@@ -776,44 +849,75 @@ namespace Tolo
                 Label(new Rect(r.x + r.width * 0.5f - 180, r.y - 94, 360, 74), resultText, 50, resultCol, true);
             }
 
-            int humanSlot = -1;
-            for (int slot = 0; slot < 4; slot++) if (game.input.joined[slot] && slot % 2 == pn.turn) { humanSlot = slot; break; }
-            string help = humanSlot >= 0
-                ? "A/D o FLECHAS: APUNTAR  ·  MANTENER " + KeyName(ToloData.KeyMaps[humanSlot].shoot) + ": CARGAR Y SOLTAR PARA PATEAR"
-                : "PATEA LA IA...";
-            Label(new Rect(r.x, r.y + r.height - 36, r.width, 30), help, 16, TextCol, true);
-
-            // nombre del arquero
-            if (pn.keeper != null)
+            Label(new Rect(r.x, r.y + r.height - 36, r.width, 30), penHelp, 16, TextCol, true);
+            if (penKeeperLine != "")
             {
-                string kname = "ARQUERO: " + pn.keeper.name;
-                Label(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), "", 20, Muted);
-                Label(new Rect(r.x + r.width - 380, r.y + 48, 360, 34), kname, 16, Muted, false, TextAnchor.MiddleRight);
+                Label(new Rect(r.x + r.width - 380, r.y + 48, 360, 34), penKeeperLine, 16, Muted, false, TextAnchor.MiddleRight);
             }
+        }
+
+        private void BuildEndCache()
+        {
+            int winner = game.endWinner;
+            int humanTeam = game.HumanTeam();
+            if (winner < 0) { endTitle = "¡EMPATE EN LA CANCHA!"; endTitleColor = Gold; }
+            else if (winner == humanTeam) { endTitle = "¡VICTORIA DEL BARRIO!"; endTitleColor = Green; }
+            else { endTitle = "¡DERROTA, PERO SE JUGO!"; endTitleColor = Red; }
+            endMatchLine = game.matchTeams[0].shortName + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].shortName;
+            if (game.penaltyResult != null)
+                endExtra = "PENALES: " + game.matchTeams[0].shortName + " " + game.penaltyResult.score[0] + " - " + game.penaltyResult.score[1] + " " + game.matchTeams[1].shortName;
+            else
+                endExtra = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)].full + "  ·  " + game.SettingsModeName() + "  ·  DIF. " + game.DifficultyName();
+            endRowCount = 0;
+            for (int i = 0; i < game.players.Count && endRowCount < 4; i++)
+            {
+                ToloPlayer p = game.players[i];
+                if (p.humanSlot < 0) continue;
+                int k = endRowCount++;
+                endRowP[k] = "P" + (p.humanSlot + 1);
+                endRowName[k] = p.name;
+                endRowTeam[k] = p.team.shortName;
+                endRowTeamColor[k] = p.team.color;
+                endRowGoals[k] = p.goals.ToString();
+                endRowAssists[k] = p.assists.ToString();
+                endRowHits[k] = p.hits.ToString();
+                endRowSaves[k] = p.saves.ToString();
+                endRowKills[k] = p.kills.ToString();
+            }
+            float poss0 = game.possessionSeconds[0], poss1 = game.possessionSeconds[1];
+            float total = poss0 + poss1;
+            endPct0 = total > 1f ? Mathf.RoundToInt(poss0 / total * 100f) : 50;
+            int pct1 = 100 - endPct0;
+            endPossL = "POSESION " + game.matchTeams[0].shortName + " " + endPct0 + "%";
+            endPossR = game.matchTeams[1].shortName + " " + pct1 + "%";
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(96);
+            sb.Append("LOGROS: ");
+            if (game.settings.records != null && game.settings.records.achievements != null)
+            {
+                for (int i = 0; i < game.settings.records.achievements.Length && i < ToloData.AchievementNames.Length; i++)
+                {
+                    if (game.settings.records.achievements[i])
+                    {
+                        sb.Append("★ ");
+                        sb.Append(ToloData.AchievementNames[i]);
+                        sb.Append("   ");
+                    }
+                }
+            }
+            endLogros = sb.ToString();
+            endCacheValid = true;
         }
 
         private void DrawEnd()
         {
+            if (!endCacheValid) BuildEndCache();
             GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.02f, 0.03f, 0.06f, 0.76f)));
             Rect r = new Rect(220, 80, 1480, 920);
             Panel(r, PanelCol);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 7), Tex(Gold));
-            int winner = game.endWinner;
-            int humanTeam = game.HumanTeam();
-            string title;
-            Color titleCol;
-            if (winner < 0) { title = "¡EMPATE EN LA CANCHA!"; titleCol = Gold; }
-            else if (winner == humanTeam) { title = "¡VICTORIA DEL BARRIO!"; titleCol = Green; }
-            else { title = "¡DERROTA, PERO SE JUGO!"; titleCol = Red; }
-            Label(new Rect(r.x, r.y + 28, r.width, 76), title, 58, titleCol, true);
-            string matchLine = game.matchTeams[0].shortName + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].shortName;
-            Label(new Rect(r.x, r.y + 106, r.width, 56), matchLine, 42, TextCol, true);
-            string extra = "";
-            if (game.penaltyResult != null)
-                extra = "PENALES: " + game.matchTeams[0].shortName + " " + game.penaltyResult.score[0] + " - " + game.penaltyResult.score[1] + " " + game.matchTeams[1].shortName;
-            else
-                extra = ToloData.Venues[Mathf.Clamp(game.venueIndex, 0, ToloData.Venues.Length - 1)].full + "  ·  " + game.SettingsModeName() + "  ·  DIF. " + game.DifficultyName();
-            Label(new Rect(r.x, r.y + 168, r.width, 32), extra, 22, Gold, true);
+            Label(new Rect(r.x, r.y + 28, r.width, 76), endTitle, 58, endTitleColor, true);
+            Label(new Rect(r.x, r.y + 106, r.width, 56), endMatchLine, 42, TextCol, true);
+            Label(new Rect(r.x, r.y + 168, r.width, 32), endExtra, 22, Gold, true);
 
             // tabla de goleadores/estadisticas humanas
             float x0 = r.x + 80;
@@ -828,47 +932,31 @@ namespace Tolo
             Label(new Rect(x0 + 870, ty + 4, 100, 32), "GOLPES", 16, Gold, true);
             Label(new Rect(x0 + 990, ty + 4, 120, 32), "ATAJADAS", 16, Gold, true);
             Label(new Rect(x0 + 1120, ty + 4, 100, 32), "BAJAS", 16, Gold, true);
-            int row = 0;
-            for (int i = 0; i < game.players.Count; i++)
+            for (int row = 0; row < endRowCount; row++)
             {
-                ToloPlayer p = game.players[i];
-                if (p.humanSlot < 0) continue;
                 float y = ty + 48 + row * 46;
                 Panel(new Rect(x0, y, tw, 40), new Color(0.06f, 0.1f, 0.17f, 0.9f));
-                Label(new Rect(x0 + 14, y + 4, 60, 32), "P" + (p.humanSlot + 1), 17, Gold, true, TextAnchor.MiddleLeft);
-                Label(new Rect(x0 + 70, y + 4, 360, 32), p.name, 18, TextCol, true, TextAnchor.MiddleLeft);
-                Label(new Rect(x0 + 450, y + 4, 150, 32), p.team.shortName, 16, p.team.color, true, TextAnchor.MiddleLeft);
-                Label(new Rect(x0 + 610, y + 4, 100, 32), p.goals.ToString(), 19, TextCol, true);
-                Label(new Rect(x0 + 730, y + 4, 140, 32), p.assists.ToString(), 19, TextCol, true);
-                Label(new Rect(x0 + 870, y + 4, 100, 32), p.hits.ToString(), 19, TextCol, true);
-                Label(new Rect(x0 + 990, y + 4, 120, 32), p.saves.ToString(), 19, TextCol, true);
-                Label(new Rect(x0 + 1120, y + 4, 100, 32), p.kills.ToString(), 19, TextCol, true);
-                row++;
+                Label(new Rect(x0 + 14, y + 4, 60, 32), endRowP[row], 17, Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 70, y + 4, 360, 32), endRowName[row], 18, TextCol, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 450, y + 4, 150, 32), endRowTeam[row], 16, endRowTeamColor[row], true, TextAnchor.MiddleLeft);
+                Label(new Rect(x0 + 610, y + 4, 100, 32), endRowGoals[row], 19, TextCol, true);
+                Label(new Rect(x0 + 730, y + 4, 140, 32), endRowAssists[row], 19, TextCol, true);
+                Label(new Rect(x0 + 870, y + 4, 100, 32), endRowHits[row], 19, TextCol, true);
+                Label(new Rect(x0 + 990, y + 4, 120, 32), endRowSaves[row], 19, TextCol, true);
+                Label(new Rect(x0 + 1120, y + 4, 100, 32), endRowKills[row], 19, TextCol, true);
             }
-            if (row == 0)
+            if (endRowCount == 0)
             {
                 Label(new Rect(x0, ty + 54, tw, 36), "Sin jugadores humanos registrados", 18, Muted);
             }
 
             // posesion y equipo
-            float poss0 = game.possessionSeconds[0], poss1 = game.possessionSeconds[1];
-            float total = poss0 + poss1;
-            int pct0 = total > 1f ? Mathf.RoundToInt(poss0 / total * 100f) : 50;
-            int pct1 = 100 - pct0;
             float py = ty + 320;
-            Label(new Rect(x0, py, 240, 30), "POSESION " + game.matchTeams[0].shortName + " " + pct0 + "%", 17, game.matchTeams[0].color, true, TextAnchor.MiddleLeft);
-            Bar(new Rect(x0 + 260, py + 6, tw - 520, 18), pct0 / 100f, game.matchTeams[0].color, new Color(0.14f, 0.17f, 0.24f, 1f));
-            Label(new Rect(x0 + tw - 240, py, 240, 30), game.matchTeams[1].shortName + " " + pct1 + "%", 17, game.matchTeams[1].color, true, TextAnchor.MiddleRight);
+            Label(new Rect(x0, py, 240, 30), endPossL, 17, game.matchTeams[0].color, true, TextAnchor.MiddleLeft);
+            Bar(new Rect(x0 + 260, py + 6, tw - 520, 18), endPct0 / 100f, game.matchTeams[0].color, new Color(0.14f, 0.17f, 0.24f, 1f));
+            Label(new Rect(x0 + tw - 240, py, 240, 30), endPossR, 17, game.matchTeams[1].color, true, TextAnchor.MiddleRight);
 
-            string logros = "LOGROS: ";
-            if (game.settings.records != null && game.settings.records.achievements != null)
-            {
-                for (int i = 0; i < game.settings.records.achievements.Length && i < ToloData.AchievementNames.Length; i++)
-                {
-                    if (game.settings.records.achievements[i]) logros += "★ " + ToloData.AchievementNames[i] + "   ";
-                }
-            }
-            Label(new Rect(r.x + 40, r.y + 690, r.width - 80, 30), logros, 17, Gold, true, TextAnchor.MiddleCenter);
+            Label(new Rect(r.x + 40, r.y + 690, r.width - 80, 30), endLogros, 17, Gold, true, TextAnchor.MiddleCenter);
             Label(new Rect(r.x + 40, r.y + 728, r.width - 80, 30), ToloData.RulesText, 18, Muted, false, TextAnchor.MiddleCenter);
 
             if (Btn(new Rect(r.x + 180, r.y + 790, 520, 84), "REVANCHA", Gold, Ink, 38))
@@ -895,21 +983,37 @@ namespace Tolo
             Label(new Rect(r.x, r.y + 18, r.width, 56), "COMO SE JUEGA AL TOLO CALLEJERO", 42, Gold, true);
             Label(new Rect(r.x, r.y + 76, r.width, 30), "5 vs 5 sin reglas. Se vale todo en este sandwich de salchicha. Hasta 4 jugadores locales en la misma pantalla.", 20, TextCol, false);
 
-            // columnas de controles
+            // columnas de controles (textos cacheados una sola vez)
+            if (helpSlotLines == null)
+            {
+                helpSlotLines = new string[4 * 7];
+                for (int sl = 0; sl < 4; sl++)
+                {
+                    KeyMap km = ToloData.KeyMaps[sl];
+                    int b = sl * 7;
+                    helpSlotLines[b] = "JUGADOR " + (sl + 1) + "  ·  " + km.label;
+                    helpSlotLines[b + 1] = "MOVER: " + KeyName(km.up) + " / " + KeyName(km.left) + " / " + KeyName(km.down) + " / " + KeyName(km.right);
+                    helpSlotLines[b + 2] = "TIRO: " + KeyName(km.shoot) + " (mantener para cargar)   ·   CABEZAZO: " + KeyName(km.shoot) + " con la pelota en el aire";
+                    helpSlotLines[b + 3] = "PASE: " + KeyName(km.shortPass) + "   ·   PASE LARGO: " + KeyName(km.longPass) + "   ·   CENTRO: " + KeyName(km.cross);
+                    helpSlotLines[b + 4] = "OBJETO / PLANCHA: " + KeyName(km.cross) + " (sin pelota)   ·   SPRINT: " + KeyName(km.sprint);
+                    helpSlotLines[b + 5] = "CAMBIAR DE JUGADOR: " + KeyName(km.switchKey) + "   ·   " + (sl == 0 ? "PEDO: G" : "PEDO: solo P1");
+                    helpSlotLines[b + 6] = "Entra en el menu con tu tecla de TIRO o de CENTRO.";
+                }
+            }
             for (int slot = 0; slot < 4; slot++)
             {
-                KeyMap km = ToloData.KeyMaps[slot];
                 float x = r.x + 40 + (slot % 2) * 800;
                 float y = r.y + 130 + (slot / 2) * 250;
+                int b = slot * 7;
                 Panel(new Rect(x, y, 770, 230), PanelLight);
                 GUI.DrawTexture(new Rect(x, y, 6, 230), Tex(slot % 2 == 0 ? Cyan : Gold));
-                Label(new Rect(x + 20, y + 10, 300, 34), "JUGADOR " + (slot + 1) + "  ·  " + km.label, 24, slot % 2 == 0 ? Cyan : Gold, true, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 48, 730, 26), "MOVER: " + KeyName(km.up) + " / " + KeyName(km.left) + " / " + KeyName(km.down) + " / " + KeyName(km.right), 18, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 78, 730, 26), "TIRO: " + KeyName(km.shoot) + " (mantener para cargar)   ·   CABEZAZO: " + KeyName(km.shoot) + " con la pelota en el aire", 17, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 108, 730, 26), "PASE: " + KeyName(km.shortPass) + "   ·   PASE LARGO: " + KeyName(km.longPass) + "   ·   CENTRO: " + KeyName(km.cross), 17, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 138, 730, 26), "OBJETO / PLANCHA: " + KeyName(km.cross) + " (sin pelota)   ·   SPRINT: " + KeyName(km.sprint), 17, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 168, 730, 26), "CAMBIAR DE JUGADOR: " + KeyName(km.switchKey) + "   ·   " + (slot == 0 ? "PEDO: G" : "PEDO: solo P1"), 17, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(x + 20, y + 196, 730, 24), "Entra en el menu con tu tecla de TIRO o de CENTRO.", 14, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 10, 300, 34), helpSlotLines[b], 24, slot % 2 == 0 ? Cyan : Gold, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 48, 730, 26), helpSlotLines[b + 1], 18, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 78, 730, 26), helpSlotLines[b + 2], 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 108, 730, 26), helpSlotLines[b + 3], 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 138, 730, 26), helpSlotLines[b + 4], 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 168, 730, 26), helpSlotLines[b + 5], 17, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 20, y + 196, 730, 24), helpSlotLines[b + 6], 14, Muted, false, TextAnchor.MiddleLeft);
             }
 
             // reglas y objetos

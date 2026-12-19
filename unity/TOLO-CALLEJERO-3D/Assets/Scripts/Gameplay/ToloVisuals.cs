@@ -81,6 +81,7 @@ namespace Tolo
             if (standardShader == null) standardShader = Shader.Find("Sprites/Default");
             m = new Material(standardShader);
             m.name = "Tolo_" + key.metallic + "_" + key.smoothness;
+            m.enableInstancing = true;
             Color32 quantized = key.color;
             Color c = quantized;
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);

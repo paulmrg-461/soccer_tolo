@@ -728,6 +728,7 @@ namespace Tolo
                 float x = atk * (-4.2f - p.index * 1.25f);
                 float z = (p.index - 2) * 2.7f + (p.teamId == 0 ? 0.6f : -0.6f);
                 p.Reset(new Vector3(x, 0f, z), new Vector2(atk, 0f), true);
+                p.UpdateVisual(0f, false, time);
             }
         }
 
@@ -1238,16 +1239,21 @@ namespace Tolo
 
         private void UpdateWorldVisuals(float dt, string stateName)
         {
-            for (int i = 0; i < players.Count; i++)
+            // En menu y pantalla final los jugadores quedan estaticos: no hace
+            // falta recalcular sus transforms cada frame.
+            if (stateName != StateMenu && stateName != StateEnded)
             {
-                ToloPlayer p = players[i];
-                p.UpdateVisual(dt, IsControlledByHuman(p) && stateName == StatePlay, time);
+                for (int i = 0; i < players.Count; i++)
+                {
+                    ToloPlayer p = players[i];
+                    p.UpdateVisual(dt, IsControlledByHuman(p) && stateName == StatePlay, time);
+                }
             }
             for (int i = 0; i < pickups.Count; i++)
             {
                 if (pickups[i] != null && pickups[i].active) pickups[i].Update(dt);
             }
-            if (ball != null && ball.visible) ball.Sync();
+            if (ball != null && ball.visible && stateName != StateMenu && stateName != StateEnded) ball.Sync();
             if (rig != null)
             {
                 float target = stateName == StateGoal ? 1f : 0f;

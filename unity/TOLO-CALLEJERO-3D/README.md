@@ -237,3 +237,20 @@ ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
 - **Build más chico**: los 5 GLB y licencias (6,3 MB) salieron de
   `Assets/StreamingAssets/` a `ModelosGLB/` en la raíz del proyecto; el build ya no
   copia assets que el código todavía no referencia.
+
+## Tercera pasada de optimizacion
+
+- **GPU instancing**: el shader `Tolo/Lit` ahora incluye `#pragma multi_compile_instancing`
+  y los materiales se crean con `enableInstancing = true`, de modo que las piezas de
+  jugadores, perro, enfermera, objetos y pelota comparten batches por malla+material
+  además del static batching del estadio.
+- **OnGUI más barato**: `Label`, `Panel` y `Bar` salen sin dibujar si el evento no es
+  `Repaint` (los botones siguen atendiéndose en todos los eventos), y se cachean los
+  textos de la pantalla de pausa, el HUD de penales, la pantalla final (títulos,
+  filas de estadísticas, posesión y logros) y la ayuda de controles.
+- **Menos trabajo en menú/final**: los jugadores no recalculan sus transforms cada
+  frame en menú ni en la pantalla de resultados (se posan una vez al entrar); la
+  pelota tampoco se sincroniza en esos estados.
+- **Búsqueda O(1) de objetos**: `ToloData.Item(id)` usa un diccionario interno en vez
+  de recorrer los 21 objetos en cada consulta (HUD, IA, pickups, uso de objetos).
+- **Instancing y UI** documentados también en la sección de estructura.
