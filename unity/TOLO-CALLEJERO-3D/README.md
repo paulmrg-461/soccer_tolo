@@ -134,12 +134,22 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   con el panel `EN RED (LAN / WIFI)` del menú. Shader `Tolo/Lit` con `_MainTex`
   y `_Cull` para modelos double-sided.
 - **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
-  modo, duración, dificultad, estadio, cámara, ayuda, logros), HUD con marcador,
-  reloj/modo, etiqueta de cámara, tarjetas de humanos con vida/stamina/objeto,
-  banners y subtítulos, cuenta regresiva, cartel de gol, pausa, HUD de penales
-  (puntería, fuerza, historial de tiros, resultado) y pantalla final con tabla de
-  estadísticas, posesión, logros y botones Revancha / Menú. Escala a 1920×1080
-  virtuales con `GUI.matrix`.
+  modo, duración, dificultad, estadio, cámara, ayuda, logros, tutorial y ajustes),
+  HUD con marcador, reloj/modo, etiqueta de cámara, tarjetas de humanos con
+  vida/stamina/objeto, banners y subtítulos, cuenta regresiva, cartel de gol,
+  pausa, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
+  pantalla final con tabla de estadísticas, posesión, logros y botones Revancha /
+  Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.
+- **Panel de Ajustes** (menú y pausa, `ToloSettings`): sliders de música, efectos
+  y voz; subtítulos, sacudida de cámara, vibración y cambio automático de jugador;
+  restablecer ajustes y borrar récords/logros con confirmación en dos toques.
+  Guarda y aplica con `ToloGame.ApplySettings()` (la voz se silencia al 0% porque el
+  TTS nativo no expone volumen por clip), vibra con `Handheld.Vibrate()` en móvil y
+  cierra con `Esc`.
+- **Tutorial interactivo** (`ToloGame.StartTutorial` + `ToloUI.DrawTutorial`):
+  5 pasos (moverse, disparar, pasar, agarrar objeto y cambiar de jugador) con
+  barra de progreso, banner de completado y botón para saltarlo; replica el flujo
+  de la versión web y no pisa el modo elegido en Ajustes.
 - **Escena y build**: `Assets/Scenes/Main.unity`, `EditorBuildSettings.asset`,
   `Scripts/Editor/ToloBuild.cs` (menús y métodos batch para Windows/Linux x64).
 
@@ -150,7 +160,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   como respaldo.
 - **Mandos y táctil**: `ProjectSettings/InputManager.asset` define `Joy1X..Joy4Y`;
   hot-join de mandos por botón, stick + A pase corto, B centro/plancha, X tiro,
-  Y pase largo, LB cambio, RB sprint, Start pausa; en Android se agrega overlay
+  Y pase largo, LB/RB cambio y sprint, Start pausa; en Android se agrega overlay
   táctil (D-pad, TIRO, PASE, CENTRO, LARGO, SPRINT).
 - **Copa del Barrio**: 3 rondas (cuartos, semifinal y final) con 8 equipos,
   bloqueo de equipos/modo en copa, botón siguiente fase, abandono, título de

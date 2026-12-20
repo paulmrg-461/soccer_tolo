@@ -917,6 +917,19 @@ const owned = await p.evaluate(() => {
   return { had, after: ref ? ref.geometries.length : -1 };
 });
 check('libera recursos al reconstruir jugadores', owned.had > 0 && owned.after === 0, JSON.stringify(owned));
+const kitMerge = await p.evaluate(() => {
+  const g = window.__TOLO__.game;
+  let kitAll = 0, kitOld = 0, decals = 0, skinned = 0, vertexColors = false;
+  g.players[0].group.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    skinned++;
+    if (o.name === 'Kit_all') { kitAll++; vertexColors = !!o.material?.vertexColors; }
+    if (/^Kit_(?!all)/.test(o.name)) kitOld++;
+    if (o.name === 'Decals_all') decals++;
+  });
+  return { kitAll, kitOld, decals, skinned, vertexColors };
+});
+check('ropa fusionada en una SkinnedMesh y decals en un atlas', kitMerge.kitAll === 1 && kitMerge.kitOld === 0 && kitMerge.decals === 1 && kitMerge.vertexColors, JSON.stringify(kitMerge));
 const cupSave = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   game.toMenu();

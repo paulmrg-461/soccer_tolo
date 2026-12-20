@@ -9,8 +9,10 @@ namespace Tolo
     {
         public ToloGame game;
         public bool helpOpen;
+        public bool settingsOpen;
         private bool showAchievements;
         private bool netOpen;
+        private bool confirmResetRecords;
         private string netIp = "127.0.0.1";
         private static readonly Rect TrUp = new Rect(160f, 716f, 104f, 100f);
         private static readonly Rect TrDown = new Rect(160f, 920f, 104f, 100f);
@@ -190,7 +192,12 @@ namespace Tolo
         public void ToggleHelp()
         {
             helpOpen = !helpOpen;
-            if (helpOpen) showAchievements = false;
+            if (helpOpen)
+            {
+                showAchievements = false;
+                settingsOpen = false;
+                confirmResetRecords = false;
+            }
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
         }
 
@@ -198,6 +205,28 @@ namespace Tolo
         {
             helpOpen = false;
             showAchievements = false;
+            settingsOpen = false;
+            confirmResetRecords = false;
+            netOpen = false;
+        }
+
+        public bool CloseSettings()
+        {
+            if (!settingsOpen) return false;
+            settingsOpen = false;
+            confirmResetRecords = false;
+            if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            return true;
+        }
+
+        public bool CloseMenuOverlay()
+        {
+            if (!settingsOpen && !helpOpen && !confirmResetRecords) return false;
+            settingsOpen = false;
+            helpOpen = false;
+            confirmResetRecords = false;
+            if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            return true;
         }
 
         private void EnsureStyles()
@@ -442,16 +471,23 @@ namespace Tolo
             if (st == ToloGame.StateMenu)
             {
                 if (helpOpen) DrawHelp();
+                else if (settingsOpen) DrawSettings();
                 else DrawMenu();
                 if (netOpen) DrawNetPanel();
             }
             else
             {
+                bool wasSettingsOpen = settingsOpen;
                 DrawHud();
                 DrawTouchOverlay();
-                if (st == ToloGame.StatePaused) DrawPause();
+                if (st == ToloGame.StatePaused)
+                {
+                    DrawPause();
+                    if (wasSettingsOpen && settingsOpen) DrawSettings();
+                }
                 else if (st == ToloGame.StateEnded) DrawEnd();
                 else if (st == ToloGame.StatePenalties) DrawPenaltyHud();
+                if (settingsOpen && st != ToloGame.StatePaused) settingsOpen = false;
             }
 
             GUI.matrix = oldMatrix;
@@ -594,14 +630,31 @@ namespace Tolo
                 game.StartMatch();
             }
             Label(new Rect(right.x + 28, right.y + 718, right.width - 56, 26), "ENTER = JUGAR   ·   H = AYUDA   ·   CLIC EN UN JUGADOR PARA UNIRLO", 16, TextCol, true);
-            if (Btn(new Rect(right.x + 28, right.y + 756, 240, 48), "AYUDA / CONTROLES", PanelLight, TextCol, 19))
+            if (Btn(new Rect(right.x + 28, right.y + 756, 168, 48), "AYUDA", PanelLight, TextCol, 18))
                 ToggleHelp();
-            if (Btn(new Rect(right.x + 284, right.y + 756, 240, 48), "LOGROS", PanelLight, TextCol, 19))
+            if (Btn(new Rect(right.x + 204, right.y + 756, 186, 48), "TUTORIAL", PanelLight, TextCol, 18))
+            {
+                game.StartTutorial();
+            }
+            if (Btn(new Rect(right.x + 398, right.y + 756, 160, 48), "AJUSTES", PanelLight, TextCol, 18))
+            {
+                settingsOpen = true;
+                helpOpen = false;
+                showAchievements = false;
+                netOpen = false;
+                confirmResetRecords = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+            }
+            if (Btn(new Rect(right.x + 566, right.y + 756, 146, 48), "LOGROS", PanelLight, TextCol, 17))
             {
                 showAchievements = !showAchievements;
-                if (showAchievements) helpOpen = false;
+                if (showAchievements)
+                {
+                    helpOpen = false;
+                    settingsOpen = false;
+                }
             }
-            if (Btn(new Rect(right.x + 540, right.y + 756, 338, 48), "EN RED (LAN / WIFI)", PanelLight, TextCol, 18))
+            if (Btn(new Rect(right.x + 720, right.y + 756, 156, 48), "EN RED", PanelLight, TextCol, 17))
             {
                 netOpen = !netOpen;
             }
@@ -858,11 +911,32 @@ namespace Tolo
                 Label(new Rect(440, 410, 1040, 38), teamName + "  ·  " + s0 + " - " + s1, 22, teamCol, true);
             }
 
-            if (st != ToloGame.StateEnded && game.voiceMgr != null && game.voiceMgr.subtitleTimer > 0f && !string.IsNullOrEmpty(game.voiceMgr.subtitle)
+            if (st != ToloGame.StateEnded && game.settings.subtitles && game.voiceMgr != null && game.voiceMgr.subtitleTimer > 0f && !string.IsNullOrEmpty(game.voiceMgr.subtitle)
                 && !(game.voiceMgr.banner == game.voiceMgr.subtitle))
             {
                 Panel(new Rect(510, 1016, 900, 44), new Color(0.02f, 0.03f, 0.06f, 0.8f));
                 Label(new Rect(520, 1018, 880, 40), game.voiceMgr.subtitle, 22, TextCol, false, TextAnchor.MiddleCenter, true);
+            }
+            if (game.tutorial != null) DrawTutorial();
+        }
+
+        private void DrawTutorial()
+        {
+            ToloTutorial tut = game.tutorial;
+            int step = Mathf.Clamp(tut.step, 0, ToloGame.TutorialIds.Length - 1);
+            Rect r = new Rect(30, 30, 560, 196);
+            Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.94f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 5), Tex(Gold));
+            Label(new Rect(r.x + 20, r.y + 12, r.width - 40, 24), "TUTORIAL INTERACTIVO", 15, Cyan, true, TextAnchor.MiddleLeft);
+            string title = (step + 1) + "/" + ToloGame.TutorialIds.Length + " · " + ToloGame.TutorialTitles[step];
+            Label(new Rect(r.x + 20, r.y + 38, r.width - 40, 34), title, 26, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 20, r.y + 74, r.width - 40, 52), ToloGame.TutorialDescs[step], 18, TextCol, false, TextAnchor.UpperLeft, true);
+            float stepPct = step == 0 ? Mathf.Clamp01(tut.move / 2.5f) : 1f;
+            float pct = ((step + stepPct) / ToloGame.TutorialIds.Length);
+            Bar(new Rect(r.x + 20, r.y + 132, r.width - 40, 10), pct, Gold, new Color(0.14f, 0.17f, 0.24f, 1f));
+            if (Btn(new Rect(r.x + 20, r.y + 150, r.width - 40, 34), "SALTAR TUTORIAL  ▶", new Color(0.11f, 0.16f, 0.27f, 0.98f), TextCol, 15))
+            {
+                game.StopTutorial();
             }
         }
 
@@ -970,8 +1044,14 @@ namespace Tolo
             Label(new Rect(r.x + 30, r.y + 148, r.width - 60, 28), pauseTimeLine, 18, Muted, true);
             if (Btn(new Rect(r.x + 90, r.y + 200, 520, 70), "REANUDAR", Gold, Ink, 32))
                 game.TogglePause();
-            if (Btn(new Rect(r.x + 90, r.y + 290, 520, 56), "SALIR AL MENU", PanelLight, TextCol, 24))
+            if (Btn(new Rect(r.x + 90, r.y + 290, 250, 56), "SALIR AL MENU", PanelLight, TextCol, 20))
                 game.ToMenu();
+            if (Btn(new Rect(r.x + 360, r.y + 290, 250, 56), "AJUSTES", PanelLight, TextCol, 22))
+            {
+                settingsOpen = true;
+                confirmResetRecords = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+            }
             Label(new Rect(r.x, r.y + 362, r.width, 30), "ESC = REANUDAR", 15, Muted, true);
         }
 
@@ -1182,6 +1262,88 @@ namespace Tolo
                 game.ToMenu();
             }
             Label(new Rect(r.x, r.y + 882, r.width, 28), "ENTER = REVANCHA   ·   ESC = PAUSA EN JUEGO", 15, Muted, true);
+        }
+
+        // ------------------------------------------------------------
+        //  AJUSTES (audio, subtitulos, vibracion, camara, auto-cambio)
+        // ------------------------------------------------------------
+        private float SliderRow(Rect row, string label, float value, Color fill)
+        {
+            Label(new Rect(row.x, row.y, 220, 44), label, 20, TextCol, true, TextAnchor.MiddleLeft);
+            float delta = 0f;
+            if (Btn(new Rect(row.x + 228, row.y, 44, 44), "-", PanelLight, TextCol, 24)) delta -= 0.1f;
+            Bar(new Rect(row.x + 282, row.y + 15, row.width - 464, 14), value, fill, new Color(0.14f, 0.17f, 0.24f, 1f));
+            if (Btn(new Rect(row.x + row.width - 138, row.y, 44, 44), "+", PanelLight, TextCol, 24)) delta += 0.1f;
+            Label(new Rect(row.x + row.width - 86, row.y, 86, 44), Mathf.RoundToInt(value * 100f) + "%", 18, Gold, true, TextAnchor.MiddleRight);
+            return delta;
+        }
+
+        private bool ToggleRow(Rect row, string label, bool value)
+        {
+            Label(new Rect(row.x, row.y, row.width - 190, 44), label, 20, TextCol, true, TextAnchor.MiddleLeft);
+            return Btn(new Rect(row.x + row.width - 180, row.y, 180, 44), value ? "SÍ" : "NO",
+                value ? new Color(0.12f, 0.42f, 0.28f, 0.98f) : new Color(0.11f, 0.16f, 0.27f, 0.98f),
+                value ? Green : Muted, 19);
+        }
+
+        private void DrawSettings()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.92f)));
+            Rect r = new Rect(430, 80, 1060, 920);
+            Panel(r, new Color(0.04f, 0.07f, 0.13f, 0.98f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Cyan));
+            ToloSettings s = game.settings;
+            bool changed = false;
+            Label(new Rect(r.x, r.y + 18, r.width, 54), "AJUSTES", 46, Gold, true);
+            Label(new Rect(r.x, r.y + 74, r.width, 28), "AUDIO, SUBTITULOS, VIBRACION Y CAMBIO AUTOMATICO · SE GUARDA SOLO", 15, Muted, false);
+
+            Label(new Rect(r.x + 50, r.y + 116, 300, 28), "AUDIO", 20, Cyan, true, TextAnchor.MiddleLeft);
+            float rowW = r.width - 100;
+            float d = SliderRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "MÚSICA", s.music, Cyan);
+            if (d != 0f) { s.music = Mathf.Clamp01(Mathf.Round((s.music + d) * 100f) / 100f); changed = true; }
+            d = SliderRow(new Rect(r.x + 50, r.y + 200, rowW, 44), "EFECTOS", s.sfx, Green);
+            if (d != 0f) { s.sfx = Mathf.Clamp01(Mathf.Round((s.sfx + d) * 100f) / 100f); changed = true; }
+            d = SliderRow(new Rect(r.x + 50, r.y + 252, rowW, 44), "VOZ", s.voice, Gold);
+            if (d != 0f) { s.voice = Mathf.Clamp01(Mathf.Round((s.voice + d) * 100f) / 100f); changed = true; }
+
+            Label(new Rect(r.x + 50, r.y + 316, 300, 28), "JUEGO", 20, Cyan, true, TextAnchor.MiddleLeft);
+            if (ToggleRow(new Rect(r.x + 50, r.y + 348, rowW, 44), "SUBTITULOS EN PANTALLA", s.subtitles)) { s.subtitles = !s.subtitles; changed = true; }
+            if (ToggleRow(new Rect(r.x + 50, r.y + 400, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
+            if (ToggleRow(new Rect(r.x + 50, r.y + 452, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
+            if (ToggleRow(new Rect(r.x + 50, r.y + 504, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
+
+            Label(new Rect(r.x + 50, r.y + 572, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(r.x + 50, r.y + 604, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
+            {
+                s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
+                s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
+                confirmResetRecords = false;
+                changed = true;
+            }
+            Color resetBg = confirmResetRecords ? new Color(0.5f, 0.15f, 0.17f, 0.98f) : PanelLight;
+            string resetLabel = confirmResetRecords ? "¿SEGURO? TOCA DE NUEVO" : "BORRAR RÉCORDS Y LOGROS";
+            if (Btn(new Rect(r.x + 490, r.y + 604, 420, 48), resetLabel, resetBg, TextCol, 18))
+            {
+                if (!confirmResetRecords) confirmResetRecords = true;
+                else { confirmResetRecords = false; game.ResetRecords(); }
+            }
+            Label(new Rect(r.x + 50, r.y + 660, r.width - 100, 26), confirmResetRecords ? "Se borran partidos, goles, copas, logros y estadios visitados." : "Los récords y logros se guardan en este dispositivo.", 15, confirmResetRecords ? Gold : Muted, false, TextAnchor.MiddleLeft);
+
+            if (changed)
+            {
+                s.Save();
+                game.ApplySettings();
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
+
+            if (Btn(new Rect(r.x + 230, r.y + 732, 600, 62), "CERRAR AJUSTES", Gold, Ink, 28))
+            {
+                settingsOpen = false;
+                confirmResetRecords = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+            }
+            Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "El volumen de voz y los subtitulos se aplican al instante en la partida.", 15, Muted, false);
+            Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Vibracion: Android/iOS. Pantalla completa y mandos se toman de la plataforma.", 15, Muted, false);
         }
 
         // ------------------------------------------------------------

@@ -309,6 +309,7 @@ namespace Tolo
             if (helmetTimer > 0f) dmg = 0f;
             hp = Mathf.Max(0f, hp - dmg);
             hitFlash = Mathf.Max(hitFlash, 0.18f);
+            if (humanSlot >= 0 && game != null) game.Haptic();
             if (hp <= 0f)
             {
                 Die(source, game);
@@ -381,6 +382,7 @@ namespace Tolo
             actionCharge = 0f;
             tackleTimer = 0f;
             hitFlash = Mathf.Max(hitFlash, 0.2f);
+            if (humanSlot >= 0 && game != null) game.Haptic();
             return true;
         }
 

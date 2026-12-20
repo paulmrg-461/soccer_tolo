@@ -33,6 +33,13 @@ namespace Tolo
         public List<string>[] history;
     }
 
+    public class ToloTutorial
+    {
+        public int step;
+        public float move;
+        public bool done;
+    }
+
     // ============================================================
     //  TOLO CALLEJERO 3D - nucleo del juego en Unity/C#
     //  Estado del partido, jugadores, pelota, objetos, perro Trosky,
@@ -94,6 +101,16 @@ namespace Tolo
             "¡PLANCHA!", "¡SE SINTIO ESA PORRA!", "¡AY BRUTA!", "¡SANDWICH DE SALCHICHA!",
         };
         public static readonly string[] VenueSubtitles = { "Se vale todo en este sandwich de salchicha" };
+        public static readonly string[] TutorialIds = { "move", "shot", "pass", "item", "switch" };
+        public static readonly string[] TutorialTitles = { "MOVETE", "DISPARA", "PASA", "AGARRA UN OBJETO", "CAMBIA DE JUGADOR" };
+        public static readonly string[] TutorialDescs =
+        {
+            "Usa WASD / stick / cruceta para correr por la cancha",
+            "Acercate a la pelota y manten ESPACIO / TIRO para cargar y soltar",
+            "Con la pelota, toca E / PASE para darsela a un companero",
+            "Caminá sobre un objeto brillante para juntarlo",
+            "Pulsa F / CAMBIO para cambiar de jugador en defensa",
+        };
 
         public ToloSettings settings;
         public ToloInput input;
@@ -161,6 +178,8 @@ namespace Tolo
         public string cupResult = "";
         public ToloChallenge challenge;
         public int challengeIndex = 0;
+        public ToloTutorial tutorial;
+        private readonly float[] autoSwitchLock = new float[ToloData.MaxHumans];
         public ToloFx fx;
         public ToloCrowd crowd;
         public ToloBirds birds;
@@ -383,11 +402,96 @@ namespace Tolo
             PlaceMenuFormation();
         }
 
+        // ------------------------------------------------------------
+        //  Tutorial interactivo (paridad con la version web)
+        // ------------------------------------------------------------
+        public bool StartTutorial()
+        {
+            if (net != null && (net.mode == "host" || net.mode == "client")) return false;
+            if (input == null) return false;
+            if (!input.joined[0]) input.joined[0] = true;
+            settings.cupMode = false;
+            settings.Save();
+            tutorial = new ToloTutorial();
+            tutorial.step = 0;
+            tutorial.move = 0f;
+            tutorial.done = false;
+            StartMatch();
+            if (voiceMgr != null) voiceMgr.Banner("TUTORIAL INTERACTIVO", "Segui los 5 pasos para aprender a jugar", 2.4f);
+            if (audioMgr != null) audioMgr.Play("ui", 0.45f);
+            return true;
+        }
+
+        public void StopTutorial()
+        {
+            if (tutorial == null) return;
+            tutorial = null;
+            if (voiceMgr != null) voiceMgr.Banner("TUTORIAL SALTADO", "Segui jugando libre", 1.8f);
+            if (audioMgr != null) audioMgr.Play("ui", 0.45f);
+        }
+
+        public void AdvanceTutorial()
+        {
+            ToloTutorial tut = tutorial;
+            if (tut == null || tut.done) return;
+            tut.step++;
+            tut.move = 0f;
+            if (tut.step >= TutorialIds.Length)
+            {
+                tut.done = true;
+                tutorial = null;
+                Say("¡TUTORIAL COMPLETADO!", "Ya sabes moverte, disparar, pasar, usar objetos y cambiar de jugador", "goal");
+                if (audioMgr != null)
+                {
+                    audioMgr.Play("jingle", 0.8f);
+                    audioMgr.Play("whistle", 0.6f);
+                }
+                return;
+            }
+            if (audioMgr != null) audioMgr.Play("ui", 0.4f);
+        }
+
+        public void OnTutorialEvent(string type)
+        {
+            ToloTutorial tut = tutorial;
+            if (tut == null || tut.done) return;
+            if (tut.step < 0 || tut.step >= TutorialIds.Length) return;
+            if (TutorialIds[tut.step] != type) return;
+            AdvanceTutorial();
+        }
+
+        private void UpdateTutorialProgress(float dt)
+        {
+            ToloTutorial tut = tutorial;
+            if (tut == null || tut.done || tut.step != 0) return;
+            ToloPlayer hp = controlled[0];
+            if (hp == null || hp.dead) return;
+            if (hp.vel.sqrMagnitude > 0.64f)
+            {
+                tut.move += dt;
+                if (tut.move >= 2.5f) AdvanceTutorial();
+            }
+        }
+
         public void ApplySettings()
         {
             if (audioMgr != null) audioMgr.SetVolumes(settings.music, settings.sfx);
             if (rig != null) rig.shakeEnabled = settings.screenShake;
             if (voiceMgr != null) voiceMgr.SetMuted(settings.voice <= 0.01f);
+        }
+
+        public void Haptic()
+        {
+            if (settings == null || !settings.vibration) return;
+            if (Application.isMobilePlatform) Handheld.Vibrate();
+        }
+
+        public void ResetRecords()
+        {
+            settings.records = new ToloRecords();
+            settings.Save();
+            if (audioMgr != null) audioMgr.Play("ui", 0.45f);
+            if (voiceMgr != null) voiceMgr.Banner("RÉCORDS BORRADOS", "Empezás de cero", 1.8f);
         }
 
         public string ModeFromSettings()
@@ -638,6 +742,8 @@ namespace Tolo
 
         public void ToMenu(bool save)
         {
+            tutorial = null;
+            for (int i = 0; i < autoSwitchLock.Length; i++) autoSwitchLock[i] = 0f;
             state = StateMenu;
             stateTime = 0f;
             time = 0f;
@@ -683,13 +789,13 @@ namespace Tolo
             if (input.JoinedCount == 0) input.joined[0] = true;
             if (ui != null) ui.CloseOverlays();
             cupResult = "";
-            if (settings.cupMode) ConfigureCupMatch();
-            gameMode = ModeFromSettings();
+            if (settings.cupMode && tutorial == null) ConfigureCupMatch();
+            gameMode = tutorial != null ? "practica" : ModeFromSettings();
             ResetReplayBuffer();
             ClearStreaker();
             streakerTimer = gameMode == "practica" ? 999f : ToloMath.Rand(28f, 48f);
             lastStreakerAt = -99f;
-            if (gameMode == "practica") StartPracticeChallenge(challengeIndex);
+            if (gameMode == "practica" && tutorial == null) StartPracticeChallenge(challengeIndex);
             else challenge = null;
             score[0] = 0;
             score[1] = 0;
@@ -950,6 +1056,51 @@ namespace Tolo
             }
         }
 
+        private void MaybeAutoSwitch(int slot, float dt)
+        {
+            if (settings == null || !settings.autoSwitch) return;
+            if (slot < 0 || slot >= autoSwitchLock.Length) return;
+            if (autoSwitchLock[slot] > 0f) { autoSwitchLock[slot] = Mathf.Max(0f, autoSwitchLock[slot] - dt); }
+            int side = slot % 2;
+            int humansOnTeam = 0;
+            for (int s = 0; s < ToloData.MaxHumans; s++)
+                if (input.joined[s] && s % 2 == side) humansOnTeam++;
+            if (humansOnTeam != 1) return;
+            if (autoSwitchLock[slot] > 0f) return;
+            ToloPlayer cur = controlled[slot];
+            if (cur == null || cur.dead) return;
+            ToloPlayer target = null;
+            if (possessionOwner != null && !possessionOwner.dead && possessionOwner.teamId == side &&
+                possessionOwner != cur && !SlotControlsPlayer(slot, possessionOwner))
+            {
+                target = possessionOwner;
+            }
+            else if (ball != null && (possessionOwner == null || possessionOwner.teamId != side))
+            {
+                ToloPlayer best = null;
+                float bd = 9999f;
+                for (int i = 0; i < players.Count; i++)
+                {
+                    ToloPlayer p = players[i];
+                    if (p.teamId != side || p.IsGK || p.dead || p == cur) continue;
+                    if (SlotControlsPlayer(slot, p)) continue;
+                    float d = ToloMath.Dist(p.pos, ball.pos);
+                    if (d < bd) { bd = d; best = p; }
+                }
+                if (best != null)
+                {
+                    float dc = ToloMath.Dist(cur.pos, ball.pos);
+                    if (bd + 0.75f < dc) target = best;
+                }
+            }
+            if (target != null && target != cur)
+            {
+                SetControlled(slot, target);
+                if (cur.humanSlot == slot) cur.humanSlot = -1;
+                autoSwitchLock[slot] = 1.1f;
+            }
+        }
+
         private void SwitchHuman(int slot)
         {
             int side = slot % 2;
@@ -968,7 +1119,9 @@ namespace Tolo
             {
                 SetControlled(slot, best);
                 if (cur != null && !SlotControlsPlayer(slot, cur)) cur.humanSlot = -1;
+                if (slot >= 0 && slot < autoSwitchLock.Length) autoSwitchLock[slot] = 1.6f;
                 audioMgr.Play("tick", 0.35f);
+                if (slot == 0) OnTutorialEvent("switch");
             }
         }
 
@@ -990,6 +1143,10 @@ namespace Tolo
                     ToloPlayer repl = PickHumanPlayer(slot, side, cur);
                     if (repl != null) SetControlled(slot, repl);
                     else if (cur == null) SetControlled(slot, null);
+                }
+                else if (!remote)
+                {
+                    MaybeAutoSwitch(slot, dt);
                 }
                 ToloControl c;
                 if (remote)
@@ -1415,6 +1572,7 @@ namespace Tolo
             if (penaltyResult != null) winner = penaltyResult.winner;
             else if (score[0] != score[1]) winner = score[0] > score[1] ? 0 : 1;
             endWinner = winner;
+            Haptic();
             audioMgr.Play("end", 0.9f);
             audioMgr.Play("crowd", 0.5f);
             audioMgr.Play("whistle", 0.6f);
@@ -1633,7 +1791,9 @@ namespace Tolo
             // teclas globales
             if (Input.GetKeyDown(KeyCode.Escape) || ToloInput.GamepadStartPressed())
             {
-                if (state == StatePlay || state == StatePaused) TogglePause();
+                if (state == StateMenu && ui != null && ui.CloseMenuOverlay()) { }
+                else if (state == StatePaused && ui != null && ui.CloseSettings()) { }
+                else if (state == StatePlay || state == StatePaused) TogglePause();
             }
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
@@ -1779,6 +1939,7 @@ namespace Tolo
             if (ball != null) ball.Update(dt, this);
             ResolveBallInteractions(dt);
             UpdatePossession(dt);
+            UpdateTutorialProgress(dt);
             UpdateStreakerSim(dt);
             replayAccum += dt;
             int guard = 0;
@@ -2163,6 +2324,7 @@ namespace Tolo
             p.kickAnim = 0.3f;
             p.lastKickAt = time;
             p.shots++;
+            if (p.humanSlot >= 0) OnTutorialEvent("shot");
         }
 
         private void ReleaseShot(ToloPlayer p, float power)
@@ -2215,6 +2377,7 @@ namespace Tolo
             p.kickAnim = 0.26f;
             p.lastKickAt = time;
             p.shots++;
+            if (p.humanSlot >= 0) OnTutorialEvent("shot");
         }
 
         private void KickBall(ToloPlayer p, Vector2 dir, float power, float lift, float curve = 0f)
@@ -2316,6 +2479,7 @@ namespace Tolo
             p.passes++;
             lastPasser = p;
             lastPassTime = time;
+            if (p.humanSlot >= 0) OnTutorialEvent("pass");
             if (best != null)
             {
                 best.oneTwoWith = p;
@@ -2346,6 +2510,7 @@ namespace Tolo
             p.passes++;
             lastPasser = p;
             lastPassTime = time;
+            if (p.humanSlot >= 0) OnTutorialEvent("pass");
         }
 
         private void CrossBall(ToloPlayer p, ToloControl c)
@@ -2376,6 +2541,7 @@ namespace Tolo
             p.passes++;
             lastPasser = p;
             lastPassTime = time;
+            if (p.humanSlot >= 0) OnTutorialEvent("pass");
             excitement = Mathf.Min(1f, excitement + 0.15f);
         }
 
@@ -3127,6 +3293,7 @@ namespace Tolo
                     {
                         p.itemCooldown = 0.1f;
                         audioMgr.Play("pickup", 0.7f);
+                        if (p.humanSlot >= 0) OnTutorialEvent("item");
                         Say(p.name + " AGARRÓ " + pk.def.upperName, "", "info");
                         pk.Dispose();
                         pickups.RemoveAt(i);
@@ -3474,6 +3641,7 @@ namespace Tolo
             }
             rig.AddTrauma(1f);
             rig.PunchFov(7f);
+            Haptic();
             excitement = 1f;
             hitStop = 0.09f;
             pendingEnd = sudden || (gameMode != "practica" && matchTime <= 0f);
