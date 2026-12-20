@@ -20,6 +20,9 @@ import {
 
 const CONE_SEGS = 18;
 const _camDir = new THREE.Vector3();
+// Hex numérico precalculado por objeto (evita crear THREE.Color en cada uso).
+const ITEM_HEX = {};
+for (const k in ITEMS) ITEM_HEX[k] = new THREE.Color(ITEMS[k].color).getHex();
 function updateConeMesh(mesh, range, arc) {
   const cache = mesh.userData;
   if (cache.arc === arc && Math.abs((cache.range || 0) - range) < 0.05) return;
@@ -1408,7 +1411,7 @@ export class Game {
           const def = ITEMS[p.item];
           range = def.range * (1 + Math.max(0, p.actionCharge - 0.4) * 0.22);
           arc = def.arc;
-          color = def.color;
+          color = ITEM_HEX[p.item] ?? 0xffffff;
         } else if (p.crossMode === 'tackle') {
           const ch = clamp(p.actionCharge, 0, 1);
           range = (13.5 + ch * 1.15 * 4.5) * (0.24 + ch * 0.26);
@@ -3344,7 +3347,9 @@ export class Game {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pk = this.pickups[i];
       if (!pk.active) { this.pickups.splice(i, 1); continue; }
-      for (const p of this.players) {
+      const players = this.players;
+      for (let pi = 0; pi < players.length; pi++) {
+        const p = players[pi];
         if (p.item || p.stunTimer > 0 || p.dead) continue;
         if (dist2(p.pos, pk.pos) < 1.0) {
           p.addItem(pk.type);
@@ -3353,8 +3358,9 @@ export class Game {
           pk.dispose(this.scene);
           this.pickups.splice(i, 1);
           this.audio.pickup();
-          this.fx.wave(pk.pos, new THREE.Color(ITEMS[pk.type].color).getHex(), 2.2);
-          this.fx.burst({ x: pk.pos.x, y: 0.8, z: pk.pos.z }, new THREE.Color(ITEMS[pk.type].color).getHex(), 12, {
+          const itemHex = ITEM_HEX[pk.type] ?? 0xffffff;
+          this.fx.wave(pk.pos, itemHex, 2.2);
+          this.fx.burst({ x: pk.pos.x, y: 0.8, z: pk.pos.z }, itemHex, 12, {
             speed: 2.6, up: 2, size: 0.12, life: 0.5,
           });
           this.ui?.eventToast(`${p.humanSlot >= 0 ? 'P' + (p.humanSlot + 1) : p.cfg.name} AGARRÓ ${ITEMS[pk.type].name.toUpperCase()}`);
@@ -3376,7 +3382,7 @@ export class Game {
     const type = choice(ITEM_POOL);
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
-    this.fx.wave(sp, new THREE.Color(ITEMS[type].color).getHex(), 2.5);
+    this.fx.wave(sp, ITEM_HEX[type] ?? 0xffffff, 2.5);
   }
 
   updateCrowdGifts(dt) {
@@ -3394,7 +3400,7 @@ export class Game {
     const type = choice(ITEM_POOL);
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
-    const color = new THREE.Color(ITEMS[type].color).getHex();
+    const color = ITEM_HEX[type] ?? 0xffffff;
     this.fx.wave(sp, color, 3.2);
     this.fx.burst({ x: sp.x, y: 0.8, z: sp.z }, color, 14, {
       speed: 3.2, up: 2.4, size: 0.12, life: 0.5,
@@ -3421,7 +3427,9 @@ export class Game {
     ring.scale.setScalar(1);
     ring.material.opacity = 0.32;
     this.fartZones.push({ x: player.pos.x, z: player.pos.z, teamId: player.teamId, time: 3.4, ring });
-    for (const o of this.players) {
+    const fartPlayers = this.players;
+    for (let pi = 0; pi < fartPlayers.length; pi++) {
+      const o = fartPlayers[pi];
       if (o === player || o.teamId === player.teamId || o.dead) continue;
       const dx = o.pos.x - player.pos.x;
       const dz = o.pos.z - player.pos.z;
@@ -3456,10 +3464,13 @@ export class Game {
         this.tripZones.splice(i, 1);
         continue;
       }
-      for (const p of this.players) {
+      const zPlayers = this.players;
+      for (let pj = 0; pj < zPlayers.length; pj++) {
+        const p = zPlayers[pj];
         if (p.dead || p.stunTimer > 0) continue;
         if (p === z.owner && z.arm > 0) continue;
-        if (dist2(p.pos, { x: z.x, z: z.z }) > 0.62) continue;
+        const tdx = p.pos.x - z.x, tdz = p.pos.z - z.z;
+        if (tdx * tdx + tdz * tdz > 0.62) continue;
         p.stunTimer = Math.max(p.stunTimer, 1.2);
         p.charging = false; p.charge = 0;
         p.tackleTimer = 0; p._tackleActive = false;
@@ -3506,7 +3517,9 @@ export class Game {
         z.ring.scale.setScalar(1 + Math.sin(this.time * 6) * 0.025);
         z.ring.material.opacity = 0.1 + t * 0.22;
       }
-      for (const p of this.players) {
+      const fzPlayers = this.players;
+      for (let pj = 0; pj < fzPlayers.length; pj++) {
+        const p = fzPlayers[pj];
         if (p.dead || p.teamId === z.teamId || p.stunTimer > 0) continue;
         const dx = p.pos.x - z.x;
         const dz = p.pos.z - z.z;
@@ -3708,7 +3721,7 @@ export class Game {
       const al = Math.hypot(player.aimX || 0, player.aimZ || 0);
       if (al > 0.25) f = { x: player.aimX / al, z: player.aimZ / al };
     }
-    const color = def.color;
+    const color = ITEM_HEX[type] ?? 0xffffff;
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
     const candidates = this.players.slice();
@@ -4000,7 +4013,7 @@ export class Game {
       if (pr.target && !pr.target.dead && dist2(pr.target.pos, pr.to) < 2.5) {
         this.hitPlayer(pr.target, pr.player, pr.type, dx / n, dz / n, pr.mult);
       } else {
-        this.fx.hit({ x: pr.to.x, y: 0.8, z: pr.to.z }, new THREE.Color(ITEMS[pr.type].color).getHex(), false);
+        this.fx.hit({ x: pr.to.x, y: 0.8, z: pr.to.z }, ITEM_HEX[pr.type] ?? 0xffffff, false);
         this.audio.hit('hit');
       }
       this.scene.remove(pr.mesh);

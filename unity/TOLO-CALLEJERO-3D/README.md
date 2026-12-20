@@ -185,8 +185,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   plugin nativo Android).
 - **GLB de jugadores**: `ModelosGLB/` conserva los personajes Quaternius/animaciones;
   la versión Unity usa personajes procedurales para reflejar equipos, dorsales,
-  gorras, ruleros, bigotes y tamaños. `GlbModel.cs` ya parsea skins/animaciones si
-  se decide activarlos.
+  gorras, ruleros, bigotes y tamaños. `GlbModel.cs` ya parsea skins/animaciones y
+  `AppendClips` permite enlazar clips externos si se decide activarlos.
 - La versión original web/Electron de `soccer_tolo/` sigue siendo la que corre hoy
   en Windows con Electron; esta carpeta Unity es el reemplazo nativo en progreso.
 
