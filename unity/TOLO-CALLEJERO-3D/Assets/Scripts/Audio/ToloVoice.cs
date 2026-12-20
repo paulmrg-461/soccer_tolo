@@ -8,6 +8,7 @@ namespace Tolo
     {
         private NativeTts tts;
         public bool voiceEnabled = true;
+        public float volume = 0.9f;
         public string subtitle = "";
         public float subtitleTimer;
         public string banner = "";
@@ -18,13 +19,24 @@ namespace Tolo
         public void SetMuted(bool muted)
         {
             voiceEnabled = !muted;
-            if (tts != null) tts.Enabled = voiceEnabled;
+            if (tts != null) tts.Enabled = voiceEnabled && volume > 0.01f;
+        }
+
+        public void SetVolume(float value)
+        {
+            volume = Mathf.Clamp01(value);
+            if (tts != null)
+            {
+                tts.SetVolume(volume);
+                tts.Enabled = voiceEnabled && volume > 0.01f;
+            }
         }
 
         private void SpeakNative(string text)
         {
-            if (!voiceEnabled) return;
+            if (!voiceEnabled || volume <= 0.01f) return;
             if (tts == null) tts = new NativeTts();
+            tts.SetVolume(volume);
             tts.Enabled = true;
             tts.Speak(text);
         }

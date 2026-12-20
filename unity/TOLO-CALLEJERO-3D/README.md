@@ -142,13 +142,16 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
-  jugador, partículas/efectos, reducir movimiento, mostrar FPS, límite 30/60/120
-  FPS, modo zurdo y tamaño de botones táctiles (75–135%); restablecer ajustes y
+  jugador, partículas/efectos, reducir movimiento, mostrar FPS, sangre, ayuda de
+  puntería, zoom de cámara, límite 30/60/120 FPS, modo zurdo y tamaño de botones
+  táctiles (75–135%); restablecer ajustes y
   borrar récords/logros con confirmación en dos toques. Guarda y aplica con
   `ToloGame.ApplySettings()` (`ToloFx.SetEnabled`, `Application.targetFrameRate`,
-  sacudida y `Handheld.Vibrate()` en móvil); la voz se silencia al 0% porque el TTS
-  nativo no expone volumen por clip. Los controles táctiles escalan/migran desde
-  sus anclas de pantalla y se cierra con `Esc`.
+  sacudida y `Handheld.Vibrate()` en móvil). La voz aplica el volumen real al TTS
+  nativo (`System.Speech` en Windows y `KEY_PARAM_VOLUME` en Android); la sangre
+  cambia partículas rojas por humo, la ayuda de puntería reduce la desviación
+  lateral del tiro humano y el zoom escala la cámara táctica. Los controles
+  táctiles escalan/migran desde sus anclas de pantalla y se cierra con `Esc`.
 - **Tutorial interactivo** (`ToloGame.StartTutorial` + `ToloUI.DrawTutorial`):
   5 pasos (moverse, disparar, pasar, agarrar objeto y cambiar de jugador) con
   barra de progreso, banner de completado y botón para saltarlo; replica el flujo

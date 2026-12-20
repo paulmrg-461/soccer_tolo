@@ -28,6 +28,7 @@ namespace Tolo
         private readonly List<Part> sparks = new List<Part>(80);
         private readonly List<Part> smokes = new List<Part>(36);
         public bool enabled = true;
+        public bool bloodEnabled = true;
         private Transform root;
         private int sparkCursor;
         private int smokeCursor;
@@ -111,6 +112,7 @@ namespace Tolo
         public void Sparks(Vector3 pos, int color, int count, float power)
         {
             if (!enabled) return;
+            if (!bloodEnabled && (color == 0xff4b42 || color == 0xff8a3d)) color = 0xcfd9e2;
             count = Mathf.Clamp(count, 1, 22);
             for (int i = 0; i < count; i++)
             {

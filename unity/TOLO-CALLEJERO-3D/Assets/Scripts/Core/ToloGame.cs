@@ -476,9 +476,17 @@ namespace Tolo
         public void ApplySettings()
         {
             if (audioMgr != null) audioMgr.SetVolumes(settings.music, settings.sfx);
-            if (rig != null) rig.shakeEnabled = settings.screenShake && !settings.reducedMotion;
-            if (voiceMgr != null) voiceMgr.SetMuted(settings.voice <= 0.01f);
-            if (fx != null) fx.SetEnabled(settings.particles);
+            if (rig != null)
+            {
+                rig.shakeEnabled = settings.screenShake && !settings.reducedMotion;
+                rig.zoom = Mathf.Clamp(settings.cameraZoom, 0.8f, 1.3f);
+            }
+            if (voiceMgr != null) { voiceMgr.SetVolume(settings.voice); voiceMgr.SetMuted(settings.voice <= 0.01f); }
+            if (fx != null)
+            {
+                fx.SetEnabled(settings.particles);
+                fx.bloodEnabled = settings.blood;
+            }
             Application.targetFrameRate = Mathf.Clamp(settings.fpsLimit, 30, 120);
         }
 
@@ -2355,6 +2363,7 @@ namespace Tolo
                     float nx = cgx / cl, nz = cgz / cl;
                     float latX = -nz, latZ = nx;
                     float side = (mx / al) * latX + (mz / al) * latZ;
+                    if (settings.aimAssist) side *= 0.45f;
                     targetZ = Mathf.Clamp(centerZ + side * (ToloData.GoalW - 0.7f), -ToloData.GoalW + 0.55f, ToloData.GoalW - 0.55f);
                     curve = Mathf.Clamp(side * (0.06f + power * 0.14f), -0.3f, 0.3f);
                 }

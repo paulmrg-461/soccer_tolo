@@ -660,6 +660,92 @@ function _mergeStaticGeometry(mesh, rootInv, out) {
   return geo;
 }
 
+// Empaqueta texturas repetidas de carteles/fachadas del estadio en atlas y
+// fusiona las mallas en una sola por categoria (edificios, banners, vallas).
+function atlasArenaTextures(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const buckets = {
+    buildings: { transparent: false, side: THREE.FrontSide, entries: [] },
+    planesT: { transparent: true, side: THREE.DoubleSide, entries: [] },
+    planesO: { transparent: false, side: THREE.FrontSide, entries: [] },
+  };
+  const visit = (obj) => {
+    if (obj.isMesh && !obj.isInstancedMesh && !obj.isSkinnedMesh && !Array.isArray(obj.material) && obj.visible !== false && !obj.userData?.noAtlas) {
+      const m = obj.material;
+      const img = m?.map?.image;
+      const geo = obj.geometry;
+      if (m && m.isMeshBasicMaterial && img && img.width && img.height && m.opacity === 1 && !obj.userData?.noMerge) {
+        let key = null;
+        if (geo?.type === 'BoxGeometry' && img.width === 256 && img.height === 384 && !m.transparent && m.side === THREE.FrontSide) key = 'buildings';
+        else if (geo?.type === 'PlaneGeometry' && m.transparent && m.side === THREE.DoubleSide && m.depthWrite !== false) key = 'planesT';
+        else if (geo?.type === 'PlaneGeometry' && !m.transparent && m.side === THREE.FrontSide && m.depthWrite !== false) key = 'planesO';
+        if (key) buckets[key].entries.push({ mesh: obj, img, matrix: inv.clone().multiply(obj.matrixWorld) });
+      }
+    }
+    for (let i = 0; i < obj.children.length; i++) visit(obj.children[i]);
+  };
+  visit(root);
+  for (const key of Object.keys(buckets)) {
+    const b = buckets[key];
+    if (b.entries.length < 2) continue;
+    const W = 2048;
+    let x = 0, y = 0, rowH = 0;
+    const placed = [];
+    for (const ent of b.entries) {
+      const w = ent.img.width, h = ent.img.height;
+      if (x + w > W && x > 0) { x = 0; y += rowH; rowH = 0; }
+      placed.push({ ent, x, y, w, h });
+      x += w;
+      if (h > rowH) rowH = h;
+    }
+    let H = 1;
+    const Hraw = Math.max(1, y + rowH);
+    while (H < Hraw) H <<= 1;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    for (const p of placed) ctx.drawImage(p.ent.img, p.x, p.y, p.w, p.h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex, side: b.side, transparent: b.transparent, depthWrite: true,
+    });
+    const geos = [];
+    const uPad = 0.4 / W, vPad = 0.4 / H;
+    for (const p of placed) {
+      const src = p.ent.mesh.geometry;
+      const g = src.index ? src.toNonIndexed() : src.clone();
+      for (const k of Object.keys(g.attributes)) {
+        if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      }
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.clearGroups();
+      const uv = g.attributes.uv;
+      const u0 = p.x / W + uPad, u1 = (p.x + p.w) / W - uPad;
+      const v0 = 1 - (p.y + p.h) / H + vPad, v1 = 1 - p.y / H - vPad;
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i);
+        uv.setXY(i, u0 + u * (u1 - u0), v0 + v * (v1 - v0));
+      }
+      g.applyMatrix4(p.ent.matrix);
+      g.morphAttributes = {};
+      geos.push(g);
+    }
+    const merged = mergeGeometries(geos, false);
+    if (!merged) { for (const g of geos) g.dispose(); continue; }
+    for (const g of geos) g.dispose();
+    merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.userData.noMerge = true;
+    mesh.frustumCulled = false;
+    for (const p of placed) p.ent.mesh.parent?.remove(p.ent.mesh);
+    root.add(mesh);
+  }
+}
+
 function mergeStaticMeshes(root, exclude = null) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -1043,6 +1129,8 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
       new THREE.MeshBasicMaterial({ map: scoreTex2 })
     );
     scoreMesh.position.set(0, 6.1, -COURT.wallZ - 0.7);
+    scoreMesh.userData.noAtlas = true;
+    scoreMesh.userData.noMerge = true;
     arena.add(scoreMesh);
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(9.7, 3.1, 0.18),
@@ -1128,7 +1216,9 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
       });
     }
 
-    // Fusionar mallas estáticas por material (sin tocar rejas dinámicas).
+    // Atlas de fachadas/carteles repetidos y luego fusión por material
+    // (sin tocar rejas dinámicas).
+    atlasArenaTextures(arena);
     mergeStaticMeshes(arena, [fences.south, fences.north]);
 
     // Optimización: casi todo el estadio es estático; congelamos sus matrices

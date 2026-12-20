@@ -1377,6 +1377,7 @@ namespace Tolo
                     s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
                     s.particles = true; s.reducedMotion = false; s.showFps = false; s.fpsLimit = 120;
                     s.touchScale = 1f; s.leftHanded = false;
+                    s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
                     confirmResetRecords = false;
                     changed = true;
                 }
@@ -1394,16 +1395,18 @@ namespace Tolo
             else
             {
                 float rowW = r.width - 100;
-                Label(new Rect(r.x + 50, r.y + 116, 500, 28), "PANTALLA Y RENDIMIENTO", 20, Cyan, true, TextAnchor.MiddleLeft);
-                if (ToggleRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "PARTICULAS Y EFECTOS", s.particles)) { s.particles = !s.particles; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 200, rowW, 44), "REDUCIR MOVIMIENTO", s.reducedMotion)) { s.reducedMotion = !s.reducedMotion; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 252, rowW, 44), "MOSTRAR FPS EN PANTALLA", s.showFps)) { s.showFps = !s.showFps; changed = true; }
+                Label(new Rect(r.x + 50, r.y + 114, 500, 28), "PANTALLA Y RENDIMIENTO", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (ToggleRow(new Rect(r.x + 50, r.y + 142, rowW, 44), "PARTICULAS Y EFECTOS", s.particles)) { s.particles = !s.particles; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 192, rowW, 44), "REDUCIR MOVIMIENTO", s.reducedMotion)) { s.reducedMotion = !s.reducedMotion; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 242, rowW, 44), "MOSTRAR FPS EN PANTALLA", s.showFps)) { s.showFps = !s.showFps; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 292, rowW, 44), "SANGRE EN LOS GOLPES", s.blood)) { s.blood = !s.blood; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 342, rowW, 44), "AYUDA DE PUNTERIA AL DISPARAR", s.aimAssist)) { s.aimAssist = !s.aimAssist; changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 324, 220, 44), "LIMITE DE FPS", 20, TextCol, true, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 402, 220, 44), "LIMITE DE FPS", 20, TextCol, true, TextAnchor.MiddleLeft);
                 for (int i = 0; i < FpsLimits.Length; i++)
                 {
                     bool sel = s.fpsLimit == FpsLimits[i];
-                    if (Btn(new Rect(r.x + 300 + i * 216, r.y + 324, 202, 44), FpsLabels[i],
+                    if (Btn(new Rect(r.x + 300 + i * 216, r.y + 402, 202, 44), FpsLabels[i],
                         sel ? new Color(0.12f, 0.42f, 0.28f, 0.98f) : PanelLight, sel ? Green : TextCol, 19))
                     {
                         s.fpsLimit = FpsLimits[i];
@@ -1411,13 +1414,15 @@ namespace Tolo
                     }
                 }
 
-                Label(new Rect(r.x + 50, r.y + 412, 500, 28), "CONTROLES TACTILES", 20, Cyan, true, TextAnchor.MiddleLeft);
-                if (ToggleRow(new Rect(r.x + 50, r.y + 444, rowW, 44), "MODO ZURDO (BOTONES A LA IZQUIERDA)", s.leftHanded)) { s.leftHanded = !s.leftHanded; changed = true; }
-                float sd = StepRow(new Rect(r.x + 50, r.y + 496, rowW, 44), "TAMANO DE BOTONES", s.touchScale, 0.75f, 1.35f, 0.05f, Cyan);
+                Label(new Rect(r.x + 50, r.y + 466, 500, 28), "CAMARA Y CONTROLES TACTILES", 20, Cyan, true, TextAnchor.MiddleLeft);
+                float zd = StepRow(new Rect(r.x + 50, r.y + 498, rowW, 44), "ZOOM DE CAMARA", s.cameraZoom, 0.8f, 1.3f, 0.05f, Gold);
+                if (zd != 0f) { s.cameraZoom = Mathf.Clamp(Mathf.Round((s.cameraZoom + zd) * 100f) / 100f, 0.8f, 1.3f); changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 550, rowW, 44), "MODO ZURDO (BOTONES A LA IZQUIERDA)", s.leftHanded)) { s.leftHanded = !s.leftHanded; changed = true; }
+                float sd = StepRow(new Rect(r.x + 50, r.y + 602, rowW, 44), "TAMANO DE BOTONES", s.touchScale, 0.75f, 1.35f, 0.05f, Cyan);
                 if (sd != 0f) { s.touchScale = Mathf.Clamp(Mathf.Round((s.touchScale + sd) * 100f) / 100f, 0.75f, 1.35f); changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 568, r.width - 100, 26), "El limite de FPS y los efectos se aplican al instante en la partida.", 16, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(r.x + 50, r.y + 600, r.width - 100, 26), "El modo zurdo y el tamano solo cambian los botones tactiles de Android/iOS.", 16, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 666, r.width - 100, 26), "El limite de FPS, las particulas y la ayuda de punteria se aplican al instante.", 15, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 692, r.width - 100, 26), "El modo zurdo y el tamano solo cambian los botones tactiles de Android/iOS.", 15, Muted, false, TextAnchor.MiddleLeft);
                 Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara y el FOV agresivo.", 15, Muted, false);
                 Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "FPS: 30 para ahorrar bateria · 60 para moviles · 120 en PC potente.", 15, Muted, false);
             }
