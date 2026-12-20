@@ -12,6 +12,7 @@ namespace Tolo
     {
         public int id;
         public int slot;
+        public string name = "INVITADO";
         public EndPoint endPoint;
         public float lastSeen;
     }
@@ -133,7 +134,9 @@ namespace Tolo
                 connected = true;
                 mySlot = -1;
                 status = "Conectando a " + addr + "...";
-                SendRaw("J");
+                string guest = "INVITADO";
+                try { guest = ToloData.Teams[Mathf.Clamp(game.settings.teamA, 0, ToloData.Teams.Length - 1)].name; } catch (Exception) { }
+                SendRaw("J;" + guest);
             }
             catch (Exception e)
             {
@@ -420,6 +423,7 @@ namespace Tolo
                 ToloNetPeer peer = new ToloNetPeer();
                 peer.id = freeSlot + 1;
                 peer.slot = freeSlot;
+                peer.name = p.Length > 1 && !string.IsNullOrEmpty(p[1]) ? p[1] : ("P" + (freeSlot + 1));
                 peer.endPoint = remote;
                 peer.lastSeen = Time.unscaledTime;
                 peers.Add(peer);

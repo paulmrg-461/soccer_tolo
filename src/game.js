@@ -23,6 +23,11 @@ const _camDir = new THREE.Vector3();
 // Hex numérico precalculado por objeto (evita crear THREE.Color en cada uso).
 const ITEM_HEX = {};
 for (const k in ITEMS) ITEM_HEX[k] = new THREE.Color(ITEMS[k].color).getHex();
+function replayVal(pa, pb, j, k) {
+  const va = pa[j] ?? 0;
+  const vb = pb && pb[j] != null ? pb[j] : va;
+  return va + (vb - va) * k;
+}
 function updateConeMesh(mesh, range, arc) {
   const cache = mesh.userData;
   if (cache.arc === arc && Math.abs((cache.range || 0) - range) < 0.05) return;
@@ -1854,37 +1859,34 @@ export class Game {
       a.ball[2] + (b.ball[2] - a.ball[2]) * k
     );
     this.ball.group.position.copy(this.ball.pos);
-    this.players.forEach((pl, i) => {
+    const replayPlayers = this.players;
+    for (let i = 0; i < replayPlayers.length; i++) {
+      const pl = replayPlayers[i];
       const pa = a.p[i];
       const pb = b.p[i] || pa;
       const parts = pl.group.userData.parts;
-      const val = (j) => {
-        const va = pa[j] ?? 0;
-        const vb = pb[j] ?? va;
-        return va + (vb - va) * k;
-      };
-      pl.group.position.set(val(0), 0, val(1));
-      pl.group.rotation.y = val(2);
-      parts.bodyGroup.rotation.x = val(3);
-      parts.bodyGroup.rotation.y = val(4);
+      pl.group.position.set(replayVal(pa, pb, 0, k), 0, replayVal(pa, pb, 1, k));
+      pl.group.rotation.y = replayVal(pa, pb, 2, k);
+      parts.bodyGroup.rotation.x = replayVal(pa, pb, 3, k);
+      parts.bodyGroup.rotation.y = replayVal(pa, pb, 4, k);
       parts.bodyGroup.rotation.z = 0;
-      parts.bodyGroup.position.y = val(5);
+      parts.bodyGroup.position.y = replayVal(pa, pb, 5, k);
       if (pl.rig) {
         pl.applyReplayRig(pa, pb, k);
         parts.stars.visible = false;
       } else {
-        parts.leftThigh.rotation.x = val(6);
-        parts.rightThigh.rotation.x = val(7);
-        parts.leftShin.rotation.x = val(8);
-        parts.rightShin.rotation.x = val(9);
-        parts.leftUpperArm.rotation.x = val(10);
-        parts.rightUpperArm.rotation.x = val(11);
-        parts.leftUpperArm.rotation.z = val(12);
-        parts.rightUpperArm.rotation.z = val(13);
-        parts.leftForearm.rotation.x = val(14);
-        parts.rightForearm.rotation.x = val(15);
-        parts.head.rotation.x = val(16);
-        parts.stars.visible = !!val(17);
+        parts.leftThigh.rotation.x = replayVal(pa, pb, 6, k);
+        parts.rightThigh.rotation.x = replayVal(pa, pb, 7, k);
+        parts.leftShin.rotation.x = replayVal(pa, pb, 8, k);
+        parts.rightShin.rotation.x = replayVal(pa, pb, 9, k);
+        parts.leftUpperArm.rotation.x = replayVal(pa, pb, 10, k);
+        parts.rightUpperArm.rotation.x = replayVal(pa, pb, 11, k);
+        parts.leftUpperArm.rotation.z = replayVal(pa, pb, 12, k);
+        parts.rightUpperArm.rotation.z = replayVal(pa, pb, 13, k);
+        parts.leftForearm.rotation.x = replayVal(pa, pb, 14, k);
+        parts.rightForearm.rotation.x = replayVal(pa, pb, 15, k);
+        parts.head.rotation.x = replayVal(pa, pb, 16, k);
+        parts.stars.visible = !!replayVal(pa, pb, 17, k);
       }
       parts.ring.material.opacity = 0;
       pl.coverShield.visible = false;
@@ -1892,17 +1894,16 @@ export class Game {
       pl.selectorArrow.visible = false;
       pl.deadMark.visible = false;
       pl.hpBar.visible = false;
-    });
+    }
 
     const da = a.dog;
     const db = b.dog || da;
     if (da) {
-      const dval = (j) => (da[j] ?? 0) + (((db[j] ?? da[j] ?? 0) - (da[j] ?? 0)) * k);
       const dog = this.dog;
-      dog.x = dval(0); dog.z = dval(1);
-      dog.fx = dval(2); dog.fz = dval(3);
+      dog.x = replayVal(da, db, 0, k); dog.z = replayVal(da, db, 1, k);
+      dog.fx = replayVal(da, db, 2, k); dog.fz = replayVal(da, db, 3, k);
       dog.pos.set(dog.x, 0, dog.z);
-      dog.dead = dval(4) > 0.5;
+      dog.dead = replayVal(da, db, 4, k) > 0.5;
       dog.active = true;
       this.dogGroup.visible = true;
       this.dogGroup.position.set(dog.x, this.dogRig ? 0 : (dog.dead ? 0.12 : 0), dog.z);
@@ -4385,14 +4386,24 @@ export class Game {
     }
 
     // mordiscos y planchas contra el perro
-    for (const p of this.players) {
+    const dogPlayers = this.players;
+    for (let pi = 0; pi < dogPlayers.length; pi++) {
+      const p = dogPlayers[pi];
       if (p.dead) continue;
       const pd = Math.hypot(p.pos.x - d.x, p.pos.z - d.z);
       if (pd < 0.9 && p.stunTimer <= 0 && d.stunTimer <= 0 && p.tackleTimer <= 0) {
         p.stun(0.3, d.fx, d.fz, 3.2, this);
         if (d.lineCd <= 0) {
-          const targets = this.players.filter(q => !q.dead);
-          const who = targets.length ? pick(targets).cfg.name : 'ALGUIEN';
+          let who = 'ALGUIEN';
+          let alive = 0;
+          for (let k = 0; k < dogPlayers.length; k++) if (!dogPlayers[k].dead) alive++;
+          if (alive > 0) {
+            let pickIdx = randInt(0, alive - 1);
+            for (let k = 0; k < dogPlayers.length; k++) {
+              if (dogPlayers[k].dead) continue;
+              if (pickIdx-- === 0) { who = dogPlayers[k].cfg.name; break; }
+            }
+          }
           this._sayDog('bite', { p: who });
           d.lineCd = 2.4;
         }
@@ -4416,7 +4427,9 @@ export class Game {
 
   nearestToBall(teamId) {
     let best = null, bd = 999;
-    for (const p of this.players) {
+    const pl = this.players;
+    for (let i = 0; i < pl.length; i++) {
+      const p = pl[i];
       if (p.teamId !== teamId || p.dead) continue;
       const d = dist2(p.pos, this.ball.pos);
       if (d < bd) { bd = d; best = p; }
@@ -4426,7 +4439,9 @@ export class Game {
 
   carrierOf(teamId) {
     let best = null, bd = 1.6;
-    for (const p of this.players) {
+    const pl = this.players;
+    for (let i = 0; i < pl.length; i++) {
+      const p = pl[i];
       if (p.teamId !== teamId || p.stunTimer > 0 || p.dead) continue;
       const d = dist2(p.pos, this.ball.pos);
       if (d < bd) { bd = d; best = p; }

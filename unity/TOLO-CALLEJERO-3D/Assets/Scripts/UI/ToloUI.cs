@@ -626,6 +626,8 @@ namespace Tolo
             {
                 Label(new Rect(630, 426, 660, 26), "Tu IP: " + game.net.localIp + ":" + ToloNet.Port, 20, Gold, true, TextAnchor.MiddleLeft);
                 Label(new Rect(630, 460, 660, 24), "Conectados: " + game.net.peers.Count, 16, TextCol, false, TextAnchor.MiddleLeft);
+                for (int i = 0; i < game.net.peers.Count && i < 3; i++)
+                    Label(new Rect(630, 488 + i * 24, 660, 22), "P" + (game.net.peers[i].slot + 1) + " · " + game.net.peers[i].name, 15, Muted, false, TextAnchor.MiddleLeft);
                 if (Btn(new Rect(630, 560, 420, 58), "JUGAR PARTIDO ONLINE", Gold, Ink, 26))
                 {
                     netOpen = false;
