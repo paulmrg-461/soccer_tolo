@@ -1334,6 +1334,7 @@ export class Player {
       parts.stars.visible = false;
       parts.chargeRing.visible = false;
       parts.shadow.material.opacity = 0.28;
+      parts.ring.visible = true;
       parts.ring.material.opacity = 0.22;
       parts.ring.scale.setScalar(this.bodyScale);
       parts.ring.material.color.setHex(0xff4b42);
@@ -1368,6 +1369,7 @@ export class Player {
       );
       if (this._updateRigMixer(rig, dt)) applyRigKick(rig, 0);
       parts.shadow.material.opacity = 0.34;
+      parts.ring.visible = false;
       parts.ring.material.opacity = 0;
       this.hpBar.visible = false;
       this.stamBar.visible = false;
@@ -1505,6 +1507,7 @@ export class Player {
     const isControlled = this.humanSlot >= 0;
     const switchGlow = this.switchFlash > 0 ? Math.min(1, this.switchFlash / 0.45) : 0;
     const pulse = Math.sin(this.animPhase * 2.2);
+    parts.ring.visible = isControlled;
     parts.ring.material.opacity = isControlled
       ? 0.55 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
       : 0.0;
@@ -1572,6 +1575,7 @@ export class Player {
       parts.stars.visible = false;
       parts.chargeRing.visible = false;
       parts.shadow.material.opacity = 0.28;
+      parts.ring.visible = true;
       parts.ring.material.opacity = 0.22;
       parts.ring.scale.setScalar(this.bodyScale);
       parts.ring.material.color.setHex(0xff4b42);
@@ -1610,6 +1614,7 @@ export class Player {
       this.selectorRing.visible = false;
       this.selectorArrow.visible = false;
       this.coverShield.visible = false;
+      parts.ring.visible = false;
       parts.ring.material.opacity = 0;
       this.hpBar.visible = false;
       this.stamBar.visible = false;
@@ -1722,6 +1727,7 @@ export class Player {
     const isControlled = this.humanSlot >= 0;
     const switchGlow = this.switchFlash > 0 ? Math.min(1, this.switchFlash / 0.45) : 0;
     const pulse = Math.sin(this.animPhase * 2.2);
+    parts.ring.visible = isControlled;
     parts.ring.material.opacity = isControlled
       ? 0.55 + Math.sin(this.animPhase * 1.5) * 0.12 + switchGlow * 0.42
       : 0.0;

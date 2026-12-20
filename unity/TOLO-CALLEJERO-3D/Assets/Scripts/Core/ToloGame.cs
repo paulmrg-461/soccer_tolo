@@ -476,8 +476,10 @@ namespace Tolo
         public void ApplySettings()
         {
             if (audioMgr != null) audioMgr.SetVolumes(settings.music, settings.sfx);
-            if (rig != null) rig.shakeEnabled = settings.screenShake;
+            if (rig != null) rig.shakeEnabled = settings.screenShake && !settings.reducedMotion;
             if (voiceMgr != null) voiceMgr.SetMuted(settings.voice <= 0.01f);
+            if (fx != null) fx.SetEnabled(settings.particles);
+            Application.targetFrameRate = Mathf.Clamp(settings.fpsLimit, 30, 120);
         }
 
         public void Haptic()

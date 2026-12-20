@@ -4,6 +4,7 @@
 //  texturas y piezas con volumen para todos los objetos del juego.
 // ============================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ITEMS } from './const.js';
 import { TAU, rand } from './utils.js';
 
@@ -1070,6 +1071,56 @@ export function disposeItemModel(root) {
   });
 }
 
+// Fusiona las piezas del objeto por material (y sombra) en pocas mallas:
+// cada pickup/objeto en mano/arma pasa de ~10-20 draws a 1-4 draws.
+function mergeItemMeshes(root) {
+  const groups = new Map();
+  const meshes = [];
+  const walk = (obj, parentMat) => {
+    for (const ch of obj.children.slice()) {
+      ch.updateMatrix();
+      const mat = new THREE.Matrix4().multiplyMatrices(parentMat, ch.matrix);
+      if (ch.isMesh && ch.geometry && !Array.isArray(ch.material)) {
+        const key = ch.material.uuid + '|' + (ch.castShadow ? '1' : '0');
+        let grp = groups.get(key);
+        if (!grp) groups.set(key, grp = { material: ch.material, castShadow: ch.castShadow, entries: [] });
+        grp.entries.push({ mesh: ch, matrix: mat });
+        meshes.push(ch);
+      }
+      if (ch.children.length) walk(ch, mat);
+    }
+  };
+  walk(root, new THREE.Matrix4());
+  if (!meshes.length || meshes.length <= groups.size) return;
+  const mergedMeshes = [];
+  for (const grp of groups.values()) {
+    const geos = [];
+    for (const ent of grp.entries) {
+      const src = ent.mesh.geometry;
+      const geo = src.index ? src.toNonIndexed() : src.clone();
+      geo.applyMatrix4(ent.matrix);
+      for (const name of Object.keys(geo.attributes)) {
+        if (name !== 'position' && name !== 'normal' && name !== 'uv') geo.deleteAttribute(name);
+      }
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      geo.morphAttributes = {};
+      geos.push(geo);
+    }
+    let merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (!merged) merged = geos[0];
+    if (geos.length > 1) {
+      for (let i = 0; i < geos.length; i++) if (geos[i] !== merged) geos[i].dispose();
+    }
+    const mesh = new THREE.Mesh(merged, grp.material);
+    mesh.castShadow = grp.castShadow;
+    mesh.receiveShadow = false;
+    mergedMeshes.push(mesh);
+  }
+  for (const ch of root.children.slice()) root.remove(ch);
+  for (const m of mergedMeshes) root.add(m);
+}
+
 export function makeItemModel(type, scale = 1) {
   const g = new THREE.Group();
   const builders = {
@@ -1102,6 +1153,7 @@ export function makeItemModel(type, scale = 1) {
     const c = new THREE.Color(ITEMS[type]?.color || 0xffffff);
     g.add(mesh(roundedBoxGeo(0.32, 0.32, 0.32, 0.08, 0.03), sm(c.getHex(), { roughness: 0.5 }), 0, 0, 0));
   }
+  mergeItemMeshes(g);
   g.scale.setScalar(scale);
   return g;
 }

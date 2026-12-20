@@ -570,6 +570,51 @@ function mergedKitGeometry(kitGeos, cfg) {
   return merged;
 }
 
+const _hairMergeCache = new Map();
+
+function mergedHairGeometry(parts) {
+  if (!parts || !parts.length) return null;
+  const key = parts.map((p) => p.name + ':' + p.geometry.uuid).join('|');
+  if (_hairMergeCache.has(key)) return _hairMergeCache.get(key);
+  const geos = [];
+  for (let i = 0; i < parts.length; i++) {
+    const src = parts[i].geometry;
+    const at = src && src.attributes;
+    if (!at || !at.position || !at.normal || !at.uv || !at.skinIndex || !at.skinWeight || !src.index) return null;
+    if (at.position.array.constructor !== geos[0]?.attributes.position.array.constructor && geos.length) {
+      // normalizar tipos no hace falta para position/normal/uv (siempre Float32);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', at.position);
+    g.setAttribute('normal', at.normal);
+    g.setAttribute('uv', at.uv);
+    g.setAttribute('skinIndex', at.skinIndex);
+    g.setAttribute('skinWeight', at.skinWeight);
+    const n = at.position.count;
+    const col = new Float32Array(n * 4);
+    if (at.color) {
+      const srcCol = at.color;
+      const div = srcCol.normalized && srcCol.array instanceof Uint8Array ? 255 : (srcCol.normalized && srcCol.array instanceof Uint16Array ? 65535 : 1);
+      for (let k = 0; k < n; k++) {
+        col[k * 4] = srcCol.getX(k) / div;
+        col[k * 4 + 1] = srcCol.getY(k) / div;
+        col[k * 4 + 2] = srcCol.getZ(k) / div;
+        col[k * 4 + 3] = srcCol.itemSize > 3 ? srcCol.getW(k) / div : 1;
+      }
+    } else {
+      for (let k = 0; k < n; k++) { col[k * 4] = 1; col[k * 4 + 1] = 1; col[k * 4 + 2] = 1; col[k * 4 + 3] = 1; }
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    g.setIndex(src.index);
+    geos.push(g);
+  }
+  const merged = mergeGeometries(geos, false);
+  if (!merged) return null;
+  merged.userData.sharedHairMerge = true;
+  _hairMergeCache.set(key, merged);
+  return merged;
+}
+
 export function makeRiggedCharacter(cfg, teamId, opts = {}) {
   if (!ASSETS) return null;
   try {
@@ -646,11 +691,50 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
       chosenHair = gender === 'female' ? 'Hair_Long' : 'Hair_SimpleParted';
     }
     const showBeard = gender === 'male' && (!!cfg.beard || !!cfg.mustache);
+    // Un solo SkinnedMesh para cejas, peinado elegido y barba (material comun
+    // de pelo); las piezas no usadas se quitan del arbol para no recorrerlas.
+    const hairMeshes = [];
     root.traverse((o) => {
-      if (!o.isMesh || !/^Hair_/.test(o.name)) return;
-      if (o.name === 'Hair_Beard') o.visible = showBeard;
-      else o.visible = o.name === chosenHair;
+      if ((o.isMesh || o.isSkinnedMesh) && (o.name === 'Eyebrows' || /^Hair_/.test(o.name))) hairMeshes.push(o);
     });
+    const keptHair = [];
+    const eyebrowMesh = hairMeshes.find((o) => o.name === 'Eyebrows' && o.isSkinnedMesh);
+    if (eyebrowMesh) keptHair.push(eyebrowMesh);
+    const chosenMesh = chosenHair ? hairMeshes.find((o) => o.name === chosenHair && o.isSkinnedMesh) : null;
+    if (chosenMesh) keptHair.push(chosenMesh);
+    const beardMesh = showBeard ? hairMeshes.find((o) => o.name === 'Hair_Beard' && o.isSkinnedMesh) : null;
+    if (beardMesh) keptHair.push(beardMesh);
+    if (keptHair.length > 1) {
+      const mergedHair = mergedHairGeometry(keptHair);
+      if (mergedHair && eyebrowMesh) {
+        const hairBase = keptHair[0];
+        const parent = hairBase.parent;
+        const mesh = new THREE.SkinnedMesh(mergedHair, eyebrowMesh.material);
+        mesh.name = 'Hair_all';
+        mesh.castShadow = true;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = false;
+        mesh.bind(body.skeleton, body.bindMatrix);
+        mesh.bindMode = body.bindMode || 'attached';
+        mesh.position.copy(body.position);
+        mesh.quaternion.copy(body.quaternion);
+        mesh.scale.copy(body.scale);
+        for (const o of hairMeshes) o.parent?.remove(o);
+        parent.add(mesh);
+      } else {
+        for (const o of hairMeshes) {
+          if (o.name === 'Hair_Beard') o.visible = showBeard;
+          else if (o.name === 'Eyebrows') o.visible = true;
+          else o.visible = o.name === chosenHair;
+        }
+      }
+    } else {
+      if (keptHair.length === 1) keptHair[0].visible = true;
+      for (const o of hairMeshes) {
+        if (keptHair.includes(o)) continue;
+        o.parent?.remove(o);
+      }
+    }
     if (customHairStyle) {
       const customMat = new THREE.MeshStandardMaterial({
         color: cfg.hair ?? 0x1b1410, roughness: 0.9, metalness: 0,
@@ -791,6 +875,7 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.018;
+    ring.visible = false;
     group.add(ring);
 
     const stars = new THREE.Group();
@@ -871,7 +956,7 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
     }
     const geos = new Set(), mats = new Set(), texs = new Set();
     group.traverse((o) => {
-      if (o.geometry && !sharedGeos.has(o.geometry) && !o.geometry.userData?.sharedKitMerge) geos.add(o.geometry);
+      if (o.geometry && !sharedGeos.has(o.geometry) && !o.geometry.userData?.sharedKitMerge && !o.geometry.userData?.sharedHairMerge) geos.add(o.geometry);
       const list = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
       for (const m of list) {
         mats.add(m);

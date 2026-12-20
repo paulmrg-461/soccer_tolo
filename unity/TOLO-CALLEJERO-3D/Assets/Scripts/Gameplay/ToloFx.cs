@@ -27,6 +27,7 @@ namespace Tolo
 
         private readonly List<Part> sparks = new List<Part>(80);
         private readonly List<Part> smokes = new List<Part>(36);
+        public bool enabled = true;
         private Transform root;
         private int sparkCursor;
         private int smokeCursor;
@@ -88,8 +89,28 @@ namespace Tolo
             p.tr.localScale = Vector3.one * size;
         }
 
+        public void SetEnabled(bool on)
+        {
+            enabled = on;
+            if (on) return;
+            DeactivateList(sparks);
+            DeactivateList(smokes);
+        }
+
+        private static void DeactivateList(List<Part> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                Part p = list[i];
+                if (!p.active) continue;
+                p.active = false;
+                if (p.go != null && p.go.activeSelf) p.go.SetActive(false);
+            }
+        }
+
         public void Sparks(Vector3 pos, int color, int count, float power)
         {
+            if (!enabled) return;
             count = Mathf.Clamp(count, 1, 22);
             for (int i = 0; i < count; i++)
             {
@@ -105,6 +126,7 @@ namespace Tolo
 
         public void SmokePuff(Vector3 pos, int color, int count)
         {
+            if (!enabled) return;
             count = Mathf.Clamp(count, 1, 8);
             for (int i = 0; i < count; i++)
             {
@@ -124,6 +146,7 @@ namespace Tolo
 
         public void Confetti(Vector3 pos, int count)
         {
+            if (!enabled) return;
             count = Mathf.Clamp(count, 6, 34);
             for (int i = 0; i < count; i++)
             {

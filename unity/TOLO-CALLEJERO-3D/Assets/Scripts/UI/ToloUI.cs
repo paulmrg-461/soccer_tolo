@@ -10,6 +10,11 @@ namespace Tolo
         public ToloGame game;
         public bool helpOpen;
         public bool settingsOpen;
+        private int settingsPage;
+        private float fpsAccum;
+        private int fpsFrames;
+        private int fpsShown = -1;
+        private string fpsText = "";
         private bool showAchievements;
         private bool netOpen;
         private bool confirmResetRecords;
@@ -39,6 +44,8 @@ namespace Tolo
         private static readonly string[] CamNames = { "AUTO", "CERCA", "AEREA", "LATERAL" };
         private static readonly string[] CrestSymbols = { "●", "▲", "★", "◆", "✦", "■" };
         private static readonly string[] MenuCamLabels = { "AUTOMATICA  ›", "CERCA  ›", "AEREA  ›", "LATERAL  ›" };
+        private static readonly int[] FpsLimits = { 30, 60, 120 };
+        private static readonly string[] FpsLabels = { "30 FPS", "60 FPS", "120 FPS" };
         private static readonly Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
 
         // Cache de textos del HUD para no concatenar strings en cada OnGUI.
@@ -196,6 +203,7 @@ namespace Tolo
             {
                 showAchievements = false;
                 settingsOpen = false;
+                settingsPage = 0;
                 confirmResetRecords = false;
             }
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
@@ -206,6 +214,7 @@ namespace Tolo
             helpOpen = false;
             showAchievements = false;
             settingsOpen = false;
+            settingsPage = 0;
             confirmResetRecords = false;
             netOpen = false;
         }
@@ -214,6 +223,7 @@ namespace Tolo
         {
             if (!settingsOpen) return false;
             settingsOpen = false;
+            settingsPage = 0;
             confirmResetRecords = false;
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             return true;
@@ -223,6 +233,7 @@ namespace Tolo
         {
             if (!settingsOpen && !helpOpen && !confirmResetRecords) return false;
             settingsOpen = false;
+            settingsPage = 0;
             helpOpen = false;
             confirmResetRecords = false;
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
@@ -378,7 +389,17 @@ namespace Tolo
         private void Update()
         {
             if (game == null) game = ToloGame.Instance;
-            if (game == null || game.input == null) return;
+            if (game == null) return;
+            fpsAccum += Time.unscaledDeltaTime;
+            fpsFrames++;
+            if (fpsAccum >= 0.5f)
+            {
+                int v = Mathf.RoundToInt(fpsFrames / Mathf.Max(0.001f, fpsAccum));
+                fpsFrames = 0;
+                fpsAccum = 0f;
+                if (v != fpsShown) { fpsShown = v; fpsText = v.ToString() + " FPS"; }
+            }
+            if (game.input == null) return;
             bool mobile = Application.isMobilePlatform;
             if (!mobile) return;
             bool active = game.state == ToloGame.StatePlay || game.state == ToloGame.StateCountdown || game.state == ToloGame.StatePenalties;
@@ -396,15 +417,15 @@ namespace Tolo
                 if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) continue;
                 float vx = t.position.x * 1920f / sw;
                 float vy = (sh - t.position.y) * 1080f / sh;
-                if (PointIn(TrUp, vx, vy)) up = true;
-                if (PointIn(TrDown, vx, vy)) down = true;
-                if (PointIn(TrLeft, vx, vy)) left = true;
-                if (PointIn(TrRight, vx, vy)) right = true;
-                if (PointIn(TrShoot, vx, vy)) shoot = true;
-                if (PointIn(TrShort, vx, vy)) shortP = true;
-                if (PointIn(TrCross, vx, vy)) cross = true;
-                if (PointIn(TrLong, vx, vy)) longP = true;
-                if (PointIn(TrSprint, vx, vy)) sprint = true;
+                if (PointIn(TouchRect(TrUp, true), vx, vy)) up = true;
+                if (PointIn(TouchRect(TrDown, true), vx, vy)) down = true;
+                if (PointIn(TouchRect(TrLeft, true), vx, vy)) left = true;
+                if (PointIn(TouchRect(TrRight, true), vx, vy)) right = true;
+                if (PointIn(TouchRect(TrShoot, false), vx, vy)) shoot = true;
+                if (PointIn(TouchRect(TrShort, false), vx, vy)) shortP = true;
+                if (PointIn(TouchRect(TrCross, false), vx, vy)) cross = true;
+                if (PointIn(TouchRect(TrLong, false), vx, vy)) longP = true;
+                if (PointIn(TouchRect(TrSprint, false), vx, vy)) sprint = true;
             }
             game.input.TouchUp = up;
             game.input.TouchDown = down;
@@ -422,6 +443,17 @@ namespace Tolo
             return x >= r.x && x <= r.xMax && y >= r.y && y <= r.yMax;
         }
 
+        private Rect TouchRect(Rect baseRect, bool leftCluster)
+        {
+            float sc = game != null && game.settings != null ? Mathf.Clamp(game.settings.touchScale, 0.75f, 1.35f) : 1f;
+            float w = baseRect.width * sc;
+            float h = baseRect.height * sc;
+            float x = leftCluster ? baseRect.x * sc : 1920f - (1920f - baseRect.x) * sc;
+            float y = 1080f - (1080f - baseRect.y - baseRect.height) * sc - h;
+            if (game != null && game.settings != null && game.settings.leftHanded) x = 1920f - x - w;
+            return new Rect(x, y, w, h);
+        }
+
         private void TouchBtn(Rect r, string text, bool active, Color col)
         {
             Panel(r, active ? Color.Lerp(col, Color.black, 0.15f) : new Color(0.04f, 0.07f, 0.13f, 0.6f));
@@ -434,15 +466,15 @@ namespace Tolo
             string st = game.state;
             if (st != ToloGame.StatePlay && st != ToloGame.StateCountdown && st != ToloGame.StatePenalties) return;
             ToloInput inp = game.input;
-            TouchBtn(TrUp, "▲", inp.TouchUp, Cyan);
-            TouchBtn(TrDown, "▼", inp.TouchDown, Cyan);
-            TouchBtn(TrLeft, "◀", inp.TouchLeft, Cyan);
-            TouchBtn(TrRight, "▶", inp.TouchRight, Cyan);
-            TouchBtn(TrShoot, "TIRO", inp.TouchShoot, Gold);
-            TouchBtn(TrShort, "PASE", inp.TouchShort, Green);
-            TouchBtn(TrCross, "CENTRO", inp.TouchCross, Pink);
-            TouchBtn(TrLong, "LARGO", inp.TouchLong, Cyan);
-            TouchBtn(TrSprint, "SPRINT", inp.TouchSprint, Gold);
+            TouchBtn(TouchRect(TrUp, true), "▲", inp.TouchUp, Cyan);
+            TouchBtn(TouchRect(TrDown, true), "▼", inp.TouchDown, Cyan);
+            TouchBtn(TouchRect(TrLeft, true), "◀", inp.TouchLeft, Cyan);
+            TouchBtn(TouchRect(TrRight, true), "▶", inp.TouchRight, Cyan);
+            TouchBtn(TouchRect(TrShoot, false), "TIRO", inp.TouchShoot, Gold);
+            TouchBtn(TouchRect(TrShort, false), "PASE", inp.TouchShort, Green);
+            TouchBtn(TouchRect(TrCross, false), "CENTRO", inp.TouchCross, Pink);
+            TouchBtn(TouchRect(TrLong, false), "LARGO", inp.TouchLong, Cyan);
+            TouchBtn(TouchRect(TrSprint, false), "SPRINT", inp.TouchSprint, Gold);
         }
 
         private void OnGUI()
@@ -489,6 +521,7 @@ namespace Tolo
                 else if (st == ToloGame.StatePenalties) DrawPenaltyHud();
                 if (settingsOpen && st != ToloGame.StatePaused) settingsOpen = false;
             }
+            if (game.settings.showFps && fpsText.Length > 0) DrawFps();
 
             GUI.matrix = oldMatrix;
             GUI.color = oldColor;
@@ -639,6 +672,7 @@ namespace Tolo
             if (Btn(new Rect(right.x + 398, right.y + 756, 160, 48), "AJUSTES", PanelLight, TextCol, 18))
             {
                 settingsOpen = true;
+                settingsPage = 0;
                 helpOpen = false;
                 showAchievements = false;
                 netOpen = false;
@@ -1049,6 +1083,7 @@ namespace Tolo
             if (Btn(new Rect(r.x + 360, r.y + 290, 250, 56), "AJUSTES", PanelLight, TextCol, 22))
             {
                 settingsOpen = true;
+                settingsPage = 0;
                 confirmResetRecords = false;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
             }
@@ -1286,6 +1321,25 @@ namespace Tolo
                 value ? Green : Muted, 19);
         }
 
+        private float StepRow(Rect row, string label, float value, float min, float max, float step, Color fill)
+        {
+            Label(new Rect(row.x, row.y, 220, 44), label, 20, TextCol, true, TextAnchor.MiddleLeft);
+            float delta = 0f;
+            if (Btn(new Rect(row.x + 228, row.y, 44, 44), "-", PanelLight, TextCol, 24)) delta -= step;
+            float norm = Mathf.Clamp01((value - min) / Mathf.Max(0.0001f, max - min));
+            Bar(new Rect(row.x + 282, row.y + 15, row.width - 464, 14), norm, fill, new Color(0.14f, 0.17f, 0.24f, 1f));
+            if (Btn(new Rect(row.x + row.width - 138, row.y, 44, 44), "+", PanelLight, TextCol, 24)) delta += step;
+            Label(new Rect(row.x + row.width - 86, row.y, 86, 44), Mathf.RoundToInt(value * 100f) + "%", 18, Gold, true, TextAnchor.MiddleRight);
+            return delta;
+        }
+
+        private void DrawFps()
+        {
+            Rect r = new Rect(18, 18, 112, 30);
+            Panel(r, new Color(0.03f, 0.05f, 0.1f, 0.82f));
+            Label(r, fpsText, 16, Green, true);
+        }
+
         private void DrawSettings()
         {
             GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.92f)));
@@ -1294,40 +1348,79 @@ namespace Tolo
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Cyan));
             ToloSettings s = game.settings;
             bool changed = false;
-            Label(new Rect(r.x, r.y + 18, r.width, 54), "AJUSTES", 46, Gold, true);
-            Label(new Rect(r.x, r.y + 74, r.width, 28), "AUDIO, SUBTITULOS, VIBRACION Y CAMBIO AUTOMATICO · SE GUARDA SOLO", 15, Muted, false);
+            Label(new Rect(r.x, r.y + 18, r.width, 54), settingsPage == 0 ? "AJUSTES" : "AJUSTES · PANTALLA", 46, Gold, true);
+            Label(new Rect(r.x, r.y + 74, r.width, 28), settingsPage == 0
+                ? "AUDIO, SUBTITULOS, VIBRACION Y CAMBIO AUTOMATICO · SE GUARDA SOLO"
+                : "PARTICULAS, FPS Y CONTROLES TACTILES · SE GUARDA SOLO", 15, Muted, false);
 
-            Label(new Rect(r.x + 50, r.y + 116, 300, 28), "AUDIO", 20, Cyan, true, TextAnchor.MiddleLeft);
-            float rowW = r.width - 100;
-            float d = SliderRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "MÚSICA", s.music, Cyan);
-            if (d != 0f) { s.music = Mathf.Clamp01(Mathf.Round((s.music + d) * 100f) / 100f); changed = true; }
-            d = SliderRow(new Rect(r.x + 50, r.y + 200, rowW, 44), "EFECTOS", s.sfx, Green);
-            if (d != 0f) { s.sfx = Mathf.Clamp01(Mathf.Round((s.sfx + d) * 100f) / 100f); changed = true; }
-            d = SliderRow(new Rect(r.x + 50, r.y + 252, rowW, 44), "VOZ", s.voice, Gold);
-            if (d != 0f) { s.voice = Mathf.Clamp01(Mathf.Round((s.voice + d) * 100f) / 100f); changed = true; }
-
-            Label(new Rect(r.x + 50, r.y + 316, 300, 28), "JUEGO", 20, Cyan, true, TextAnchor.MiddleLeft);
-            if (ToggleRow(new Rect(r.x + 50, r.y + 348, rowW, 44), "SUBTITULOS EN PANTALLA", s.subtitles)) { s.subtitles = !s.subtitles; changed = true; }
-            if (ToggleRow(new Rect(r.x + 50, r.y + 400, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
-            if (ToggleRow(new Rect(r.x + 50, r.y + 452, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
-            if (ToggleRow(new Rect(r.x + 50, r.y + 504, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
-
-            Label(new Rect(r.x + 50, r.y + 572, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
-            if (Btn(new Rect(r.x + 50, r.y + 604, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
+            if (settingsPage == 0)
             {
-                s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
-                s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
-                confirmResetRecords = false;
-                changed = true;
+                Label(new Rect(r.x + 50, r.y + 116, 300, 28), "AUDIO", 20, Cyan, true, TextAnchor.MiddleLeft);
+                float rowW = r.width - 100;
+                float d = SliderRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "MÚSICA", s.music, Cyan);
+                if (d != 0f) { s.music = Mathf.Clamp01(Mathf.Round((s.music + d) * 100f) / 100f); changed = true; }
+                d = SliderRow(new Rect(r.x + 50, r.y + 200, rowW, 44), "EFECTOS", s.sfx, Green);
+                if (d != 0f) { s.sfx = Mathf.Clamp01(Mathf.Round((s.sfx + d) * 100f) / 100f); changed = true; }
+                d = SliderRow(new Rect(r.x + 50, r.y + 252, rowW, 44), "VOZ", s.voice, Gold);
+                if (d != 0f) { s.voice = Mathf.Clamp01(Mathf.Round((s.voice + d) * 100f) / 100f); changed = true; }
+
+                Label(new Rect(r.x + 50, r.y + 316, 300, 28), "JUEGO", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (ToggleRow(new Rect(r.x + 50, r.y + 348, rowW, 44), "SUBTITULOS EN PANTALLA", s.subtitles)) { s.subtitles = !s.subtitles; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 400, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 452, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 504, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
+
+                Label(new Rect(r.x + 50, r.y + 572, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(r.x + 50, r.y + 604, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
+                {
+                    s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
+                    s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
+                    s.particles = true; s.reducedMotion = false; s.showFps = false; s.fpsLimit = 120;
+                    s.touchScale = 1f; s.leftHanded = false;
+                    confirmResetRecords = false;
+                    changed = true;
+                }
+                Color resetBg = confirmResetRecords ? new Color(0.5f, 0.15f, 0.17f, 0.98f) : PanelLight;
+                string resetLabel = confirmResetRecords ? "¿SEGURO? TOCA DE NUEVO" : "BORRAR RÉCORDS Y LOGROS";
+                if (Btn(new Rect(r.x + 490, r.y + 604, 420, 48), resetLabel, resetBg, TextCol, 18))
+                {
+                    if (!confirmResetRecords) confirmResetRecords = true;
+                    else { confirmResetRecords = false; game.ResetRecords(); }
+                }
+                Label(new Rect(r.x + 50, r.y + 660, r.width - 100, 26), confirmResetRecords ? "Se borran partidos, goles, copas, logros y estadios visitados." : "Los récords y logros se guardan en este dispositivo.", 15, confirmResetRecords ? Gold : Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "El volumen de voz y los subtitulos se aplican al instante en la partida.", 15, Muted, false);
+                Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Vibracion: Android/iOS. Pantalla completa y mandos se toman de la plataforma.", 15, Muted, false);
             }
-            Color resetBg = confirmResetRecords ? new Color(0.5f, 0.15f, 0.17f, 0.98f) : PanelLight;
-            string resetLabel = confirmResetRecords ? "¿SEGURO? TOCA DE NUEVO" : "BORRAR RÉCORDS Y LOGROS";
-            if (Btn(new Rect(r.x + 490, r.y + 604, 420, 48), resetLabel, resetBg, TextCol, 18))
+            else
             {
-                if (!confirmResetRecords) confirmResetRecords = true;
-                else { confirmResetRecords = false; game.ResetRecords(); }
+                float rowW = r.width - 100;
+                Label(new Rect(r.x + 50, r.y + 116, 500, 28), "PANTALLA Y RENDIMIENTO", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (ToggleRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "PARTICULAS Y EFECTOS", s.particles)) { s.particles = !s.particles; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 200, rowW, 44), "REDUCIR MOVIMIENTO", s.reducedMotion)) { s.reducedMotion = !s.reducedMotion; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 252, rowW, 44), "MOSTRAR FPS EN PANTALLA", s.showFps)) { s.showFps = !s.showFps; changed = true; }
+
+                Label(new Rect(r.x + 50, r.y + 324, 220, 44), "LIMITE DE FPS", 20, TextCol, true, TextAnchor.MiddleLeft);
+                for (int i = 0; i < FpsLimits.Length; i++)
+                {
+                    bool sel = s.fpsLimit == FpsLimits[i];
+                    if (Btn(new Rect(r.x + 300 + i * 216, r.y + 324, 202, 44), FpsLabels[i],
+                        sel ? new Color(0.12f, 0.42f, 0.28f, 0.98f) : PanelLight, sel ? Green : TextCol, 19))
+                    {
+                        s.fpsLimit = FpsLimits[i];
+                        changed = true;
+                    }
+                }
+
+                Label(new Rect(r.x + 50, r.y + 412, 500, 28), "CONTROLES TACTILES", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (ToggleRow(new Rect(r.x + 50, r.y + 444, rowW, 44), "MODO ZURDO (BOTONES A LA IZQUIERDA)", s.leftHanded)) { s.leftHanded = !s.leftHanded; changed = true; }
+                float sd = StepRow(new Rect(r.x + 50, r.y + 496, rowW, 44), "TAMANO DE BOTONES", s.touchScale, 0.75f, 1.35f, 0.05f, Cyan);
+                if (sd != 0f) { s.touchScale = Mathf.Clamp(Mathf.Round((s.touchScale + sd) * 100f) / 100f, 0.75f, 1.35f); changed = true; }
+
+                Label(new Rect(r.x + 50, r.y + 568, r.width - 100, 26), "El limite de FPS y los efectos se aplican al instante en la partida.", 16, TextCol, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 600, r.width - 100, 26), "El modo zurdo y el tamano solo cambian los botones tactiles de Android/iOS.", 16, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara y el FOV agresivo.", 15, Muted, false);
+                Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "FPS: 30 para ahorrar bateria · 60 para moviles · 120 en PC potente.", 15, Muted, false);
             }
-            Label(new Rect(r.x + 50, r.y + 660, r.width - 100, 26), confirmResetRecords ? "Se borran partidos, goles, copas, logros y estadios visitados." : "Los récords y logros se guardan en este dispositivo.", 15, confirmResetRecords ? Gold : Muted, false, TextAnchor.MiddleLeft);
 
             if (changed)
             {
@@ -1336,14 +1429,19 @@ namespace Tolo
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             }
 
-            if (Btn(new Rect(r.x + 230, r.y + 732, 600, 62), "CERRAR AJUSTES", Gold, Ink, 28))
+            if (Btn(new Rect(r.x + 80, r.y + 732, 430, 62), "CERRAR AJUSTES", Gold, Ink, 28))
             {
                 settingsOpen = false;
+                settingsPage = 0;
                 confirmResetRecords = false;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
             }
-            Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "El volumen de voz y los subtitulos se aplican al instante en la partida.", 15, Muted, false);
-            Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Vibracion: Android/iOS. Pantalla completa y mandos se toman de la plataforma.", 15, Muted, false);
+            if (Btn(new Rect(r.x + 550, r.y + 732, 430, 62), settingsPage == 0 ? "MÁS AJUSTES  ›" : "‹  GENERAL", PanelLight, TextCol, 24))
+            {
+                settingsPage = settingsPage == 0 ? 1 : 0;
+                confirmResetRecords = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
         }
 
         // ------------------------------------------------------------

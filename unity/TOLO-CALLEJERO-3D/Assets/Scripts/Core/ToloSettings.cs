@@ -29,6 +29,13 @@ namespace Tolo
         public bool autoSwitch = true;
         public int difficulty = 1;      // 0 facil, 1 normal, 2 duro
         public int duration = 180;      // 120, 180, 300
+        public bool particles = true;
+        public bool reducedMotion = false;
+        public bool showFps = false;
+        public int fpsLimit = 120;      // 30, 60, 120
+        public float touchScale = 1f;   // 0.75 .. 1.35
+        public bool leftHanded = false;
+        public int version = 2;
         public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
         public int venue = 0;
         public int weather = 0;         // 0 auto, 1 dia, 2 atardecer, 3 noche
@@ -82,6 +89,19 @@ namespace Tolo
                         data.teamBAccent = Mathf.Clamp(data.teamBAccent, -1, 11);
                         data.teamACrest = Mathf.Clamp(data.teamACrest, 0, 5);
                         data.teamBCrest = Mathf.Clamp(data.teamBCrest, 0, 5);
+                        if (data.version < 2)
+                        {
+                            data.particles = true;
+                            data.reducedMotion = false;
+                            data.showFps = false;
+                            data.fpsLimit = 120;
+                            data.touchScale = 1f;
+                            data.leftHanded = false;
+                        }
+                        data.version = 2;
+                        if (data.touchScale <= 0.01f) data.touchScale = 1f;
+                        data.touchScale = Mathf.Clamp(data.touchScale, 0.75f, 1.35f);
+                        if (data.fpsLimit != 30 && data.fpsLimit != 60 && data.fpsLimit != 120) data.fpsLimit = 120;
                         return data;
                     }
                 }

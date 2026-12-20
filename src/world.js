@@ -801,6 +801,8 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
         post.castShadow = false;
         fenceGroup.add(post);
       }
+      // Fusionar postes y travesaño de cada reja (se ocultan/muestran por grupo).
+      mergeStaticMeshes(fenceGroup);
       arena.add(fenceGroup);
       fences[sz > 0 ? 'south' : 'north'] = fenceGroup;
     }
