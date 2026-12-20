@@ -70,6 +70,7 @@ try {
     antialias: !lowQuality,
     powerPreference: 'high-performance',
     alpha: false,
+    stencil: false,
     desynchronized: true,
   });
 } catch (err) {
@@ -315,7 +316,9 @@ function loop() {
   // para ahorrar draw calls mientras elegís equipos/ajustes.
   if (touchDevice && lowQuality) {
     const hidePlayers = game.state === 'menu';
-    for (const p of game.players) {
+    const mpl = game.players;
+    for (let i = 0; i < mpl.length; i++) {
+      const p = mpl[i];
       if (p.group.visible !== !hidePlayers) p.group.visible = !hidePlayers;
     }
   }

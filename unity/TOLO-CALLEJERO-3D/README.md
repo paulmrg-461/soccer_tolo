@@ -119,12 +119,19 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Personajes** (`Gameplay/ToloVisuals.cs` + `ToloPlayer.UpdateVisual`): modelos
   procedurales con colores de equipo, piel, pelo, accesorios, gorra/casco, objeto
   en la mano y animación de correr, patear, cubrirse, plancha, festejo, aturdido y
-  caído. (Los GLB originales están en `ModelosGLB/`, fuera de `Assets/`, ver abajo.)
+  caído. (Los personajes GLB de `ModelosGLB/` no se usan porque los equipos se
+  personalizan en runtime; el cargador soporta skins si se activan.)
 - **Audio** (`Audio/ToloAudio.cs`): todos los sonidos sintetizados en runtime con
   `AudioClip.Create` (patadas, golpes, rebote, poste, silbato, bocina, pedo, perro,
   curación, pickup, gol, jingle de logro, ambiente de tribuna y música suave).
   `Audio/ToloVoice.cs` muestra los comentarios como subtítulos/banners y
   `Audio/ToloNativeTts.cs` usa voz TTS nativa en Windows/Android.
+- **GLB originales y red** (`Utilities/GlbModel.cs`, `Gameplay/ToloBirds.cs`,
+  `Core/ToloNet.cs`): cargador GLB 2.0 propio (mallas, texturas, skin y clips);
+  Trosky usa `dog_shiba.glb`, las bandadas ambientales usan `bird_jay.glb` y el
+  multijugador LAN/WiFi UDP (puerto 45874) permite anfitrión + hasta 3 invitados
+  con el panel `EN RED (LAN / WIFI)` del menú. Shader `Tolo/Lit` con `_MainTex`
+  y `_Cull` para modelos double-sided.
 - **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
   modo, duración, dificultad, estadio, cámara, ayuda, logros), HUD con marcador,
   reloj/modo, etiqueta de cámara, tarjetas de humanos con vida/stamina/objeto,
@@ -206,7 +213,7 @@ Assets/
   (ModelosGLB/ en la raíz del proyecto: GLB + licencias CC0, fuera del build)
   Scripts/
     Core/      ToloData, ToloSettings, ToloInput, ToloGame, GameBootstrap
-    Gameplay/  ToloPlayer, ToloBall, ToloPickup, ToloAI, ToloDog, ToloNurse,
+    Gameplay/  ToloPlayer, ToloBall, ToloPickup, ToloAI, ToloDog, ToloNurse, ToloBirds,
                ToloVisuals, ArenaBuilder, ToloCameraRig
     Audio/     ToloAudio, ToloVoice, ToloNativeTts
     UI/        ToloUI

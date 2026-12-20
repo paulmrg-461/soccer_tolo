@@ -570,7 +570,10 @@ export class GameAudio {
     this.targetExcitement = Math.max(0, this.targetExcitement - dt * 0.22);
     if (this._crowdGain) {
       const target = active ? 0.035 + this.excitement * 0.22 : 0.015;
-      this._crowdGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+      if (this._crowdTarget === undefined || Math.abs(target - this._crowdTarget) > 0.0005) {
+        this._crowdTarget = target;
+        this._crowdGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+      }
     }
     if (active && this.ctx.state === 'running') {
       this._venueTimer -= dt;

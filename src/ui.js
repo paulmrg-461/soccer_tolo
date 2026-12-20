@@ -1985,6 +1985,10 @@ export class UI {
         row,
         bar: row.querySelector('.pm-bar i'),
         word: row.querySelector('.pm-word'),
+        vis: null,
+        pctKey: -1,
+        colKey: -1,
+        wordKey: -1,
       });
       this.cards.push({
         div, player: p,
@@ -2194,13 +2198,28 @@ export class UI {
       const meter = this.powerRows.get(p.humanSlot);
       if (!meter) continue;
       const charging = !p.dead && p.charging && p.charge > 0.01;
-      meter.row.classList.toggle('hidden', !charging);
+      if (meter.vis !== charging) {
+        meter.vis = charging;
+        meter.row.classList.toggle('hidden', !charging);
+      }
       if (charging) {
         anyPower = true;
         const v = clamp(p.charge, 0, 1);
-        meter.bar.style.width = `${v * 100}%`;
-        meter.bar.style.background = v > 0.9 ? '#ff3b3b' : v > 0.62 ? '#ffd23f' : '#7dff6a';
-        meter.word.textContent = v > 0.9 ? 'BOMBAZO' : v > 0.62 ? 'DURO' : v > 0.3 ? 'MEDIO' : 'SUAVE';
+        const pctKey = Math.round(v * 1000);
+        if (meter.pctKey !== pctKey) {
+          meter.pctKey = pctKey;
+          meter.bar.style.width = `${v * 100}%`;
+        }
+        const colKey = v > 0.9 ? 2 : v > 0.62 ? 1 : 0;
+        if (meter.colKey !== colKey) {
+          meter.colKey = colKey;
+          meter.bar.style.background = colKey === 2 ? '#ff3b3b' : colKey === 1 ? '#ffd23f' : '#7dff6a';
+        }
+        const wordKey = v > 0.9 ? 3 : v > 0.62 ? 2 : v > 0.3 ? 1 : 0;
+        if (meter.wordKey !== wordKey) {
+          meter.wordKey = wordKey;
+          meter.word.textContent = wordKey === 3 ? 'BOMBAZO' : wordKey === 2 ? 'DURO' : wordKey === 1 ? 'MEDIO' : 'SUAVE';
+        }
       }
     }
     const pmHidden = !anyPower;
@@ -2236,7 +2255,7 @@ export class UI {
     }
     if (this.clock) {
       const lowTime = !specialClock && (game.state === 'play' || game.state === 'countdown') && !game.sudden && game.matchTime <= 15;
-      this.clock.classList.toggle('clock-low', lowTime);
+      if (this._lastClockLow !== lowTime) { this._lastClockLow = lowTime; this.clock.classList.toggle('clock-low', lowTime); }
     }
 
     for (let ci = 0; ci < cards.length; ci++) {
@@ -2360,18 +2379,44 @@ export class UI {
       const ch = game.challenge;
       const show = game.gameMode === 'practice' && !!ch && !this.hud.classList.contains('hidden') &&
         HUD_ACTIVE_STATES.has(game.state);
-      this.challengeEl.classList.toggle('hidden', !show);
+      if (this._lastChallengeShow !== show) {
+        this._lastChallengeShow = show;
+        this.challengeEl.classList.toggle('hidden', !show);
+      }
       if (ch && show) {
         if (this.chTitle && this.chTitle.textContent !== ch.title) this.chTitle.textContent = ch.title;
         if (this.chDesc && this.chDesc.textContent !== ch.desc) this.chDesc.textContent = ch.desc;
-        if (this.chTime) this.chTime.textContent = ch.done ? (ch.won ? '✔ LISTO' : '✖ TIEMPO') : `${Math.ceil(ch.timeLeft)}s`;
-        if (this.chProgress) this.chProgress.textContent = `${ch.progress}/${ch.target}`;
-        if (this.chBar) this.chBar.style.width = `${clamp(ch.progress / ch.target, 0, 1) * 100}%`;
+        const timeKey = ch.done ? (ch.won ? 1 : 2) : Math.ceil(ch.timeLeft);
+        if (this._chTimeKey !== timeKey) {
+          this._chTimeKey = timeKey;
+          if (this.chTime) this.chTime.textContent = ch.done ? (ch.won ? '✔ LISTO' : '✖ TIEMPO') : `${timeKey}s`;
+        }
+        const progKey = Math.round(clamp(ch.progress / Math.max(0.001, ch.target), 0, 1) * 100);
+        if (this._chProgKey !== progKey || this._chProgNum !== ch.progress || this._chProgTarget !== ch.target) {
+          this._chProgKey = progKey;
+          this._chProgNum = ch.progress;
+          this._chProgTarget = ch.target;
+          const txt = `${ch.progress}/${ch.target}`;
+          if (this.chProgress) this.chProgress.textContent = txt;
+          if (this.chBar) this.chBar.style.width = `${progKey}%`;
+        }
         if (this.chMedal) {
           const hint = { perro: 'GOLPEÁ A TROSKY', planchas: 'HACÉ PLANCHAS', goles: 'METÉ GOLES', dribles: 'SUPERÁ RIVALES', objetos: 'GOLPEÁ CON OBJETOS', bajas: 'DEJÁ CHUMADOS A 3', asistencias: 'DÁ ASISTENCIAS' }[ch.id] || 'EN JUEGO';
-          this.chMedal.textContent = ch.done ? (ch.won ? `MEDALLA ${ch.medal.toUpperCase()}` : 'FALLÓ') : hint;
+          const medalDone = !!ch.done;
+          const medalWon = medalDone && !!ch.won;
+          if (this._chMedalKey !== ch.id || this._chMedalDone !== ch.done || this._chMedalWon !== ch.won || this._chMedalName !== ch.medal || this._chMedalHint !== hint) {
+            this._chMedalKey = ch.id;
+            this._chMedalDone = ch.done;
+            this._chMedalWon = ch.won;
+            this._chMedalName = ch.medal;
+            this._chMedalHint = hint;
+            this.chMedal.textContent = medalDone ? (medalWon ? `MEDALLA ${ch.medal ? ch.medal.toUpperCase() : ''}` : 'FALLÓ') : hint;
+          }
         }
-        if (this.chNext) this.chNext.textContent = ch.done ? 'SIGUIENTE DESAFÍO ▶' : 'SALTAR DESAFÍO ▶';
+        if (this.chNext) {
+          const nextTxt = ch.done ? 'SIGUIENTE DESAFÍO ▶' : 'SALTAR DESAFÍO ▶';
+          if (this._chNextTxt !== nextTxt) { this._chNextTxt = nextTxt; this.chNext.textContent = nextTxt; }
+        }
       }
     }
 

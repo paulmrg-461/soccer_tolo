@@ -217,7 +217,12 @@ export class Player {
 
   get pos2() { return { x: this.pos.x, z: this.pos.z }; }
   get speed2() { return Math.hypot(this.vel.x, this.vel.z); }
-  get forward() { return { x: Math.sin(this.face), z: Math.cos(this.face) }; }
+  get forward() {
+    const f = this._fwd || (this._fwd = { x: 0, z: 0 });
+    f.x = Math.sin(this.face);
+    f.z = Math.cos(this.face);
+    return f;
+  }
 
   reset(x, z, face) {
     this.dead = false;
@@ -815,7 +820,9 @@ export class Player {
         const vx = this.vel.x / spd;
         const vz = this.vel.z / spd;
         const maxDist = this.dribbleWindow > 0 ? 1.9 : 1.5;
-        for (const opp of game.players) {
+        const players = game.players;
+        for (let pi = 0; pi < players.length; pi++) {
+          const opp = players[pi];
           if (opp.teamId === this.teamId || opp.dead) continue;
           const dx = opp.pos.x - this.pos.x;
           const dz = opp.pos.z - this.pos.z;

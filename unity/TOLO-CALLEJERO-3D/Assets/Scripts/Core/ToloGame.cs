@@ -163,6 +163,8 @@ namespace Tolo
         public int challengeIndex = 0;
         public ToloFx fx;
         public ToloCrowd crowd;
+        public ToloBirds birds;
+        private float birdTimer = 14f;
         private const int ReplayCap = 120;
         private readonly ToloReplayFrame[] replayPool = new ToloReplayFrame[ReplayCap];
         private int replayWrite, replayTotal, replayPlayStart, replayPlayCount;
@@ -247,6 +249,8 @@ namespace Tolo
             ball.Init(worldRoot);
             dog = new ToloDog();
             dog.Build(actorsRoot);
+            birds = new ToloBirds();
+            birds.Init(actorsRoot);
             MatchTeamsRefresh();
             RebuildPlayers();
             ApplySettings();
@@ -699,6 +703,7 @@ namespace Tolo
             goalTimer = 0f;
             goalTeam = -1;
             goalScorer = null;
+            birdTimer = 8f;
             penalty = null;
             penaltyResult = null;
             endWinner = -1;
@@ -1612,6 +1617,16 @@ namespace Tolo
             stateTime += dt;
             if (net != null) net.Tick(dt);
             if (fx != null) fx.Update(dt);
+            if (birds != null) birds.Update(dt);
+            if (birdTimer > 0f)
+            {
+                birdTimer -= dt;
+                if (birdTimer <= 0f)
+                {
+                    birdTimer = ToloMath.Rand(20f, 36f);
+                    if (state == StatePlay && birds != null) birds.Spawn(Random.Range(2, 4));
+                }
+            }
             if (crowd != null) crowd.SetExcitement(excitement);
             UpdateLightning(dt);
 

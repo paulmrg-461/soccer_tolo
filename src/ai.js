@@ -36,7 +36,9 @@ function attackGoalX(p) { return p.team.attack * COURT.halfL; }
 
 function nearestItem(game, p, maxDist = 8) {
   let best = null, bd = maxDist;
-  for (const it of game.pickups) {
+  const list = game.pickups;
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
     if (!it.active) continue;
     const d = dist2(p.pos, it.pos);
     if (d < bd) { bd = d; best = it; }
@@ -46,7 +48,9 @@ function nearestItem(game, p, maxDist = 8) {
 
 function nearestOpponent(game, p, maxDist = 99) {
   let best = null, bd = maxDist;
-  for (const o of game.players) {
+  const list = game.players;
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
     if (o.teamId === p.teamId || o.dead) continue;
     const d = dist2(p.pos, o.pos);
     if (d < bd) { bd = d; best = o; }
@@ -56,7 +60,9 @@ function nearestOpponent(game, p, maxDist = 99) {
 
 function separation(game, p, tx, tz) {
   let sx = 0, sz = 0;
-  for (const o of game.players) {
+  const list = game.players;
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
     if (o === p) continue;
     const dx = p.pos.x - o.pos.x;
     const dz = p.pos.z - o.pos.z;
@@ -75,13 +81,16 @@ function separation(game, p, tx, tz) {
 
 function teammateOpen(game, p) {
   let best = null, bs = -999;
-  for (const o of game.players) {
+  const list = game.players;
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
     if (o === p || o.teamId !== p.teamId || o.isGK || o.dead) continue;
     const forward = (o.pos.x - p.pos.x) * p.team.attack;
     const d = dist2(p.pos, o.pos);
     if (d < 2 || d > 22) continue;
     let oppNear = 99;
-    for (const e of game.players) {
+    for (let j = 0; j < list.length; j++) {
+      const e = list[j];
       if (e.teamId === p.teamId || e.dead) continue;
       oppNear = Math.min(oppNear, dist2(o.pos, e.pos));
     }
@@ -420,30 +429,36 @@ export function computeAI(player, game) {
   if (player.isGK) decideGK(player, game, int); else decideField(player, game, int);
 
   // Evitar las zonas apestosas del pedo rival.
-  for (const z of game.fartZones || []) {
-    if (z.teamId === player.teamId) continue;
-    const dx = player.pos.x - z.x;
-    const dz = player.pos.z - z.z;
-    const d = Math.hypot(dx, dz);
-    if (d >= 4.4) continue;
-    const f = (4.4 - d) / 4.4;
-    int.mx += (dx / (d || 1)) * f * 1.9;
-    int.mz += (dz / (d || 1)) * f * 1.9;
-    int.sprint = true;
-    int.faceX = dx;
-    int.faceZ = dz;
+  if (game.fartZones) {
+    for (let zi = 0; zi < game.fartZones.length; zi++) {
+      const z = game.fartZones[zi];
+      if (z.teamId === player.teamId) continue;
+      const dx = player.pos.x - z.x;
+      const dz = player.pos.z - z.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= 4.4) continue;
+      const f = (4.4 - d) / 4.4;
+      int.mx += (dx / (d || 1)) * f * 1.9;
+      int.mz += (dz / (d || 1)) * f * 1.9;
+      int.sprint = true;
+      int.faceX = dx;
+      int.faceZ = dz;
+    }
   }
 
   // Perro: si roba la pelota, los que tienen objeto lo atacan; si no, se apartan.
   // Evitar cáscaras de plátano en el piso.
-  for (const z of game.tripZones || []) {
-    const dx = player.pos.x - z.x;
-    const dz = player.pos.z - z.z;
-    const d = Math.hypot(dx, dz);
-    if (d >= 2.4) continue;
-    const f = (2.4 - d) / 2.4;
-    int.mx += (dx / (d || 1)) * f * 2.1;
-    int.mz += (dz / (d || 1)) * f * 2.1;
+  if (game.tripZones) {
+    for (let zi = 0; zi < game.tripZones.length; zi++) {
+      const z = game.tripZones[zi];
+      const dx = player.pos.x - z.x;
+      const dz = player.pos.z - z.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= 2.4) continue;
+      const f = (2.4 - d) / 2.4;
+      int.mx += (dx / (d || 1)) * f * 2.1;
+      int.mz += (dz / (d || 1)) * f * 2.1;
+    }
   }
 
   const dog = game.dog;

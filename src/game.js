@@ -2524,9 +2524,11 @@ export class Game {
     // Menú en móvil: animación liviana sin simulación física a 60/90 Hz.
     if (this.state === 'menu' && this.input.touchDevice) {
       this.weather?.update?.(dt);
-      for (const p of this.players) { p.update(dt, this, NEUTRAL); this.updateHelmet(p); }
+      const mpl = this.players;
+      for (let i = 0; i < mpl.length; i++) { const p = mpl[i]; p.update(dt, this, NEUTRAL); this.updateHelmet(p); }
       this.ball.update(dt, this);
-      for (const pk of this.pickups) if (pk.update) pk.update(dt);
+      const pkList = this.pickups;
+      for (let i = 0; i < pkList.length; i++) if (pkList[i].update) pkList[i].update(dt);
       this.fx.update(dt);
       this.audio.update(dt, false);
       this.arena?.update?.(dt, this.excitement, this.rig.camera.position.z);
@@ -2557,7 +2559,9 @@ export class Game {
     // Menu y pantalla final: sin pasos fijos de 90 Hz; una sola actualizacion
     // por frame alcanza (y el visual de jugadores corre una vez por frame).
     if (this.state === 'menu' || this.state === 'ended') {
-      for (const p of this.players) {
+      const mpl = this.players;
+      for (let i = 0; i < mpl.length; i++) {
+        const p = mpl[i];
         p.update(dt, this, NEUTRAL);
         this.updateHelmet(p);
       }
@@ -2582,12 +2586,14 @@ export class Game {
       // El visual (rig, animaciones, particulas de jugador) se actualiza una
       // vez por frame, no en cada subpaso fijo de 90 Hz.
       if (this.state !== 'replay') {
-        for (const p of this.players) p._updateVisual(dt, p.speed2);
+        const vpl = this.players;
+        for (let i = 0; i < vpl.length; i++) { const p = vpl[i]; p._updateVisual(dt, p.speed2); }
         if (this.state === 'play') this.updateTargetIndicators();
       }
     }
 
-    for (const pk of this.pickups) pk.update(dt);
+    const pkUpdate = this.pickups;
+    for (let i = 0; i < pkUpdate.length; i++) pkUpdate[i].update(dt);
     this.fx.update(dt);
     this.audio.update(dt, this.state === 'play');
     this.arena.update(dt, this.excitement, this.rig.camera.position.z);
@@ -2656,7 +2662,9 @@ export class Game {
           this.ui?.showCountdown(String(n));
         }
       }
-      for (const p of this.players) {
+      const cdPl = this.players;
+      for (let i = 0; i < cdPl.length; i++) {
+        const p = cdPl[i];
         p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
@@ -2677,7 +2685,9 @@ export class Game {
 
     if (this.state === 'goal') {
       this.stateTime += dt;
-      for (const p of this.players) {
+      const goalPl = this.players;
+      for (let i = 0; i < goalPl.length; i++) {
+        const p = goalPl[i];
         p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
@@ -2689,7 +2699,9 @@ export class Game {
     }
 
     if (this.state === 'ended' || this.state === 'menu') {
-      for (const p of this.players) {
+      const endPl = this.players;
+      for (let i = 0; i < endPl.length; i++) {
+        const p = endPl[i];
         p.update(dt, this, NEUTRAL, true);
         this.updateHelmet(p);
       }
@@ -2714,7 +2726,9 @@ export class Game {
 
     // En entrenamiento los caídos vuelven solos a los 2.2 s
     if (practice) {
-      for (const p of this.players) {
+      const prPl = this.players;
+      for (let i = 0; i < prPl.length; i++) {
+        const p = prPl[i];
         if (!p.dead) { p._reviveT = 0; continue; }
         p._reviveT = (p._reviveT || 0) + dt;
         if (p._reviveT >= 2.2) {
@@ -2824,7 +2838,9 @@ export class Game {
     // intenciones humanas + gk rush (Y sostenido sin pelota)
     this.gkRush[0] = false;
     this.gkRush[1] = false;
-    for (const p of this.players) {
+    const intPl = this.players;
+    for (let i = 0; i < intPl.length; i++) {
+      const p = intPl[i];
       updateAITimers(p, dt);
       if (p.dead) {
         p.aiIntent = NEUTRAL;
@@ -2849,7 +2865,8 @@ export class Game {
 
     // IA con reacción (en entrenamiento los rivales de campo son dummies pasivos; el arquero sigue atajando)
     const practiceHumanTeam = practice ? (this.humanEntries[0]?.team ?? 0) : null;
-    for (const p of this.players) {
+    for (let i = 0; i < intPl.length; i++) {
+      const p = intPl[i];
       if (p.humanSlot >= 0 || p.dead) continue;
       if (practice && p.teamId !== practiceHumanTeam && !p.isGK) {
         p.aiIntent = NEUTRAL;
@@ -2862,7 +2879,8 @@ export class Game {
       }
     }
 
-    for (const p of this.players) {
+    for (let i = 0; i < intPl.length; i++) {
+      const p = intPl[i];
       p.update(dt, this, p.aiIntent || NEUTRAL, true);
       this.updateHelmet(p);
     }
@@ -2919,7 +2937,9 @@ export class Game {
     }
     let owner = null, best = 1.65;
     if (ball.pos.y < 1.6) {
-      for (const p of this.players) {
+      const ownPl = this.players;
+      for (let i = 0; i < ownPl.length; i++) {
+        const p = ownPl[i];
         if (p.dead || p.stunTimer > 0 || p.ballLock > 0) continue;
         const d = dist2(p.pos, ball.pos);
         if (d < best) { best = d; owner = p; }
@@ -3688,7 +3708,7 @@ export class Game {
       const al = Math.hypot(player.aimX || 0, player.aimZ || 0);
       if (al > 0.25) f = { x: player.aimX / al, z: player.aimZ / al };
     }
-    const color = new THREE.Color(def.color).getHex();
+    const color = def.color;
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
     const candidates = this.players.slice();
