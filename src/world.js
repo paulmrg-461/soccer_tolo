@@ -2,6 +2,7 @@
 //  Mundo: cancha de asfalto, rejas, arcos, tribuna, ciudad y luces
 // ============================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COURT, TEAMS, SPONSORS, VENUES } from './const.js';
 import {
   makeVenueCourtTexture, makeVenueWallTexture, buildVenueDecor, venueBanners, getVenue,
@@ -641,6 +642,57 @@ function glowTexture() {
   return _glowTex;
 }
 
+// Fusiona mallas estáticas que comparten material (estadio, graderías, árboles,
+// edificios del fondo). Reduce drásticamente los draw calls sin cambiar el look.
+function _mergeStaticGeometry(mesh, rootInv, out) {
+  mesh.updateWorldMatrix(true, false);
+  out.multiplyMatrices(rootInv, mesh.matrixWorld);
+  const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  geo.applyMatrix4(out);
+  for (const key of Object.keys(geo.attributes)) {
+    if (key !== 'position' && key !== 'normal' && key !== 'uv') geo.deleteAttribute(key);
+  }
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  if (!geo.attributes.uv) {
+    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+  }
+  geo.morphAttributes = {};
+  return geo;
+}
+
+function mergeStaticMeshes(root, exclude = null) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const rel = new THREE.Matrix4();
+  const skip = exclude && exclude.length ? new Set(exclude.filter(Boolean)) : null;
+  const buckets = new Map();
+  const visit = (obj, excluded) => {
+    if (skip && skip.has(obj)) excluded = true;
+    if (!excluded && obj.isMesh && !obj.isInstancedMesh && !obj.isSkinnedMesh && !Array.isArray(obj.material) &&
+        obj.material && !obj.userData.noMerge) {
+      let b = buckets.get(obj.material);
+      if (!b) buckets.set(obj.material, b = []);
+      b.push(obj);
+    }
+    for (let i = 0; i < obj.children.length; i++) visit(obj.children[i], excluded);
+  };
+  visit(root, false);
+  for (const [material, list] of buckets) {
+    if (list.length < 2) continue;
+    const geos = [];
+    for (let i = 0; i < list.length; i++) geos.push(_mergeStaticGeometry(list[i], inv, rel));
+    const merged = mergeGeometries(geos, false);
+    if (!merged) { for (let i = 0; i < geos.length; i++) geos[i].dispose(); continue; }
+    for (let i = 0; i < geos.length; i++) geos[i].dispose();
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = list.some((m) => m.castShadow);
+    mesh.receiveShadow = list.some((m) => m.receiveShadow);
+    merged.computeBoundingSphere();
+    for (let i = 0; i < list.length; i++) if (list[i].parent) list[i].parent.remove(list[i]);
+    root.add(mesh);
+  }
+}
+
 export function makeArena(scene, renderer, sky = null, opts = {}) {
   const lowPower = !!opts.lowPower;
   const root = new THREE.Group();
@@ -654,7 +706,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
       if (obj.geometry) obj.geometry.dispose();
       const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
       for (const m of mats) {
-        if (!m) continue;
+        if (!m || m.userData?.cachedMat) continue;
         for (const key of ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'bumpMap']) {
           const tex = m[key];
           if (tex && tex !== _glowTex) tex.dispose?.();
@@ -1073,6 +1125,9 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
         }
       });
     }
+
+    // Fusionar mallas estáticas por material (sin tocar rejas dinámicas).
+    mergeStaticMeshes(arena, [fences.south, fences.north]);
 
     // Optimización: casi todo el estadio es estático; congelamos sus matrices
     // para no recalcularlas en cada frame (solo el polvo se mueve).

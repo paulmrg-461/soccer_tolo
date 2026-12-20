@@ -1864,7 +1864,20 @@ namespace Tolo
             p.TickTimers(dt);
             if (p.dead)
             {
-                p.vel = Vector2.zero;
+                if (p.deadSlideT < 1.15f)
+                {
+                    p.deadSlideT += dt;
+                    float drag = p.knockY > 0.01f ? 1.0f : 4.6f;
+                    p.vel *= Mathf.Exp(-drag * dt);
+                    if (Mathf.Abs(p.vel.x) + Mathf.Abs(p.vel.y) > 0.03f)
+                    {
+                        p.pos.x += p.vel.x * dt;
+                        p.pos.z += p.vel.y * dt;
+                        ClampPlayer(p);
+                    }
+                    else p.vel = Vector2.zero;
+                }
+                else p.vel = Vector2.zero;
                 p.speed = 0f;
                 if (p.deadTime > 32f && state == StatePlay)
                 {
@@ -1876,7 +1889,9 @@ namespace Tolo
             }
             if (p.stunTimer > 0f)
             {
-                p.vel *= Mathf.Exp(-3.5f * dt);
+                p.stunElapsed += dt;
+                float drag = p.knockY > 0.02f ? 1.1f : 4.3f;
+                p.vel *= Mathf.Exp(-drag * dt);
                 p.pos.x += p.vel.x * dt;
                 p.pos.z += p.vel.y * dt;
                 ClampPlayer(p);
@@ -1885,6 +1900,11 @@ namespace Tolo
                 p.actionCharge = 0f;
                 p.cover = false;
                 p.speed = p.vel.magnitude;
+                if (p.stunTimer <= 0f)
+                {
+                    p.knockActive = false;
+                    p.vel = Vector2.zero;
+                }
                 return;
             }
 

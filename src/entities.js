@@ -217,6 +217,48 @@ export class Player {
     this.reaction = rand(0.12, 0.28);
     this.deathTwist = 0;
     this.reviveIn = 0;
+    this._game = null;
+    this.knockActive = false;
+    this._knockInit = false;
+    this.knockY = 0;
+    this.knockVy = 0;
+    this.knockBounces = 0;
+    this.knockLanded = true;
+    this.knockForce = 0;
+    this.knockDirX = 0;
+    this.knockDirZ = 0;
+    this._fallX = 0;
+    this._fallZ = 0;
+    this._fallYaw = 0;
+    this.knockTiltX = 0;
+    this.knockTiltZ = 0;
+    this._knockRecover = 0;
+    this._stunElapsed = 0;
+    this._deadSlideT = 0;
+    this._knockLandEvent = false;
+    this._knockBounceEvent = false;
+  }
+
+  _resetKnock() {
+    this.knockActive = false;
+    this._knockInit = false;
+    this.knockY = 0;
+    this.knockVy = 0;
+    this.knockBounces = 0;
+    this.knockLanded = true;
+    this.knockForce = 0;
+    this.knockDirX = 0;
+    this.knockDirZ = 0;
+    this._fallX = 0;
+    this._fallZ = 0;
+    this._fallYaw = 0;
+    this.knockTiltX = 0;
+    this.knockTiltZ = 0;
+    this._knockRecover = 0;
+    this._stunElapsed = 0;
+    this._deadSlideT = 0;
+    this._knockLandEvent = false;
+    this._knockBounceEvent = false;
   }
 
   get pos2() { return { x: this.pos.x, z: this.pos.z }; }
@@ -231,6 +273,7 @@ export class Player {
   reset(x, z, face) {
     this.dead = false;
     this.hp = this.maxHp;
+    this._resetKnock();
     this.shockTimer = 0;
     this.deathTwist = 0;
     this.reviveIn = 0;
@@ -259,6 +302,7 @@ export class Player {
   revive(x, z, face, hpRatio = 1) {
     this.dead = false;
     this.hp = Math.max(1, Math.round(this.maxHp * Math.max(0.25, Math.min(1, hpRatio))));
+    this._resetKnock();
     this.reviveIn = 0;
     this.cover = false;
     this.coverShield.visible = false;
@@ -299,6 +343,7 @@ export class Player {
   // Reposicionar sin borrar estadísticas, vida ni objetos (para el saque del medio)
   place(x, z, face) {
     if (this.dead) return;
+    this._resetKnock();
     this.pos.set(x, 0, z);
     this.vel.set(0, 0, 0);
     this.face = face;
@@ -425,8 +470,17 @@ export class Player {
     this.itemUses = 0;
     this.stats.deaths++;
     this.reviveIn = 60;
-    // pose tirada distinta para cada caído (giro sobre el piso)
-    this.deathTwist = rand(-0.62, 0.62);
+    // caída física: conserva el impulso del golpe y cae según la dirección;
+    // si murió por daño directo (rayo) cae hacia atrás.
+    if (!this._knockInit) {
+      this._initKnock(-Math.sin(this.face), -Math.cos(this.face), 3.2);
+      this.vel.set(this.knockDirX * 2.6, 0, this.knockDirZ * 2.6);
+    } else {
+      this.knockVy = Math.max(this.knockVy, 2.3);
+      this.knockLanded = false;
+      this._deadSlideT = 0;
+    }
+    this.deathTwist = this._fallYaw * 0.85 + rand(-0.16, 0.16);
     if (game) {
       this.group.userData.parts.stars.visible = false;
     }
@@ -471,13 +525,100 @@ export class Player {
       this.coverLock = 0.8;
     }
     this.stunTimer = Math.max(this.stunTimer, dur * (this.stunResist || 1));
-    this.vel.set(kx * force * (this.knockResist || 1), 0, kz * force * (this.knockResist || 1));
+    const mag = Math.hypot(kx, kz);
+    let dx, dz;
+    if (mag > 1e-4) { dx = kx / mag; dz = kz / mag; }
+    else { dx = -Math.sin(this.face); dz = -Math.cos(this.face); }
+    const resist = this.knockResist || 1;
+    this.vel.set(kx * force * resist, 0, kz * force * resist);
+    if (mag <= 1e-4) this.vel.set(dx * force * 0.35 * resist, 0, dz * force * 0.35 * resist);
+    this._initKnock(dx, dz, force);
     this.charging = false;
     this.charge = 0;
     this.actionCharge = 0;
     this.tackleTimer = 0;
     this.hitFlash = 0.2;
     return true;
+  }
+
+  // Prepara la caída física: dirección local, vuelo con gravedad/rebote y
+  // giro del cuerpo para que el golpe se sienta direccional y con peso.
+  _initKnock(dx, dz, force) {
+    const sf = Math.sin(this.face), cf = Math.cos(this.face);
+    const lf = dx * sf + dz * cf;
+    const lr = dx * cf - dz * sf;
+    let yaw = Math.atan2(-dx, -dz) - this.face;
+    while (yaw > Math.PI) yaw -= TAU;
+    while (yaw < -Math.PI) yaw += TAU;
+    this.knockActive = true;
+    this._knockInit = true;
+    this.knockDirX = dx;
+    this.knockDirZ = dz;
+    this.knockForce = force;
+    this._fallX = lf;
+    this._fallZ = -lr;
+    this._fallYaw = yaw;
+    this._stunElapsed = 0;
+    this._deadSlideT = 0;
+    this.knockY = 0;
+    this.knockVy = force > 1.4 ? Math.min(4.1, 1.25 + force * 0.42) : Math.min(1.4, force * 0.55);
+    this.knockBounces = 0;
+    this.knockLanded = this.knockVy <= 0.05;
+    this.knockTiltX = 0;
+    this.knockTiltZ = 0;
+    this._knockLandEvent = false;
+    this._knockBounceEvent = false;
+  }
+
+  _updateKnockPhysics(dt) {
+    if (!this.knockActive || this.knockLanded) return;
+    this.knockVy -= 17.5 * dt;
+    this.knockY += this.knockVy * dt;
+    if (this.knockY > 0) return;
+    this.knockY = 0;
+    if (this.knockVy < -1.6 && this.knockBounces < 1) {
+      this.knockVy = -this.knockVy * 0.3;
+      this.knockBounces++;
+      this.vel.x *= 0.72;
+      this.vel.z *= 0.72;
+      this._knockBounceEvent = true;
+      return;
+    }
+    this.knockVy = 0;
+    this.knockLanded = true;
+    this._knockLandEvent = true;
+  }
+
+  _updateKnockPose(dt, dead, rigged) {
+    if (!this.knockActive) {
+      this._knockRecover = damp(this._knockRecover || 0, 0, 14, dt);
+      this.knockTiltX = damp(this.knockTiltX, 0, 12, dt);
+      this.knockTiltZ = damp(this.knockTiltZ, 0, 12, dt);
+      return;
+    }
+    const game = this._game;
+    if (this._knockLandEvent) {
+      this._knockLandEvent = false;
+      if (game) {
+        game.fx?.dust?.(this.pos, null, 0xd6c2a4);
+        if (this.knockForce > 2.6) game.audio?.bounce?.(0.24);
+      }
+    }
+    if (this._knockBounceEvent) {
+      this._knockBounceEvent = false;
+      if (game) game.fx?.dust?.(this.pos, null, 0xd6c2a4);
+    }
+    let recover = 1;
+    if (!dead) {
+      const t = clamp(this.stunTimer / 0.24, 0, 1);
+      recover = t * t * (3 - 2 * t);
+    }
+    this._knockRecover = recover;
+    const tx = this._fallX * recover;
+    const tz = this._fallZ * recover;
+    const rate = rigged ? 10 : 13;
+    this.knockTiltX = damp(this.knockTiltX, tx, rate, dt);
+    this.knockTiltZ = damp(this.knockTiltZ, tz, rate, dt);
   }
 
   update(dt, game, intent, skipVisual = false) {
@@ -504,10 +645,24 @@ export class Player {
 
     this.coverLock = Math.max(0, this.coverLock - dt);
 
-    // muerto: queda tirado en la cancha, no se mueve solo
+    this._game = game;
+    // muerto: el cuerpo cae con el impulso del golpe, rebota y queda tirado
     if (this.dead) {
       this.cover = false;
-      this.vel.set(0, 0, 0);
+      this._updateKnockPhysics(dt);
+      if (this._deadSlideT < 1.15) {
+        this._deadSlideT += dt;
+        const drag = this.knockY > 0.01 ? 1.0 : 4.6;
+        this.vel.multiplyScalar(Math.exp(-drag * dt));
+        if (Math.abs(this.vel.x) + Math.abs(this.vel.z) > 0.03) {
+          this.pos.addScaledVector(this.vel, dt);
+          this._clampPos();
+        } else {
+          this.vel.set(0, 0, 0);
+        }
+      } else {
+        this.vel.set(0, 0, 0);
+      }
       if (!skipVisual) this._updateVisual(dt, 0);
       return;
     }
@@ -566,10 +721,13 @@ export class Player {
       }
     }
 
-    // aturdimiento
+    // aturdimiento: deriva con fricción, vuela un poco con gravedad y rebota
     if (this.stunTimer > 0) {
       this.stunTimer -= dt;
-      this.vel.multiplyScalar(Math.exp(-3.5 * dt));
+      this._stunElapsed += dt;
+      this._updateKnockPhysics(dt);
+      const drag = this.knockY > 0.02 ? 1.1 : 4.3;
+      this.vel.multiplyScalar(Math.exp(-drag * dt));
       this.pos.addScaledVector(this.vel, dt);
       this._clampPos();
       if (!skipVisual) this._updateVisual(dt, 0);
@@ -577,6 +735,10 @@ export class Player {
       this.charge = 0;
       this.crossMode = null;
       this.actionCharge = 0;
+      if (this.stunTimer <= 0) {
+        this.knockActive = false;
+        this.vel.set(0, 0, 0);
+      }
       return;
     }
 
@@ -1136,6 +1298,7 @@ export class Player {
     const rig = this.rig;
     this.group.position.set(this.pos.x, 0, this.pos.z);
     this.group.rotation.y = this.face;
+    this._updateKnockPose(dt, this.dead, true);
 
     if (speed > 0.4 && this.stunTimer <= 0) {
       this.animPhase += dt * (6.2 + speed * 1.15);
@@ -1163,10 +1326,10 @@ export class Player {
         rig.playDead(true, 0.9);
       }
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
-      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, this.deathTwist || 0, 10, dt);
+      parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, this.deathTwist || this._fallYaw || 0, 10, dt);
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.x = 0;
-      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, this.knockY, 18, dt);
       this._updateRigMixer(rig, dt);
       parts.stars.visible = false;
       parts.chargeRing.visible = false;
@@ -1212,14 +1375,29 @@ export class Player {
       return;
     }
 
-    // aturdimiento: cae con Death01 y se recupera al terminar
+    // aturdimiento: primero reacción al golpe, luego caída Death01; el cuerpo
+    // vuela/rebota/gira según la dirección del impacto y se levanta al final.
     if (this.stunTimer > 0) {
-      if (!rig.stunPlayed || rig.currentName !== 'Death01' || !rig.currentAction) {
+      if (!rig.stunPlayed) {
         rig.stunPlayed = true;
-        rig.playOnce('Death01', 0.08, 1.55);
+        rig.stunPhase = 0;
+        rig.playOnce('Hit_Chest', 0.04, 1.55);
       }
-      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
-      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
+      if (rig.stunPhase === 0 && (this._stunElapsed >= 0.12 || this.stunTimer < 0.45)) {
+        rig.stunPhase = 1;
+        rig.playOnce('Death01', 0.06, 1.32);
+      }
+      const recoil = this._knockRecover != null ? this._knockRecover : 1;
+      const forceK = Math.min(1, this.knockForce / 2.2);
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, this.knockTiltX * 0.36, 12, dt);
+      parts.bodyGroup.rotation.y = damp(
+        parts.bodyGroup.rotation.y,
+        this._fallYaw * recoil * (this.knockLanded ? 0.95 : 0.55) * forceK,
+        10, dt
+      );
+      parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, this.knockTiltZ * 0.36, 12, dt);
+      parts.bodyGroup.position.x = 0;
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, this.knockY, 20, dt);
       if (this._updateRigMixer(rig, dt)) applyRigKick(rig, this.kickAnim);
       parts.stars.visible = true;
       parts.stars.rotation.y += dt * 5;
@@ -1231,6 +1409,7 @@ export class Player {
     } else {
       if (rig.stunPlayed) {
         rig.stunPlayed = false;
+        rig.stunPhase = 0;
         rig.oneShotTimer = 0;
         rig.oneShotName = null;
       }
@@ -1299,6 +1478,8 @@ export class Player {
           if (rig.bones.thighR) rig.bones.thighR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j2 * 0.14));
           if (rig.bones.calfR) rig.bones.calfR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j * 0.16));
         }
+      } else if (this.stunTimer > 0) {
+        // conservar la inclinación de la caída mientras está aturdido
       } else if (this.saveAnim > 0) {
         const phase = clamp(1 - this.saveAnim / 0.55, 0, 1);
         const tilt = Math.sin(phase * Math.PI);
@@ -1371,14 +1552,15 @@ export class Player {
     const parts = this.group.userData.parts;
     this.group.position.set(this.pos.x, 0, this.pos.z);
     this.group.rotation.y = this.face;
+    this._updateKnockPose(dt, this.dead, false);
 
     // caído: queda en el piso estorbando, no desaparece
     if (this.dead) {
-      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.52, 10, dt);
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, this.knockTiltX * 1.5, 10, dt);
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, this.deathTwist || 0, 10, dt);
-      parts.bodyGroup.rotation.z = 0;
+      parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, this.knockTiltZ * 1.35, 10, dt);
       parts.bodyGroup.position.x = 0;
-      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.24, 10, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.22 + this.knockY, 12, dt);
       parts.leftThigh.rotation.x = 0.35;
       parts.rightThigh.rotation.x = -0.12;
       parts.leftShin.rotation.x = 0.55;
@@ -1510,10 +1692,12 @@ export class Player {
       this.coverShield.scale.setScalar(1);
     }
 
-    // aturdimiento
+    // aturdimiento: el cuerpo cae en la dirección del golpe con rebote
     if (this.stunTimer > 0) {
-      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, -1.5, 12, dt);
-      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.22, 12, dt);
+      const fallAmt = Math.min(1, Math.hypot(this.knockTiltX, this.knockTiltZ));
+      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, this.knockTiltX * 1.45, 13, dt);
+      parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, this.knockTiltZ * 1.3, 13, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0.2 * fallAmt + this.knockY, 13, dt);
       parts.leftThigh.rotation.x = 0.25;
       parts.rightThigh.rotation.x = -0.18;
       parts.leftShin.rotation.x = 0.6;
@@ -1580,6 +1764,8 @@ export class Player {
       parts.bodyGroup.rotation.z = j * 0.12;
       parts.bodyGroup.position.x = j2 * 0.05;
       parts.bodyGroup.rotation.x += j2 * 0.07;
+    } else if (this.stunTimer > 0) {
+      // conservar la inclinación de la caída
     } else if (this.saveAnim > 0) {
       const phase = clamp(1 - this.saveAnim / 0.55, 0, 1);
       const tilt = Math.sin(phase * Math.PI);

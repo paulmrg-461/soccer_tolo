@@ -102,6 +102,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   procedural. Entra desde afuera, persigue la pelota, la roba, corre al borde y
   escapa; se asusta con el pedo, muerde a los jugadores, recibe objetos/planchas,
   suelta la pelota y tiene vida propia.
+- **Golpes y caídas físicas** (`Gameplay/ToloPlayer.cs` + `Core/ToloGame.cs`): el aturdimiento guarda la dirección del impacto, lanza al jugador con una pequeña elevación y gravedad, inclina/rota el modelo según hacia dónde cae, rebota con polvo sobre el pasto, frena con fricción y se recupera suavemente; los muertos conservan el impulso del golpe antes de quedar tendidos.
 - **Enfermera** (`Gameplay/ToloNurse.cs`): llega al caído después de unos segundos,
   lo revive al 65 % y se retira; si la golpean o hacen una plancha cerca, se asusta
   y se va sin curar.

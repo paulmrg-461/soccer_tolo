@@ -538,8 +538,18 @@ export function makeVenueWallTexture(id) {
 // ------------------------------------------------------------
 //  Helpers de decoración / skyline
 // ------------------------------------------------------------
+const _basicCache = new Map();
 function basic(color, opts = {}) {
-  return new THREE.MeshBasicMaterial({ color, fog: true, ...opts });
+  const keys = Object.keys(opts);
+  if (keys.length) return new THREE.MeshBasicMaterial({ color, fog: true, ...opts });
+  const key = typeof color + ':' + String(color);
+  let m = _basicCache.get(key);
+  if (!m) {
+    m = new THREE.MeshBasicMaterial({ color, fog: true });
+    m.userData.cachedMat = true;
+    _basicCache.set(key, m);
+  }
+  return m;
 }
 
 function addBox(group, x, y, z, w, h, d, material, ry = 0) {

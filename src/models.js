@@ -25,6 +25,7 @@ export function mat(color, opts = {}) {
     m.emissive = new THREE.Color(opts.emissive);
     m.emissiveIntensity = opts.emissiveIntensity ?? 1.2;
   }
+  m.userData.cachedMat = true;
   matCache.set(key, m);
   return m;
 }
