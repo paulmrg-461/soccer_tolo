@@ -20,6 +20,28 @@ import {
 
 const CONE_SEGS = 18;
 const _camDir = new THREE.Vector3();
+const MELEE_TYPES = new Set(['martillo', 'silla', 'palo', 'pavo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino']);
+// Objetos temporales compartidos para FX/direcciones (se copian en el acto).
+const _fxP = { x: 0, y: 0, z: 0 };
+const _fxD = { x: 0, z: 0 };
+const _fxA = { x: 0, y: 0, z: 0 };
+const _fxB = { x: 0, y: 0, z: 0 };
+const _dustDirSrc = { x: 0, z: 0 };
+const _aimDirTmp = { x: 0, z: 0 };
+const _kickDir = { x: 0, z: 0 };
+const _defaultKickOpts = {};
+const _passOpts = { kind: 'pass' };
+const _longOpts = { kind: 'long' };
+const _crossOpts = { kind: 'cross' };
+const _clearOpts = { kind: 'clear' };
+const _fxBurstOpts = {
+  casco: { speed: 3, up: 2, size: 0.12, life: 0.5 },
+  globo: { speed: 2.4, up: 1.8, size: 0.11, life: 0.45, gravity: -9 },
+  bocina: { speed: 4.2, up: 1.2, size: 0.1, life: 0.4, gravity: 0.5 },
+  manguera: { speed: 4.5, up: 2.4, size: 0.09, life: 0.45, dir: null },
+  taser: { speed: 4.5, up: 2.5, size: 0.14, life: 0.55 },
+  dog: { speed: 2.4, up: 1.4, size: 0.1, life: 0.5 },
+};
 // Hex numérico precalculado por objeto (evita crear THREE.Color en cada uso).
 const ITEM_HEX = {};
 for (const k in ITEMS) ITEM_HEX[k] = new THREE.Color(ITEMS[k].color).getHex();
@@ -237,6 +259,8 @@ export class Game {
     this.penaltyResult = null;
     this.penaltyWinner = null;
     this.nurses = [];
+    this._itemCandidates = [];
+    this._itemTargets = [];
     this.possessionSeconds = [0, 0];
     this.lastPass = null;
     this.tutorial = null;
@@ -377,7 +401,7 @@ export class Game {
     this.lastAttackTeam = 0;
     this.gkRush = [false, false];
     this.gkRushPrev = [false, false];
-    this.record = [];
+    this._resetReplayRecord();
     this.recordTimer = 0;
     this._recordInterval = input?.touchDevice ? 1 / 15 : 1 / 20;
     this.playClock = 0;
@@ -660,7 +684,7 @@ export class Game {
     this.voiceOwner = null;
     this.announcedOwner = null;
     this.fatAnnouncedOwner = null;
-    this.record = [];
+    this._resetReplayRecord();
     this.replayFrames = null;
     this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
@@ -1047,7 +1071,7 @@ export class Game {
       this.voiceOwner = null;
       this.announcedOwner = null;
       this.fatAnnouncedOwner = null;
-      this.record = [];
+      this._resetReplayRecord();
       this.replayFrames = null;
       this.lastAutoControlAt = -10;
     this.lastAutoSwitchAt = -10;
@@ -1564,7 +1588,7 @@ export class Game {
     this.clearBirds();
     this.birdTimer = practice ? rand(6, 12) : rand(10, 22);
     this.streakerTimer = practice ? 999 : rand(28, 48);
-    this.record = [];
+    this._resetReplayRecord();
     this.replayFrames = null;
     this.replay = false;
     this.dogTimer = practice ? 5 : rand(18, 32);
@@ -1637,7 +1661,7 @@ export class Game {
     this.possessionTeam = null;
     this.possessionOwner = null;
     this.possessionHold = 0;
-    this.record = [];
+    this._resetReplayRecord();
     this.recordTimer = 0;
     this.playClock = 0;
     this.replayFrames = null;
@@ -1793,15 +1817,82 @@ export class Game {
     this.pendingEnd = this.sudden;
 
     // último frame: que la repetición muestre la pelota entrando
-    this.record.push({
-      t: this.playClock,
-      ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
-      p: this.players.map((p) => p.replayPose()),
-      dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
-    });
-    // guardar repetición
-    this.replayFrames = this.record.slice(-Math.max(40, Math.floor(4.2 / this._recordInterval)));
-    if (this.replayFrames.length < 8) this.replayFrames = null;
+    this._captureReplayFrame();
+    this._snapshotReplay();
+  }
+
+  _resetReplayRecord() {
+    if (!this.record) this.record = [];
+    this.record.length = 0;
+    this._recHead = 0;
+    this._recFramesCap = 180;
+    if (!this._recFramePool) this._recFramePool = [];
+  }
+
+  _makeReplayFrame() {
+    const players = this.players;
+    const frame = {
+      t: 0,
+      ball: new Float32Array(3),
+      p: new Array(players.length),
+      dog: null,
+      _dog: new Float32Array(5),
+    };
+    for (let i = 0; i < players.length; i++) frame.p[i] = new Float32Array(24);
+    return frame;
+  }
+
+  _captureReplayFrame() {
+    const rec = this.record;
+    const cap = this._recFramesCap || 180;
+    let frame;
+    if (rec.length < cap) {
+      const pool = this._recFramePool || (this._recFramePool = []);
+      if (pool.length > rec.length) {
+        frame = pool[rec.length];
+      } else {
+        frame = this._makeReplayFrame();
+        pool.push(frame);
+      }
+      rec.push(frame);
+    } else {
+      frame = rec[this._recHead];
+      this._recHead = (this._recHead + 1) % cap;
+    }
+    frame.t = this.playClock;
+    const bp = this.ball.pos;
+    frame.ball[0] = bp.x; frame.ball[1] = bp.y; frame.ball[2] = bp.z;
+    const players = this.players;
+    const poses = frame.p;
+    if (poses.length !== players.length) {
+      while (poses.length < players.length) poses.push(new Float32Array(24));
+      poses.length = players.length;
+    }
+    for (let i = 0; i < players.length; i++) players[i].replayPoseInto(poses[i]);
+    const dog = this.dog;
+    if (dog.active) {
+      const d = frame._dog;
+      d[0] = dog.x; d[1] = dog.z; d[2] = dog.fx; d[3] = dog.fz; d[4] = dog.dead ? 1 : 0;
+      frame.dog = d;
+    } else {
+      frame.dog = null;
+    }
+  }
+
+  _snapshotReplay() {
+    const rec = this.record;
+    const total = rec.length;
+    const cap = this._recFramesCap || 180;
+    const keep = Math.min(total, Math.max(40, Math.floor(4.2 / this._recordInterval)));
+    const frames = this._replayOrder || (this._replayOrder = []);
+    frames.length = 0;
+    if (total < cap) {
+      for (let i = total - keep; i < total; i++) frames.push(rec[i]);
+    } else {
+      const start = (this._recHead - keep + total) % total;
+      for (let i = 0; i < keep; i++) frames.push(rec[(start + i) % total]);
+    }
+    this.replayFrames = keep >= 8 ? frames : null;
   }
 
   startReplay() {
@@ -2157,7 +2248,7 @@ export class Game {
     for (const p of this.players) p.reset(0, 0, p.face);
     this.clearPickups();
     this.spawnInitialItems();
-    this.record = [];
+    this._resetReplayRecord();
     this.replayFrames = null;
     this.ball.reset();
     this.placeMenuFormation();
@@ -2794,24 +2885,27 @@ export class Game {
 
     // Caídos: tras 60 s entra la enfermera a revivirlos con jeringa y botiquín
     if (!practice) {
-      for (const p of this.players) {
+      const dpList = this.players;
+      const nurseList = this.nurses;
+      for (let pi = 0; pi < dpList.length; pi++) {
+        const p = dpList[pi];
         if (!p.dead) continue;
         p.reviveIn = Math.max(0, (p.reviveIn ?? 60) - dt);
-        if (p.reviveIn <= 0 && !this.nurses.some((n) => n.target === p)) this.spawnNurse(p);
+        if (p.reviveIn <= 0) {
+          let hasNurse = false;
+          for (let ni = 0; ni < nurseList.length; ni++) {
+            if (nurseList[ni].target === p) { hasNurse = true; break; }
+          }
+          if (!hasNurse) this.spawnNurse(p);
+        }
       }
     }
 
-    // grabación para repetición
+    // grabación para repetición (frames y poses preasignados en anillo)
     this.recordTimer += dt;
     if (this.recordTimer >= this._recordInterval) {
       this.recordTimer = 0;
-      this.record.push({
-        t: this.playClock,
-        ball: [this.ball.pos.x, this.ball.pos.y, this.ball.pos.z],
-        p: this.players.map((p) => p.replayPose()),
-        dog: this.dog.active ? [this.dog.x, this.dog.z, this.dog.fx, this.dog.fz, this.dog.dead ? 1 : 0] : null,
-      });
-      if (this.record.length > 180) this.record.shift();
+      this._captureReplayFrame();
     }
 
     if (this.autoSwitchLock) {
@@ -3203,7 +3297,9 @@ export class Game {
     const ball = this.ball;
     if (this.dog && this.dog.carrying) return;
     if (ball.pos.y > 1.5) return;
-    for (const p of this.players) {
+    const ballPlayers = this.players;
+    for (let pi = 0; pi < ballPlayers.length; pi++) {
+      const p = ballPlayers[pi];
       const d = dist2(p.pos, ball.pos);
       if (p.dead) {
         // la pelota rebota contra el cuerpo caído
@@ -3227,15 +3323,16 @@ export class Game {
       if (p.tackleTimer > 0 && !p._tackleBallHit && d < 1.3 && ball.pos.y < 0.9) {
         p._tackleBallHit = true;
         const power = 9 + (p.tacklePower || 1) * 3.2;
-        const f = p.tackleTimer > 0
-          ? { x: p.tackleDirX || p.forward.x, z: p.tackleDirZ || p.forward.z }
-          : p.forward;
-        ball.vel.x = f.x * power + p.vel.x * 0.25;
-        ball.vel.z = f.z * power + p.vel.z * 0.25;
+        const pf = p.forward;
+        const fx = p.tackleDirX || pf.x;
+        const fz = p.tackleDirZ || pf.z;
+        ball.vel.x = fx * power + p.vel.x * 0.25;
+        ball.vel.z = fz * power + p.vel.z * 0.25;
         ball.vel.y = Math.max(ball.vel.y, 1.1);
         ball.lastTouch = p;
         this.audio.bounce(0.4);
-        this.fx.dust(ball.pos, { x: f.x, z: f.z }, 0xbfae94);
+        _dustDirSrc.x = fx; _dustDirSrc.z = fz;
+        this.fx.dust(ball.pos, _dustDirSrc, 0xbfae94);
       }
       // El que acaba de patear no se choca con su propio disparo.
       if (justKicked) continue;
@@ -3270,7 +3367,8 @@ export class Game {
           ball.lastTouch = p;
           p.switchFlash = 0.18;
           this.audio.bounce(0.18);
-          this.fx.dust(p.pos, { x: -nx, z: -nz }, 0xbfae94);
+          _dustDirSrc.x = -nx; _dustDirSrc.z = -nz;
+          this.fx.dust(p.pos, _dustDirSrc, 0xbfae94);
           continue;
         }
         // Si ya es su posesión y la pelota va a su ritmo, no la empuja:
@@ -3372,14 +3470,29 @@ export class Game {
     }
   }
 
+  _pickFreeSpawn() {
+    const pickups = this.pickups;
+    let chosen = null, count = 0;
+    for (let si = 0; si < SPAWNS.length; si++) {
+      const s = SPAWNS[si];
+      let occupied = false;
+      for (let pi = 0; pi < pickups.length; pi++) {
+        if (dist2(pickups[pi].pos, s) < 2.2) { occupied = true; break; }
+      }
+      if (occupied) continue;
+      count++;
+      if (Math.random() * count < 1) chosen = s;
+    }
+    return chosen;
+  }
+
   spawnItems(dt) {
     this.itemTimer -= dt;
     if (this.itemTimer > 0) return;
     this.itemTimer = rand(3.4, 5.4);
     if (this.pickups.length >= 5) return;
-    const free = SPAWNS.filter((s) => !this.pickups.some((p) => dist2(p.pos, s) < 2.2));
-    if (!free.length) return;
-    const sp = choice(free);
+    const sp = this._pickFreeSpawn();
+    if (!sp) return;
     const type = choice(ITEM_POOL);
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
@@ -3395,17 +3508,15 @@ export class Game {
 
   spawnCrowdGift() {
     if (this.pickups.length >= 5) return false;
-    const free = SPAWNS.filter((s) => !this.pickups.some((p) => dist2(p.pos, s) < 2.2));
-    if (!free.length) return false;
-    const sp = choice(free);
+    const sp = this._pickFreeSpawn();
+    if (!sp) return false;
     const type = choice(ITEM_POOL);
     const pk = new Pickup(type, sp, this.scene);
     this.pickups.push(pk);
     const color = ITEM_HEX[type] ?? 0xffffff;
     this.fx.wave(sp, color, 3.2);
-    this.fx.burst({ x: sp.x, y: 0.8, z: sp.z }, color, 14, {
-      speed: 3.2, up: 2.4, size: 0.12, life: 0.5,
-    });
+    _fxP.x = sp.x; _fxP.y = 0.8; _fxP.z = sp.z;
+    this.fx.burst(_fxP, color, 14, { speed: 3.2, up: 2.4, size: 0.12, life: 0.5 });
     this.audio.crowdSwell?.(0.35);
     this.audio.voice?.say(`¡Desde la tribuna, ${ITEMS[type].name}!`, { priority: 1, rate: 1.12, pitch: 0.9 });
     this.ui?.eventToast?.(`LA TRIBUNA TIRÓ ${ITEMS[type].name.toUpperCase()}`);
@@ -3536,7 +3647,7 @@ export class Game {
   }
 
   // ---------------------------------------------------------
-  kickBall(player, dir, power, lift, opts = {}) {
+  kickBall(player, dir, power, lift, opts = _defaultKickOpts) {
     const l = Math.hypot(dir.x, dir.z) || 1;
     const nx = dir.x / l, nz = dir.z / l;
     this.ball.vel.x = nx * power + player.vel.x * 0.18;
@@ -3548,7 +3659,8 @@ export class Game {
     this.audio.kick(clamp(power / 22, 0.35, 1.3));
     if (player.humanSlot >= 0) this.input.rumble(player.humanSlot, 0.35, 0.2, 70);
     this.haptic(18);
-    this.fx.hit({ x: this.ball.pos.x, y: this.ball.pos.y, z: this.ball.pos.z }, 0xfff2c9, power > 19);
+    _fxP.x = this.ball.pos.x; _fxP.y = this.ball.pos.y; _fxP.z = this.ball.pos.z;
+    this.fx.hit(_fxP, 0xfff2c9, power > 19);
     this.camera.addTrauma(0.06 + power * 0.004);
     this.rig.punchFov(power > 20 ? 1.6 : 0.4);
     this.excitement = Math.min(1, this.excitement + 0.12);
@@ -3577,7 +3689,9 @@ export class Game {
       }
     }
     let best = null, bs = -999;
-    for (const mate of this.players) {
+    const allMates = this.players;
+    for (let mi = 0; mi < allMates.length; mi++) {
+      const mate = allMates[mi];
       if (mate === player || mate.teamId !== player.teamId || mate.isGK || mate.dead) continue;
       const dx = mate.pos.x - player.pos.x;
       const dz = mate.pos.z - player.pos.z;
@@ -3608,23 +3722,23 @@ export class Game {
     const best = this.findPassTarget(player, intent);
     const aim = this._aimDir(player, intent);
     const paredWith = (best && player.oneTwo && player.oneTwo.timer > 0 && best === player.oneTwo.with) ? best : null;
-    let dir;
+    let dx, dz;
     if (best) {
       const bd = Math.hypot(best.pos.x - player.pos.x, best.pos.z - player.pos.z);
       const lead = clamp(bd / 60, 0.08, 0.3);
-      dir = {
-        x: best.pos.x + best.vel.x * lead - player.pos.x,
-        z: best.pos.z + best.vel.z * lead - player.pos.z,
-      };
+      dx = best.pos.x + best.vel.x * lead - player.pos.x;
+      dz = best.pos.z + best.vel.z * lead - player.pos.z;
     } else if (aim) {
-      dir = { x: aim.x * 10, z: aim.z * 10 };
+      dx = aim.x * 10; dz = aim.z * 10;
     } else {
-      dir = player.forward;
+      const f = player.forward;
+      dx = f.x; dz = f.z;
     }
-    const l = Math.hypot(dir.x, dir.z) || 1;
+    const l = Math.hypot(dx, dz) || 1;
     const dist = Math.min(22, l);
     const power = clamp(8 + dist * 0.62, 9, 19);
-    this.kickBall(player, { x: dir.x / l, z: dir.z / l }, power, 0.7, { kind: 'pass' });
+    _kickDir.x = dx / l; _kickDir.z = dz / l;
+    this.kickBall(player, _kickDir, power, 0.7, _passOpts);
     player.oneTwo = null;
     if (paredWith && (player.humanSlot >= 0 || paredWith.humanSlot >= 0) && this.time - this.lastParedAt > 2.2) {
       this.lastParedAt = this.time;
@@ -3649,19 +3763,18 @@ export class Game {
     player.oneTwo = null;
     const best = this.findPassTarget(player, intent, 4, 30, true);
     const aim = this._aimDir(player, intent);
-    let dir;
+    let dx, dz;
     if (best) {
-      dir = {
-        x: best.pos.x + best.vel.x * 0.28 - player.pos.x + player.team.attack * 2.5,
-        z: best.pos.z + best.vel.z * 0.28 - player.pos.z,
-      };
+      dx = best.pos.x + best.vel.x * 0.28 - player.pos.x + player.team.attack * 2.5;
+      dz = best.pos.z + best.vel.z * 0.28 - player.pos.z;
     } else if (aim) {
-      dir = { x: aim.x * 10, z: aim.z * 10 };
+      dx = aim.x * 10; dz = aim.z * 10;
     } else {
-      dir = { x: player.team.attack * 10, z: rand(-4, 4) };
+      dx = player.team.attack * 10; dz = rand(-4, 4);
     }
-    const l = Math.hypot(dir.x, dir.z) || 1;
-    this.kickBall(player, { x: dir.x / l, z: dir.z / l }, 21.5, 3.4, { kind: 'long' });
+    const l = Math.hypot(dx, dz) || 1;
+    _kickDir.x = dx / l; _kickDir.z = dz / l;
+    this.kickBall(player, _kickDir, 21.5, 3.4, _longOpts);
     this.audio.pass();
     this.audio.kick(0.8);
     this.camera.addTrauma(0.1);
@@ -3683,10 +3796,11 @@ export class Game {
     const goalX = player.team.attack * COURT.halfL;
     const tx = mate ? mate.pos.x : goalX - player.team.attack * 3;
     const tz = mate ? clamp(mate.pos.z, -3.2, 3.2) : rand(-2.4, 2.4);
-    let dx = tx - this.ball.pos.x;
-    let dz = tz - this.ball.pos.z;
+    const dx = tx - this.ball.pos.x;
+    const dz = tz - this.ball.pos.z;
     const l = Math.hypot(dx, dz) || 1;
-    this.kickBall(player, { x: dx / l, z: dz / l }, 17.5, 7.2, { kind: 'cross' });
+    _kickDir.x = dx / l; _kickDir.z = dz / l;
+    this.kickBall(player, _kickDir, 17.5, 7.2, _crossOpts);
     this.audio.pass();
     this.audio.kick(0.75);
     this.camera.addTrauma(0.08);
@@ -3698,8 +3812,8 @@ export class Game {
 
   clearBall(player) {
     const targetZ = rand(-5, 5);
-    const dir = { x: player.team.attack, z: targetZ / 30 };
-    this.kickBall(player, dir, 20.5, 5.4, { kind: 'clear' });
+    _kickDir.x = player.team.attack; _kickDir.z = targetZ / 30;
+    this.kickBall(player, _kickDir, 20.5, 5.4, _clearOpts);
     this.audio.kick(1.25);
     this.camera.addTrauma(0.18);
     this.excitement = Math.min(1, this.excitement + 0.15);
@@ -3707,7 +3821,9 @@ export class Game {
 
   openness(p) {
     let d = 12;
-    for (const o of this.players) {
+    const list = this.players;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
       if (o.teamId === p.teamId || o.dead) continue;
       d = Math.min(d, dist2(p.pos, o.pos));
     }
@@ -3720,31 +3836,44 @@ export class Game {
     let f = player.forward;
     if (player.humanSlot >= 0) {
       const al = Math.hypot(player.aimX || 0, player.aimZ || 0);
-      if (al > 0.25) f = { x: player.aimX / al, z: player.aimZ / al };
+      if (al > 0.25) {
+        _aimDirTmp.x = player.aimX / al; _aimDirTmp.z = player.aimZ / al;
+        f = _aimDirTmp;
+      }
     }
     const color = ITEM_HEX[type] ?? 0xffffff;
     const mult = 1 + Math.max(0, charge - 0.35) * 0.95;
     const range = def.range * (1 + Math.max(0, charge - 0.4) * 0.22);
-    const candidates = this.players.slice();
+    const candidates = this._itemCandidates || (this._itemCandidates = []);
+    candidates.length = 0;
+    const plist = this.players;
+    for (let i = 0; i < plist.length; i++) candidates.push(plist[i]);
     if (this.streaker && !this.streaker.dead) candidates.push(this.streaker);
     if (this.dog.active && !this.dog.dead) candidates.push(this.dog);
-    for (const n of this.nurses || []) {
+    const nurses = this.nurses || [];
+    for (let i = 0; i < nurses.length; i++) {
+      const n = nurses[i];
       if (n.model && !n.scared && n.phase !== 'leave') candidates.push(n);
     }
-    const targets = candidates.filter((o) => {
-      if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) return false;
+    const targets = this._itemTargets || (this._itemTargets = []);
+    targets.length = 0;
+    const arcDot = Math.cos(def.arc * 0.55);
+    for (let i = 0; i < candidates.length; i++) {
+      const o = candidates[i];
+      if (o === player || o.teamId === player.teamId || o.stunTimer > 0 || o.dead) continue;
       const d = dist2(o.pos, player.pos);
-      if (d > range + 0.3) return false;
+      if (d > range + 0.3) continue;
       const dot = ((o.pos.x - player.pos.x) * f.x + (o.pos.z - player.pos.z) * f.z) / (d || 1);
-      return dot > Math.cos(def.arc * 0.55) || d < 0.9;
-    });
+      if (dot > arcDot || d < 0.9) targets.push(o);
+    }
 
     if (charge > 0.55) this.audio.whoosh?.(charge);
 
     if (type === 'mortadela') {
       let target = null;
       let bd = Infinity;
-      for (const t of targets) {
+      for (let ti = 0; ti < targets.length; ti++) {
+        const t = targets[ti];
         const d = dist2(t.pos, player.pos);
         if (d < bd) { bd = d; target = t; }
       }
@@ -3758,7 +3887,8 @@ export class Game {
       player.equipTimer = def.equip;
       this._equipHelmetVisual(player);
       this.fx.wave(player.pos, color, 3.5);
-      this.fx.burst({ x: player.pos.x, y: 1.8, z: player.pos.z }, color, 16, { speed: 3, up: 2, size: 0.12, life: 0.5 });
+      _fxP.x = player.pos.x; _fxP.y = 1.8; _fxP.z = player.pos.z;
+      this.fx.burst(_fxP, color, 16, _fxBurstOpts.casco);
       this.audio.hit('helmet');
       this.say(fmt(pick(BANNERS.casco), { p: player.cfg.name }), '', 'hit', true);
       return;
@@ -3767,13 +3897,13 @@ export class Game {
     if (type === 'globo') {
       for (let i = 0; i < 24; i++) {
         const a = Math.atan2(f.z, f.x) + rand(-0.9, 0.9);
-        this.fx.burst({
-          x: player.pos.x + Math.cos(a) * rand(0.4, range * 0.9),
-          y: rand(0.4, 1.6), z: player.pos.z + Math.sin(a) * rand(0.4, range * 0.9),
-        }, 0x38bdf8, 2, { speed: 2.4, up: 1.8, size: 0.11, life: 0.45, gravity: -9 });
+        _fxP.x = player.pos.x + Math.cos(a) * rand(0.4, range * 0.9);
+        _fxP.y = rand(0.4, 1.6);
+        _fxP.z = player.pos.z + Math.sin(a) * rand(0.4, range * 0.9);
+        this.fx.burst(_fxP, 0x38bdf8, 2, _fxBurstOpts.globo);
       }
       this.fx.wave(player.pos, color, range * 0.8);
-      for (const t of targets) this.hitPlayer(t, player, 'globo', f.x, f.z, mult);
+      for (let ti = 0; ti < targets.length; ti++) this.hitPlayer(targets[ti], player, 'globo', f.x, f.z, mult);
       if (dist2(player.pos, this.ball.pos) < range + 0.8) {
         this.ball.vel.x += f.x * 8 * mult + rand(-2, 2);
         this.ball.vel.z += f.z * 8 * mult + rand(-2, 2);
@@ -3795,8 +3925,10 @@ export class Game {
       mesh.rotation.y = rand(0, TAU);
       this.scene.add(mesh);
       this.tripZones.push({ mesh, x: px, z: pz, time: 8, owner: player, arm: 0.55, pulse: rand(0, TAU) });
-      this.fx.wave({ x: px, y: 0.03, z: pz }, color, 1.8);
-      this.fx.dust({ x: px, y: 0.05, z: pz }, { x: f.x, z: f.z }, 0xf5df8a);
+      _fxP.x = px; _fxP.y = 0.03; _fxP.z = pz;
+      this.fx.wave(_fxP, color, 1.8);
+      _fxP.y = 0.05; _fxD.x = f.x; _fxD.z = f.z;
+      this.fx.dust(_fxP, _fxD, 0xf5df8a);
       this.audio.whoosh?.(0.25);
       this.say('¡CÁSCARA DE PLÁTANO!', `${player.cfg.name} la tiró al piso`, 'hit', true);
       return;
@@ -3805,13 +3937,14 @@ export class Game {
     if (type === 'bomba') {
       for (let i = 0; i < 30; i++) {
         const a = rand(0, TAU);
-        this.fx.smoke(
-          { x: player.pos.x + Math.cos(a) * rand(0.3, range * 0.7), y: rand(0.4, 1.5), z: player.pos.z + Math.sin(a) * rand(0.3, range * 0.7) },
-          { x: Math.cos(a), z: Math.sin(a) }, 4
-        );
+        _fxP.x = player.pos.x + Math.cos(a) * rand(0.3, range * 0.7);
+        _fxP.y = rand(0.4, 1.5);
+        _fxP.z = player.pos.z + Math.sin(a) * rand(0.3, range * 0.7);
+        _fxD.x = Math.cos(a); _fxD.z = Math.sin(a);
+        this.fx.smoke(_fxP, _fxD, 4);
       }
       this.fx.wave(player.pos, color, range * 0.85);
-      for (const t of targets) this.hitPlayer(t, player, 'bomba', f.x, f.z, mult);
+      for (let ti = 0; ti < targets.length; ti++) this.hitPlayer(targets[ti], player, 'bomba', f.x, f.z, mult);
       this.audio.hit('smoke');
       this.camera.addTrauma(0.28);
       this.say('¡BOMBA DE HUMO!', `${player.cfg.name} armó la tremenda humareda.`, 'hit', true);
@@ -3823,13 +3956,12 @@ export class Game {
       for (let i = 0; i < 26; i++) {
         const a = Math.atan2(f.z, f.x) + rand(-1.4, 1.4);
         const rr = rand(0.6, range * 0.85);
-        this.fx.burst({
-          x: player.pos.x + Math.cos(a) * rr,
-          y: 1.1 + rand(-0.3, 0.5),
-          z: player.pos.z + Math.sin(a) * rr,
-        }, color, 2, { speed: 4.2, up: 1.2, size: 0.1, life: 0.4, gravity: 0.5 });
+        _fxP.x = player.pos.x + Math.cos(a) * rr;
+        _fxP.y = 1.1 + rand(-0.3, 0.5);
+        _fxP.z = player.pos.z + Math.sin(a) * rr;
+        this.fx.burst(_fxP, color, 2, _fxBurstOpts.bocina);
       }
-      for (const t of targets) this.hitPlayer(t, player, 'bocina', f.x, f.z, mult);
+      for (let ti = 0; ti < targets.length; ti++) this.hitPlayer(targets[ti], player, 'bocina', f.x, f.z, mult);
       if (dist2(player.pos, this.ball.pos) < range + 0.8) {
         const dx = this.ball.pos.x - player.pos.x;
         const dz = this.ball.pos.z - player.pos.z;
@@ -3851,12 +3983,13 @@ export class Game {
     if (type === 'extintor') {
       for (let i = 0; i < 12 + Math.floor(charge * 8); i++) {
         const a = Math.atan2(f.z, f.x) + rand(-0.55, 0.55);
-        this.fx.smoke(
-          { x: player.pos.x + Math.cos(a) * rand(0.4, 1.6), y: 0.7, z: player.pos.z + Math.sin(a) * rand(0.4, 1.6) },
-          { x: Math.cos(a), z: Math.sin(a) }, 3
-        );
+        _fxP.x = player.pos.x + Math.cos(a) * rand(0.4, 1.6);
+        _fxP.y = 0.7;
+        _fxP.z = player.pos.z + Math.sin(a) * rand(0.4, 1.6);
+        _fxD.x = Math.cos(a); _fxD.z = Math.sin(a);
+        this.fx.smoke(_fxP, _fxD, 3);
       }
-      for (const t of targets) this.hitPlayer(t, player, 'extintor', f.x, f.z, mult);
+      for (let ti = 0; ti < targets.length; ti++) this.hitPlayer(targets[ti], player, 'extintor', f.x, f.z, mult);
       if (!targets.length) this.audio.hit('spray');
       if (dist2(player.pos, this.ball.pos) < range + 0.8) {
         this.ball.vel.x += f.x * 9 * mult * (player.damageMult || 1) + rand(-2, 2);
@@ -3869,10 +4002,9 @@ export class Game {
       return;
     }
 
-    const meleeTypes = ['martillo', 'silla', 'palo', 'pavo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino'];
-    if (meleeTypes.includes(type)) {
-      for (const t of targets) {
-        this.hitPlayer(t, player, type, f.x, f.z, mult);
+    if (MELEE_TYPES.has(type)) {
+      for (let ti = 0; ti < targets.length; ti++) {
+        this.hitPlayer(targets[ti], player, type, f.x, f.z, mult);
       }
       if (dist2(player.pos, this.ball.pos) < range + 0.5) {
         const dx = this.ball.pos.x - player.pos.x;
@@ -3895,14 +4027,16 @@ export class Game {
         this.ball.lastTouch = player;
       }
       if (type === 'manguera') {
-        this.fx.burst({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, 0x38e8ff, 18, {
-          speed: 4.5, up: 2.4, size: 0.09, life: 0.45, dir: f,
-        });
+        _fxP.x = player.pos.x + f.x * 1.2; _fxP.y = 1.0; _fxP.z = player.pos.z + f.z * 1.2;
+        _fxBurstOpts.manguera.dir = f;
+        this.fx.burst(_fxP, 0x38e8ff, 18, _fxBurstOpts.manguera);
       }
       const heavy = type === 'silla' || type === 'ladrillo';
       const mid = type === 'martillo' || type === 'sarten';
-      this.fx.hit({ x: player.pos.x + f.x * 1.2, y: 1.0, z: player.pos.z + f.z * 1.2 }, color, heavy || mid || charge > 0.6);
-      this.fx.wave({ x: player.pos.x + f.x * 0.9, z: player.pos.z + f.z * 0.9 }, color, (heavy ? 5.5 : 3.5) * mult);
+      _fxP.x = player.pos.x + f.x * 1.2; _fxP.y = 1.0; _fxP.z = player.pos.z + f.z * 1.2;
+      this.fx.hit(_fxP, color, heavy || mid || charge > 0.6);
+      _fxP.x = player.pos.x + f.x * 0.9; _fxP.z = player.pos.z + f.z * 0.9;
+      this.fx.wave(_fxP, color, (heavy ? 5.5 : 3.5) * mult);
       this.camera.addTrauma((heavy ? 0.7 : mid ? 0.5 : 0.3) * Math.min(1.5, mult));
       this.rig.punchFov(heavy ? 4 : mid ? 2 : 1);
       if (!targets.length) this.audio.hit(type);
@@ -3911,46 +4045,38 @@ export class Game {
 
     if (type === 'taser') {
       let zapped = 0;
-      for (const t of targets) {
+      for (let ti = 0; ti < targets.length; ti++) {
+        const t = targets[ti];
         if (zapped >= 2) break;
         zapped++;
         if (t.isDog) { this.hitDog(t, player, 'taser', f.x, f.z, mult); continue; }
         if (t.isNurse) { this.hitNurse(t, player, 'taser', f.x, f.z, mult); continue; }
         const hadHelmet = t.helmet > 0;
         t.stun(def.stun * (1 + charge * 0.3), 0, 0, 1, this);
-        this.fx.lightning(
-          { x: player.pos.x + f.x * 0.5, y: 1.35, z: player.pos.z + f.z * 0.5 },
-          { x: t.pos.x, y: 1.15, z: t.pos.z },
-          0x9be8ff
-        );
-        this.fx.burst({ x: t.pos.x, y: 1.3, z: t.pos.z }, 0x9be8ff, 20, {
-          speed: 4.5, up: 2.5, size: 0.14, life: 0.55,
-        });
+        _fxA.x = player.pos.x + f.x * 0.5; _fxA.y = 1.35; _fxA.z = player.pos.z + f.z * 0.5;
+        _fxB.x = t.pos.x; _fxB.y = 1.15; _fxB.z = t.pos.z;
+        this.fx.lightning(_fxA, _fxB, 0x9be8ff);
+        _fxP.x = t.pos.x; _fxP.y = 1.3; _fxP.z = t.pos.z;
+        this.fx.burst(_fxP, 0x9be8ff, 20, _fxBurstOpts.taser);
         this.audio.hit('zap');
         this.dropBallFrom(t, f.x, f.z);
         if (!hadHelmet) {
           this.dropItemFrom(t);
           player.stats.hits++;
           const zapDmg = def.damage * mult * (player.damageMult || 1);
-          const zapped = t.takeDamage(zapDmg, player, this);
+          const zapped2 = t.takeDamage(zapDmg, player, this);
           if (zapDmg > 0) {
-            this.fx.blood(
-              { x: t.pos.x, y: 1.15, z: t.pos.z },
-              { x: f.x, z: f.z },
-              zapped ? 22 : 8,
-              zapped
-            );
-            this.fx.damage(
-              { x: t.pos.x, y: 1.9, z: t.pos.z },
-              zapDmg,
-              def.color || '#ffe14a',
-              zapped
-            );
+            _fxP.x = t.pos.x; _fxP.y = 1.15; _fxP.z = t.pos.z;
+            _fxD.x = f.x; _fxD.z = f.z;
+            this.fx.blood(_fxP, _fxD, zapped2 ? 22 : 8, zapped2);
+            _fxP.y = 1.9;
+            this.fx.damage(_fxP, zapDmg, def.color || '#ffe14a', zapped2);
           }
-          if (zapped) this.onKill(t, player);
+          if (zapped2) this.onKill(t, player);
         } else {
           t.hitFlash = 0.3;
-          this.fx.hit({ x: t.pos.x, y: 1.4, z: t.pos.z }, 0x9be564, false);
+          _fxP.x = t.pos.x; _fxP.y = 1.4; _fxP.z = t.pos.z;
+          this.fx.hit(_fxP, 0x9be564, false);
         }
       }
       this.camera.addTrauma(0.45);
@@ -4014,7 +4140,8 @@ export class Game {
       if (pr.target && !pr.target.dead && dist2(pr.target.pos, pr.to) < 2.5) {
         this.hitPlayer(pr.target, pr.player, pr.type, dx / n, dz / n, pr.mult);
       } else {
-        this.fx.hit({ x: pr.to.x, y: 0.8, z: pr.to.z }, ITEM_HEX[pr.type] ?? 0xffffff, false);
+        _fxP.x = pr.to.x; _fxP.y = 0.8; _fxP.z = pr.to.z;
+        this.fx.hit(_fxP, ITEM_HEX[pr.type] ?? 0xffffff, false);
         this.audio.hit('hit');
       }
       this.scene.remove(pr.mesh);

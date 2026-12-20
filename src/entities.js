@@ -13,6 +13,10 @@ const SHOCK_AXIS_Z = new THREE.Vector3(0, 0, 1);
 const SHOCK_Q = new THREE.Quaternion();
 // Dirección temporal para el polvo (fx.dust copia x/z en el acto).
 const _dustDir = { x: 0, z: 0 };
+const _shotDir = { x: 0, z: 0 };
+const _shotOpts = { charged: 0, kind: 'shot', curve: 0 };
+const _headerOpts = { kind: 'header', curve: 0 };
+const _bicycleOpts = { kind: 'bicycle', curve: 0 };
 
 export class Player {
   constructor({ cfg, teamId, index, humanSlot, scene }) {
@@ -869,8 +873,8 @@ export class Player {
       -COURT.goalW + 0.55,
       COURT.goalW - 0.55
     );
-    let dir;
     let curve = 0;
+    let dx, dz;
     if (this.humanSlot >= 0) {
       // Tiro al arco: el stick elige el palo; sin stick, apunta al centro.
       const al = intent ? Math.hypot(intent.mx || 0, intent.mz || 0) : 0;
@@ -892,31 +896,35 @@ export class Player {
           COURT.goalW - 0.55
         );
       }
-      const dx = goalX - game.ball.pos.x;
-      const dz = targetZ - game.ball.pos.z;
-      const dl = Math.hypot(dx, dz) || 1;
-      dir = { x: dx / dl, z: dz / dl };
+      const tx = goalX - game.ball.pos.x;
+      const tz = targetZ - game.ball.pos.z;
+      const dl = Math.hypot(tx, tz) || 1;
+      dx = tx / dl; dz = tz / dl;
       // Efecto Magnus: el lado elegido con el stick también curva la pelota.
       curve = clamp(side * (0.06 + power * 0.14), -0.3, 0.3);
     } else {
-      dir = this.forward;
+      const f = this.forward;
+      dx = f.x; dz = f.z;
       // asistencia de puntería hacia el arco rival para la IA
       const gx = goalX - game.ball.pos.x;
       const gz = centerZ - game.ball.pos.z;
       const gl = Math.hypot(gx, gz) || 1;
-      const gN = { x: gx / gl, z: gz / gl };
-      const dot = dir.x * gN.x + dir.z * gN.z;
+      const gNx = gx / gl, gNz = gz / gl;
+      const dot = dx * gNx + dz * gNz;
       if (dot > 0.35) {
         const w = 0.45 * (dot - 0.35) / 0.65;
-        dir = { x: dir.x * (1 - w) + gN.x * w, z: dir.z * (1 - w) + gN.z * w };
-        const l = Math.hypot(dir.x, dir.z) || 1;
-        dir = { x: dir.x / l, z: dir.z / l };
+        const ndx = dx * (1 - w) + gNx * w;
+        const ndz = dz * (1 - w) + gNz * w;
+        const l = Math.hypot(ndx, ndz) || 1;
+        dx = ndx / l; dz = ndz / l;
       }
     }
     const volley = !this.isGK && game.ball.pos.y > 0.55;
     const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1) * (game.momentumShotMult?.(this.teamId) || 1);
     const lift = (1.0 + power * 2.6) * (volley ? 1.12 : 1) + (this.isGK ? 1.6 : 0);
-    game.kickBall(this, dir, shotPower, lift, { charged: power, kind: 'shot', curve });
+    _shotDir.x = dx; _shotDir.z = dz;
+    _shotOpts.charged = power; _shotOpts.curve = curve;
+    game.kickBall(this, _shotDir, shotPower, lift, _shotOpts);
     this.kickAnim = 0.26;
     this.lastKickAt = game.time;
     this.stats.shots = (this.stats.shots || 0) + 1;
@@ -931,7 +939,7 @@ export class Player {
     this.headerCd = 0.45;
     const goalX = this.team.attack * COURT.halfL;
     const centerZ = clamp(-game.ball.pos.z * 0.6, -COURT.goalW + 0.55, COURT.goalW - 0.55);
-    let dir;
+    let dx, dz;
     if (this.humanSlot >= 0 && intent) {
       const al = Math.hypot(intent.mx || 0, intent.mz || 0);
       let targetZ = centerZ;
@@ -944,17 +952,19 @@ export class Player {
         if (game.audioSettings && game.audioSettings.aimAssist) side = (side >= 0 ? 1 : -1) * 0.88;
         targetZ = clamp(centerZ + side * (COURT.goalW - 0.7), -COURT.goalW + 0.55, COURT.goalW - 0.55);
       }
-      const dx = goalX - game.ball.pos.x;
-      const dz = targetZ - game.ball.pos.z;
-      const dl = Math.hypot(dx, dz) || 1;
-      dir = { x: dx / dl, z: dz / dl };
+      const tx = goalX - game.ball.pos.x;
+      const tz = targetZ - game.ball.pos.z;
+      const dl = Math.hypot(tx, tz) || 1;
+      dx = tx / dl; dz = tz / dl;
     } else {
-      dir = this.forward;
+      const f = this.forward;
+      dx = f.x; dz = f.z;
     }
     const bicycle = game.ball.pos.y > 1.7;
     const power = (bicycle ? 17 : 13.5) * (this.shotPower || 1) * (game.momentumShotMult?.(this.teamId) || 1);
     const lift = bicycle ? 2.0 : -2.2;
-    game.kickBall(this, dir, power, lift, { kind: bicycle ? 'bicycle' : 'header', curve: 0 });
+    _shotDir.x = dx; _shotDir.z = dz;
+    game.kickBall(this, _shotDir, power, lift, bicycle ? _bicycleOpts : _headerOpts);
     this.kickAnim = 0.3;
     this.lastKickAt = game.time;
     this.stats.shots = (this.stats.shots || 0) + 1;
@@ -1014,7 +1024,8 @@ export class Player {
     this.tackleBrutal = ch >= 0.45;
     this.tacklePower = 1 + ch * 1.15;
     this.tackleHits = 0;
-    this.tackleHit = new Set();
+    if (this.tackleHit) this.tackleHit.clear();
+    else this.tackleHit = new Set();
     const al = Math.hypot(this.aimX || 0, this.aimZ || 0);
     if (al > 0.25) {
       this.tackleDirX = this.aimX / al;
@@ -1044,27 +1055,28 @@ export class Player {
     this.pos.z = clamp(this.pos.z, -limZ, limZ);
   }
 
-  replayPose() {
+  // Escribe la pose de repetición en un buffer reutilizado (sin allocations).
+  replayPoseInto(out) {
     const parts = this.group.userData.parts;
-    const pose = [
-      this.pos.x, this.pos.z, this.group.rotation.y,
-      parts.bodyGroup.rotation.x, parts.bodyGroup.rotation.y, parts.bodyGroup.position.y,
-      parts.leftThigh.rotation.x, parts.rightThigh.rotation.x,
-      parts.leftShin.rotation.x, parts.rightShin.rotation.x,
-      parts.leftUpperArm.rotation.x, parts.rightUpperArm.rotation.x,
-      parts.leftUpperArm.rotation.z, parts.rightUpperArm.rotation.z,
-      parts.leftForearm.rotation.x, parts.rightForearm.rotation.x,
-      parts.head.rotation.x,
-      this.stunTimer > 0 ? 1 : 0,
-      this.dead ? 1 : 0,
-    ];
+    out[0] = this.pos.x; out[1] = this.pos.z; out[2] = this.group.rotation.y;
+    out[3] = parts.bodyGroup.rotation.x; out[4] = parts.bodyGroup.rotation.y; out[5] = parts.bodyGroup.position.y;
+    out[6] = parts.leftThigh.rotation.x; out[7] = parts.rightThigh.rotation.x;
+    out[8] = parts.leftShin.rotation.x; out[9] = parts.rightShin.rotation.x;
+    out[10] = parts.leftUpperArm.rotation.x; out[11] = parts.rightUpperArm.rotation.x;
+    out[12] = parts.leftUpperArm.rotation.z; out[13] = parts.rightUpperArm.rotation.z;
+    out[14] = parts.leftForearm.rotation.x; out[15] = parts.rightForearm.rotation.x;
+    out[16] = parts.head.rotation.x;
+    out[17] = this.stunTimer > 0 ? 1 : 0;
+    out[18] = this.dead ? 1 : 0;
     if (this.rig) {
       const rig = this.rig;
-      const clipIndex = Math.max(0, rig.clipNames.indexOf(rig.currentName || 'Idle_Loop'));
-      const clipTime = rig.currentAction ? rig.currentAction.time : 0;
-      pose.push(clipIndex, clipTime, this.kickAnim, this.cover ? 1 : 0);
+      out[19] = Math.max(0, rig.clipNames.indexOf(rig.currentName || 'Idle_Loop'));
+      out[20] = rig.currentAction ? rig.currentAction.time : 0;
+      out[21] = this.kickAnim;
+      out[22] = this.cover ? 1 : 0;
+    } else {
+      out[19] = 0; out[20] = 0; out[21] = 0; out[22] = 0;
     }
-    return pose;
   }
 
   applyReplayRig(pa, pb, k) {
@@ -1105,6 +1117,20 @@ export class Player {
     return this._updateVisualProcedural(dt, speed);
   }
 
+  // Actualiza el mixer de animación a 30 Hz para jugadores de IA (el
+  // controlado mantiene 60 Hz). Acumula dt para no perder velocidad de clip.
+  _updateRigMixer(rig, dt) {
+    let acc = (this._rigMixAccum || 0) + dt;
+    const every = this.humanSlot >= 0 ? 0 : 1 / 30;
+    if (every > 0 && acc < every) {
+      this._rigMixAccum = acc;
+      return false;
+    }
+    this._rigMixAccum = 0;
+    rig.mixer.update(acc > 0 ? acc : dt);
+    return true;
+  }
+
   _updateRiggedVisual(dt, speed) {
     const parts = this.group.userData.parts;
     const rig = this.rig;
@@ -1141,7 +1167,7 @@ export class Player {
       parts.bodyGroup.rotation.z = 0;
       parts.bodyGroup.position.x = 0;
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
-      rig.mixer.update(dt);
+      this._updateRigMixer(rig, dt);
       parts.stars.visible = false;
       parts.chargeRing.visible = false;
       parts.shadow.material.opacity = 0.28;
@@ -1177,8 +1203,7 @@ export class Player {
       parts.bodyGroup.position.y = damp(
         parts.bodyGroup.position.y, Math.abs(Math.sin(this.animPhase * 4.2)) * 0.14 * this.bodyScale, 12, dt
       );
-      rig.mixer.update(dt);
-      applyRigKick(rig, 0);
+      if (this._updateRigMixer(rig, dt)) applyRigKick(rig, 0);
       parts.shadow.material.opacity = 0.34;
       parts.ring.material.opacity = 0;
       this.hpBar.visible = false;
@@ -1195,8 +1220,7 @@ export class Player {
       }
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, 0, 10, dt);
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 10, dt);
-      rig.mixer.update(dt);
-      applyRigKick(rig, this.kickAnim);
+      if (this._updateRigMixer(rig, dt)) applyRigKick(rig, this.kickAnim);
       parts.stars.visible = true;
       parts.stars.rotation.y += dt * 5;
       const stars = parts.stars.children;
@@ -1262,17 +1286,19 @@ export class Player {
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0), 10, dt);
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 12, dt);
-      rig.mixer.update(dt);
-      applyRigKick(rig, this.kickAnim);
+      const rigUpdated = this._updateRigMixer(rig, dt);
+      if (rigUpdated) applyRigKick(rig, this.kickAnim);
       if (this.shockTimer > 0) {
         const j = Math.sin(this.shockTimer * 82);
         const j2 = Math.sin(this.shockTimer * 57 + 1.3);
         parts.bodyGroup.rotation.z = j * 0.12;
         parts.bodyGroup.position.x = j2 * 0.05;
         parts.bodyGroup.rotation.x += j2 * 0.07;
-        if (rig.bones.spine) rig.bones.spine.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_Z, j * 0.09));
-        if (rig.bones.thighR) rig.bones.thighR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j2 * 0.14));
-        if (rig.bones.calfR) rig.bones.calfR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j * 0.16));
+        if (rigUpdated) {
+          if (rig.bones.spine) rig.bones.spine.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_Z, j * 0.09));
+          if (rig.bones.thighR) rig.bones.thighR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j2 * 0.14));
+          if (rig.bones.calfR) rig.bones.calfR.quaternion.multiply(SHOCK_Q.setFromAxisAngle(SHOCK_AXIS_X, j * 0.16));
+        }
       } else if (this.saveAnim > 0) {
         const phase = clamp(1 - this.saveAnim / 0.55, 0, 1);
         const tilt = Math.sin(phase * Math.PI);

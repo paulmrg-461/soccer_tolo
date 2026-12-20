@@ -5,6 +5,25 @@ import * as THREE from 'three';
 import { rand, TAU, clamp } from './utils.js';
 
 const _tmpColor = new THREE.Color();
+const _tmpPos = { x: 0, y: 0, z: 0 };
+const _zeroPos = { x: 0, z: 0 };
+const EMPTY_OPTS = {};
+const _hitOptsBig = { speed: 7, up: 4.2, size: 0.22, life: 0.75 };
+const _hitOptsSmall = { speed: 4.2, up: 2.4, size: 0.14, life: 0.5 };
+const _bloodOpts = [
+  { speed: 4.5, up: 2.6, size: 0.11, life: 0.58, gravity: -16, drag: 0.7, dir: null, jitter: 0.18 },
+  { speed: 7, up: 3.8, size: 0.16, life: 0.8, gravity: -16, drag: 0.7, dir: null, jitter: 0.18 },
+  { speed: 2.8, up: 1.5, size: 0.07, life: 0.4, gravity: -18, drag: 0.9, dir: null, jitter: 0.2 },
+  { speed: 4.2, up: 2.2, size: 0.1, life: 0.55, gravity: -18, drag: 0.9, dir: null, jitter: 0.2 },
+];
+const _fartOpts = [
+  { speed: 3.2, up: 1.5, size: 0.18, life: 1.15, gravity: -1.0, drag: 0.6, dir: null },
+  { speed: 2.2, up: 0.8, size: 0.12, life: 0.8, gravity: -0.5, drag: 0.8, dir: null },
+];
+const _strikeOptsA = { speed: 7.5, up: 5.0, size: 0.17, life: 0.75, gravity: -7, drag: 1.0 };
+const _strikeOptsB = { speed: 5.2, up: 2.6, size: 0.12, life: 0.55, gravity: -13, drag: 0.9 };
+const _shockOpts = { speed: 4.5, up: 2.8, size: 0.13, life: 0.55, gravity: -5, drag: 1.2 };
+const _shockSparkOpts = { speed: 2.4, up: 1.4, size: 0.09, life: 0.35, gravity: -4, drag: 1.6, jitter: 0.08 };
 const _dustPos = { x: 0, y: 0.06, z: 0 };
 const _dustDir = { x: 0, z: 0 };
 const _dustOpts = { speed: 1.1, up: 0.5, size: 0.18, life: 0.5, gravity: -2, dir: null, spread: 1.2 };
@@ -198,7 +217,7 @@ export class FX {
     this.trails = [];
   }
 
-  spawn(count, pos, color, opts = {}) {
+  spawn(count, pos, color, opts = EMPTY_OPTS) {
     if (!this.particlesEnabled) return;
     if (this.lowPower) count = Math.max(2, Math.round(count * 0.55));
     const {
@@ -228,31 +247,27 @@ export class FX {
     if (spawned > 0) this._particleDirty = true;
   }
 
-  burst(pos, color, count = 18, opts = {}) {
+  burst(pos, color, count = 18, opts = EMPTY_OPTS) {
     this.spawn(count, pos, color, opts);
   }
 
   hit(pos, color = 0xffd23f, big = false) {
-    this.burst(pos, color, big ? 34 : 16, {
-      speed: big ? 7 : 4.2, up: big ? 4.2 : 2.4, size: big ? 0.22 : 0.14, life: big ? 0.75 : 0.5,
-    });
+    this.burst(pos, color, big ? 34 : 16, big ? _hitOptsBig : _hitOptsSmall);
     this.wave(pos, color, big ? 5 : 3);
   }
 
   blood(pos, dir = null, amount = 10, big = false) {
     if (!this.bloodEnabled) return;
     const count = Math.max(6, Math.min(28, Math.round(amount)));
-    const d = dir ? { x: dir.x, z: dir.z } : null;
-    this.spawn(count, { x: pos.x, y: pos.y || 1.15, z: pos.z }, 0xa50d0d, {
-      speed: big ? 7 : 4.5, up: big ? 3.8 : 2.6,
-      size: big ? 0.16 : 0.11, life: big ? 0.8 : 0.58,
-      gravity: -16, drag: 0.7, dir: d, jitter: 0.18,
-    });
-    this.spawn(Math.max(2, Math.round(count * 0.3)), { x: pos.x, y: (pos.y || 1.15) - 0.1, z: pos.z }, 0x5c0606, {
-      speed: big ? 4.2 : 2.8, up: big ? 2.2 : 1.5,
-      size: big ? 0.1 : 0.07, life: big ? 0.55 : 0.4,
-      gravity: -18, drag: 0.9, dir: d, jitter: 0.2,
-    });
+    const d = dir || null;
+    _tmpPos.x = pos.x; _tmpPos.y = pos.y || 1.15; _tmpPos.z = pos.z;
+    const oA = _bloodOpts[big ? 1 : 0];
+    oA.dir = d;
+    this.spawn(count, _tmpPos, 0xa50d0d, oA);
+    _tmpPos.x = pos.x; _tmpPos.y = (pos.y || 1.15) - 0.1; _tmpPos.z = pos.z;
+    const oB = _bloodOpts[big ? 3 : 2];
+    oB.dir = d;
+    this.spawn(Math.max(2, Math.round(count * 0.3)), _tmpPos, 0x5c0606, oB);
 
     // charco central + salpicaduras alrededor
     const center = this.bloods[this._bloodIdx++ % this.bloods.length];
@@ -356,12 +371,11 @@ export class FX {
 
   fart(pos, dir) {
     this.smoke(pos, dir, 28, 0x9bff5a);
-    this.burst({ x: pos.x, y: 0.55, z: pos.z }, 0x9bff5a, 34, {
-      speed: 3.2, up: 1.5, size: 0.18, life: 1.15, gravity: -1.0, drag: 0.6, dir,
-    });
-    this.burst({ x: pos.x, y: 0.42, z: pos.z }, 0xc8ff73, 16, {
-      speed: 2.2, up: 0.8, size: 0.12, life: 0.8, gravity: -0.5, drag: 0.8, dir,
-    });
+    _fartOpts[0].dir = dir; _fartOpts[1].dir = dir;
+    _tmpPos.x = pos.x; _tmpPos.y = 0.55; _tmpPos.z = pos.z;
+    this.burst(_tmpPos, 0x9bff5a, 34, _fartOpts[0]);
+    _tmpPos.x = pos.x; _tmpPos.y = 0.42; _tmpPos.z = pos.z;
+    this.burst(_tmpPos, 0xc8ff73, 16, _fartOpts[1]);
     this.wave(pos, 0x9bff5a, 4.2, 0.03);
   }
 
@@ -442,19 +456,22 @@ export class FX {
       const p1 = p0.clone().add(new THREE.Vector3(rand(-2.3, 2.3), rand(-2.6, -0.6), rand(-2.3, 2.3)));
       mkBolt(p0, p1, 4, 0.35, 0.17, 0.72, 0xb8ecff);
     }
-    this.burst({ x, y: 1.05, z }, 0xbfefff, 42, {
-      speed: 7.5, up: 5.0, size: 0.17, life: 0.75, gravity: -7, drag: 1.0,
-    });
-    this.burst({ x, y: 0.18, z }, 0xfff2a0, 26, {
-      speed: 5.2, up: 2.6, size: 0.12, life: 0.55, gravity: -13, drag: 0.9,
-    });
-    this.wave({ x, y: 0, z }, 0x9be8ff, 5.5, 0.05);
-    this.wave({ x, y: 0, z }, 0xffffff, 3.2, 0.03);
-    this.smoke({ x, y: 0.3, z }, null, 6, 0xbfd4e8);
+    _tmpPos.x = x; _tmpPos.y = 1.05; _tmpPos.z = z;
+    this.burst(_tmpPos, 0xbfefff, 42, _strikeOptsA);
+    _tmpPos.x = x; _tmpPos.y = 0.18; _tmpPos.z = z;
+    this.burst(_tmpPos, 0xfff2a0, 26, _strikeOptsB);
+    _tmpPos.x = x; _tmpPos.y = 0; _tmpPos.z = z;
+    this.wave(_tmpPos, 0x9be8ff, 5.5, 0.05);
+    this.wave(_tmpPos, 0xffffff, 3.2, 0.03);
+    _tmpPos.y = 0.3;
+    this.smoke(_tmpPos, null, 6, 0xbfd4e8);
   }
 
   electricShock(target, duration = 1.15) {
-    let slot = this.shockAuras.find((a) => a.time <= 0) || this.shockAuras[0];
+    let slot = this.shockAuras[0];
+    for (let i = 0; i < this.shockAuras.length; i++) {
+      if (this.shockAuras[i].time <= 0) { slot = this.shockAuras[i]; break; }
+    }
     slot.target = target;
     slot.time = slot.max = Math.max(0.2, duration);
     slot.sparkT = 0;
@@ -462,11 +479,11 @@ export class FX {
     slot.arcB.visible = true;
     slot.arcA.material.color.setHex(0xc8f4ff);
     slot.arcB.material.color.setHex(0x7fe0ff);
-    const p = target.pos || { x: 0, z: 0 };
-    this.burst({ x: p.x, y: 1.1, z: p.z }, 0xbfefff, 22, {
-      speed: 4.5, up: 2.8, size: 0.13, life: 0.55, gravity: -5, drag: 1.2,
-    });
-    this.wave({ x: p.x, y: 0.02, z: p.z }, 0x9be8ff, 3.2, 0.04);
+    const p = target.pos || _zeroPos;
+    _tmpPos.x = p.x; _tmpPos.y = 1.1; _tmpPos.z = p.z;
+    this.burst(_tmpPos, 0xbfefff, 22, _shockOpts);
+    _tmpPos.y = 0.02;
+    this.wave(_tmpPos, 0x9be8ff, 3.2, 0.04);
   }
 
   _updateShock(dt) {
@@ -496,11 +513,8 @@ export class FX {
       a.sparkT -= dt;
       if (a.sparkT <= 0) {
         a.sparkT = 0.055;
-        this.spawn(2, {
-          x: px + rand(-0.28, 0.28), y: rand(0.35, 1.75), z: pz + rand(-0.28, 0.28),
-        }, Math.random() < 0.5 ? 0x9be8ff : 0xfff2a0, {
-          speed: 2.4, up: 1.4, size: 0.09, life: 0.35, gravity: -4, drag: 1.6, jitter: 0.08,
-        });
+        _tmpPos.x = px + rand(-0.28, 0.28); _tmpPos.y = rand(0.35, 1.75); _tmpPos.z = pz + rand(-0.28, 0.28);
+        this.spawn(2, _tmpPos, Math.random() < 0.5 ? 0x9be8ff : 0xfff2a0, _shockSparkOpts);
       }
       if (!active || a.time > active.time) active = a;
     }
