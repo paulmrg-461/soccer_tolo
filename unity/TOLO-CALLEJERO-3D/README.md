@@ -150,10 +150,13 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   se conservan al cambiar color/escudo y vuelven al preset al cambiar de equipo.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
-  jugador, partículas/efectos, reducir movimiento, mostrar FPS, sangre, ayuda de
-  puntería, zoom de cámara, límite 30/60/120 FPS, modo zurdo y tamaño de botones
-  táctiles (75–135%); restablecer ajustes y
-  borrar récords/logros con confirmación en dos toques. Guarda y aplica con
+  jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
+  mostrar FPS, sangre, ayuda de puntería, zoom de cámara, límite 30/60/120 FPS,
+  modo zurdo y tamaño de botones táctiles (75–135%); restablecer ajustes y
+  borrar récords/logros con confirmación en dos toques. El modo alto contraste
+  cambia la paleta de la interfaz por negro puro, texto blanco y acentos
+  primarios bien separados (`ApplyPalette` en `ToloUI`, persistido en
+  `ToloSettings.highContrast`). Guarda y aplica con
   `ToloGame.ApplySettings()` (`ToloFx.SetEnabled`, `Application.targetFrameRate`,
   sacudida y `Handheld.Vibrate()` en móvil). La voz aplica el volumen real al TTS
   nativo (`System.Speech` en Windows y `KEY_PARAM_VOLUME` en Android); la sangre

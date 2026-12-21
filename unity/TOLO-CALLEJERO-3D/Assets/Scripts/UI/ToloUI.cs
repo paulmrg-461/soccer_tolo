@@ -31,24 +31,26 @@ namespace Tolo
         private static readonly Rect TrLong = new Rect(1468f, 786f, 104f, 98f);
         private static readonly Rect TrSprint = new Rect(1468f, 900f, 132f, 128f);
 
-        private static readonly Color BgDark = new Color(0.02f, 0.035f, 0.075f, 0.78f);
-        private static readonly Color PanelCol = new Color(0.045f, 0.08f, 0.15f, 0.94f);
-        private static readonly Color PanelLight = new Color(0.075f, 0.125f, 0.22f, 0.95f);
-        private static readonly Color Gold = new Color(1f, 0.824f, 0.247f, 1f);
-        private static readonly Color Cyan = new Color(0.22f, 0.91f, 1f, 1f);
-        private static readonly Color Pink = new Color(1f, 0.357f, 0.553f, 1f);
-        private static readonly Color Green = new Color(0.608f, 1f, 0.353f, 1f);
-        private static readonly Color Red = new Color(1f, 0.294f, 0.259f, 1f);
-        private static readonly Color TextCol = new Color(0.957f, 0.969f, 1f, 1f);
-        private static readonly Color Muted = new Color(0.624f, 0.69f, 0.8f, 1f);
-        private static readonly Color Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
-        private static readonly Color[] SlotCols = { Cyan, Gold, Pink, Green };
+        private static Color BgDark = new Color(0.02f, 0.035f, 0.075f, 0.78f);
+        private static Color PanelCol = new Color(0.045f, 0.08f, 0.15f, 0.94f);
+        private static Color PanelLight = new Color(0.075f, 0.125f, 0.22f, 0.95f);
+        private static Color Gold = new Color(1f, 0.824f, 0.247f, 1f);
+        private static Color Cyan = new Color(0.22f, 0.91f, 1f, 1f);
+        private static Color Pink = new Color(1f, 0.357f, 0.553f, 1f);
+        private static Color Green = new Color(0.608f, 1f, 0.353f, 1f);
+        private static Color Red = new Color(1f, 0.294f, 0.259f, 1f);
+        private static Color TextCol = new Color(0.957f, 0.969f, 1f, 1f);
+        private static Color Muted = new Color(0.624f, 0.69f, 0.8f, 1f);
+        private static Color Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
+        private static readonly Color[] SlotCols = new Color[4];
+        private bool themeApplied;
+        private bool themeHC;
         private static readonly string[] CamNames = { "AUTO", "CERCA", "AEREA", "LATERAL" };
         private static readonly string[] CrestSymbols = { "●", "▲", "★", "◆", "✦", "■" };
         private static readonly string[] MenuCamLabels = { "AUTOMATICA  ›", "CERCA  ›", "AEREA  ›", "LATERAL  ›" };
         private static readonly int[] FpsLimits = { 30, 60, 120 };
         private static readonly string[] FpsLabels = { "30 FPS", "60 FPS", "120 FPS" };
-        private static readonly Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
+        private static Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
 
         // Cache de textos del HUD para no concatenar strings en cada OnGUI.
         private int hudS0 = -999;
@@ -245,6 +247,46 @@ namespace Tolo
             confirmResetRecords = false;
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             return true;
+        }
+
+        // Paleta accesible: alto contraste (daltonismo) con negro puro, texto
+        // blanco y acentos primarios bien separados en luminancia.
+        private static void ApplyPalette(bool highContrast)
+        {
+            if (highContrast)
+            {
+                BgDark = new Color(0f, 0f, 0f, 0.94f);
+                PanelCol = new Color(0f, 0f, 0f, 0.99f);
+                PanelLight = new Color(0.11f, 0.11f, 0.15f, 0.99f);
+                Gold = new Color(1f, 1f, 0f, 1f);
+                Cyan = new Color(0f, 1f, 1f, 1f);
+                Pink = new Color(1f, 0.55f, 1f, 1f);
+                Green = new Color(0f, 1f, 0.25f, 1f);
+                Red = new Color(1f, 0.42f, 0.2f, 1f);
+                TextCol = Color.white;
+                Muted = new Color(0.9f, 0.94f, 1f, 1f);
+                Ink = Color.black;
+                SubWhite = Color.white;
+            }
+            else
+            {
+                BgDark = new Color(0.02f, 0.035f, 0.075f, 0.78f);
+                PanelCol = new Color(0.045f, 0.08f, 0.15f, 0.94f);
+                PanelLight = new Color(0.075f, 0.125f, 0.22f, 0.95f);
+                Gold = new Color(1f, 0.824f, 0.247f, 1f);
+                Cyan = new Color(0.22f, 0.91f, 1f, 1f);
+                Pink = new Color(1f, 0.357f, 0.553f, 1f);
+                Green = new Color(0.608f, 1f, 0.353f, 1f);
+                Red = new Color(1f, 0.294f, 0.259f, 1f);
+                TextCol = new Color(0.957f, 0.969f, 1f, 1f);
+                Muted = new Color(0.624f, 0.69f, 0.8f, 1f);
+                Ink = new Color(0.045f, 0.06f, 0.1f, 1f);
+                SubWhite = new Color(1f, 1f, 1f, 0.82f);
+            }
+            SlotCols[0] = Cyan;
+            SlotCols[1] = Gold;
+            SlotCols[2] = Pink;
+            SlotCols[3] = Green;
         }
 
         private void EnsureStyles()
@@ -492,6 +534,8 @@ namespace Tolo
                 if (game == null) return;
                 if (game.ui == null) game.ui = this;
             }
+            bool hc = game.settings != null && game.settings.highContrast;
+            if (!themeApplied || themeHC != hc) { themeApplied = true; themeHC = hc; ApplyPalette(hc); }
             // IMGUI sin GUILayout: no hace falta dibujar el evento Layout.
             if (Event.current != null && Event.current.type == EventType.Layout) return;
             EnsureStyles();
@@ -1458,26 +1502,28 @@ namespace Tolo
                 if (ToggleRow(new Rect(r.x + 50, r.y + 400, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
                 if (ToggleRow(new Rect(r.x + 50, r.y + 452, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
                 if (ToggleRow(new Rect(r.x + 50, r.y + 504, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 556, rowW, 44), "ALTO CONTRASTE (DALTONISMO)", s.highContrast)) { s.highContrast = !s.highContrast; changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 572, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
-                if (Btn(new Rect(r.x + 50, r.y + 604, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
+                Label(new Rect(r.x + 50, r.y + 624, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(r.x + 50, r.y + 656, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
                 {
                     s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
                     s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
                     s.particles = true; s.reducedMotion = false; s.showFps = false; s.fpsLimit = 120;
                     s.touchScale = 1f; s.leftHanded = false;
                     s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
+                    s.highContrast = false;
                     confirmResetRecords = false;
                     changed = true;
                 }
                 Color resetBg = confirmResetRecords ? new Color(0.5f, 0.15f, 0.17f, 0.98f) : PanelLight;
                 string resetLabel = confirmResetRecords ? "¿SEGURO? TOCA DE NUEVO" : "BORRAR RÉCORDS Y LOGROS";
-                if (Btn(new Rect(r.x + 490, r.y + 604, 420, 48), resetLabel, resetBg, TextCol, 18))
+                if (Btn(new Rect(r.x + 490, r.y + 656, 420, 48), resetLabel, resetBg, TextCol, 18))
                 {
                     if (!confirmResetRecords) confirmResetRecords = true;
                     else { confirmResetRecords = false; game.ResetRecords(); }
                 }
-                Label(new Rect(r.x + 50, r.y + 660, r.width - 100, 26), confirmResetRecords ? "Se borran partidos, goles, copas, logros y estadios visitados." : "Los récords y logros se guardan en este dispositivo.", 15, confirmResetRecords ? Gold : Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 712, r.width - 100, 26), confirmResetRecords ? "Se borran partidos, goles, copas, logros y estadios visitados." : "Los récords y logros se guardan en este dispositivo.", 15, confirmResetRecords ? Gold : Muted, false, TextAnchor.MiddleLeft);
                 Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "El volumen de voz y los subtitulos se aplican al instante en la partida.", 15, Muted, false);
                 Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Vibracion: Android/iOS. Pantalla completa y mandos se toman de la plataforma.", 15, Muted, false);
             }

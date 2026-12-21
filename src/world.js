@@ -305,30 +305,30 @@ export function makeSky(scene, opts = {}) {
   const city = new THREE.Group();
   const rr = seeded(2024);
   const cityCount = lowPower ? 8 : 16;
+  const bldMat = new THREE.MeshStandardMaterial({
+    color: 0x151a28, roughness: 0.95, metalness: 0.05,
+    emissive: 0x0a0d16, emissiveIntensity: 0.6,
+  });
+  const winMat = lowPower ? null : new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.75, depthWrite: false });
   for (let i = 0; i < cityCount; i++) {
     const side = i % 2 === 0 ? -1 : 1;
     const bw = 5 + rr() * 7;
     const bh = 8 + rr() * 16;
     const bd = 5 + rr() * 5;
     const geo = new THREE.BoxGeometry(bw, bh, bd);
-    const mm = new THREE.MeshStandardMaterial({
-      color: 0x151a28, roughness: 0.95, metalness: 0.05,
-      emissive: 0x0a0d16, emissiveIntensity: 0.6,
-    });
-    const b = new THREE.Mesh(geo, mm);
+    const b = new THREE.Mesh(geo, bldMat);
     b.position.set(-40 + i * 5.5 + rr() * 3, bh / 2 - 0.5, side * (38 + rr() * 14));
     city.add(b);
     // ventanas emisivas como plano (en móvil nos ahorramos 16 draw calls)
     if (!lowPower) {
-      const win = new THREE.Mesh(
-        new THREE.PlaneGeometry(bw * 0.92, bh * 0.9),
-        new THREE.MeshBasicMaterial({ map: winTex, transparent: true, opacity: 0.75, depthWrite: false })
-      );
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.92, bh * 0.9), winMat);
       win.position.set(b.position.x, b.position.y, b.position.z - side * (bd / 2 + 0.05));
       win.rotation.y = side > 0 ? Math.PI : 0;
       city.add(win);
     }
   }
+  // Todos los edificios (y sus ventanas) comparten material: 1 draw por lote.
+  mergeStaticMeshes(city);
   scene.add(city);
   return { moon, moonMat: moon.material, stars, skyMat, city };
 }
@@ -396,6 +396,7 @@ function makeGoal(parent, side) {
   for (const sz of [-1, 1]) {
     const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10), mat(tapeColor, { roughness: 0.6 }));
     tape.position.set(x, 0.35, sz * zH);
+    tape.userData.noMerge = true;
     group.add(tape);
     tapeMeshes.push(tape);
   }
@@ -779,6 +780,97 @@ function mergeStaticMeshes(root, exclude = null) {
   }
 }
 
+// Fusiona mallas opacas sin textura (MeshBasic/MeshStandard) en pocos lotes
+// con color por vértice, agrupadas por perfil de sombreado. Convierte decenas
+// de materiales de color plano del estadio en 2-5 draw calls.
+function mergeOpaqueVertexColor(root, exclude = null) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const rel = new THREE.Matrix4();
+  const skip = exclude && exclude.length ? new Set(exclude.filter(Boolean)) : null;
+  const buckets = new Map();
+  const visit = (obj, excluded) => {
+    if (skip && skip.has(obj)) excluded = true;
+    if (!excluded && obj.isMesh && !obj.isInstancedMesh && !obj.isSkinnedMesh && !Array.isArray(obj.material) &&
+        obj.visible !== false && obj.material && !obj.userData.noMerge) {
+      const m = obj.material;
+      const geo = obj.geometry;
+      if (geo?.attributes?.position && !(geo.morphAttributes && Object.keys(geo.morphAttributes).length)) {
+        const base = {
+          transparent: m.transparent, opacity: m.opacity, side: m.side ?? THREE.FrontSide,
+          depthWrite: m.depthWrite, flatShading: !!m.flatShading,
+        };
+        let kind = null, key = null, params = null;
+        if (m.isMeshBasicMaterial && !m.map && !m.transparent && m.opacity === 1 && m.colorWrite !== false &&
+            m.depthWrite !== false && !m.vertexColors && m.alphaTest === 0 &&
+            m.blending === THREE.NormalBlending && m.side === THREE.FrontSide &&
+            !m.polygonOffset && m.toneMapped !== false) {
+          kind = 'basic';
+          key = `basic|${m.depthTest}|${m.fog}`;
+          params = { side: m.side, depthWrite: m.depthWrite, depthTest: m.depthTest, fog: m.fog };
+        } else if (m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && !m.map &&
+            !m.transparent && m.opacity === 1 && !m.vertexColors && m.alphaTest === 0 &&
+            !(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.001) &&
+            m.blending === THREE.NormalBlending && !m.polygonOffset) {
+          const r = Math.round((m.roughness ?? 0.82) * 4) / 4;
+          const mt = Math.round((m.metalness ?? 0) * 4) / 4;
+          const e = Math.round((m.envMapIntensity ?? 1) * 4) / 4;
+          kind = 'std';
+          key = `std|${r}|${mt}|${e}|${m.side}|${m.flatShading ? 1 : 0}`;
+          params = { roughness: r, metalness: mt, envMapIntensity: e, side: m.side, flatShading: !!m.flatShading };
+        }
+        if (kind) {
+          let b = buckets.get(key);
+          if (!b) buckets.set(key, b = { kind, params, cast: false, receive: false, list: [] });
+          b.cast = b.cast || !!obj.castShadow;
+          b.receive = b.receive || !!obj.receiveShadow;
+          b.list.push(obj);
+        }
+      }
+    }
+    for (let i = 0; i < obj.children.length; i++) visit(obj.children[i], excluded);
+  };
+  visit(root, false);
+  for (const b of buckets.values()) {
+    if (b.list.length < 2) continue;
+    const geos = [];
+    for (const mesh of b.list) {
+      const src = mesh.geometry;
+      const g = src.index ? src.toNonIndexed() : src.clone();
+      mesh.updateWorldMatrix(true, false);
+      rel.multiplyMatrices(inv, mesh.matrixWorld);
+      g.applyMatrix4(rel);
+      for (const k of Object.keys(g.attributes)) {
+        if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      }
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const n = g.attributes.position.count;
+      const col = new Float32Array(n * 3);
+      const c = mesh.material.color || new THREE.Color(0xffffff);
+      for (let i = 0; i < n; i++) {
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.morphAttributes = {};
+      geos.push(g);
+    }
+    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+    if (!merged) { for (const g of geos) g.dispose(); continue; }
+    for (const g of geos) if (g !== merged) g.dispose();
+    merged.computeBoundingSphere();
+    const mat = b.kind === 'basic'
+      ? new THREE.MeshBasicMaterial({ vertexColors: true, ...b.params })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, ...b.params });
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.receive;
+    mesh.userData.noMerge = true;
+    mesh.frustumCulled = false;
+    for (const old of b.list) old.parent?.remove(old);
+    root.add(mesh);
+  }
+}
+
 export function makeArena(scene, renderer, sky = null, opts = {}) {
   const lowPower = !!opts.lowPower;
   const root = new THREE.Group();
@@ -816,6 +908,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.04;
     ground.receiveShadow = true;
+    ground.userData.noMerge = true;
     arena.add(ground);
 
     // cancha con el estilo del lugar
@@ -827,6 +920,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     court.rotation.x = -Math.PI / 2;
     court.position.y = 0;
     court.receiveShadow = true;
+    court.userData.noMerge = true;
     arena.add(court);
 
     // marco de la cancha (cordón)
@@ -1220,6 +1314,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     // (sin tocar rejas dinámicas).
     atlasArenaTextures(arena);
     mergeStaticMeshes(arena, [fences.south, fences.north]);
+    mergeOpaqueVertexColor(arena, [fences.south, fences.north]);
 
     // Optimización: casi todo el estadio es estático; congelamos sus matrices
     // para no recalcularlas en cada frame (solo el polvo se mueve).
