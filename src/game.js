@@ -7,7 +7,7 @@ import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS, VENUES, CAMERA_MODES,
 } from './const.js';
-import { Ball, Player, Pickup, P_RADIUS } from './entities.js';
+import { Ball, Player, Pickup, P_RADIUS, createPickupFxBatch } from './entities.js';
 import { Streaker } from './streaker.js';
 import { BirdFlock } from './birds.js';
 import { makeDogRig } from './creatures.js';
@@ -386,6 +386,11 @@ export class Game {
     this.autoSwitchLock = [0, 0, 0, 0];
     this.humanEntries = [];
     this.pickups = [];
+    this.pickupFxBatch = null;
+    this._pickupFxDummy = null;
+    this._pickupFxColor = null;
+    this.playerShadowBatch = null;
+    this._shadowDummy = null;
     this.projectiles = [];
     this.itemTimer = 3;
     this.possessionTeam = null;
@@ -1526,6 +1531,83 @@ export class Game {
     this.pickups.length = 0;
   }
 
+  syncPickupFx() {
+    let batch = this.pickupFxBatch;
+    if (!batch) {
+      batch = createPickupFxBatch(16);
+      this.pickupFxBatch = batch;
+      this.scene.add(batch);
+    }
+    const ring = batch.userData.ring, beam = batch.userData.beam;
+    if (!ring || !beam) return;
+    const dummy = this._pickupFxDummy || (this._pickupFxDummy = new THREE.Object3D());
+    const col = this._pickupFxColor || (this._pickupFxColor = new THREE.Color());
+    const world = this._pickupFxWorld || (this._pickupFxWorld = new THREE.Matrix4());
+    let idx = 0;
+    const max = ring.instanceMatrix.count;
+    for (let i = 0; i < this.pickups.length; i++) {
+      const pk = this.pickups[i];
+      if (!pk || !pk.active || !pk.group || !pk.group.parent || !pk.group.visible || idx >= max) continue;
+      pk.group.updateMatrix();
+      const m = pk.group.matrix;
+      dummy.position.set(0, 0.025, 0);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      world.multiplyMatrices(m, dummy.matrix);
+      ring.setMatrixAt(idx, world);
+      dummy.position.set(0, 0.8, 0);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      world.multiplyMatrices(m, dummy.matrix);
+      beam.setMatrixAt(idx, world);
+      col.setHex(pk.def?.color ?? 0xffffff);
+      ring.setColorAt(idx, col);
+      beam.setColorAt(idx, col);
+      idx++;
+    }
+    ring.count = idx;
+    beam.count = idx;
+    ring.instanceMatrix.needsUpdate = true;
+    beam.instanceMatrix.needsUpdate = true;
+    if (ring.instanceColor) ring.instanceColor.needsUpdate = true;
+    if (beam.instanceColor) beam.instanceColor.needsUpdate = true;
+  }
+
+  syncPlayerShadows() {
+    let batch = this.playerShadowBatch;
+    if (!batch) {
+      batch = new THREE.InstancedMesh(
+        new THREE.CircleGeometry(0.47, 20),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }),
+        16
+      );
+      batch.frustumCulled = false;
+      batch.castShadow = false;
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      batch.count = 0;
+      this.playerShadowBatch = batch;
+      this.scene.add(batch);
+    }
+    const dummy = this._shadowDummy || (this._shadowDummy = new THREE.Object3D());
+    const world = this._shadowWorld || (this._shadowWorld = new THREE.Matrix4());
+    let idx = 0;
+    const max = batch.instanceMatrix.count;
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      if (!p || !p.group || !p.group.parent || !p.group.visible || idx >= max) continue;
+      p.group.updateMatrix();
+      dummy.position.set(0, 0.012, 0);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.setScalar(p.bodyScale || 1);
+      dummy.updateMatrix();
+      world.multiplyMatrices(p.group.matrix, dummy.matrix);
+      batch.setMatrixAt(idx++, world);
+    }
+    batch.count = idx;
+    batch.instanceMatrix.needsUpdate = true;
+  }
+
   // ---------------------------------------------------------
   startMatch() {
     if (this.input.touchDevice && this.input.joinedCount === 0) {
@@ -2599,10 +2681,14 @@ export class Game {
     this.time += dt;
     if (this.netClient) {
       this.updateNetClient(dt);
+      this.syncPickupFx();
+      this.syncPlayerShadows();
       return;
     }
     if (this.state === 'penalties') {
       this.updatePenalties(dt);
+      this.syncPickupFx();
+      this.syncPlayerShadows();
       return;
     }
     if (this.state === 'play' && this.momentumTimer > 0) {
@@ -2630,6 +2716,8 @@ export class Game {
       this.updateCamera(dt);
       if (this.ui?.frame) this.ui.frame(this, true);
       this.ui?.update(dt);
+      this.syncPickupFx();
+      this.syncPlayerShadows();
       return;
     }
     this.weather?.update?.(dt);
@@ -2648,6 +2736,8 @@ export class Game {
       this.audio.update(dt, false);
       this.updateCamera(dt);
       this.ui?.update(dt);
+      this.syncPickupFx();
+      this.syncPlayerShadows();
       return;
     }
 
@@ -2689,6 +2779,8 @@ export class Game {
 
     const pkUpdate = this.pickups;
     for (let i = 0; i < pkUpdate.length; i++) pkUpdate[i].update(dt);
+    this.syncPickupFx();
+    this.syncPlayerShadows();
     this.fx.update(dt);
     this.audio.update(dt, this.state === 'play');
     this.arena.update(dt, this.excitement, this.rig.camera.position.z);

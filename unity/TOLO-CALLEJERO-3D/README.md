@@ -140,6 +140,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   pausa, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
   pantalla final con tabla de estadísticas, posesión, logros y botones Revancha /
   Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.
+- **Editor de nombres de equipo** (`ToloUI.DrawTeamNames`, botón `NOMBRES` del
+  panel de equipos): sigla (hasta 6 caracteres) y nombre (hasta 22) para los lados
+  A y B, con vista previa, aplicar, restablecer y persistencia en `ToloSettings`;
+  se conservan al cambiar color/escudo y vuelven al preset al cambiar de equipo.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, partículas/efectos, reducir movimiento, mostrar FPS, sangre, ayuda de

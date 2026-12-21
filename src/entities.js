@@ -57,6 +57,7 @@ export class Player {
     parts.tag.position.y = 2.36 * this.bodyScale;
     parts.stars.position.y = 1.96 * this.bodyScale;
     parts.shadow.scale.setScalar(this.bodyScale);
+    parts.shadow.visible = false;
     parts.ring.scale.setScalar(this.bodyScale);
     parts.chargeRing.scale.setScalar(this.bodyScale);
     // marcador de control: anillo exterior + flecha flotante por slot
@@ -1530,7 +1531,7 @@ export class Player {
     // carga
     const chargeVal = this.charging ? this.charge : this.actionCharge;
     const showCharge = (this.charging && this.charge > 0.02) || (this.crossMode && this.actionCharge > 0.02);
-    parts.chargeRing.visible = showCharge;
+    parts.chargeRing.visible = !!showCharge;
     if (parts.chargeRing.visible) {
       const s = (0.55 + chargeVal * 0.7) * this.bodyScale;
       parts.chargeRing.scale.setScalar(s);
@@ -1750,7 +1751,7 @@ export class Player {
     // carga
     const chargeVal = this.charging ? this.charge : this.actionCharge;
     const showCharge = (this.charging && this.charge > 0.02) || (this.crossMode && this.actionCharge > 0.02);
-    parts.chargeRing.visible = showCharge;
+    parts.chargeRing.visible = !!showCharge;
     if (parts.chargeRing.visible) {
       const s = (0.55 + chargeVal * 0.7) * this.bodyScale;
       parts.chargeRing.scale.setScalar(s);
@@ -1937,6 +1938,31 @@ export class Ball {
   }
 }
 
+// Lotes instanciados para anillos y haces de todos los objetos recogibles.
+let _pickupRingGeo = null, _pickupBeamGeo = null, _pickupRingMat = null, _pickupBeamMat = null;
+export function createPickupFxBatch(maxCount = 16) {
+  if (!_pickupRingGeo) {
+    _pickupRingGeo = new THREE.RingGeometry(0.42, 0.52, 24);
+    _pickupBeamGeo = new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true);
+    _pickupRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    _pickupBeamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+  }
+  const cap = Math.max(1, maxCount);
+  const root = new THREE.Group();
+  root.name = 'pickupFx';
+  const ring = new THREE.InstancedMesh(_pickupRingGeo, _pickupRingMat, cap);
+  const beam = new THREE.InstancedMesh(_pickupBeamGeo, _pickupBeamMat, cap);
+  for (const inst of [ring, beam]) {
+    inst.frustumCulled = false;
+    inst.castShadow = false;
+    inst.count = 0;
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  }
+  root.add(ring, beam);
+  root.userData = { ring, beam };
+  return root;
+}
+
 export class Pickup {
   constructor(type, pos, scene) {
     this.type = type;
@@ -1951,26 +1977,6 @@ export class Pickup {
     this.model = model;
     this.group.add(model);
 
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.42, 0.52, 24),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(this.def.color), transparent: true, opacity: 0.65,
-        side: THREE.DoubleSide, depthWrite: false,
-      })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.025;
-    this.group.add(ring);
-    this.ring = ring;
-
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(this.def.color), transparent: true, opacity: 0.12,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true), beamMat);
-    beam.position.y = 0.8;
-    this.group.add(beam);
-
     scene.add(this.group);
     this.age = 0;
     this.phase = rand(0, TAU);
@@ -1982,20 +1988,12 @@ export class Pickup {
     this.phase += dt;
     this.model.position.y = 0.62 + Math.sin(this.phase * 2.1) * 0.09;
     this.model.rotation.y += dt * 1.6;
-    this.ring.rotation.z += dt * 0.8;
-    this.ring.material.opacity = 0.5 + Math.sin(this.phase * 3) * 0.18;
   }
 
   dispose(scene) {
     scene.remove(this.group);
     // El modelo usa materiales compartidos, pero sus geometrías son propias.
     disposeItemModel(this.model);
-    try {
-      this.ring.geometry.dispose();
-      this.ring.material.dispose();
-      this.beam.geometry.dispose();
-      this.beam.material.dispose();
-    } catch (e) { /* noop */ }
     this.active = false;
   }
 }

@@ -38,7 +38,7 @@ namespace Tolo
         public bool aimAssist = false;
         public bool blood = true;
         public float cameraZoom = 1f;   // 0.8 .. 1.3
-        public int version = 3;
+        public int version = 4;
         public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
         public int venue = 0;
         public int weather = 0;         // 0 auto, 1 dia, 2 atardecer, 3 noche
@@ -55,6 +55,10 @@ namespace Tolo
         public int teamBAccent = -1;
         public int teamACrest = 0;
         public int teamBCrest = 0;
+        public string teamAName = "";
+        public string teamAShort = "";
+        public string teamBName = "";
+        public string teamBShort = "";
         public ToloRecords records = new ToloRecords();
 
         private const string Key = "ToloCallejeroUnitySettings_v1";
@@ -107,7 +111,26 @@ namespace Tolo
                             data.blood = true;
                             data.cameraZoom = 1f;
                         }
-                        data.version = 3;
+                        if (data.version < 4)
+                        {
+                            data.teamAName = "";
+                            data.teamAShort = "";
+                            data.teamBName = "";
+                            data.teamBShort = "";
+                        }
+                        if (data.teamAName == null) data.teamAName = "";
+                        if (data.teamAShort == null) data.teamAShort = "";
+                        if (data.teamBName == null) data.teamBName = "";
+                        if (data.teamBShort == null) data.teamBShort = "";
+                        data.teamAName = data.teamAName.Trim();
+                        data.teamAShort = data.teamAShort.Trim();
+                        data.teamBName = data.teamBName.Trim();
+                        data.teamBShort = data.teamBShort.Trim();
+                        if (data.teamAName.Length > 22) data.teamAName = data.teamAName.Substring(0, 22);
+                        if (data.teamAShort.Length > 6) data.teamAShort = data.teamAShort.Substring(0, 6);
+                        if (data.teamBName.Length > 22) data.teamBName = data.teamBName.Substring(0, 22);
+                        if (data.teamBShort.Length > 6) data.teamBShort = data.teamBShort.Substring(0, 6);
+                        data.version = 4;
                         if (data.touchScale <= 0.01f) data.touchScale = 1f;
                         data.touchScale = Mathf.Clamp(data.touchScale, 0.75f, 1.35f);
                         if (data.cameraZoom <= 0.01f) data.cameraZoom = 1f;

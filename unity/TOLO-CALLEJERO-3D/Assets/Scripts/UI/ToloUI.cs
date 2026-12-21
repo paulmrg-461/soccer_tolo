@@ -10,7 +10,9 @@ namespace Tolo
         public ToloGame game;
         public bool helpOpen;
         public bool settingsOpen;
+        public bool teamNamesOpen;
         private int settingsPage;
+        private string editShortA = "", editNameA = "", editShortB = "", editNameB = "";
         private float fpsAccum;
         private int fpsFrames;
         private int fpsShown = -1;
@@ -203,6 +205,7 @@ namespace Tolo
             {
                 showAchievements = false;
                 settingsOpen = false;
+                teamNamesOpen = false;
                 settingsPage = 0;
                 confirmResetRecords = false;
             }
@@ -214,6 +217,7 @@ namespace Tolo
             helpOpen = false;
             showAchievements = false;
             settingsOpen = false;
+            teamNamesOpen = false;
             settingsPage = 0;
             confirmResetRecords = false;
             netOpen = false;
@@ -231,10 +235,11 @@ namespace Tolo
 
         public bool CloseMenuOverlay()
         {
-            if (!settingsOpen && !helpOpen && !confirmResetRecords) return false;
+            if (!settingsOpen && !helpOpen && !teamNamesOpen && !confirmResetRecords) return false;
             settingsOpen = false;
             settingsPage = 0;
             helpOpen = false;
+            teamNamesOpen = false;
             confirmResetRecords = false;
             if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             return true;
@@ -504,6 +509,7 @@ namespace Tolo
             {
                 if (helpOpen) DrawHelp();
                 else if (settingsOpen) DrawSettings();
+                else if (teamNamesOpen) DrawTeamNames();
                 else DrawMenu();
                 if (netOpen) DrawNetPanel();
             }
@@ -547,6 +553,10 @@ namespace Tolo
             Panel(left, PanelCol);
             GUI.DrawTexture(new Rect(left.x, left.y, left.width, 4), Tex(Gold));
             Label(new Rect(left.x + 24, left.y + 14, 300, 34), "EQUIPOS", 24, Gold, true, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(left.x + left.width - 264, left.y + 10, 240, 36), "NOMBRES ▸", PanelLight, TextCol, 17))
+            {
+                OpenTeamNames();
+            }
 
             DrawTeamCard(0, new Rect(left.x + 22, left.y + 56, 406, 350));
             DrawTeamCard(1, new Rect(left.x + 452, left.y + 56, 406, 350));
@@ -791,6 +801,73 @@ namespace Tolo
             {
                 Label(new Rect(r.x + 16, r.y + 316, r.width - 32, 26), "COLORES Y ESCUDO BLOQUEADOS EN COPA", 11, Muted, false, TextAnchor.MiddleLeft);
             }
+        }
+
+        private void OpenTeamNames()
+        {
+            teamNamesOpen = true;
+            helpOpen = false;
+            settingsOpen = false;
+            showAchievements = false;
+            netOpen = false;
+            editShortA = string.IsNullOrEmpty(game.settings.teamAShort) ? game.matchTeams[0].shortName : game.settings.teamAShort;
+            editNameA = string.IsNullOrEmpty(game.settings.teamAName) ? game.matchTeams[0].name : game.settings.teamAName;
+            editShortB = string.IsNullOrEmpty(game.settings.teamBShort) ? game.matchTeams[1].shortName : game.settings.teamBShort;
+            editNameB = string.IsNullOrEmpty(game.settings.teamBName) ? game.matchTeams[1].name : game.settings.teamBName;
+            if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+        }
+
+        private void DrawTeamNames()
+        {
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.92f)));
+            Rect r = new Rect(430, 170, 1060, 700);
+            Panel(r, new Color(0.04f, 0.07f, 0.13f, 0.98f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Cyan));
+            Label(new Rect(r.x, r.y + 20, r.width, 54), "NOMBRES DE EQUIPOS", 44, Gold, true);
+            Label(new Rect(r.x, r.y + 78, r.width, 28), "SIGLA HASTA 6 CARACTERES · NOMBRE HASTA 22 · SE GUARDA EN ESTE DISPOSITIVO", 15, Muted, false);
+
+            for (int side = 0; side < 2; side++)
+            {
+                TeamInfo tm = game.matchTeams[side];
+                float x = r.x + 50 + side * 500;
+                float w = 460;
+                Panel(new Rect(x, r.y + 128, w, 310), PanelLight);
+                GUI.DrawTexture(new Rect(x, r.y + 128, 6, 310), Tex(tm.color));
+                Label(new Rect(x + 18, r.y + 138, w - 36, 32), "EQUIPO " + (side == 0 ? "A" : "B"), 22, side == 0 ? Gold : Cyan, true, TextAnchor.MiddleLeft);
+                Label(new Rect(x + 18, r.y + 186, w - 36, 24), "SIGLA (MAX 6)", 15, Muted, false, TextAnchor.MiddleLeft);
+                if (side == 0) editShortA = GUI.TextField(new Rect(x + 18, r.y + 212, w - 36, 46), editShortA, 24);
+                else editShortB = GUI.TextField(new Rect(x + 18, r.y + 212, w - 36, 46), editShortB, 24);
+                Label(new Rect(x + 18, r.y + 272, w - 36, 24), "NOMBRE (MAX 22)", 15, Muted, false, TextAnchor.MiddleLeft);
+                if (side == 0) editNameA = GUI.TextField(new Rect(x + 18, r.y + 298, w - 36, 46), editNameA, 22);
+                else editNameB = GUI.TextField(new Rect(x + 18, r.y + 298, w - 36, 46), editNameB, 22);
+                string sh = (side == 0 ? editShortA : editShortB).Trim();
+                string nm = (side == 0 ? editNameA : editNameB).Trim();
+                string preview = "VISTA: " + (string.IsNullOrEmpty(sh) ? tm.shortName : sh) + " · " + (string.IsNullOrEmpty(nm) ? tm.name : nm);
+                Label(new Rect(x + 18, r.y + 364, w - 36, 52), preview, 16, TextCol, true, TextAnchor.MiddleLeft, true);
+            }
+
+            if (Btn(new Rect(r.x + 60, r.y + 476, 320, 58), "APLICAR NOMBRES", Gold, Ink, 24))
+            {
+                game.SetTeamNames(0, editNameA, editShortA);
+                game.SetTeamNames(1, editNameB, editShortB);
+                teamNamesOpen = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+            }
+            if (Btn(new Rect(r.x + 400, r.y + 476, 280, 58), "RESTABLECER", PanelLight, TextCol, 22))
+            {
+                game.ResetTeamNames();
+                editShortA = game.matchTeams[0].shortName;
+                editNameA = game.matchTeams[0].name;
+                editShortB = game.matchTeams[1].shortName;
+                editNameB = game.matchTeams[1].name;
+            }
+            if (Btn(new Rect(r.x + 700, r.y + 476, 300, 58), "CERRAR (ESC)", PanelLight, TextCol, 22))
+            {
+                teamNamesOpen = false;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+            }
+            Label(new Rect(r.x + 50, r.y + 574, r.width - 100, 28), "Si dejás un campo vacío, ese equipo usa el nombre original de su plantilla.", 16, Muted, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 50, r.y + 608, r.width - 100, 28), "Los nombres personalizados se mantienen al cambiar colores o escudos; al cambiar de equipo vuelven al original.", 15, Muted, false, TextAnchor.MiddleLeft);
         }
 
         private void DrawAchievements(Rect r)

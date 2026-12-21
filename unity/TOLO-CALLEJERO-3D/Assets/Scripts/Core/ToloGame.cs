@@ -354,10 +354,53 @@ namespace Tolo
             audioMgr.Play("ui", 0.45f);
         }
 
+        private static string CleanTeamName(string text, int maxLen)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string t = text.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (t.Length > maxLen) t = t.Substring(0, maxLen);
+            return t;
+        }
+
+        private void ApplyTeamOverride(TeamInfo team, int side)
+        {
+            if (team == null) return;
+            string nm = CleanTeamName(side == 0 ? settings.teamAName : settings.teamBName, 22);
+            string sh = CleanTeamName(side == 0 ? settings.teamAShort : settings.teamBShort, 6);
+            if (!string.IsNullOrEmpty(nm)) team.name = nm;
+            if (!string.IsNullOrEmpty(sh)) team.shortName = sh;
+        }
+
+        public void SetTeamNames(int side, string name, string shortName)
+        {
+            string nm = CleanTeamName(name, 22);
+            string sh = CleanTeamName(shortName, 6);
+            if (side == 0) { settings.teamAName = nm; settings.teamAShort = sh; }
+            else { settings.teamBName = nm; settings.teamBShort = sh; }
+            settings.Save();
+            MatchTeamsRefresh();
+            RebuildPlayers();
+            AssignHumansInitial();
+            audioMgr.Play("ui", 0.45f);
+        }
+
+        public void ResetTeamNames()
+        {
+            settings.teamAName = ""; settings.teamAShort = "";
+            settings.teamBName = ""; settings.teamBShort = "";
+            settings.Save();
+            MatchTeamsRefresh();
+            RebuildPlayers();
+            AssignHumansInitial();
+            audioMgr.Play("ui", 0.45f);
+        }
+
         private void MatchTeamsRefresh()
         {
             matchTeams[0] = ResolveTeam(settings.teamA, settings.teamAColor, settings.teamAAccent);
             matchTeams[1] = ResolveTeam(settings.teamB, settings.teamBColor, settings.teamBAccent);
+            ApplyTeamOverride(matchTeams[0], 0);
+            ApplyTeamOverride(matchTeams[1], 1);
         }
 
         private void BuildCrowd()
@@ -560,6 +603,9 @@ namespace Tolo
             settings.cupOpponentPreset = opp;
             if (changed)
             {
+                settings.teamAName = ""; settings.teamAShort = "";
+                settings.teamBName = ""; settings.teamBShort = "";
+                settings.Save();
                 MatchTeamsRefresh();
                 RebuildPlayers();
                 AssignHumansInitial();
@@ -978,7 +1024,18 @@ namespace Tolo
                 val = (val + dir + ToloData.Teams.Length) % ToloData.Teams.Length;
                 guard++;
             } while (val == other && guard < 16);
-            if (side == 0) settings.teamA = val; else settings.teamB = val;
+            if (side == 0)
+            {
+                settings.teamA = val;
+                settings.teamAName = "";
+                settings.teamAShort = "";
+            }
+            else
+            {
+                settings.teamB = val;
+                settings.teamBName = "";
+                settings.teamBShort = "";
+            }
             settings.Save();
             MatchTeamsRefresh();
             RebuildPlayers();
