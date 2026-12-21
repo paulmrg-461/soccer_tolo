@@ -119,6 +119,8 @@ namespace Tolo
         private string endPossR = "";
         private int endPct0 = 50;
         private string endLogros = "";
+        private string endMvpLine = "";
+        private Color endMvpColor = Color.white;
 
         private struct LabelKey : System.IEquatable<LabelKey>
         {
@@ -1442,6 +1444,22 @@ namespace Tolo
                 }
             }
             endLogros = sb.ToString();
+            // Figura del partido (paridad web): goles/asistencias/atajadas/bajas.
+            ToloPlayer mvp = null;
+            float bestScore = -999f;
+            for (int i = 0; i < game.players.Count; i++)
+            {
+                ToloPlayer p = game.players[i];
+                if (p == null) continue;
+                float score = p.goals * 4f + p.assists * 3f + p.saves * 3f + p.kills * 2f + p.hits * 0.35f - p.deaths * 0.5f;
+                if (score > bestScore) { bestScore = score; mvp = p; }
+            }
+            if (mvp != null)
+            {
+                endMvpLine = "★ FIGURA DEL PARTIDO: " + mvp.name + "  ·  " + mvp.goals + " GOLES · " + mvp.assists + " ASIST · " + mvp.saves + " ATAJADAS · " + mvp.kills + " BAJAS";
+                endMvpColor = mvp.team.color;
+            }
+            else endMvpLine = "";
             endCacheValid = true;
         }
 
@@ -1455,6 +1473,8 @@ namespace Tolo
             Label(new Rect(r.x, r.y + 28, r.width, 76), endTitle, 58, endTitleColor, true);
             Label(new Rect(r.x, r.y + 106, r.width, 56), endMatchLine, 42, TextCol, true);
             Label(new Rect(r.x, r.y + 168, r.width, 32), endExtra, 22, Gold, true);
+            if (!string.IsNullOrEmpty(endMvpLine))
+                Label(new Rect(r.x + 40, r.y + 202, r.width - 80, 26), endMvpLine, 17, endMvpColor, true);
 
             // tabla de goleadores/estadisticas humanas
             float x0 = r.x + 80;

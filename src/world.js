@@ -601,8 +601,9 @@ function makeProps(parent, lowPower = false) {
     can.position.set(-24 + rr() * 48, 0.1, (rr() > 0.5 ? 1 : -1) * (13 + rr() * 3));
     props.add(can);
   }
-  // torres de luz
+  // torres de luz (4 halos en un solo Points)
   const lampGroup = new THREE.Group();
+  const lampGlowPos = [];
   for (const [x, z] of [[-18, -13.5], [18, -13.5], [-18, 14], [18, 14]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 8.5, 8), darkMetal);
     pole.position.set(x, 4.25, z);
@@ -614,15 +615,17 @@ function makeProps(parent, lowPower = false) {
     const lightBox = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.35), mat(0xfff2c9, { emissive: 0xffe9a8, emissiveIntensity: 2.4 }));
     lightBox.position.set(x, 8.1, z + (z > 0 ? -1.25 : 1.25));
     lampGroup.add(lightBox);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTexture(), color: 0xffe9a8, transparent: true, opacity: 0.30,
-      blending: THREE.AdditiveBlending, depthWrite: false,
+    lampGlowPos.push(lightBox.position.x, lightBox.position.y, lightBox.position.z);
+  }
+  if (lampGlowPos.length) {
+    const glowGeo = new THREE.BufferGeometry();
+    glowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lampGlowPos), 3));
+    const glowPoints = new THREE.Points(glowGeo, new THREE.PointsMaterial({
+      map: glowTexture(), color: 0xffe9a8, size: 2.6, transparent: true, opacity: 0.30,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
     }));
-    glow.position.copy(lightBox.position);
-    glow.scale.set(2.6, 2.6, 1);
-    lampGroup.add(glow);
-
-
+    glowPoints.frustumCulled = false;
+    lampGroup.add(glowPoints);
   }
   if (lowPower) {
     // En móvil dejamos solo las torres de luz (menos draw calls y menos calor).
