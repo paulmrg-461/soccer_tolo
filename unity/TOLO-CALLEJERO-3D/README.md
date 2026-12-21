@@ -152,8 +152,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
   mostrar FPS, sangre, ayuda de puntería, zoom de cámara, límite 30/60/120 FPS,
-  modo zurdo y tamaño de botones táctiles (75–135%); restablecer ajustes y
-  borrar récords/logros con confirmación en dos toques. El modo alto contraste
+  modo zurdo, tamaño (75–135%) y opacidad (35–100%) de botones táctiles;
+  restablecer ajustes y borrar récords/logros con confirmación en dos toques. El modo alto contraste
   cambia la paleta de la interfaz por negro puro, texto blanco y acentos
   primarios bien separados (`ApplyPalette` en `ToloUI`, persistido en
   `ToloSettings.highContrast`). Guarda y aplica con
@@ -162,7 +162,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   nativo (`System.Speech` en Windows y `KEY_PARAM_VOLUME` en Android); la sangre
   cambia partículas rojas por humo, la ayuda de puntería reduce la desviación
   lateral del tiro humano y el zoom escala la cámara táctica. Los controles
-  táctiles escalan/migran desde sus anclas de pantalla y se cierra con `Esc`.
+  táctiles escalan/migran desde sus anclas de pantalla, aplican la opacidad
+  persistida en `ToloSettings.touchOpacity` y el panel se cierra con `Esc`.
 - **Tutorial interactivo** (`ToloGame.StartTutorial` + `ToloUI.DrawTutorial`):
   5 pasos (moverse, disparar, pasar, agarrar objeto y cambiar de jugador) con
   barra de progreso, banner de completado y botón para saltarlo; replica el flujo

@@ -505,8 +505,13 @@ namespace Tolo
 
         private void TouchBtn(Rect r, string text, bool active, Color col)
         {
-            Panel(r, active ? Color.Lerp(col, Color.black, 0.15f) : new Color(0.04f, 0.07f, 0.13f, 0.6f));
-            Label(r, text, 22, active ? Ink : TextCol, true);
+            Color bg = active ? Color.Lerp(col, Color.black, 0.15f) : new Color(0.04f, 0.07f, 0.13f, 0.6f);
+            float op = game != null && game.settings != null ? Mathf.Clamp(game.settings.touchOpacity, 0.35f, 1f) : 1f;
+            bg.a *= op;
+            Panel(r, bg);
+            Color fg = active ? Ink : TextCol;
+            fg.a *= Mathf.Lerp(0.75f, 1f, op);
+            Label(r, text, 22, fg, true);
         }
 
         private void DrawTouchOverlay()
@@ -1510,7 +1515,7 @@ namespace Tolo
                     s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
                     s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
                     s.particles = true; s.reducedMotion = false; s.showFps = false; s.fpsLimit = 120;
-                    s.touchScale = 1f; s.leftHanded = false;
+                    s.touchScale = 1f; s.touchOpacity = 1f; s.leftHanded = false;
                     s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
                     s.highContrast = false;
                     confirmResetRecords = false;
@@ -1552,12 +1557,13 @@ namespace Tolo
                 Label(new Rect(r.x + 50, r.y + 466, 500, 28), "CAMARA Y CONTROLES TACTILES", 20, Cyan, true, TextAnchor.MiddleLeft);
                 float zd = StepRow(new Rect(r.x + 50, r.y + 498, rowW, 44), "ZOOM DE CAMARA", s.cameraZoom, 0.8f, 1.3f, 0.05f, Gold);
                 if (zd != 0f) { s.cameraZoom = Mathf.Clamp(Mathf.Round((s.cameraZoom + zd) * 100f) / 100f, 0.8f, 1.3f); changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 550, rowW, 44), "MODO ZURDO (BOTONES A LA IZQUIERDA)", s.leftHanded)) { s.leftHanded = !s.leftHanded; changed = true; }
-                float sd = StepRow(new Rect(r.x + 50, r.y + 602, rowW, 44), "TAMANO DE BOTONES", s.touchScale, 0.75f, 1.35f, 0.05f, Cyan);
+                if (ToggleRow(new Rect(r.x + 50, r.y + 548, rowW, 44), "MODO ZURDO (BOTONES A LA IZQUIERDA)", s.leftHanded)) { s.leftHanded = !s.leftHanded; changed = true; }
+                float sd = StepRow(new Rect(r.x + 50, r.y + 598, rowW, 44), "TAMANO DE BOTONES", s.touchScale, 0.75f, 1.35f, 0.05f, Cyan);
                 if (sd != 0f) { s.touchScale = Mathf.Clamp(Mathf.Round((s.touchScale + sd) * 100f) / 100f, 0.75f, 1.35f); changed = true; }
+                float od = StepRow(new Rect(r.x + 50, r.y + 648, rowW, 44), "OPACIDAD DE BOTONES TACTILES", s.touchOpacity, 0.35f, 1f, 0.05f, Green);
+                if (od != 0f) { s.touchOpacity = Mathf.Clamp(Mathf.Round((s.touchOpacity + od) * 100f) / 100f, 0.35f, 1f); changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 666, r.width - 100, 26), "El limite de FPS, las particulas y la ayuda de punteria se aplican al instante.", 15, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(r.x + 50, r.y + 692, r.width - 100, 26), "El modo zurdo y el tamano solo cambian los botones tactiles de Android/iOS.", 15, Muted, false, TextAnchor.MiddleLeft);
+                Label(new Rect(r.x + 50, r.y + 700, r.width - 100, 26), "FPS, particulas, punteria, modo zurdo, tamano y opacidad se aplican al instante en tactil.", 15, TextCol, false, TextAnchor.MiddleLeft);
                 Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara y el FOV agresivo.", 15, Muted, false);
                 Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "FPS: 30 para ahorrar bateria · 60 para moviles · 120 en PC potente.", 15, Muted, false);
             }
