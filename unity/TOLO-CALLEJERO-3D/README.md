@@ -134,8 +134,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   con el panel `EN RED (LAN / WIFI)` del menú. Shader `Tolo/Lit` con `_MainTex`
   y `_Cull` para modelos double-sided.
 - **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
-  modo, duración, dificultad, estadio, cámara, ayuda, logros, tutorial y ajustes),
-  HUD con marcador, reloj/modo, etiqueta de cámara, tarjetas de humanos con
+  modo, duración, dificultad, estadio, cámara, clima, ayuda, logros, tutorial y ajustes),
+  HUD con marcador, reloj/modo, etiqueta de cámara, radar 2D de cancha con
+  10 jugadores/pelota y colores de control, tarjetas de humanos con
   vida/stamina/objeto, banners y subtítulos, cuenta regresiva, cartel de gol,
   pausa, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
   pantalla final con tabla de estadísticas, posesión, logros y botones Revancha /

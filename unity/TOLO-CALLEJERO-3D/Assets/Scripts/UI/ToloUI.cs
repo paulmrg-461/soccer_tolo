@@ -1068,6 +1068,7 @@ namespace Tolo
                 Label(new Rect(1690, 72, 202, 36), "[ESC] PAUSA  ·  [F] CAMBIAR", 13, Muted, true);
             }
             DrawPracticeHud();
+            if (st == ToloGame.StatePlay || st == ToloGame.StateCountdown) DrawRadar();
 
             // paneles de jugadores humanos abajo izquierda
             DrawHumanPanels();
@@ -1118,6 +1119,49 @@ namespace Tolo
                 Label(new Rect(520, 1018, 880, 40), game.voiceMgr.subtitle, 22, TextCol, false, TextAnchor.MiddleCenter, true);
             }
             if (game.tutorial != null) DrawTutorial();
+        }
+
+        // Radar 2D compacto (paridad web): cancha, 10 jugadores, vivos y pelota.
+        private void DrawRadar()
+        {
+            if (game == null || game.players == null) return;
+            Rect r = new Rect(24f, 24f, 204f, 160f);
+            Panel(r, new Color(0.03f, 0.055f, 0.11f, 0.82f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 3f), Tex(Cyan));
+            Label(new Rect(r.x + 10f, r.y + 6f, 140f, 18f), "RADAR", 12, Muted, true, TextAnchor.MiddleLeft);
+            Rect f = new Rect(r.x + 12f, r.y + 28f, 180f, 122f);
+            Panel(f, new Color(0.045f, 0.085f, 0.07f, 0.9f));
+            Color guide = new Color(1f, 1f, 1f, 0.16f);
+            GUI.DrawTexture(new Rect(f.x, f.y + f.height * 0.5f, f.width, 1f), Tex(guide));
+            GUI.DrawTexture(new Rect(f.x + f.width * 0.5f, f.y, 1f, f.height), Tex(guide));
+            Color box = new Color(1f, 1f, 1f, 0.22f);
+            GUI.DrawTexture(new Rect(f.x, f.y + f.height * 0.32f, 10f, f.height * 0.36f), Tex(box));
+            GUI.DrawTexture(new Rect(f.x + f.width - 10f, f.y + f.height * 0.32f, 10f, f.height * 0.36f), Tex(box));
+            float halfL = ToloData.HalfL, halfW = ToloData.HalfW;
+            for (int i = 0; i < game.players.Count; i++)
+            {
+                ToloPlayer p = game.players[i];
+                if (p == null) continue;
+                float nx = Mathf.Clamp01((p.pos.x + halfL) / (halfL * 2f));
+                float ny = Mathf.Clamp01((p.pos.z + halfW) / (halfW * 2f));
+                float px = f.x + nx * f.width, py = f.y + (1f - ny) * f.height;
+                if (p.humanSlot >= 0 && !p.dead)
+                {
+                    GUI.DrawTexture(new Rect(px - 4f, py - 4f, 8f, 8f), Tex(Color.white));
+                    GUI.DrawTexture(new Rect(px - 2.5f, py - 2.5f, 5f, 5f), Tex(SlotCols[Mathf.Clamp(p.humanSlot, 0, 3)]));
+                }
+                else
+                {
+                    Color c = p.dead ? new Color(0.35f, 0.38f, 0.42f, 0.75f) : p.team.color;
+                    GUI.DrawTexture(new Rect(px - 2.5f, py - 2.5f, 5f, 5f), Tex(c));
+                }
+            }
+            if (game.ball != null)
+            {
+                float bx = Mathf.Clamp01((game.ball.pos.x + halfL) / (halfL * 2f));
+                float bz = Mathf.Clamp01((game.ball.pos.z + halfW) / (halfW * 2f));
+                GUI.DrawTexture(new Rect(f.x + bx * f.width - 3f, f.y + (1f - bz) * f.height - 3f, 6f, 6f), Tex(Gold));
+            }
         }
 
         private void DrawTutorial()
