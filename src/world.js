@@ -787,6 +787,60 @@ function mergeStaticMeshes(root, exclude = null) {
   }
 }
 
+// Fusiona todos los LineSegments estáticos compatibles del estadio (las dos
+// redes de arco) en un solo draw con el mismo material equivalente.
+function mergeStaticLines(root, exclude = null) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const skip = exclude && exclude.length ? new Set(exclude.filter(Boolean)) : null;
+  const buckets = new Map();
+  const visit = (obj, excluded) => {
+    if (skip && skip.has(obj)) excluded = true;
+    if (!excluded && obj.isLineSegments && obj.visible && !obj.userData.noMerge && obj.material &&
+        !Array.isArray(obj.material) && obj.material.isLineBasicMaterial) {
+      const m = obj.material;
+      const key = `${m.color.getHex()}|${m.transparent ? 1 : 0}|${m.opacity}|${m.depthWrite ? 1 : 0}|${m.blending}|${m.toneMapped ? 1 : 0}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, b = { mat: m, list: [] });
+      b.list.push(obj);
+    }
+    for (let i = 0; i < obj.children.length; i++) visit(obj.children[i], excluded);
+  };
+  visit(root, false);
+  const rel = new THREE.Matrix4();
+  for (const b of buckets.values()) {
+    if (b.list.length < 2) continue;
+    const geos = [];
+    for (const line of b.list) {
+      const src = line.geometry;
+      if (!src?.attributes?.position) continue;
+      const g = new THREE.BufferGeometry();
+      const pos = src.attributes.position;
+      const n = pos.count;
+      const pts = new Float32Array(n * 3);
+      const v = new THREE.Vector3();
+      line.updateWorldMatrix(true, false);
+      rel.multiplyMatrices(inv, line.matrixWorld);
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(rel);
+        pts[i * 3] = v.x; pts[i * 3 + 1] = v.y; pts[i * 3 + 2] = v.z;
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+      geos.push(g);
+    }
+    const merged = geos.length > 1 ? mergeGeometries(geos, false) : geos[0];
+    for (const g of geos) if (g !== merged) g.dispose();
+    if (!merged) continue;
+    merged.computeBoundingSphere();
+    const mat = b.mat.clone();
+    const line = new THREE.LineSegments(merged, mat);
+    line.frustumCulled = false;
+    line.userData.noMerge = true;
+    for (const old of b.list) old.parent?.remove(old);
+    root.add(line);
+  }
+}
+
 // Fusiona mallas opacas sin textura (MeshBasic/MeshStandard) en pocos lotes
 // con color por vértice, agrupadas por perfil de sombreado. Convierte decenas
 // de materiales de color plano del estadio en 2-5 draw calls.
@@ -1318,6 +1372,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     atlasArenaTextures(arena);
     mergeStaticMeshes(arena);
     mergeOpaqueVertexColor(arena);
+    mergeStaticLines(arena);
     // Transparentes a doble cara: un solo pase (ahorra el pase de caras traseras).
     arena.traverse((o) => {
       if (!o.isMesh || Array.isArray(o.material) || !o.material) return;

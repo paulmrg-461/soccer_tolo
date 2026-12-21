@@ -152,6 +152,7 @@ namespace Tolo
         public float matchTime;
         public float countdown;
         public int lastCount = 99;
+        public int lastMatchTick = -1;
         public bool sudden;
         public bool pendingEnd;
         public float goalTimer;
@@ -956,6 +957,7 @@ namespace Tolo
             momentumTeam = -1;
             momentumChain = 0;
             momentumTimer = 0f;
+            lastMatchTick = -1;
             sudden = false;
             pendingEnd = false;
             penalty = null;
@@ -1008,6 +1010,7 @@ namespace Tolo
             momentumTeam = -1;
             momentumChain = 0;
             momentumTimer = 0f;
+            lastMatchTick = -1;
             sudden = false;
             pendingEnd = false;
             stateTime = 0f;
@@ -2212,6 +2215,17 @@ namespace Tolo
             if (gameMode != "practica")
             {
                 matchTime -= dt;
+                if (matchTime > 0f && matchTime <= 10.5f)
+                {
+                    int sec = Mathf.CeilToInt(matchTime);
+                    if (sec != lastMatchTick && sec >= 1 && sec <= 10)
+                    {
+                        lastMatchTick = sec;
+                        audioMgr.Play("tick", 0.45f);
+                        if (sec == 10 && voiceMgr != null)
+                            voiceMgr.Banner("¡ÚLTIMOS 10 SEGUNDOS!", "¡Definan el partido!", 1.6f);
+                    }
+                }
             }
             else if (challenge != null && !challenge.done)
             {
@@ -3897,6 +3911,19 @@ namespace Tolo
             {
                 scorer.goals++;
                 scorer.celebrateTimer = 1.45f;
+                if (!own && scorer.teamId == teamId)
+                {
+                    ToloPlayer mate = null;
+                    float bestMate = 999f;
+                    for (int i = 0; i < players.Count; i++)
+                    {
+                        ToloPlayer tm = players[i];
+                        if (tm == null || tm == scorer || tm.teamId != scorer.teamId || tm.dead || tm.stunTimer > 0f || tm.IsGK) continue;
+                        float md = (tm.pos.x - scorer.pos.x) * (tm.pos.x - scorer.pos.x) + (tm.pos.z - scorer.pos.z) * (tm.pos.z - scorer.pos.z);
+                        if (md < bestMate) { bestMate = md; mate = tm; }
+                    }
+                    if (mate != null) mate.celebrateTimer = 1.1f;
+                }
             }
             if (scorer != null && !own && lastPasser != null && lastPasser != scorer &&
                 lastPasser.teamId == scorer.teamId && time - lastPassTime < 8f)

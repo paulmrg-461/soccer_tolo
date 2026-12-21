@@ -423,12 +423,12 @@ function skinnedPlaneGeometry(cx, cy, w, h, z, front, spineIdx, uvRect = null) {
   return geo;
 }
 
-function addDecals(root, body, gender, bodyType, cfg, team) {
+function buildDecalData(body, gender, bodyType, cfg, team) {
   const spineIdx = body.skeleton.bones.findIndex((b) => b.name === 'spine_03');
-  if (spineIdx < 0) return [];
+  if (spineIdx < 0) return null;
   const b = ASSETS.morphs[gender]?.[bodyType]?.bounds || { front: 0.15, back: -0.16 };
   const accentCss = hexCss(team.accent);
-  // Un solo atlas y una sola malla skinned para número, nombre y escudo.
+  // Atlas 512x256: número (128x128), nombre (256x64) y escudo (64x64).
   const W = 512, H = 256;
   const atlasCanvas = document.createElement('canvas');
   atlasCanvas.width = W; atlasCanvas.height = H;
@@ -455,19 +455,48 @@ function addDecals(root, body, gender, bodyType, cfg, team) {
   atlasTex.colorSpace = THREE.SRGBColorSpace;
   atlasTex.anisotropy = 4;
   atlasTex.needsUpdate = true;
-  const mat = new THREE.MeshBasicMaterial({
-    map: atlasTex, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-  });
-  mat.forceSinglePass = true;
+  return { spineIdx, tex: atlasTex, specs };
+}
+
+function decalGeometrySpecs(data, atlas, shirtColor, forMerge) {
   const geos = [];
-  for (let i = 0; i < specs.length; i++) {
-    const sp = specs[i];
-    geos.push(skinnedPlaneGeometry(sp.cx, sp.cy, sp.w, sp.h, sp.z, sp.front, spineIdx, sp.uv));
+  const sc = forMerge ? new THREE.Color(shirtColor ?? 0xe8352f) : null;
+  for (let i = 0; i < data.specs.length; i++) {
+    const sp = data.specs[i];
+    const g = skinnedPlaneGeometry(sp.cx, sp.cy, sp.w, sp.h, sp.z, sp.front, data.spineIdx, sp.uv);
+    g.translate(0, 0, sp.front ? 0.004 : -0.004);
+    if (forMerge) {
+      const n = g.attributes.position.count;
+      const uv = g.attributes.uv;
+      const decalUv = new Float32Array(n * 2);
+      for (let k = 0; k < n; k++) {
+        decalUv[k * 2] = uv.getX(k);
+        decalUv[k * 2 + 1] = uv.getY(k);
+        uv.setXY(k, atlas.whiteU, atlas.whiteV);
+      }
+      g.setAttribute('aDecalUv', new THREE.BufferAttribute(decalUv, 2));
+      const col = new Float32Array(n * 4);
+      for (let k = 0; k < n; k++) {
+        col[k * 4] = sc.r; col[k * 4 + 1] = sc.g; col[k * 4 + 2] = sc.b; col[k * 4 + 3] = 1;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    }
+    geos.push(g);
   }
+  return geos;
+}
+
+function attachDecals(parent, body, data) {
+  if (!data) return [];
+  const geos = decalGeometrySpecs(data, null, null, false);
   const merged = mergeGeometries(geos, false);
   for (let i = 0; i < geos.length; i++) geos[i].dispose();
   if (!merged) return [];
+  const mat = new THREE.MeshBasicMaterial({
+    map: data.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
+  mat.forceSinglePass = true;
   const mesh = new THREE.SkinnedMesh(merged, mat);
   mesh.name = 'Decals_all';
   mesh.frustumCulled = false;
@@ -476,7 +505,7 @@ function addDecals(root, body, gender, bodyType, cfg, team) {
   mesh.position.copy(body.position);
   mesh.quaternion.copy(body.quaternion);
   mesh.scale.copy(body.scale);
-  (body.userData?.armParent || body.parent).add(mesh);
+  (parent || body.parent).add(mesh);
   return [mesh];
 }
 
@@ -765,7 +794,7 @@ function packSkinnedPart(mesh, uvRemap, plainColor = false) {
 
 // Cuerpo + ojos + cejas/pelo/barba en una sola SkinnedMesh con atlas piel+pelo+ojos
 // (piel y pelo ocupan mitades de la textura; los ojos van en el margen libre).
-function mergedFaceGeometry(bodyMesh, hairMesh, eyeMesh, kitMesh = null) {
+function mergedFaceGeometry(bodyMesh, hairMesh, eyeMesh, kitMesh = null, decalData = null, shirtColor = null) {
   const skinGeo = bodyMesh.geometry, hairGeo = hairMesh.geometry, eyeGeo = eyeMesh.geometry;
   const skinMap = bodyMesh.material?.map, hairMap = hairMesh.material?.map, eyeMap = eyeMesh.material?.map;
   if (!skinMap || !hairMap || !eyeMap || !skinGeo?.index || !hairGeo?.index || !eyeGeo?.index) return null;
@@ -802,10 +831,24 @@ function mergedFaceGeometry(bodyMesh, hairMesh, eyeMesh, kitMesh = null) {
     const kitPart = packSkinnedPart(kitMesh, () => [atlas.whiteU, atlas.whiteV]);
     if (kitPart) { parts.push(kitPart); kitIncluded = true; }
   }
+  let decalIncluded = false;
+  if (decalData && kitIncluded && atlas.whiteU >= 0 && atlas.whiteV >= 0) {
+    for (const part of parts) {
+      const n = part.attributes.position.count;
+      const a = new Float32Array(n * 2);
+      a.fill(-1);
+      part.setAttribute('aDecalUv', new THREE.BufferAttribute(a, 2));
+    }
+    const dgeos = decalGeometrySpecs(decalData, atlas, shirtColor, true);
+    if (dgeos.length) {
+      for (const g of dgeos) parts.push(g);
+      decalIncluded = true;
+    }
+  }
   const merged = mergeGeometries(parts, false);
   if (!merged) return null;
   merged.computeBoundingSphere();
-  return { geo: merged, atlas, kitIncluded };
+  return { geo: merged, atlas, kitIncluded, decalIncluded };
 }
 
 export function makeRiggedCharacter(cfg, teamId, opts = {}) {
@@ -956,18 +999,35 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
       });
       buildCustomHair(body, customHairStyle, customMat);
     }
-    // cuerpo + ojos + pelo/cejas (+ ropa si el atlas tiene celda blanca) en
-    // una sola SkinnedMesh; si no, se conserva BodyFace_all + Kit_all aparte.
+    // cuerpo + ojos + pelo/cejas (+ ropa y decals si el atlas tiene celda blanca)
+    // en una sola SkinnedMesh; si no, se conserva BodyFace_all + Kit_all aparte.
     let combinedKit = false;
+    let decalMerged = false;
+    const decalData = buildDecalData(body, gender, bodyType, cfg, team);
     if (finalHairMesh && eyeMesh && eyeMesh.isSkinnedMesh && finalHairMesh.isSkinnedMesh) {
       const kitProxy = mergedKit ? { geometry: mergedKit, material: { color: { r: 1, g: 1, b: 1, a: 1 } } } : null;
-      const face = mergedFaceGeometry(body, finalHairMesh, eyeMesh, kitProxy);
+      const face = mergedFaceGeometry(body, finalHairMesh, eyeMesh, kitProxy, decalData, cfg.shirt ?? 0xe8352f);
       if (face) {
         const faceMat = new THREE.MeshStandardMaterial({
           map: face.atlas.tex, vertexColors: true, color: 0xffffff,
           roughness: face.kitIncluded ? 0.70 : 0.66, metalness: 0.01,
           side: body.material?.side ?? finalHairMesh.material?.side ?? THREE.DoubleSide,
         });
+        if (face.decalIncluded) {
+          const decalTex = decalData.tex;
+          faceMat.onBeforeCompile = (shader) => {
+            shader.uniforms.uDecalMap = { value: decalTex };
+            shader.vertexShader = 'attribute vec2 aDecalUv;\nvarying vec2 vDecalUv;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\n\tvDecalUv = aDecalUv;'
+            );
+            shader.fragmentShader = 'uniform sampler2D uDecalMap;\nvarying vec2 vDecalUv;\n' + shader.fragmentShader.replace(
+              '#include <color_fragment>',
+              '#include <color_fragment>\n\tif ( vDecalUv.x >= 0.0 ) {\n\t\tvec4 dec = texture2D( uDecalMap, vDecalUv );\n\t\tif ( dec.a < 0.12 ) discard;\n\t\tdiffuseColor.rgb = mix( diffuseColor.rgb, dec.rgb, dec.a );\n\t}'
+            );
+          };
+          faceMat.customProgramCacheKey = () => 'toloKitDecal';
+        }
         const faceMesh = new THREE.SkinnedMesh(face.geo, faceMat);
         faceMesh.name = face.kitIncluded ? 'Kit_all' : 'BodyFace_all';
         if (face.kitIncluded) {
@@ -991,6 +1051,24 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
         bodyParent?.remove(body);
         faceParent.add(faceMesh);
         if (face.kitIncluded) { kitMeshes.jersey = faceMesh; combinedKit = true; }
+        if (face.decalIncluded) {
+          decalMerged = true;
+          // Marcador sin draw del lote de decals fusionado en Kit_all (conserva
+          // el contrato de nodos y la textura para liberar recursos al reconstruir).
+          const marker = new THREE.SkinnedMesh(
+            new THREE.BufferGeometry(),
+            new THREE.MeshBasicMaterial({ map: decalData.tex, transparent: true, depthWrite: false })
+          );
+          marker.name = 'Decals_all';
+          marker.visible = false;
+          marker.frustumCulled = false;
+          marker.bind(body.skeleton, body.bindMatrix);
+          marker.bindMode = body.bindMode || 'attached';
+          marker.position.copy(body.position);
+          marker.quaternion.copy(body.quaternion);
+          marker.scale.copy(body.scale);
+          faceParent.add(marker);
+        }
       }
     }
     if (mergedKit && !combinedKit) {
@@ -1033,8 +1111,8 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
       }
     }
 
-    // números, nombre y escudo pegados al torso
-    addDecals(root, body, gender, bodyType, cfg, team);
+    // números, nombre y escudo pegados al torso (respaldo si no se fusionaron)
+    if (!decalMerged && decalData) attachDecals(body.userData?.armParent || body.parent || bodyParent, body, decalData);
 
     // animaciones
     const mixer = new THREE.AnimationMixer(root);

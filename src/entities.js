@@ -87,10 +87,20 @@ export class Player {
     this.group.add(selectorArrow);
     this.selectorRing = selectorRing;
     this.selectorArrow = selectorArrow;
-    // material propio para el flash de golpe (no compartir con el resto del equipo)
-    this.group.userData.parts.torso.material = this.group.userData.parts.torso.material.clone();
-    this.group.userData.parts.torso.material.emissive = new THREE.Color(0xffffff);
-    this.group.userData.parts.torso.material.emissiveIntensity = 0;
+    // material propio para el flash de golpe (no compartir con el resto del equipo).
+    // Conserva los hooks del shader (decals fusionados en Kit_all).
+    const torsoPart = this.group.userData.parts.torso;
+    if (torsoPart?.material) {
+      const srcMat = torsoPart.material;
+      const torsoMat = srcMat.clone();
+      if (srcMat.onBeforeCompile && srcMat.customProgramCacheKey) {
+        torsoMat.onBeforeCompile = srcMat.onBeforeCompile;
+        torsoMat.customProgramCacheKey = srcMat.customProgramCacheKey;
+      }
+      torsoMat.emissive = new THREE.Color(0xffffff);
+      torsoMat.emissiveIntensity = 0;
+      torsoPart.material = torsoMat;
+    }
     this.pos = new THREE.Vector3(0, 0, 0);
     this.vel = new THREE.Vector3();
     this.face = this.teamId === 0 ? Math.PI / 2 : -Math.PI / 2;

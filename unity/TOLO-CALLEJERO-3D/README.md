@@ -224,6 +224,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Replay de gol** (`StateReplay` + `ToloReplayFrame`): buffer circular de
   4 segundos a 30 Hz (pelota y 10 jugadores) y repetición automática de 2,4 s
   antes de la celebración del gol, con overlay `REPLAY` y cámara orbital.
+- **Últimos 10 segundos y festejo**: en los últimos 10 s del tiempo reglamentario
+  suena un `tick` por segundo, aviso `¡ÚLTIMOS 10 SEGUNDOS!` y al convertir el
+  goleador más el compañero de campo más cercano hacen el baile de festejo
+  (`celebrateTimer`, giro/salto en `ToloPlayer.UpdateVisual`).
 - **Racha de equipo (paridad web)**: `ToloGame.ScoreGoal` marca al equipo que
   convierte en racha durante 7 s y acumula hasta **x3** (+6 % de velocidad y
   +8 % de potencia de tiro por nivel con `TeamMomentumSpeed`/`TeamMomentumShot`,
