@@ -168,6 +168,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   5 pasos (moverse, disparar, pasar, agarrar objeto y cambiar de jugador) con
   barra de progreso, banner de completado y botón para saltarlo; replica el flujo
   de la versión web y no pisa el modo elegido en Ajustes.
+- **Resumen de récords en el menú** (`ToloSettings.records`): el panel de partido
+  muestra partidos, victorias, goles, copas y mejor racha de victorias; la racha
+  actual/mejor se actualiza al cerrar cada partido en `ToloGame.EndMatch`.
 - **Escena y build**: `Assets/Scenes/Main.unity`, `EditorBuildSettings.asset`,
   `Scripts/Editor/ToloBuild.cs` (menús y métodos batch para Windows/Linux x64).
 

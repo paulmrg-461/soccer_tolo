@@ -1708,6 +1708,8 @@ namespace Tolo
             if (winner == humanTeam && winner >= 0)
             {
                 r.wins++;
+                r.winStreak++;
+                if (r.winStreak > r.bestWinStreak) r.bestWinStreak = r.winStreak;
                 r.goals += Mathf.Max(0, score[humanTeam]);
                 if (cupChampion) { r.cups++; UnlockAchievement(3); }
                 else if (!cupMatch) UnlockAchievement(3);
@@ -1717,6 +1719,10 @@ namespace Tolo
                     r.penaltyWins++;
                     UnlockAchievement(4);
                 }
+            }
+            else
+            {
+                r.winStreak = 0;
             }
             if (cupAdvanced && fx != null) fx.Confetti(new Vector3(0f, 1.6f, 0f), 24);
             settings.Save();

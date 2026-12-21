@@ -11,6 +11,7 @@ namespace Tolo
         public int goals;
         public int cups;
         public int penaltyWins;
+        public int winStreak;
         public int bestWinStreak;
         public int challengesDone;
         public bool[] achievements = new bool[11];
@@ -81,6 +82,8 @@ namespace Tolo
                             data.records.achievements = new bool[11];
                         if (data.records.venuesVisited == null || data.records.venuesVisited.Length != 8)
                             data.records.venuesVisited = new bool[8];
+                        if (data.records.winStreak < 0) data.records.winStreak = 0;
+                        if (data.records.bestWinStreak < data.records.winStreak) data.records.bestWinStreak = data.records.winStreak;
                         data.teamA = Mathf.Clamp(data.teamA, 0, ToloData.Teams.Length - 1);
                         data.teamB = Mathf.Clamp(data.teamB, 0, ToloData.Teams.Length - 1);
                         if (data.teamA == data.teamB) data.teamB = (data.teamA + 1) % ToloData.Teams.Length;

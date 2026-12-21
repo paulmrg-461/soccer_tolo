@@ -711,6 +711,13 @@ namespace Tolo
                 Label(new Rect(right.x + 42, right.y + 490, right.width - 80, 28), "P1: teclas de movimiento + ESPACIO tiro / E pase / R pase largo / Q centro-objeto-plancha.", 16, Muted, false, TextAnchor.MiddleLeft);
                 Label(new Rect(right.x + 42, right.y + 520, right.width - 80, 28), "Mantén ESPACIO para cargar el disparo y SHIFT para pujar. F cambia de jugador y G suelta el pedo.", 16, Muted, false, TextAnchor.MiddleLeft);
             }
+            ToloRecords rec = game.settings != null ? game.settings.records : null;
+            if (rec != null)
+            {
+                Label(new Rect(right.x + 42, right.y + 550, right.width - 80, 26),
+                    "RÉCORDS: " + rec.matches + " PARTIDOS · " + rec.wins + " VICTORIAS · " + rec.goals + " GOLES · " + rec.cups + " COPAS · MEJOR RACHA " + rec.bestWinStreak,
+                    14, Gold, false, TextAnchor.MiddleLeft);
+            }
             if (game.settings.cupMode && Btn(new Rect(right.x + 550, right.y + 756, 320, 48), "ABANDONAR COPA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 18))
             {
                 game.AbandonCup();
