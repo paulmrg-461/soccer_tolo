@@ -148,6 +148,11 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   panel de equipos): sigla (hasta 6 caracteres) y nombre (hasta 22) para los lados
   A y B, con vista previa, aplicar, restablecer y persistencia en `ToloSettings`;
   se conservan al cambiar color/escudo y vuelven al preset al cambiar de equipo.
+- **Clima visual** (`ToloGame.ApplyWeather` + botón `CLIMA` junto a CÁMARA):
+  cicla AUTO / DIA / ATARDECER / NOCHE y aplica ambiente, niebla, densidad y
+  fondo de cámara sobre la paleta del estadio (persistido en
+  `ToloSettings.weather`); el modo AUTO usa la paleta original del estadio y los
+  estadios nocturnos mantienen los relámpagos con impacto real.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,

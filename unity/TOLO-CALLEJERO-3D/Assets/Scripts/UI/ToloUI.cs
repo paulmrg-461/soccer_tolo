@@ -706,11 +706,14 @@ namespace Tolo
             Label(new Rect(optX + 88, right.y + 282, 460, 30), venue.sub, 16, Muted, false, TextAnchor.MiddleLeft);
             if (Btn(new Rect(optX + 568, right.y + 236, 64, 48), ">", PanelLight, TextCol, 26)) game.CycleVenue(1);
 
-            // camara
+            // camara y clima
             int camMode = Mathf.Clamp(game.settings.cameraMode, 0, 3);
             Label(new Rect(rowX, right.y + 346, 200, 44), "CAMARA", 20, Muted, true, TextAnchor.MiddleLeft);
-            if (Btn(new Rect(optX, right.y + 342, 400, 44), MenuCamLabels[camMode], PanelLight, TextCol, 20))
+            if (Btn(new Rect(optX, right.y + 342, 250, 44), MenuCamLabels[camMode], PanelLight, TextCol, 20))
                 game.CycleCameraSetting();
+            Label(new Rect(optX + 262, right.y + 346, 74, 44), "CLIMA", 16, Muted, true, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(optX + 326, right.y + 342, 190, 44), game.WeatherLabel(), PanelLight, TextCol, 17))
+                game.CycleWeather();
 
             // resumen
             Panel(new Rect(right.x + 24, right.y + 408, right.width - 48, 170), new Color(0.03f, 0.055f, 0.105f, 0.9f));

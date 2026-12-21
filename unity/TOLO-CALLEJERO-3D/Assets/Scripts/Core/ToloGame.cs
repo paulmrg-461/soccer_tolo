@@ -421,6 +421,63 @@ namespace Tolo
             StaticBatchingUtility.Combine(arenaRoot);
             if (crowd != null) Destroy(crowd.gameObject);
             BuildCrowd();
+            ApplyWeather();
+        }
+
+        public string WeatherLabel()
+        {
+            switch (settings != null ? settings.weather : 0)
+            {
+                case 1: return "DIA";
+                case 2: return "ATARDECER";
+                case 3: return "NOCHE";
+                default: return "AUTO";
+            }
+        }
+
+        // Clima visual (paridad web): tinte de ambiente, niebla y fondo segun
+        // AUTO (paleta del estadio), DIA, ATARDECER calido o NOCHE fria.
+        public void ApplyWeather()
+        {
+            if (settings == null) return;
+            VenueInfo venue = ToloData.Venues[Mathf.Clamp(venueIndex, 0, ToloData.Venues.Length - 1)];
+            Color ambient = Color.Lerp(venue.skyBottom, Color.white, 0.25f) * 0.82f;
+            Color fog = Color.Lerp(venue.skyBottom, venue.skyTop, 0.45f);
+            float density = 0.0038f;
+            Color bg = Color.Lerp(venue.skyTop, venue.skyBottom, 0.4f) * 0.55f;
+            int mode = settings.weather;
+            if (mode == 1)
+            {
+                ambient = Color.Lerp(venue.skyTop, Color.white, 0.55f) * 0.95f;
+                fog = Color.Lerp(venue.skyTop, Color.white, 0.35f);
+                density = 0.0028f;
+                bg = Color.Lerp(venue.skyTop, Color.white, 0.25f) * 0.85f;
+            }
+            else if (mode == 2)
+            {
+                Color warm = new Color(1f, 0.58f, 0.32f, 1f);
+                ambient = Color.Lerp(venue.skyBottom, warm, 0.45f) * 0.9f;
+                fog = Color.Lerp(venue.skyBottom, warm, 0.5f);
+                density = 0.0042f;
+                bg = Color.Lerp(venue.skyTop, warm, 0.45f) * 0.7f;
+            }
+            else if (mode == 3)
+            {
+                Color cool = new Color(0.04f, 0.07f, 0.16f, 1f);
+                ambient = Color.Lerp(venue.skyBottom, cool, 0.62f) * 0.72f;
+                fog = Color.Lerp(venue.skyBottom, cool, 0.55f);
+                density = 0.0048f;
+                bg = Color.Lerp(cool, Color.black, 0.25f);
+            }
+            RenderSettings.ambientLight = ambient;
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = fog;
+            RenderSettings.fogDensity = density;
+            if (cam != null)
+            {
+                cam.backgroundColor = bg;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+            }
         }
 
         public void RebuildPlayers()
@@ -1023,6 +1080,7 @@ namespace Tolo
         {
             settings.weather = (settings.weather + 1) % 4;
             settings.Save();
+            ApplyWeather();
             audioMgr.Play("ui", 0.45f);
         }
 

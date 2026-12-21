@@ -1313,8 +1313,8 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     // Atlas de fachadas/carteles repetidos y luego fusión por material
     // (sin tocar rejas dinámicas).
     atlasArenaTextures(arena);
-    mergeStaticMeshes(arena, [fences.south, fences.north]);
-    mergeOpaqueVertexColor(arena, [fences.south, fences.north]);
+    mergeStaticMeshes(arena);
+    mergeOpaqueVertexColor(arena);
 
     // Optimización: casi todo el estadio es estático; congelamos sus matrices
     // para no recalcularlas en cada frame (solo el polvo se mueve).
