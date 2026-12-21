@@ -62,13 +62,12 @@ export class Player {
     parts.chargeRing.scale.setScalar(this.bodyScale);
     // marcador de control: anillo exterior + flecha flotante por slot
     const slotColor = humanSlot >= 0 ? SLOT_COLORS[humanSlot] : this.team.accent;
-    const selectorRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.84, 0.95, 32),
-      new THREE.MeshBasicMaterial({
-        color: slotColor, transparent: true, opacity: 0, depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
+    const selectorRingMat = new THREE.MeshBasicMaterial({
+      color: slotColor, transparent: true, opacity: 0, depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    selectorRingMat.forceSinglePass = true;
+    const selectorRing = new THREE.Mesh(new THREE.RingGeometry(0.84, 0.95, 32), selectorRingMat);
     selectorRing.rotation.x = -Math.PI / 2;
     selectorRing.position.y = 0.022;
     selectorRing.scale.setScalar(this.bodyScale);
@@ -139,13 +138,12 @@ export class Player {
     this.dead = false;
     this.cover = false;
     this.coverLock = 0;
-    this.coverShield = new THREE.Mesh(
-      new THREE.SphereGeometry(0.92, 14, 10),
-      new THREE.MeshBasicMaterial({
-        color: 0x7fe0ff, transparent: true, opacity: 0.1, depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
+    const coverMat = new THREE.MeshBasicMaterial({
+      color: 0x7fe0ff, transparent: true, opacity: 0.1, depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    coverMat.forceSinglePass = true;
+    this.coverShield = new THREE.Mesh(new THREE.SphereGeometry(0.92, 14, 10), coverMat);
     this.coverShield.position.y = 1.0 * this.bodyScale;
     this.coverShield.scale.setScalar(this.bodyScale);
     this.coverShield.visible = false;
@@ -1945,7 +1943,9 @@ export function createPickupFxBatch(maxCount = 16) {
     _pickupRingGeo = new THREE.RingGeometry(0.42, 0.52, 24);
     _pickupBeamGeo = new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true);
     _pickupRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    _pickupRingMat.forceSinglePass = true;
     _pickupBeamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+    _pickupBeamMat.forceSinglePass = true;
   }
   const cap = Math.max(1, maxCount);
   const root = new THREE.Group();

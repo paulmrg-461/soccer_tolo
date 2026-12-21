@@ -1315,6 +1315,12 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     atlasArenaTextures(arena);
     mergeStaticMeshes(arena);
     mergeOpaqueVertexColor(arena);
+    // Transparentes a doble cara: un solo pase (ahorra el pase de caras traseras).
+    arena.traverse((o) => {
+      if (!o.isMesh || Array.isArray(o.material) || !o.material) return;
+      const m = o.material;
+      if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;
+    });
 
     // Optimización: casi todo el estadio es estático; congelamos sus matrices
     // para no recalcularlas en cada frame (solo el polvo se mueve).

@@ -29,6 +29,7 @@ function sm(color, opts = {}) {
     m.emissive = new THREE.Color(opts.emissive);
     m.emissiveIntensity = opts.emissiveIntensity ?? 1.5;
   }
+  if (m.transparent) m.forceSinglePass = true;
   _mats.set(key, m);
   return m;
 }
@@ -501,9 +502,11 @@ function buildCasco(g) {
   const strap = curve3([[-0.21, 0.02, -0.02], [-0.15, -0.16, 0.09], [0, -0.20, 0.13], [0.15, -0.16, 0.09], [0.21, 0.02, -0.02]]);
   g.add(mesh(new THREE.TubeGeometry(strap, 20, 0.012, 6, false), black));
   // calcomanía frontal
-  const decal = noShadowMesh(new THREE.CircleGeometry(0.062, 18), new THREE.MeshBasicMaterial({
+  const decalMat = new THREE.MeshBasicMaterial({
     map: helmetDecalTexture(), transparent: true, side: THREE.DoubleSide,
-  }), 0, 0.17, 0.262, -0.12, 0, 0);
+  });
+  decalMat.forceSinglePass = true;
+  const decal = noShadowMesh(new THREE.CircleGeometry(0.062, 18), decalMat, 0, 0.17, 0.262, -0.12, 0, 0);
   g.add(decal);
   // remaches
   for (const sx of [-1, 1]) {

@@ -268,13 +268,12 @@ export class Game {
     this.ball = new Ball(scene);
     this.ball.trail = this.fx.addTrail(0xfff2c9, 16);
     this.targetRings = SLOT_COLORS.map((color) => {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.58, 0.69, 28),
-        new THREE.MeshBasicMaterial({
-          color, transparent: true, opacity: 0, depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      );
+      const ringMat = new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: 0, depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      ringMat.forceSinglePass = true;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.69, 28), ringMat);
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.035;
       ring.visible = false;
@@ -346,9 +345,11 @@ export class Game {
     scene.add(this.penaltyAim);
     this.aimCones = SLOT_COLORS.map((color) => {
       const geo = new THREE.BufferGeometry();
-      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      const coneMat = new THREE.MeshBasicMaterial({
         color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide,
-      }));
+      });
+      coneMat.forceSinglePass = true;
+      const mesh = new THREE.Mesh(geo, coneMat);
       mesh.position.y = 0.04;
       mesh.visible = false;
       mesh.frustumCulled = false;
@@ -362,13 +363,12 @@ export class Game {
     this._fartRingIdx = 0;
     const fartRingGeo = new THREE.RingGeometry(2.45, 2.8, 36);
     for (let i = 0; i < 4; i++) {
-      const ring = new THREE.Mesh(
-        fartRingGeo,
-        new THREE.MeshBasicMaterial({
-          color: 0x9bff5a, transparent: true, opacity: 0, depthWrite: false,
-          side: THREE.DoubleSide,
-        })
-      );
+      const fartMat = new THREE.MeshBasicMaterial({
+        color: 0x9bff5a, transparent: true, opacity: 0, depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      fartMat.forceSinglePass = true;
+      const ring = new THREE.Mesh(fartRingGeo, fartMat);
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.025;
       ring.visible = false;

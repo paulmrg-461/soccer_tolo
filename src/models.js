@@ -578,7 +578,7 @@ export function makeCharacter(cfg, teamId, opts = {}) {
     // número al frente y atrás
     const numCol = hexColor(team.accent);
     const numMat = new THREE.MeshBasicMaterial({
-      map: numberTexture(cfg.number, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      map: numberTexture(cfg.number, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     });
     const frontNum = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.23), numMat);
     frontNum.position.set(0, 1.13, 0.191);
@@ -592,7 +592,7 @@ export function makeCharacter(cfg, teamId, opts = {}) {
     // nombre en la espalda
     const backName = new THREE.Mesh(
       new THREE.PlaneGeometry(0.42, 0.075),
-      new THREE.MeshBasicMaterial({ map: nameTexture(cfg.name, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: nameTexture(cfg.name, numCol), transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
     );
     backName.position.set(0, 1.30, -0.191);
     backName.rotation.y = Math.PI;
@@ -728,7 +728,7 @@ export function makeCharacter(cfg, teamId, opts = {}) {
   // anillo de carga
   const chargeRing = new THREE.Mesh(
     new THREE.RingGeometry(0.66, 0.77, 28, 1, 0, 0.01),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
   );
   chargeRing.rotation.x = -Math.PI / 2;
   chargeRing.position.y = 0.025;

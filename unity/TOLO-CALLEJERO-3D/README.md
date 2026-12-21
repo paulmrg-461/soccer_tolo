@@ -159,10 +159,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
-  mostrar FPS, sangre, ayuda de puntería, zoom de cámara, límite 30/60/120 FPS,
-  modo zurdo, tamaño (75–135%) y opacidad (35–100%) de botones táctiles y
-  remapeo de teclas P1–P4; restablecer ajustes y borrar récords/logros con
-  confirmación en dos toques.
+  mostrar FPS, carteles y avisos de eventos, sangre, ayuda de puntería, zoom de
+  cámara, límite 30/60/120 FPS, modo zurdo, tamaño (75–135%) y opacidad
+  (35–100%) de botones táctiles y remapeo de teclas P1–P4; restablecer ajustes
+  y borrar récords/logros con confirmación en dos toques.
   El botón **⌨ REMAPEAR TECLAS** abre una grilla P1–P4 con las 10 acciones por
   jugador (mover, tiro, pases, centro, sprint, cambio): tocás una acción y se
   captura la próxima tecla pulsada, se aplica al instante en `ToloInput.ActiveMaps`
@@ -170,7 +170,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   también se restablecen a WASD/Flechas/IJKL/Numpad. El modo alto contraste
   cambia la paleta de la interfaz por negro puro, texto blanco y acentos
   primarios bien separados (`ApplyPalette` en `ToloUI`, persistido en
-  `ToloSettings.highContrast`). El **modo rendimiento** desactiva sombras, baja
+  `ToloSettings.highContrast`). El interruptor **CARTELES Y AVISOS DE EVENTOS**
+  (`ToloSettings.showBanners`, settings v11) oculta por separado banners, avisos
+  y el cartel de gol, dejando los subtítulos de voz si están activos.
+  El **modo rendimiento** desactiva sombras, baja
   AA a 0, shadow distance a 0 y luces por píxel a 1 (`QualitySettings` en
   `ApplySettings`, persistido en `ToloSettings.performanceMode`). Guarda y aplica
   con `ToloGame.ApplySettings()` (`ToloFx.SetEnabled`, `Application.targetFrameRate`,

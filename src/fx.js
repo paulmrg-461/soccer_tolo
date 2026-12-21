@@ -148,7 +148,7 @@ export class FX {
     for (let i = 0; i < 14; i++) {
       const mesh = new THREE.Mesh(
         new THREE.RingGeometry(0.4, 0.52, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+        (() => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }); m.forceSinglePass = true; return m; })()
       );
       mesh.rotation.x = -Math.PI / 2;
       mesh.visible = false;
@@ -164,10 +164,10 @@ export class FX {
     for (let i = 0; i < 40; i++) {
       const m = new THREE.Mesh(
         bloodGeo,
-        new THREE.MeshBasicMaterial({
+        (() => { const m = new THREE.MeshBasicMaterial({
           map: this.bloodTex, transparent: true, opacity: 0, depthWrite: false,
           side: THREE.DoubleSide,
-        })
+        }); m.forceSinglePass = true; return m; })()
       );
       m.rotation.x = -Math.PI / 2;
       m.position.y = 0.014;

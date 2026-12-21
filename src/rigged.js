@@ -459,6 +459,7 @@ function addDecals(root, body, gender, bodyType, cfg, team) {
     map: atlasTex, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
+  mat.forceSinglePass = true;
   const geos = [];
   for (let i = 0; i < specs.length; i++) {
     const sp = specs[i];
@@ -1140,7 +1141,7 @@ export function makeRiggedCharacter(cfg, teamId, opts = {}) {
 
     const chargeRing = new THREE.Mesh(
       new THREE.RingGeometry(0.66, 0.77, 28, 1, 0, 0.01),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })
+      (() => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }); m.forceSinglePass = true; return m; })()
     );
     chargeRing.rotation.x = -Math.PI / 2;
     chargeRing.position.y = 0.025;
