@@ -3906,7 +3906,7 @@ namespace Tolo
                 momentumTeam = teamId;
                 momentumChain = 1;
             }
-            momentumTimer = 7f;
+            momentumTimer = 10f + momentumChain * 1.5f;
             if (scorer != null)
             {
                 scorer.goals++;
@@ -4082,13 +4082,13 @@ namespace Tolo
         public float TeamMomentumSpeed(int teamId)
         {
             if (momentumTimer <= 0f || momentumTeam != teamId || momentumChain <= 0) return 1f;
-            return 1f + 0.06f * Mathf.Min(3, momentumChain);
+            return 1.06f + Mathf.Min(2, Mathf.Max(0, momentumChain - 1)) * 0.015f;
         }
 
         public float TeamMomentumShot(int teamId)
         {
             if (momentumTimer <= 0f || momentumTeam != teamId || momentumChain <= 0) return 1f;
-            return 1f + 0.08f * Mathf.Min(3, momentumChain);
+            return 1.08f + Mathf.Min(2, Mathf.Max(0, momentumChain - 1)) * 0.03f;
         }
 
         // ------------------------------------------------------------
