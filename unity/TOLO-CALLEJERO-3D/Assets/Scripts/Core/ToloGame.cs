@@ -192,6 +192,10 @@ namespace Tolo
         private Light lightningLight;
         private float lightningTimer = 6f;
         private float lightningFlash;
+        private LineRenderer rainFx;
+        private Vector3[] rainVerts;
+        private float[] rainDropY;
+        private float rainAcc;
 
         private float accumulator;
         private const float Step = 1f / 120f;
@@ -428,15 +432,15 @@ namespace Tolo
         {
             switch (settings != null ? settings.weather : 0)
             {
-                case 1: return "DIA";
-                case 2: return "ATARDECER";
-                case 3: return "NOCHE";
+                case 1: return "NOCHE";
+                case 2: return "LLUVIA";
+                case 3: return "ATARDECER";
                 default: return "AUTO";
             }
         }
 
-        // Clima visual (paridad web): tinte de ambiente, niebla y fondo segun
-        // AUTO (paleta del estadio), DIA, ATARDECER calido o NOCHE fria.
+        // Clima visual (paridad web): AUTO (paleta del estadio), NOCHE fria,
+        // LLUVIA gris azulada con gotas y relampagos, o ATARDECER calido.
         public void ApplyWeather()
         {
             if (settings == null) return;
@@ -448,26 +452,27 @@ namespace Tolo
             int mode = settings.weather;
             if (mode == 1)
             {
-                ambient = Color.Lerp(venue.skyTop, Color.white, 0.55f) * 0.95f;
-                fog = Color.Lerp(venue.skyTop, Color.white, 0.35f);
-                density = 0.0028f;
-                bg = Color.Lerp(venue.skyTop, Color.white, 0.25f) * 0.85f;
+                Color cool = new Color(0.04f, 0.07f, 0.16f, 1f);
+                ambient = Color.Lerp(venue.skyBottom, cool, 0.62f) * 0.72f;
+                fog = Color.Lerp(venue.skyBottom, cool, 0.55f);
+                density = 0.0048f;
+                bg = Color.Lerp(cool, Color.black, 0.25f);
             }
             else if (mode == 2)
+            {
+                Color rainCol = new Color(0.42f, 0.5f, 0.62f, 1f);
+                ambient = Color.Lerp(venue.skyBottom, rainCol, 0.6f) * 0.78f;
+                fog = Color.Lerp(venue.skyTop, rainCol, 0.55f);
+                density = 0.0056f;
+                bg = Color.Lerp(rainCol, new Color(0.16f, 0.2f, 0.28f, 1f), 0.55f);
+            }
+            else if (mode == 3)
             {
                 Color warm = new Color(1f, 0.58f, 0.32f, 1f);
                 ambient = Color.Lerp(venue.skyBottom, warm, 0.45f) * 0.9f;
                 fog = Color.Lerp(venue.skyBottom, warm, 0.5f);
                 density = 0.0042f;
                 bg = Color.Lerp(venue.skyTop, warm, 0.45f) * 0.7f;
-            }
-            else if (mode == 3)
-            {
-                Color cool = new Color(0.04f, 0.07f, 0.16f, 1f);
-                ambient = Color.Lerp(venue.skyBottom, cool, 0.62f) * 0.72f;
-                fog = Color.Lerp(venue.skyBottom, cool, 0.55f);
-                density = 0.0048f;
-                bg = Color.Lerp(cool, Color.black, 0.25f);
             }
             RenderSettings.ambientLight = ambient;
             RenderSettings.fog = true;
@@ -478,6 +483,65 @@ namespace Tolo
                 cam.backgroundColor = bg;
                 cam.clearFlags = CameraClearFlags.SolidColor;
             }
+            if (mode == 2)
+            {
+                EnsureRain();
+                if (rainFx != null) rainFx.enabled = true;
+            }
+            else if (rainFx != null) rainFx.enabled = false;
+        }
+
+        private void EnsureRain()
+        {
+            if (rainFx != null) return;
+            GameObject go = new GameObject("Lluvia");
+            go.transform.SetParent(transform, false);
+            LineRenderer lr = go.AddComponent<LineRenderer>();
+            const int drops = 140;
+            lr.positionCount = drops * 2;
+            lr.useWorldSpace = true;
+            lr.startWidth = 0.022f;
+            lr.endWidth = 0.014f;
+            lr.startColor = new Color(0.78f, 0.88f, 1f, 0.42f);
+            lr.endColor = new Color(0.78f, 0.88f, 1f, 0.1f);
+            Shader sh = Shader.Find("Sprites/Default");
+            if (sh == null) sh = Shader.Find("Unlit/Color");
+            if (sh == null) sh = Shader.Find("Standard");
+            if (sh != null) lr.material = new Material(sh);
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+            lr.enabled = false;
+            rainFx = lr;
+            rainVerts = new Vector3[drops * 2];
+            rainDropY = new float[drops];
+            for (int i = 0; i < drops; i++)
+            {
+                float x = Random.Range(-22f, 22f);
+                float z = Random.Range(-15f, 15f);
+                float y = Random.Range(0f, 14f);
+                rainDropY[i] = y;
+                rainVerts[i * 2] = new Vector3(x, y, z);
+                rainVerts[i * 2 + 1] = new Vector3(x + 0.12f, y - 0.85f, z - 0.1f);
+            }
+        }
+
+        private void UpdateRain(float dt)
+        {
+            if (rainFx == null || !rainFx.enabled) return;
+            rainAcc += dt;
+            if (rainAcc < 1f / 30f) return;
+            rainAcc = 0f;
+            const int drops = 140;
+            for (int i = 0; i < drops; i++)
+            {
+                float y = rainDropY[i] - 17f * dt;
+                Vector3 a = rainVerts[i * 2];
+                if (y < 0.04f) { y = 11f + (i % 5) * 0.7f; }
+                rainDropY[i] = y;
+                rainVerts[i * 2] = new Vector3(a.x, y, a.z);
+                rainVerts[i * 2 + 1] = new Vector3(a.x + 0.12f, y - 0.85f, a.z - 0.1f);
+            }
+            rainFx.SetPositions(rainVerts);
         }
 
         public void RebuildPlayers()
@@ -1902,8 +1966,8 @@ namespace Tolo
                 lightningFlash = Mathf.Max(0f, lightningFlash - dt * 3.2f);
                 if (lightningLight != null) lightningLight.intensity = lightningFlash * 3.6f;
             }
-            bool night = settings.weather == 3 || (settings.weather == 0 && (venueIndex == 2 || venueIndex == 6));
-            if (state == StatePlay && gameMode != "practica" && night)
+            bool storm = settings.weather == 2 || (settings.weather == 0 && (venueIndex == 2 || venueIndex == 6));
+            if (state == StatePlay && gameMode != "practica" && storm)
             {
                 lightningTimer -= dt;
                 if (lightningTimer <= 0f && lightningFlash <= 0f)
@@ -1991,6 +2055,7 @@ namespace Tolo
             }
             if (crowd != null) crowd.SetExcitement(excitement);
             UpdateLightning(dt);
+            UpdateRain(dt);
 
             // teclas globales
             if (Input.GetKeyDown(KeyCode.Escape) || ToloInput.GamepadStartPressed())

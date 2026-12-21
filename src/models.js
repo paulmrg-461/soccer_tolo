@@ -136,6 +136,7 @@ export function makeBall() {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.012;
+  shadow.layers.set(2); // se dibuja en el lote global de sombras
   group.add(shadow);
   group.userData.shadow = shadow;
   return group;

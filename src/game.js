@@ -1604,6 +1604,15 @@ export class Game {
       world.multiplyMatrices(p.group.matrix, dummy.matrix);
       batch.setMatrixAt(idx++, world);
     }
+    // Sombra de la pelota en el mismo InstancedMesh (sigue en el piso).
+    const ball = this.ball;
+    if (ball && ball.pos && ball.group?.visible && ball.shadow?.visible && idx < max) {
+      dummy.position.set(ball.pos.x, 0.012, ball.pos.z);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.setScalar(1 + ball.pos.y * 0.18);
+      dummy.updateMatrix();
+      batch.setMatrixAt(idx++, dummy.matrix);
+    }
     batch.count = idx;
     batch.instanceMatrix.needsUpdate = true;
   }

@@ -149,10 +149,12 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   A y B, con vista previa, aplicar, restablecer y persistencia en `ToloSettings`;
   se conservan al cambiar color/escudo y vuelven al preset al cambiar de equipo.
 - **Clima visual** (`ToloGame.ApplyWeather` + botón `CLIMA` junto a CÁMARA):
-  cicla AUTO / DIA / ATARDECER / NOCHE y aplica ambiente, niebla, densidad y
-  fondo de cámara sobre la paleta del estadio (persistido en
-  `ToloSettings.weather`); el modo AUTO usa la paleta original del estadio y los
-  estadios nocturnos mantienen los relámpagos con impacto real.
+  cicla AUTO / NOCHE / LLUVIA / ATARDECER (paridad web) y aplica ambiente,
+  niebla, densidad y fondo de cámara sobre la paleta del estadio (persistido en
+  `ToloSettings.weather`, settings v10 con migración de índices antiguos). El
+  modo LLUVIA agrega 140 gotas en `LineRenderer` (`EnsureRain`/`UpdateRain`) y
+  tormenta con rayos que impactan a un jugador; AUTO conserva la paleta del
+  estadio y los estadios nocturnos mantienen los relámpagos.
 - **Panel de Ajustes** (menú y pausa, `ToloSettings`, dos páginas): música,
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
