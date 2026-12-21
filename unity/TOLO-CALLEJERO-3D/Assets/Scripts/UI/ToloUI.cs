@@ -75,6 +75,8 @@ namespace Tolo
         private int practiceProgInt = -1, practiceTimeInt = -1;
         private bool practiceDoneFlag;
         private string practiceProgTxt = "", practiceTimeTxt = "", practiceStatusTxt = "";
+        private int practiceIndexShown = -1;
+        private string practiceTitleTxt = "", practiceDescTxt = "";
         private readonly string[] menuSlotTitles = new string[4];
         private readonly string[] menuSlotSubs = new string[4];
 
@@ -905,17 +907,27 @@ namespace Tolo
                 practiceTimeTxt = ch.done ? (ch.won ? "✔ LISTO" : "✖ TIEMPO") : timeInt + "s";
                 practiceStatusTxt = ch.done ? (ch.won ? "MEDALLA " + (ch.medal ?? "ORO") : "FALLÓ · REINTENTÁ") : "RETO EN CURSO";
             }
-            Rect r = new Rect(24, 24, 440, 132);
+            if (practiceIndexShown != game.challengeIndex || practiceTitleTxt.Length == 0)
+            {
+                practiceIndexShown = game.challengeIndex;
+                practiceTitleTxt = "🎯 " + ch.title;
+                practiceDescTxt = ch.desc;
+            }
+            Rect r = new Rect(24, 24, 440, 178);
             Panel(r, new Color(0.03f, 0.055f, 0.11f, 0.9f));
             GUI.DrawTexture(new Rect(r.x, r.y, 6, r.height), Tex(ch.done ? (ch.won ? Green : Red) : Gold));
-            Label(new Rect(r.x + 18, r.y + 8, 300, 28), "🎯 " + ch.title, 19, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 18, r.y + 8, 300, 28), practiceTitleTxt, 19, Gold, true, TextAnchor.MiddleLeft);
             Label(new Rect(r.x + 320, r.y + 8, 106, 28), practiceTimeTxt, 19, ch.timeLeft < 10f && !ch.done ? Red : TextCol, true, TextAnchor.MiddleRight);
-            Label(new Rect(r.x + 18, r.y + 40, 404, 24), ch.desc, 15, TextCol, false, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 18, r.y + 40, 404, 24), practiceDescTxt, 15, TextCol, false, TextAnchor.MiddleLeft);
             Panel(new Rect(r.x + 18, r.y + 72, 300, 16), new Color(0.12f, 0.15f, 0.22f, 1f));
             float ratio = ch.target > 0.01f ? Mathf.Clamp01(ch.progress / ch.target) : 0f;
             if (ratio > 0f) GUI.DrawTexture(new Rect(r.x + 18, r.y + 72, 300 * ratio, 16), Tex(ch.done ? Green : Cyan));
             Label(new Rect(r.x + 326, r.y + 68, 100, 24), practiceProgTxt, 16, TextCol, true, TextAnchor.MiddleLeft);
             Label(new Rect(r.x + 18, r.y + 96, 404, 24), practiceStatusTxt, 14, Muted, false, TextAnchor.MiddleLeft);
+            if (Btn(new Rect(r.x + 18, r.y + 132, 194, 34), "‹ RETO ANTERIOR", PanelCol, TextCol, 13))
+                game.ChangePracticeChallenge(-1);
+            if (Btn(new Rect(r.x + 228, r.y + 132, 194, 34), "SIGUIENTE RETO ›", PanelCol, TextCol, 13))
+                game.ChangePracticeChallenge(1);
         }
 
         private void DrawHud()

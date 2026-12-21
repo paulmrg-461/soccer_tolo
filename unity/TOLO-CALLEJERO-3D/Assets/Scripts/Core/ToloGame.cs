@@ -228,6 +228,7 @@ namespace Tolo
             settings = ToloSettings.Load();
             if (settings.teamA == settings.teamB) settings.teamB = (settings.teamA + 1) % ToloData.Teams.Length;
             venueIndex = Mathf.Clamp(settings.venue, 0, ToloData.Venues.Length - 1);
+            challengeIndex = Mathf.Clamp(settings.challengeIndex, 0, 5);
             gameMode = ModeFromSettings();
 
             worldRoot = new GameObject("Mundo").transform;
@@ -668,6 +669,19 @@ namespace Tolo
             }
             c.timeLeft = c.timeLimit;
             challenge = c;
+            if (settings.challengeIndex != challengeIndex)
+            {
+                settings.challengeIndex = challengeIndex;
+                settings.Save();
+            }
+        }
+
+        public void ChangePracticeChallenge(int dir)
+        {
+            if (gameMode != "practica" || challenge == null) return;
+            StartPracticeChallenge(challengeIndex + dir);
+            audioMgr.Play("ui", 0.45f);
+            voiceMgr.Banner("RETO " + (challengeIndex + 1) + "/6", challenge.title + " · " + challenge.desc, 2f);
         }
 
         public void AdvancePractice(string id, float amount = 1f)
@@ -687,6 +701,8 @@ namespace Tolo
                 audioMgr.Play("jingle", 0.8f);
                 if (fx != null) fx.Confetti(Vector3.zero + new Vector3(0f, 1.5f, 0f), 26);
                 challengeIndex = (challengeIndex + 1) % 6;
+                settings.challengeIndex = challengeIndex;
+                settings.Save();
             }
         }
 

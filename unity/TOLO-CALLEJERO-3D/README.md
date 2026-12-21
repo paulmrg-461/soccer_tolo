@@ -140,6 +140,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   pausa, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
   pantalla final con tabla de estadísticas, posesión, logros y botones Revancha /
   Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.
+- **Selector de retos de práctica** (`ToloGame.ChangePracticeChallenge`): el HUD
+  de práctica suma `‹ RETO ANTERIOR` y `SIGUIENTE RETO ›` para cambiar entre los 6
+  desafíos sin reiniciar la carrera, con el índice activo persistido en
+  `ToloSettings.challengeIndex`.
 - **Editor de nombres de equipo** (`ToloUI.DrawTeamNames`, botón `NOMBRES` del
   panel de equipos): sigla (hasta 6 caracteres) y nombre (hasta 22) para los lados
   A y B, con vista previa, aplicar, restablecer y persistencia en `ToloSettings`;
