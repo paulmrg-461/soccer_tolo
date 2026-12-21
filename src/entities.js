@@ -2,6 +2,7 @@
 //  Entidades: jugadores, pelota y objetos recogibles
 // ============================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COURT, ITEMS, TEAMS, SLOT_COLORS, SIZE_PROFILES } from './const.js';
 import { makeCharacter, makeBall, makeItemModel, disposeItemModel, makeNameTag, mat } from './models.js';
 import { applyRigKick } from './rigged.js';
@@ -1936,30 +1937,45 @@ export class Ball {
   }
 }
 
-// Lotes instanciados para anillos y haces de todos los objetos recogibles.
-let _pickupRingGeo = null, _pickupBeamGeo = null, _pickupRingMat = null, _pickupBeamMat = null;
+// Lote instanciado único para anillos y haces de todos los objetos recogibles:
+// anillo + haz fusionados con color/alfa por vértice (1 draw en vez de 2).
+let _pickupFxGeo = null, _pickupFxMat = null;
 export function createPickupFxBatch(maxCount = 16) {
-  if (!_pickupRingGeo) {
-    _pickupRingGeo = new THREE.RingGeometry(0.42, 0.52, 24);
-    _pickupBeamGeo = new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true);
-    _pickupRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-    _pickupRingMat.forceSinglePass = true;
-    _pickupBeamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
-    _pickupBeamMat.forceSinglePass = true;
+  if (!_pickupFxGeo) {
+    const paint = (geo, alpha) => {
+      const n = geo.attributes.position.count;
+      const col = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        col[i * 4] = 1; col[i * 4 + 1] = 1; col[i * 4 + 2] = 1; col[i * 4 + 3] = alpha;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+      return geo;
+    };
+    const ring = new THREE.RingGeometry(0.42, 0.52, 24).toNonIndexed();
+    ring.rotateX(-Math.PI / 2);
+    ring.translate(0, 0.025, 0);
+    paint(ring, 0.55);
+    const beam = new THREE.CylinderGeometry(0.34, 0.5, 1.5, 10, 1, true).toNonIndexed();
+    beam.translate(0, 0.8, 0);
+    paint(beam, 0.12);
+    _pickupFxGeo = mergeGeometries([ring, beam], false);
+    ring.dispose(); beam.dispose();
+    _pickupFxMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, vertexColors: true, transparent: true, opacity: 1,
+      side: THREE.DoubleSide, depthWrite: false,
+    });
+    _pickupFxMat.forceSinglePass = true;
   }
   const cap = Math.max(1, maxCount);
   const root = new THREE.Group();
   root.name = 'pickupFx';
-  const ring = new THREE.InstancedMesh(_pickupRingGeo, _pickupRingMat, cap);
-  const beam = new THREE.InstancedMesh(_pickupBeamGeo, _pickupBeamMat, cap);
-  for (const inst of [ring, beam]) {
-    inst.frustumCulled = false;
-    inst.castShadow = false;
-    inst.count = 0;
-    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  }
-  root.add(ring, beam);
-  root.userData = { ring, beam };
+  const fx = new THREE.InstancedMesh(_pickupFxGeo, _pickupFxMat, cap);
+  fx.frustumCulled = false;
+  fx.castShadow = false;
+  fx.count = 0;
+  fx.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  root.add(fx);
+  root.userData = { fx };
   return root;
 }
 

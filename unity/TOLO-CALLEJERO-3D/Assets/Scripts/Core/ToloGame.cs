@@ -166,6 +166,9 @@ namespace Tolo
         public float gkSkill = 0.85f;
         public float itemTimer = 3f;
         public float crowdGiftTimer = 20f;
+        public int momentumTeam = -1;
+        public int momentumChain = 0;
+        public float momentumTimer = 0f;
         public float[] possessionSeconds = new float[2];
         public int possessionTeam = -1;
         public ToloPlayer possessionOwner;
@@ -950,6 +953,9 @@ namespace Tolo
             score[0] = 0;
             score[1] = 0;
             matchTime = settings.duration;
+            momentumTeam = -1;
+            momentumChain = 0;
+            momentumTimer = 0f;
             sudden = false;
             pendingEnd = false;
             penalty = null;
@@ -999,6 +1005,9 @@ namespace Tolo
             score[0] = 0;
             score[1] = 0;
             matchTime = settings.duration;
+            momentumTeam = -1;
+            momentumChain = 0;
+            momentumTimer = 0f;
             sudden = false;
             pendingEnd = false;
             stateTime = 0f;
@@ -1493,6 +1502,9 @@ namespace Tolo
             state = StatePenalties;
             stateTime = 0f;
             hitStop = 0f;
+            momentumTeam = -1;
+            momentumChain = 0;
+            momentumTimer = 0f;
             ClearZones();
             ClearProjectiles();
             ClearNurses();
@@ -2187,6 +2199,16 @@ namespace Tolo
         private void Simulate(float dt)
         {
             if (state != StatePlay) return;
+            if (momentumTimer > 0f)
+            {
+                momentumTimer -= dt;
+                if (momentumTimer <= 0f)
+                {
+                    momentumTimer = 0f;
+                    momentumTeam = -1;
+                    momentumChain = 0;
+                }
+            }
             if (gameMode != "practica")
             {
                 matchTime -= dt;
@@ -2390,6 +2412,7 @@ namespace Tolo
             if (p.cover) maxSpeed *= 0.62f;
             if (p.IsGK) maxSpeed *= 0.95f;
             if (p.buffSpeedTimer > 0f) maxSpeed *= p.buffSpeed;
+            maxSpeed *= TeamMomentumSpeed(p.teamId);
 
             if (!locked && c.switchPressed && hasBall && p.tackleTimer <= 0f && p.stamina > 12f)
             {
@@ -2588,7 +2611,7 @@ namespace Tolo
             float centerZ = Mathf.Clamp(-ball.pos.z * 0.6f, -ToloData.GoalW + 0.55f, ToloData.GoalW - 0.55f);
             Vector2 dir = ToloMath.Norm(new Vector2(goalX - ball.pos.x, centerZ - ball.pos.z), p.Forward);
             bool bicycle = ball.pos.y > 1.7f;
-            float power = (bicycle ? 17f : 13.5f) * p.shotPower;
+            float power = (bicycle ? 17f : 13.5f) * p.shotPower * TeamMomentumShot(p.teamId);
             float lift = bicycle ? 2.0f : -2.2f;
             KickBall(p, dir, power, lift, 0f);
             p.kickAnim = 0.3f;
@@ -2642,7 +2665,7 @@ namespace Tolo
                 else dir = f;
             }
             bool volley = !p.IsGK && ball.pos.y > 0.55f;
-            float shotPowerVal = (11f + power * 16f) * p.shotPower * (volley ? 1.1f : 1f);
+            float shotPowerVal = (11f + power * 16f) * p.shotPower * TeamMomentumShot(p.teamId) * (volley ? 1.1f : 1f);
             float lift = (1.0f + power * 2.6f) * (volley ? 1.12f : 1f) + (p.IsGK ? 1.6f : 0f);
             KickBall(p, dir, shotPowerVal, lift, curve);
             p.kickAnim = 0.26f;
@@ -3862,6 +3885,14 @@ namespace Tolo
             ToloPlayer scorer = ball.lastTouch;
             bool own = scorer != null && scorer.teamId != teamId;
             score[teamId]++;
+            if (momentumTimer > 0f && momentumTeam == teamId)
+                momentumChain = Mathf.Min(3, momentumChain + 1);
+            else
+            {
+                momentumTeam = teamId;
+                momentumChain = 1;
+            }
+            momentumTimer = 7f;
             if (scorer != null)
             {
                 scorer.goals++;
@@ -4017,6 +4048,20 @@ namespace Tolo
                 pn.resultTimer -= dt;
                 if (pn.resultTimer <= 0f) AdvancePenalty();
             }
+        }
+
+        // Racha de equipo (paridad web): el equipo que convierte suma hasta x3
+        // (+6 % velocidad y +8 % potencia de tiro por nivel) durante 7 s.
+        public float TeamMomentumSpeed(int teamId)
+        {
+            if (momentumTimer <= 0f || momentumTeam != teamId || momentumChain <= 0) return 1f;
+            return 1f + 0.06f * Mathf.Min(3, momentumChain);
+        }
+
+        public float TeamMomentumShot(int teamId)
+        {
+            if (momentumTimer <= 0f || momentumTeam != teamId || momentumChain <= 0) return 1f;
+            return 1f + 0.08f * Mathf.Min(3, momentumChain);
         }
 
         // ------------------------------------------------------------

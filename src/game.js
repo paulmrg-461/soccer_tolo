@@ -1538,40 +1538,23 @@ export class Game {
       this.pickupFxBatch = batch;
       this.scene.add(batch);
     }
-    const ring = batch.userData.ring, beam = batch.userData.beam;
-    if (!ring || !beam) return;
-    const dummy = this._pickupFxDummy || (this._pickupFxDummy = new THREE.Object3D());
+    const fx = batch.userData.fx;
+    if (!fx) return;
     const col = this._pickupFxColor || (this._pickupFxColor = new THREE.Color());
-    const world = this._pickupFxWorld || (this._pickupFxWorld = new THREE.Matrix4());
     let idx = 0;
-    const max = ring.instanceMatrix.count;
+    const max = fx.instanceMatrix.count;
     for (let i = 0; i < this.pickups.length; i++) {
       const pk = this.pickups[i];
       if (!pk || !pk.active || !pk.group || !pk.group.parent || !pk.group.visible || idx >= max) continue;
       pk.group.updateMatrix();
-      const m = pk.group.matrix;
-      dummy.position.set(0, 0.025, 0);
-      dummy.rotation.set(-Math.PI / 2, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      world.multiplyMatrices(m, dummy.matrix);
-      ring.setMatrixAt(idx, world);
-      dummy.position.set(0, 0.8, 0);
-      dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix();
-      world.multiplyMatrices(m, dummy.matrix);
-      beam.setMatrixAt(idx, world);
+      fx.setMatrixAt(idx, pk.group.matrix);
       col.setHex(pk.def?.color ?? 0xffffff);
-      ring.setColorAt(idx, col);
-      beam.setColorAt(idx, col);
+      fx.setColorAt(idx, col);
       idx++;
     }
-    ring.count = idx;
-    beam.count = idx;
-    ring.instanceMatrix.needsUpdate = true;
-    beam.instanceMatrix.needsUpdate = true;
-    if (ring.instanceColor) ring.instanceColor.needsUpdate = true;
-    if (beam.instanceColor) beam.instanceColor.needsUpdate = true;
+    fx.count = idx;
+    fx.instanceMatrix.needsUpdate = true;
+    if (fx.instanceColor) fx.instanceColor.needsUpdate = true;
   }
 
   syncPlayerShadows() {

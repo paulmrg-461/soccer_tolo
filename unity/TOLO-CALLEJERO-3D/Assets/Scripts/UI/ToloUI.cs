@@ -67,6 +67,9 @@ namespace Tolo
         private string hudDiffText = "";
         private int hudCamMode = -1;
         private string hudCamText = "";
+        private int hudMomentumKey = -99;
+        private string hudMomentumText = "";
+        private Color hudMomentumColor = Color.white;
         private readonly string[] hudItemKeys = new string[4];
         private readonly int[] hudItemUses = new int[4];
         private readonly string[] hudItemTexts = { "SIN OBJETO", "SIN OBJETO", "SIN OBJETO", "SIN OBJETO" };
@@ -1054,6 +1057,30 @@ namespace Tolo
             }
             Label(new Rect(sb.x + 16, sb.y + 74, 140, 24), hudModeText, 13, Muted, true, TextAnchor.MiddleLeft);
             Label(new Rect(sb.x + sb.width - 156, sb.y + 74, 140, 24), hudDiffText, 13, Muted, true, TextAnchor.MiddleRight);
+
+            // Racha de equipo (x1..x3) debajo del marcador
+            int momTeam = game.momentumTeam;
+            int momChain = Mathf.Clamp(game.momentumChain, 0, 3);
+            bool momOn = game.momentumTimer > 0f && momTeam >= 0 && momTeam < 2 && momChain > 0 &&
+                game.state != ToloGame.StateEnded && game.gameMode != "penales";
+            int momKey = momOn ? (momTeam + 1) * 10 + momChain : -1;
+            if (momKey != hudMomentumKey)
+            {
+                hudMomentumKey = momKey;
+                if (momOn)
+                {
+                    hudMomentumText = "🔥 EN RACHA x" + momChain + " · " + game.matchTeams[momTeam].name;
+                    hudMomentumColor = game.matchTeams[momTeam].color;
+                }
+                else hudMomentumText = "";
+            }
+            if (momOn && !string.IsNullOrEmpty(hudMomentumText))
+            {
+                Rect mr = new Rect(700, 138, 520, 34);
+                Panel(mr, new Color(0.03f, 0.055f, 0.11f, 0.9f));
+                GUI.DrawTexture(new Rect(mr.x, mr.y, 6, mr.height), Tex(hudMomentumColor));
+                Label(mr, hudMomentumText, 18, hudMomentumColor, true, TextAnchor.MiddleCenter);
+            }
 
             // etiqueta de camara arriba derecha
             int camMode = Mathf.Clamp(game.settings.cameraMode, 0, 3);

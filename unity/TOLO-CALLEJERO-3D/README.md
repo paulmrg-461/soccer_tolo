@@ -224,6 +224,12 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Replay de gol** (`StateReplay` + `ToloReplayFrame`): buffer circular de
   4 segundos a 30 Hz (pelota y 10 jugadores) y repetición automática de 2,4 s
   antes de la celebración del gol, con overlay `REPLAY` y cámara orbital.
+- **Racha de equipo (paridad web)**: `ToloGame.ScoreGoal` marca al equipo que
+  convierte en racha durante 7 s y acumula hasta **x3** (+6 % de velocidad y
+  +8 % de potencia de tiro por nivel con `TeamMomentumSpeed`/`TeamMomentumShot`,
+  aplicados en el movimiento, cabezazo y disparo); el HUD muestra
+  `🔥 EN RACHA xN · equipo` con el color del equipo y se reinicia en menú,
+  inicio de partido y penales.
 - **Editor de equipos**: en cada tarjeta se pueden ciclar COLOR y ACENTO entre
   12 colores (más AUTO) y ESCUDO entre 6 símbolos (● ▲ ★ ◆ ✦ ■), con guardado
   persistente; afecta camisetas, UI, barras y estadio (bloqueado en Copa).
