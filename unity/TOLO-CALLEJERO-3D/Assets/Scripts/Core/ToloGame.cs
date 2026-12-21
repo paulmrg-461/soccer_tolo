@@ -519,6 +519,7 @@ namespace Tolo
 
         public void ApplySettings()
         {
+            ToloInput.ApplyRemap(settings != null ? settings.keyRemap : null);
             if (audioMgr != null) audioMgr.SetVolumes(settings.music, settings.sfx);
             if (rig != null)
             {

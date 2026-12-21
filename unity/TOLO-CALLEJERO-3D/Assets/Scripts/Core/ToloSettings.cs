@@ -41,7 +41,8 @@ namespace Tolo
         public bool blood = true;
         public float cameraZoom = 1f;   // 0.8 .. 1.3
         public bool highContrast = false;
-        public int version = 7;
+        public int[] keyRemap = new int[0];
+        public int version = 8;
         public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
         public int challengeIndex = 0;  // 0..5 retos de practica
         public int venue = 0;
@@ -128,6 +129,18 @@ namespace Tolo
                         data.challengeIndex = Mathf.Clamp(data.challengeIndex, 0, 5);
                         if (data.version < 6) data.highContrast = false;
                         if (data.version < 7) data.touchOpacity = 1f;
+                        if (data.version < 8) data.keyRemap = ToloData.DefaultKeyRemap();
+                        if (data.keyRemap == null || data.keyRemap.Length != ToloData.KeyMaps.Length * 10)
+                            data.keyRemap = ToloData.DefaultKeyRemap();
+                        else
+                        {
+                            int[] defKeys = ToloData.DefaultKeyRemap();
+                            for (int k = 0; k < data.keyRemap.Length; k++)
+                            {
+                                int val = data.keyRemap[k];
+                                if (val == 0 || !System.Enum.IsDefined(typeof(KeyCode), val)) data.keyRemap[k] = defKeys[k];
+                            }
+                        }
                         if (data.teamAName == null) data.teamAName = "";
                         if (data.teamAShort == null) data.teamAShort = "";
                         if (data.teamBName == null) data.teamBName = "";
@@ -140,7 +153,7 @@ namespace Tolo
                         if (data.teamAShort.Length > 6) data.teamAShort = data.teamAShort.Substring(0, 6);
                         if (data.teamBName.Length > 22) data.teamBName = data.teamBName.Substring(0, 22);
                         if (data.teamBShort.Length > 6) data.teamBShort = data.teamBShort.Substring(0, 6);
-                        data.version = 7;
+                        data.version = 8;
                         if (data.touchScale <= 0.01f) data.touchScale = 1f;
                         data.touchScale = Mathf.Clamp(data.touchScale, 0.75f, 1.35f);
                         if (data.cameraZoom <= 0.01f) data.cameraZoom = 1f;

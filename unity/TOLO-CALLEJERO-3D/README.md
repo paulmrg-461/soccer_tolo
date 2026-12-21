@@ -152,8 +152,14 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
   mostrar FPS, sangre, ayuda de puntería, zoom de cámara, límite 30/60/120 FPS,
-  modo zurdo, tamaño (75–135%) y opacidad (35–100%) de botones táctiles;
-  restablecer ajustes y borrar récords/logros con confirmación en dos toques. El modo alto contraste
+  modo zurdo, tamaño (75–135%) y opacidad (35–100%) de botones táctiles y
+  remapeo de teclas P1–P4; restablecer ajustes y borrar récords/logros con
+  confirmación en dos toques.
+  El botón **⌨ REMAPEAR TECLAS** abre una grilla P1–P4 con las 10 acciones por
+  jugador (mover, tiro, pases, centro, sprint, cambio): tocás una acción y se
+  captura la próxima tecla pulsada, se aplica al instante en `ToloInput.ActiveMaps`
+  y se guarda en `ToloSettings.keyRemap` (40 KeyCodes, settings v8 con migración);
+  también se restablecen a WASD/Flechas/IJKL/Numpad. El modo alto contraste
   cambia la paleta de la interfaz por negro puro, texto blanco y acentos
   primarios bien separados (`ApplyPalette` en `ToloUI`, persistido en
   `ToloSettings.highContrast`). Guarda y aplica con

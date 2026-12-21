@@ -65,6 +65,12 @@ namespace Tolo
     // + controles tactiles para Android. Mantiene hot-join por tecla/boton.
     public class ToloInput
     {
+        public static KeyMap[] ActiveMaps = ToloData.BuildActiveKeyMaps(null);
+        public static void ApplyRemap(int[] remap)
+        {
+            ActiveMaps = ToloData.BuildActiveKeyMaps(remap);
+        }
+
         public readonly bool[] joined = new bool[ToloData.MaxHumans];
         public readonly bool[] aliasP1 = new bool[ToloData.MaxHumans];
         private readonly ToloControl[] pool = new ToloControl[ToloData.MaxHumans];
@@ -146,11 +152,11 @@ namespace Tolo
 
         public void PollHotJoin()
         {
-            for (int i = 0; i < ToloData.KeyMaps.Length; i++)
+            for (int i = 0; i < ActiveMaps.Length; i++)
             {
                 if (joined[i]) continue;
                 if (i >= 4) continue;
-                KeyMap km = ToloData.KeyMaps[i];
+                KeyMap km = ActiveMaps[i];
                 bool key = Input.GetKeyDown(km.shoot) || Input.GetKeyDown(km.cross);
                 bool pad = Input.GetKeyDown(JoyA[i]) || Input.GetKeyDown(JoyB[i]) ||
                            Input.GetKeyDown(JoyX[i]) || Input.GetKeyDown(JoyY[i]) ||
@@ -166,7 +172,7 @@ namespace Tolo
             c.Clear();
             if (!joined[slot]) return c;
             bool useP0 = slot == 0 || aliasP1[slot];
-            KeyMap km = ToloData.KeyMaps[useP0 ? 0 : slot];
+            KeyMap km = ActiveMaps[Mathf.Clamp(useP0 ? 0 : slot, 0, ActiveMaps.Length - 1)];
             float x = 0f;
             float z = 0f;
             if (Input.GetKey(km.left)) x -= 1f;

@@ -812,9 +812,9 @@ function mergeOpaqueVertexColor(root, exclude = null) {
             !m.transparent && m.opacity === 1 && !m.vertexColors && m.alphaTest === 0 &&
             !(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.001) &&
             m.blending === THREE.NormalBlending && !m.polygonOffset) {
-          const r = Math.round((m.roughness ?? 0.82) * 4) / 4;
-          const mt = Math.round((m.metalness ?? 0) * 4) / 4;
-          const e = Math.round((m.envMapIntensity ?? 1) * 4) / 4;
+          const r = Math.round((m.roughness ?? 0.82) * 2) / 2;
+          const mt = Math.round((m.metalness ?? 0) * 2) / 2;
+          const e = Math.round((m.envMapIntensity ?? 1) * 2) / 2;
           kind = 'std';
           key = `std|${r}|${mt}|${e}|${m.side}|${m.flatShading ? 1 : 0}`;
           params = { roughness: r, metalness: mt, envMapIntensity: e, side: m.side, flatShading: !!m.flatShading };
@@ -936,27 +936,23 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
       arena.add(curb);
     }
 
-    // muros de los extremos con el mural del lugar
+    // muros de los extremos con el mural del lugar (material y textura
+    // compartidos para fusionar ambos muros y ahorrar una textura)
     const wallTex = makeVenueWallTexture(id);
+    wallTex.needsUpdate = true;
+    const wallBoxMat = new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.95 });
+    const wallMuralMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 });
     for (const sx of [-1, 1]) {
-      const wall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, 5.2, 27),
-        new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.95 })
-      );
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.2, 27), wallBoxMat);
       wall.position.set(sx * COURT.wallX, 2.6, 0);
       wall.castShadow = true;
       wall.receiveShadow = true;
       arena.add(wall);
-      const mural = new THREE.Mesh(
-        new THREE.PlaneGeometry(26.6, 5.1),
-        new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.95 })
-      );
-      mural.material.map.needsUpdate = true;
+      const mural = new THREE.Mesh(new THREE.PlaneGeometry(26.6, 5.1), wallMuralMat);
       mural.position.set(sx * (COURT.wallX - 0.27), 2.55, 0);
       mural.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2;
       arena.add(mural);
     }
-    wallTex.dispose();
 
     // rejas laterales
     const chainTex = makeChainTexture();

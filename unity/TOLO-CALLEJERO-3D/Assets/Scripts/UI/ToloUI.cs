@@ -20,6 +20,8 @@ namespace Tolo
         private bool showAchievements;
         private bool netOpen;
         private bool confirmResetRecords;
+        private bool keyRemapOpen;
+        private int keyRemapWait = -1;
         private string netIp = "127.0.0.1";
         private static readonly Rect TrUp = new Rect(160f, 716f, 104f, 100f);
         private static readonly Rect TrDown = new Rect(160f, 920f, 104f, 100f);
@@ -224,11 +226,20 @@ namespace Tolo
             teamNamesOpen = false;
             settingsPage = 0;
             confirmResetRecords = false;
+            keyRemapOpen = false;
+            keyRemapWait = -1;
             netOpen = false;
         }
 
         public bool CloseSettings()
         {
+            if (keyRemapOpen)
+            {
+                if (keyRemapWait >= 0) keyRemapWait = -1;
+                else keyRemapOpen = false;
+                if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+                return true;
+            }
             if (!settingsOpen) return false;
             settingsOpen = false;
             settingsPage = 0;
@@ -239,6 +250,13 @@ namespace Tolo
 
         public bool CloseMenuOverlay()
         {
+            if (keyRemapOpen)
+            {
+                if (keyRemapWait >= 0) keyRemapWait = -1;
+                else keyRemapOpen = false;
+                if (game != null && game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+                return true;
+            }
             if (!settingsOpen && !helpOpen && !teamNamesOpen && !confirmResetRecords) return false;
             settingsOpen = false;
             settingsPage = 0;
@@ -623,7 +641,7 @@ namespace Tolo
                 {
                     bool j = game.input.joined[sl];
                     int sd = sl % 2;
-                    KeyMap km = ToloData.KeyMaps[sl];
+                    KeyMap km = ToloInput.ActiveMaps[Mathf.Clamp(sl, 0, ToloInput.ActiveMaps.Length - 1)];
                     string ts = game.matchTeams[sd].shortName;
                     menuSlotTitles[sl] = "P" + (sl + 1) + "  ·  " + km.label + (j ? "  ·  " + ts : "  ·  UNIRSE");
                     string keys = KeyName(km.up) + KeyName(km.left) + KeyName(km.down) + KeyName(km.right) + " / " + KeyName(km.shoot);
@@ -1259,7 +1277,7 @@ namespace Tolo
                 penTurnLine = "TURNO DE " + tm.name + "  ·  PATEA: " + kickerName;
                 penKeeperLine = pn.keeper != null ? "ARQUERO: " + pn.keeper.name : "";
                 penHelp = humanSlot >= 0
-                    ? "A/D o FLECHAS: APUNTAR  ·  MANTENER " + KeyName(ToloData.KeyMaps[humanSlot].shoot) + ": CARGAR Y SOLTAR PARA PATEAR"
+                    ? "A/D o FLECHAS: APUNTAR  ·  MANTENER " + KeyName(ToloInput.ActiveMaps[Mathf.Clamp(humanSlot, 0, ToloInput.ActiveMaps.Length - 1)].shoot) + ": CARGAR Y SOLTAR PARA PATEAR"
                     : "PATEA LA IA...";
             }
             if (pn.scored[0] != penScoreShown0) { penScoreShown0 = pn.scored[0]; penScoreText0 = penScoreShown0.ToString(); }
@@ -1487,6 +1505,7 @@ namespace Tolo
 
         private void DrawSettings()
         {
+            if (keyRemapOpen) { DrawKeyRemap(game.settings); return; }
             GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.92f)));
             Rect r = new Rect(430, 80, 1060, 920);
             Panel(r, new Color(0.04f, 0.07f, 0.13f, 0.98f));
@@ -1525,6 +1544,7 @@ namespace Tolo
                     s.touchScale = 1f; s.touchOpacity = 1f; s.leftHanded = false;
                     s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
                     s.highContrast = false;
+                    s.keyRemap = ToloData.DefaultKeyRemap();
                     confirmResetRecords = false;
                     changed = true;
                 }
@@ -1582,18 +1602,119 @@ namespace Tolo
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             }
 
-            if (Btn(new Rect(r.x + 80, r.y + 732, 430, 62), "CERRAR AJUSTES", Gold, Ink, 28))
+            if (Btn(new Rect(r.x + 50, r.y + 732, 300, 62), "CERRAR AJUSTES", Gold, Ink, 24))
             {
                 settingsOpen = false;
                 settingsPage = 0;
                 confirmResetRecords = false;
+                keyRemapOpen = false;
+                keyRemapWait = -1;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
             }
-            if (Btn(new Rect(r.x + 550, r.y + 732, 430, 62), settingsPage == 0 ? "MÁS AJUSTES  ›" : "‹  GENERAL", PanelLight, TextCol, 24))
+            if (Btn(new Rect(r.x + 366, r.y + 732, 330, 62), "⌨ REMAPEAR TECLAS", PanelLight, TextCol, 21))
+            {
+                keyRemapOpen = true;
+                keyRemapWait = -1;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
+            if (Btn(new Rect(r.x + 712, r.y + 732, 300, 62), settingsPage == 0 ? "MÁS AJUSTES  ›" : "‹  GENERAL", PanelLight, TextCol, 22))
             {
                 settingsPage = settingsPage == 0 ? 1 : 0;
                 confirmResetRecords = false;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
+        }
+
+        // ------------------------------------------------------------
+        //  REMAPEO DE TECLAS P1-P4 (captura la próxima tecla pulsada)
+        // ------------------------------------------------------------
+        private static readonly string[] RemapActionNames =
+        {
+            "ARRIBA", "ABAJO", "IZQUIERDA", "DERECHA", "TIRO",
+            "PASE CORTO", "PASE LARGO", "CENTRO", "SPRINT", "CAMBIO",
+        };
+
+        private void DrawKeyRemap(ToloSettings s)
+        {
+            if (s.keyRemap == null || s.keyRemap.Length != ToloData.KeyMaps.Length * 10)
+                s.keyRemap = ToloData.DefaultKeyRemap();
+            GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.015f, 0.025f, 0.055f, 0.94f)));
+            Rect r = new Rect(80, 50, 1760, 980);
+            Panel(r, new Color(0.04f, 0.07f, 0.13f, 0.99f));
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Cyan));
+            Event ev = Event.current;
+            if (keyRemapWait >= 0 && ev != null && ev.type == EventType.KeyDown)
+            {
+                KeyCode k = ev.keyCode;
+                if (k != KeyCode.None && k != KeyCode.Escape)
+                {
+                    int slot = Mathf.Clamp(keyRemapWait / 10, 0, ToloInput.ActiveMaps.Length - 1);
+                    int act = Mathf.Clamp(keyRemapWait % 10, 0, 9);
+                    s.keyRemap[slot * 10 + act] = (int)k;
+                    keyRemapWait = -1;
+                    s.Save();
+                    game.ApplySettings();
+                    if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
+                }
+                else if (k == KeyCode.Escape)
+                {
+                    keyRemapWait = -1;
+                }
+                ev.Use();
+            }
+            Label(new Rect(r.x, r.y + 18, r.width, 52), "REMAPEO DE TECLAS · P1 A P4", 42, Gold, true);
+            Label(new Rect(r.x, r.y + 74, r.width, 28), "TOCA UNA ACCIÓN Y PRESIONÁ LA NUEVA TECLA · SE GUARDA AL INSTANTE · ESC CANCELA LA CAPTURA", 15, Muted, false);
+            KeyMap[] maps = ToloInput.ActiveMaps;
+            for (int slot = 0; slot < 4; slot++)
+            {
+                float cx = r.x + 30 + slot * 430;
+                float cy = r.y + 118;
+                Panel(new Rect(cx, cy, 410, 790), new Color(0.03f, 0.055f, 0.105f, 0.92f));
+                GUI.DrawTexture(new Rect(cx, cy, 6, 790), Tex(SlotCols[slot]));
+                Label(new Rect(cx + 18, cy + 10, 374, 34), "P" + (slot + 1) + " · " + maps[slot].label, 18, SlotCols[slot], true, TextAnchor.MiddleLeft);
+                for (int a = 0; a < 10; a++)
+                {
+                    float ry = cy + 54 + a * 70;
+                    Label(new Rect(cx + 18, ry, 190, 54), RemapActionNames[a], 17, TextCol, true, TextAnchor.MiddleLeft);
+                    int idx = slot * 10 + a;
+                    bool waiting = keyRemapWait == idx;
+                    string keyTxt = waiting ? "PRESIONÁ..." : KeyName(KeyOf(maps[slot], a));
+                    if (Btn(new Rect(cx + 204, ry, 188, 52), keyTxt, waiting ? Gold : PanelLight, waiting ? Ink : TextCol, 15))
+                    {
+                        keyRemapWait = idx;
+                    }
+                }
+            }
+            if (Btn(new Rect(r.x + 520, r.y + 916, 350, 46), "RESTABLECER TECLAS", PanelLight, TextCol, 18))
+            {
+                s.keyRemap = ToloData.DefaultKeyRemap();
+                keyRemapWait = -1;
+                s.Save();
+                game.ApplySettings();
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
+            if (Btn(new Rect(r.x + 900, r.y + 916, 340, 46), "VOLVER A AJUSTES", Gold, Ink, 20))
+            {
+                keyRemapOpen = false;
+                keyRemapWait = -1;
+                if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
+            }
+        }
+
+        private static KeyCode KeyOf(KeyMap km, int act)
+        {
+            switch (act)
+            {
+                case 0: return km.up;
+                case 1: return km.down;
+                case 2: return km.left;
+                case 3: return km.right;
+                case 4: return km.shoot;
+                case 5: return km.shortPass;
+                case 6: return km.longPass;
+                case 7: return km.cross;
+                case 8: return km.sprint;
+                default: return km.switchKey;
             }
         }
 
@@ -1615,7 +1736,7 @@ namespace Tolo
                 helpSlotLines = new string[4 * 7];
                 for (int sl = 0; sl < 4; sl++)
                 {
-                    KeyMap km = ToloData.KeyMaps[sl];
+                    KeyMap km = ToloInput.ActiveMaps[Mathf.Clamp(sl, 0, ToloInput.ActiveMaps.Length - 1)];
                     int b = sl * 7;
                     helpSlotLines[b] = "JUGADOR " + (sl + 1) + "  ·  " + km.label;
                     helpSlotLines[b + 1] = "MOVER: " + KeyName(km.up) + " / " + KeyName(km.left) + " / " + KeyName(km.down) + " / " + KeyName(km.right);

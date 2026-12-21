@@ -184,6 +184,43 @@ namespace Tolo
         public static readonly VenueInfo[] Venues = BuildVenues();
         public static readonly ItemInfo[] Items = BuildItems();
         public static readonly KeyMap[] KeyMaps = BuildKeyMaps();
+
+        // Remapeo persistente: 4 jugadores x 10 acciones (KeyCode como int).
+        public static int[] DefaultKeyRemap()
+        {
+            int[] r = new int[KeyMaps.Length * 10];
+            for (int s = 0; s < KeyMaps.Length; s++)
+            {
+                KeyMap m = KeyMaps[s];
+                int b = s * 10;
+                r[b] = (int)m.up; r[b + 1] = (int)m.down; r[b + 2] = (int)m.left; r[b + 3] = (int)m.right;
+                r[b + 4] = (int)m.shoot; r[b + 5] = (int)m.shortPass; r[b + 6] = (int)m.longPass;
+                r[b + 7] = (int)m.cross; r[b + 8] = (int)m.sprint; r[b + 9] = (int)m.switchKey;
+            }
+            return r;
+        }
+
+        public static KeyMap[] BuildActiveKeyMaps(int[] remap)
+        {
+            int[] def = DefaultKeyRemap();
+            int[] data = remap != null && remap.Length == def.Length ? remap : def;
+            KeyMap[] outMaps = new KeyMap[KeyMaps.Length];
+            for (int s = 0; s < KeyMaps.Length; s++)
+            {
+                KeyMap baseKm = KeyMaps[s];
+                int b = s * 10;
+                outMaps[s] = new KeyMap
+                {
+                    label = baseKm.label,
+                    up = (KeyCode)data[b], down = (KeyCode)data[b + 1],
+                    left = (KeyCode)data[b + 2], right = (KeyCode)data[b + 3],
+                    shoot = (KeyCode)data[b + 4], shortPass = (KeyCode)data[b + 5],
+                    longPass = (KeyCode)data[b + 6], cross = (KeyCode)data[b + 7],
+                    sprint = (KeyCode)data[b + 8], switchKey = (KeyCode)data[b + 9],
+                };
+            }
+            return outMaps;
+        }
         public static readonly string[] ItemPool =
         {
             "martillo", "cadena", "extintor", "silla", "casco", "palo", "pavo", "taser",
