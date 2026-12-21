@@ -1530,13 +1530,14 @@ namespace Tolo
 
                 Label(new Rect(r.x + 50, r.y + 316, 300, 28), "JUEGO", 20, Cyan, true, TextAnchor.MiddleLeft);
                 if (ToggleRow(new Rect(r.x + 50, r.y + 348, rowW, 44), "SUBTITULOS EN PANTALLA", s.subtitles)) { s.subtitles = !s.subtitles; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 400, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 452, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 504, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
-                if (ToggleRow(new Rect(r.x + 50, r.y + 556, rowW, 44), "ALTO CONTRASTE (DALTONISMO)", s.highContrast)) { s.highContrast = !s.highContrast; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 394, rowW, 44), "SACUDIDA DE CAMARA", s.screenShake)) { s.screenShake = !s.screenShake; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 440, rowW, 44), "VIBRACION EN CELULAR", s.vibration)) { s.vibration = !s.vibration; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 486, rowW, 44), "CAMBIO AUTOMATICO DE JUGADOR", s.autoSwitch)) { s.autoSwitch = !s.autoSwitch; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 532, rowW, 44), "ALTO CONTRASTE (DALTONISMO)", s.highContrast)) { s.highContrast = !s.highContrast; changed = true; }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 578, rowW, 44), "MODO RENDIMIENTO (MENOS SOMBRAS)", s.performanceMode)) { s.performanceMode = !s.performanceMode; changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 624, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
-                if (Btn(new Rect(r.x + 50, r.y + 656, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
+                Label(new Rect(r.x + 50, r.y + 628, 300, 28), "DATOS", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(r.x + 50, r.y + 660, 420, 48), "RESTABLECER AJUSTES", PanelLight, TextCol, 19))
                 {
                     s.music = 0.55f; s.sfx = 0.85f; s.voice = 0.9f;
                     s.subtitles = true; s.screenShake = true; s.vibration = true; s.autoSwitch = true;
@@ -1544,13 +1545,14 @@ namespace Tolo
                     s.touchScale = 1f; s.touchOpacity = 1f; s.leftHanded = false;
                     s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
                     s.highContrast = false;
+                    s.performanceMode = false;
                     s.keyRemap = ToloData.DefaultKeyRemap();
                     confirmResetRecords = false;
                     changed = true;
                 }
                 Color resetBg = confirmResetRecords ? new Color(0.5f, 0.15f, 0.17f, 0.98f) : PanelLight;
                 string resetLabel = confirmResetRecords ? "¿SEGURO? TOCA DE NUEVO" : "BORRAR RÉCORDS Y LOGROS";
-                if (Btn(new Rect(r.x + 490, r.y + 656, 420, 48), resetLabel, resetBg, TextCol, 18))
+                if (Btn(new Rect(r.x + 490, r.y + 660, 420, 48), resetLabel, resetBg, TextCol, 18))
                 {
                     if (!confirmResetRecords) confirmResetRecords = true;
                     else { confirmResetRecords = false; game.ResetRecords(); }
@@ -1602,7 +1604,7 @@ namespace Tolo
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             }
 
-            if (Btn(new Rect(r.x + 50, r.y + 732, 300, 62), "CERRAR AJUSTES", Gold, Ink, 24))
+            if (Btn(new Rect(r.x + 50, r.y + 746, 300, 62), "CERRAR AJUSTES", Gold, Ink, 24))
             {
                 settingsOpen = false;
                 settingsPage = 0;
@@ -1611,13 +1613,13 @@ namespace Tolo
                 keyRemapWait = -1;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.45f);
             }
-            if (Btn(new Rect(r.x + 366, r.y + 732, 330, 62), "⌨ REMAPEAR TECLAS", PanelLight, TextCol, 21))
+            if (Btn(new Rect(r.x + 366, r.y + 746, 330, 62), "⌨ REMAPEAR TECLAS", PanelLight, TextCol, 21))
             {
                 keyRemapOpen = true;
                 keyRemapWait = -1;
                 if (game.audioMgr != null) game.audioMgr.Play("ui", 0.4f);
             }
-            if (Btn(new Rect(r.x + 712, r.y + 732, 300, 62), settingsPage == 0 ? "MÁS AJUSTES  ›" : "‹  GENERAL", PanelLight, TextCol, 22))
+            if (Btn(new Rect(r.x + 712, r.y + 746, 300, 62), settingsPage == 0 ? "MÁS AJUSTES  ›" : "‹  GENERAL", PanelLight, TextCol, 22))
             {
                 settingsPage = settingsPage == 0 ? 1 : 0;
                 confirmResetRecords = false;

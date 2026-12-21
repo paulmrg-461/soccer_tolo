@@ -390,16 +390,20 @@ function makeGoal(parent, side) {
   topBack.position.set(bx, h, 0);
   group.add(topBack);
 
-  // cinta de color en los postes
+  // cinta de color en ambos postes: una sola malla por arco (se repinta viva)
   const tapeColor = side === 0 ? TEAMS[0].accent : TEAMS[1].accent;
   const tapeMeshes = [];
-  for (const sz of [-1, 1]) {
-    const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10), mat(tapeColor, { roughness: 0.6 }));
-    tape.position.set(x, 0.35, sz * zH);
-    tape.userData.noMerge = true;
-    group.add(tape);
-    tapeMeshes.push(tape);
-  }
+  const tapeGeo = new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10);
+  const tapeL = tapeGeo.clone(); tapeL.translate(0, 0, -zH);
+  const tapeR = tapeGeo.clone(); tapeR.translate(0, 0, zH);
+  tapeGeo.dispose();
+  const tapeMerged = mergeGeometries([tapeL, tapeR], false);
+  tapeL.dispose(); tapeR.dispose();
+  const tape = new THREE.Mesh(tapeMerged || new THREE.CylinderGeometry(0.076, 0.076, 0.28, 10), mat(tapeColor, { roughness: 0.6 }));
+  tape.position.set(x, 0.35, 0);
+  tape.userData.noMerge = true;
+  group.add(tape);
+  tapeMeshes.push(tape);
   group.userData.tapeMeshes = tapeMeshes;
 
   parent.add(group);

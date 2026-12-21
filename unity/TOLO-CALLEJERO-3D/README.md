@@ -162,8 +162,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   también se restablecen a WASD/Flechas/IJKL/Numpad. El modo alto contraste
   cambia la paleta de la interfaz por negro puro, texto blanco y acentos
   primarios bien separados (`ApplyPalette` en `ToloUI`, persistido en
-  `ToloSettings.highContrast`). Guarda y aplica con
-  `ToloGame.ApplySettings()` (`ToloFx.SetEnabled`, `Application.targetFrameRate`,
+  `ToloSettings.highContrast`). El **modo rendimiento** desactiva sombras, baja
+  AA a 0, shadow distance a 0 y luces por píxel a 1 (`QualitySettings` en
+  `ApplySettings`, persistido en `ToloSettings.performanceMode`). Guarda y aplica
+  con `ToloGame.ApplySettings()` (`ToloFx.SetEnabled`, `Application.targetFrameRate`,
   sacudida y `Handheld.Vibrate()` en móvil). La voz aplica el volumen real al TTS
   nativo (`System.Speech` en Windows y `KEY_PARAM_VOLUME` en Android); la sangre
   cambia partículas rojas por humo, la ayuda de puntería reduce la desviación

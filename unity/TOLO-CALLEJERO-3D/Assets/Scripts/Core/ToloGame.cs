@@ -533,6 +533,10 @@ namespace Tolo
                 fx.bloodEnabled = settings.blood;
             }
             Application.targetFrameRate = Mathf.Clamp(settings.fpsLimit, 30, 120);
+            QualitySettings.shadows = settings.performanceMode ? ShadowQuality.Disable : ShadowQuality.All;
+            QualitySettings.antiAliasing = settings.performanceMode ? 0 : 2;
+            QualitySettings.shadowDistance = settings.performanceMode ? 0f : 45f;
+            QualitySettings.pixelLightCount = settings.performanceMode ? 1 : 4;
         }
 
         public void Haptic()
