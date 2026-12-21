@@ -1117,8 +1117,8 @@ function mergeItemMeshes(root) {
     mesh.receiveShadow = false;
     mergedMeshes.push(mesh);
   }
-  // Segunda pasada: piezas opacas sin textura ni emisivo se fusionan en 1-2
-  // mallas con color por vértice (agrupadas por perfil metal/mate y sombra).
+  // Segunda pasada: piezas opacas sin textura se fusionan en 1-3 mallas con
+  // color por vértice (metal/mate) y las luces emisivas en una malla unlit.
   const buckets = new Map();
   const finalMeshes = [];
   for (const m of mergedMeshes) {
@@ -1127,13 +1127,20 @@ function mergeItemMeshes(root) {
     const canMerge = mat && mat.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial &&
       !mat.map && !mat.transparent && mat.opacity === 1 && mat.alphaTest === 0 &&
       !mat.vertexColors && !mat.polygonOffset &&
-      !(mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0.001) &&
       geo?.attributes?.position;
     if (!canMerge) { finalMeshes.push(m); continue; }
-    const metal = (mat.metalness ?? 0) >= 0.45;
-    const key = `${metal ? 'metal' : 'matte'}|${mat.side}|${mat.flatShading ? 1 : 0}`;
-    let b = buckets.get(key);
-    if (!b) buckets.set(key, b = { r: metal ? 0.32 : 0.68, mt: metal ? 0.75 : 0.04, side: mat.side, flat: !!mat.flatShading, cast: false, list: [] });
+    const emissive = !!(mat.emissive && (mat.emissive.r + mat.emissive.g + mat.emissive.b) > 0.001);
+    let b, key;
+    if (emissive) {
+      key = `emissive|${mat.side}`;
+      b = buckets.get(key);
+      if (!b) buckets.set(key, b = { basic: true, side: mat.side, flat: false, cast: false, list: [] });
+    } else {
+      const metal = (mat.metalness ?? 0) >= 0.45;
+      key = `${metal ? 'metal' : 'matte'}|${mat.side}|${mat.flatShading ? 1 : 0}`;
+      b = buckets.get(key);
+      if (!b) buckets.set(key, b = { basic: false, r: metal ? 0.32 : 0.68, mt: metal ? 0.75 : 0.04, side: mat.side, flat: !!mat.flatShading, cast: false, list: [] });
+    }
     b.cast = b.cast || !!m.castShadow;
     b.list.push(m);
   }
@@ -1149,9 +1156,19 @@ function mergeItemMeshes(root) {
       if (!g.attributes.normal) g.computeVertexNormals();
       const n = g.attributes.position.count;
       const col = new Float32Array(n * 3);
-      const c = m.material.color || new THREE.Color(0xffffff);
-      for (let i = 0; i < n; i++) {
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      const mtl = m.material;
+      const c = mtl.color || new THREE.Color(0xffffff);
+      if (b.basic) {
+        const e = mtl.emissive || c;
+        const ei = mtl.emissiveIntensity ?? 1;
+        const r = Math.min(1.6, c.r * 0.22 + e.r * ei);
+        const gg = Math.min(1.6, c.g * 0.22 + e.g * ei);
+        const bb = Math.min(1.6, c.b * 0.22 + e.b * ei);
+        for (let i = 0; i < n; i++) { col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = bb; }
+      } else {
+        for (let i = 0; i < n; i++) {
+          col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       g.morphAttributes = {};
@@ -1161,10 +1178,12 @@ function mergeItemMeshes(root) {
     if (!merged) { for (const g of geos) g.dispose(); finalMeshes.push(...b.list); continue; }
     for (const g of geos) if (g !== merged) g.dispose();
     merged.computeBoundingSphere();
-    const mat = new THREE.MeshStandardMaterial({
-      vertexColors: true, color: 0xffffff, roughness: b.r, metalness: b.mt,
-      side: b.side, flatShading: b.flat,
-    });
+    const mat = b.basic
+      ? new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, side: b.side })
+      : new THREE.MeshStandardMaterial({
+          vertexColors: true, color: 0xffffff, roughness: b.r, metalness: b.mt,
+          side: b.side, flatShading: b.flat,
+        });
     const mesh = new THREE.Mesh(merged, mat);
     mesh.castShadow = b.cast;
     mesh.receiveShadow = false;
