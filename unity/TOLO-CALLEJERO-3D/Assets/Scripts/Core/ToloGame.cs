@@ -228,7 +228,7 @@ namespace Tolo
             settings = ToloSettings.Load();
             if (settings.teamA == settings.teamB) settings.teamB = (settings.teamA + 1) % ToloData.Teams.Length;
             venueIndex = Mathf.Clamp(settings.venue, 0, ToloData.Venues.Length - 1);
-            challengeIndex = Mathf.Clamp(settings.challengeIndex, 0, 5);
+            challengeIndex = Mathf.Clamp(settings.challengeIndex, 0, 6);
             gameMode = ModeFromSettings();
 
             worldRoot = new GameObject("Mundo").transform;
@@ -659,7 +659,7 @@ namespace Tolo
         // ----------------- Retos de practica -----------------
         private void StartPracticeChallenge(int index)
         {
-            challengeIndex = ((index % 6) + 6) % 6;
+            challengeIndex = ((index % 7) + 7) % 7;
             ToloChallenge c = new ToloChallenge();
             c.timeLimit = 55f;
             c.timeLeft = c.timeLimit;
@@ -670,7 +670,8 @@ namespace Tolo
                 case 2: c.id = "perro"; c.title = "AHUYENTÁ A TROSKY"; c.desc = "Golpeá a Trosky 2 veces"; c.target = 2f; c.timeLimit = 45f; break;
                 case 3: c.id = "planchas"; c.title = "PLANCHAS CALLEJERAS"; c.desc = "Acertá 3 planchas a rivales"; c.target = 3f; break;
                 case 4: c.id = "bajas"; c.title = "MATÓN DEL BARRIO"; c.desc = "Dejá chumados a 3 rivales"; c.target = 3f; c.timeLimit = 60f; break;
-                default: c.id = "asistencias"; c.title = "PASE DE GOL"; c.desc = "Dá 2 asistencias a tu equipo"; c.target = 2f; break;
+                case 5: c.id = "asistencias"; c.title = "PASE DE GOL"; c.desc = "Dá 2 asistencias a tu equipo"; c.target = 2f; break;
+                default: c.id = "amagues"; c.title = "AMAGUE CALLEJERO"; c.desc = "Hacé 3 amagues con la pelota"; c.target = 3f; c.timeLimit = 50f; break;
             }
             c.timeLeft = c.timeLimit;
             challenge = c;
@@ -686,7 +687,7 @@ namespace Tolo
             if (gameMode != "practica" || challenge == null) return;
             StartPracticeChallenge(challengeIndex + dir);
             audioMgr.Play("ui", 0.45f);
-            voiceMgr.Banner("RETO " + (challengeIndex + 1) + "/6", challenge.title + " · " + challenge.desc, 2f);
+            voiceMgr.Banner("RETO " + (challengeIndex + 1) + "/7", challenge.title + " · " + challenge.desc, 2f);
         }
 
         public void AdvancePractice(string id, float amount = 1f)
@@ -705,7 +706,7 @@ namespace Tolo
                 voiceMgr.Banner("¡RETO COMPLETADO!", challenge.title + " · MEDALLA " + challenge.medal, 2.6f);
                 audioMgr.Play("jingle", 0.8f);
                 if (fx != null) fx.Confetti(Vector3.zero + new Vector3(0f, 1.5f, 0f), 26);
-                challengeIndex = (challengeIndex + 1) % 6;
+                challengeIndex = (challengeIndex + 1) % 7;
                 settings.challengeIndex = challengeIndex;
                 settings.Save();
             }
@@ -1858,7 +1859,58 @@ namespace Tolo
                     }
                     if (audioMgr != null) audioMgr.Play("thunder", 0.85f);
                     if (rig != null) rig.AddTrauma(0.22f);
+                    StrikeLightning();
                 }
+            }
+        }
+
+        // Impacto de rayo (paridad web): elige un jugador vivo, lo electrocuta
+        // (aturdimiento + daño 18-28) con chispas cian, zap, trauma y aviso.
+        private void StrikeLightning()
+        {
+            if (players == null || players.Count == 0) return;
+            ToloPlayer target = null;
+            int pool = 0;
+            for (int i = 0; i < players.Count; i++)
+            {
+                ToloPlayer p = players[i];
+                if (p == null || p.dead || p.stunTimer > 0f) continue;
+                pool++;
+                if (Random.Range(0, pool) == 0) target = p;
+            }
+            if (target == null)
+            {
+                for (int i = 0; i < players.Count; i++)
+                {
+                    ToloPlayer p = players[i];
+                    if (p != null && !p.dead) { target = p; break; }
+                }
+            }
+            if (target == null) return;
+            target.stunTimer = Mathf.Max(target.stunTimer, 1.15f);
+            target.vel = Vector2.zero;
+            target.cover = false;
+            target.charging = false;
+            target.charge = 0f;
+            target.actionCharge = 0f;
+            target.crossMode = null;
+            target.tackleTimer = 0f;
+            target.dashTimer = 0f;
+            int dmg = Random.Range(18, 29);
+            Vector3 fp = new Vector3(target.pos.x, 1.15f, target.pos.z);
+            if (fx != null)
+            {
+                fx.Sparks(fp, 0x9be8ff, 16, 8f);
+                fx.Sparks(fp + new Vector3(0f, 0.5f, 0f), 0xffffff, 8, 5f);
+                fx.SmokePuff(fp, 0xcfd9e2, 3);
+            }
+            if (audioMgr != null) audioMgr.Play("zap", 0.85f);
+            if (rig != null) rig.AddTrauma(0.5f);
+            bool killed = target.TakeDamage(dmg, null, this);
+            if (voiceMgr != null)
+            {
+                voiceMgr.Say("¡Le cayó un rempalago a " + target.name + "!", 2.6f, false, "");
+                voiceMgr.Banner("¡RAYO EN " + (target.name ?? "").ToUpperInvariant() + "!", killed ? "Quedó achichorronado en la cancha." : "Pierde " + dmg + " de vida.", 2.4f);
             }
         }
 
@@ -2224,6 +2276,7 @@ namespace Tolo
                 p.dashDir = ToloMath.Norm(dd, p.Forward);
                 p.stamina = Mathf.Max(0f, p.stamina - 12f);
                 audioMgr.Play("whoosh", 0.35f);
+                AdvancePractice("amagues");
             }
             c.switchPressed = false;
 

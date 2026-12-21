@@ -142,8 +142,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.
 - **Selector de retos de práctica** (`ToloGame.ChangePracticeChallenge`): el HUD
   de práctica suma `‹ RETO ANTERIOR` y `SIGUIENTE RETO ›` para cambiar entre los 6
-  desafíos sin reiniciar la carrera, con el índice activo persistido en
-  `ToloSettings.challengeIndex`.
+  los 7 desafíos sin reiniciar la carrera, con el índice activo persistido en
+  `ToloSettings.challengeIndex` (0..6).
 - **Editor de nombres de equipo** (`ToloUI.DrawTeamNames`, botón `NOMBRES` del
   panel de equipos): sigla (hasta 6 caracteres) y nombre (hasta 22) para los lados
   A y B, con vista previa, aplicar, restablecer y persistencia en `ToloSettings`;
@@ -194,12 +194,16 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Copa del Barrio**: 3 rondas (cuartos, semifinal y final) con 8 equipos,
   bloqueo de equipos/modo en copa, botón siguiente fase, abandono, título de
   campeón/subcampeón/eliminado y contador de copas persistente.
-- **Retos de práctica**: 6 desafíos rotativos (goles, objetos, Trosky, planchas,
-  bajas, asistencias) con tiempo límite, medalla ORO/PLATA/BRONCE, banner,
-  confeti y contador guardado.
+- **Retos de práctica**: 7 desafíos rotativos (goles, objetos, Trosky, planchas,
+  bajas, asistencias y amague callejero) con tiempo límite, medalla
+  ORO/PLATA/BRONCE, banner, confeti y contador guardado; el amague con el botón
+  de cambio mientras conducís la pelota avanza el reto `amagues`.
 - **FX 3D y clima**: pool de partículas sin allocations (`ToloFx`: chispas,
   humo, confeti, impactos, sangre/polvo), confeti en gol, relámpagos dinámicos
   en estadios nocturnos con luz y trueno (`Audio/ToloAudio` clip `thunder`).
+  El rayo también impacta a un jugador vivo al azar (`StrikeLightning`):
+  lo aturde 1,15 s, le resta 18–28 de vida, dispara chispas cian/blancas, humo,
+  `zap`, trauma de cámara y banner/comentario con su nombre (paridad web).
 - **Hinchada 3D animada** (`ToloCrowd`): más de 80 hinchas de colores de ambos
   equipos alrededor de la cancha, con rebote a 18 Hz en acción y 8 Hz en calma.
 - **Invasores callejeros**: El Pelado y La Abuela cruzan la cancha cada 35-55 s

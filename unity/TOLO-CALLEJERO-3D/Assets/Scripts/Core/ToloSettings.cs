@@ -45,7 +45,7 @@ namespace Tolo
         public int[] keyRemap = new int[0];
         public int version = 9;
         public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
-        public int challengeIndex = 0;  // 0..5 retos de practica
+        public int challengeIndex = 0;  // 0..6 retos de practica
         public int venue = 0;
         public int weather = 0;         // 0 auto, 1 dia, 2 atardecer, 3 noche
         public int teamA = 0;
@@ -127,7 +127,7 @@ namespace Tolo
                             data.teamBShort = "";
                         }
                         if (data.version < 5) data.challengeIndex = 0;
-                        data.challengeIndex = Mathf.Clamp(data.challengeIndex, 0, 5);
+                        data.challengeIndex = Mathf.Clamp(data.challengeIndex, 0, 6);
                         if (data.version < 6) data.highContrast = false;
                         if (data.version < 7) data.touchOpacity = 1f;
                         if (data.version < 8) data.keyRemap = ToloData.DefaultKeyRemap();
