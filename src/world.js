@@ -1134,6 +1134,38 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
 
     // arcos
     const goals = [makeGoal(arena, 0), makeGoal(arena, 1)];
+    // Cintas de ambos arcos: una sola malla con color por vértice (1 draw).
+    const tapeMerged = (() => {
+      const parts = [], ranges = [];
+      let offset = 0;
+      for (let side = 0; side < 2; side++) {
+        const tape = goals[side].userData?.tapeMeshes?.[0];
+        if (!tape) continue;
+        tape.updateMatrix();
+        const src = tape.geometry;
+        const g = src.index ? src.toNonIndexed() : src.clone();
+        g.applyMatrix4(tape.matrix);
+        for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        const n = g.attributes.position.count;
+        const col = new Float32Array(n * 3);
+        const color = new THREE.Color(TEAMS[side].accent);
+        for (let i = 0; i < n; i++) { col[i * 3] = color.r; col[i * 3 + 1] = color.g; col[i * 3 + 2] = color.b; }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        parts.push(g);
+        ranges.push({ side, start: offset, count: n });
+        offset += n;
+        tape.parent?.remove(tape);
+        goals[side].userData.tapeMeshes = [];
+      }
+      const merged = parts.length ? mergeGeometries(parts, false) : null;
+      for (const g of parts) g.dispose();
+      if (!merged) return null;
+      const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+      mesh.userData.noMerge = true;
+      arena.add(mesh);
+      return { mesh, ranges };
+    })();
 
     // tablones bajos a los costados de cada arco (la cancha está cerrada)
     const boardMat = mat(0x2b303a, { roughness: 0.85 });
@@ -1359,12 +1391,14 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     }
 
     function updateTeamColors() {
-      goals.forEach((goal, side) => {
-        const color = TEAMS[side].accent;
-        for (const tape of goal.userData.tapeMeshes || []) {
-          tape.material.color.setHex(color);
-        }
-      });
+      if (!tapeMerged?.mesh) return;
+      const attr = tapeMerged.mesh.geometry.attributes.color;
+      if (!attr) return;
+      for (const r of tapeMerged.ranges) {
+        const c = new THREE.Color(TEAMS[r.side].accent);
+        for (let i = r.start; i < r.start + r.count; i++) attr.setXYZ(i, c.r, c.g, c.b);
+      }
+      attr.needsUpdate = true;
     }
 
     // Atlas de fachadas/carteles repetidos y luego fusión por material

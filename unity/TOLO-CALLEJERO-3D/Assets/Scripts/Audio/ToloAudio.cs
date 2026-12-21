@@ -15,6 +15,8 @@ namespace Tolo
         private AudioSource music;
         private float sfxVol = 0.85f;
         private float musicVol = 0.55f;
+        private string venueId = "mercayork";
+        private float venueTimer = 1.2f;
         private const int Rate = 22050;
 
         public void Init(GameObject host)
@@ -66,6 +68,28 @@ namespace Tolo
         {
             if (crowd != null && crowd.clip != null && !crowd.isPlaying) crowd.Play();
             if (music != null && music.clip != null && !music.isPlaying) music.Play();
+        }
+
+        public void SetVenueAmbience(string id)
+        {
+            venueId = string.IsNullOrEmpty(id) ? "mercayork" : id;
+            venueTimer = 0.8f;
+        }
+
+        public void UpdateVenueAmbience(float dt, bool active)
+        {
+            if (!active || sfx == null) return;
+            venueTimer -= dt;
+            if (venueTimer > 0f) return;
+            venueTimer = UnityEngine.Random.Range(2.2f, 5f);
+            string key = "venue_" + venueId;
+            AudioClip clip;
+            if (!clips.TryGetValue(key, out clip) || clip == null)
+            {
+                clip = MakeVenueClip(venueId);
+                clips[key] = clip;
+            }
+            sfx.PlayOneShot(clip, Mathf.Clamp01(0.3f * sfxVol));
         }
 
         public void StopAmbient()
@@ -155,6 +179,57 @@ namespace Tolo
                           Mathf.Sin(t * f2 * Mathf.PI * 2f) * 0.32f +
                           Mathf.Sin(t * f3 * Mathf.PI * 2f) * 0.23f;
                 return s * vol * env;
+            });
+        }
+
+        private static AudioClip MakeVenueClip(string id)
+        {
+            float dur = 1.9f;
+            return BuildClip("venue_" + id, dur, delegate(float t, int i)
+            {
+                float fade = Mathf.Min(1f, t / 0.04f) * Mathf.Clamp01((dur - t) / 0.12f);
+                float s = 0f;
+                const float TAU = Mathf.PI * 2f;
+                switch (id)
+                {
+                    case "popayork":
+                        s = Mathf.Sin(t * 660f * TAU) * Mathf.Exp(-t * 1.4f) * 0.5f +
+                            Mathf.Sin(t * 1320f * TAU) * Mathf.Exp(-t * 2.1f) * 0.18f +
+                            Mathf.Sin(t * 880f * TAU) * Mathf.Max(0f, Mathf.Sin((t - 0.25f) * 12f)) * 0.14f;
+                        break;
+                    case "caucanistan":
+                    case "pichinguillo": {
+                        float wind = Mathf.Sin(t * 470f * TAU + Mathf.Sin(t * 2.1f) * 2.2f) * 0.16f;
+                        float chirp = (Mathf.Sin(t * 1800f * TAU) * 0.22f + Mathf.Sin(t * 2300f * TAU) * 0.12f) *
+                                      Mathf.Max(0f, Mathf.Sin((t - 0.35f) * 26f)) * Mathf.Exp(-t * 1.1f);
+                        s = wind + chirp;
+                        break;
+                    }
+                    case "guatarilla": {
+                        float pulse = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * TAU * 3.3f)), 8f);
+                        s = Mathf.Sin(t * 330f * TAU) * 0.22f + Mathf.Sin(t * 495f * TAU) * 0.15f + pulse * Mathf.Sin(t * 175f * TAU) * 0.2f;
+                        break;
+                    }
+                    case "tuquerres":
+                        s = Mathf.Sin(t * 720f * TAU + Mathf.Sin(t * 1.3f) * 3f) * 0.14f +
+                            Mathf.Sin(t * 880f * TAU) * Mathf.Max(0f, Mathf.Sin((t - 0.3f) * 8f)) * 0.1f;
+                        break;
+                    case "elchochal": {
+                        float cock = (Mathf.Sin(t * 700f * TAU) * 0.2f + Mathf.Sin(t * 920f * TAU) * 0.15f) *
+                                     Mathf.Max(0f, Mathf.Sin((t - 0.2f) * 18f)) * Mathf.Exp(-t * 0.9f);
+                        s = Mathf.Sin(t * 120f * TAU) * 0.2f * Mathf.Exp(-t * 1.2f) + cock;
+                        break;
+                    }
+                    case "palogrande":
+                        s = Mathf.Sin(t * 520f * TAU + Mathf.Sin(t * 1.7f) * 2f) * 0.11f + Mathf.Sin(t * 780f * TAU) * 0.05f;
+                        break;
+                    default: // mercayork: tráfico y bocinas lejanas
+                        s = Mathf.Sin(t * 392f * TAU) * 0.16f * Mathf.Exp(-t * 2.2f) +
+                            Mathf.Sin(t * 523f * TAU) * 0.12f * Mathf.Max(0f, Mathf.Sin((t - 0.12f) * 12f)) +
+                            Mathf.Sin(t * 170f * TAU) * 0.1f;
+                        break;
+                }
+                return s * fade * 0.5f;
             });
         }
 

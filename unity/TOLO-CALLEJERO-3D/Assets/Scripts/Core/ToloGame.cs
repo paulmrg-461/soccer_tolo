@@ -982,6 +982,8 @@ namespace Tolo
             }
             PlaceMenuFormation();
             AssignHumansInitial();
+            if (audioMgr != null)
+                audioMgr.SetVenueAmbience(ToloData.Venues[Mathf.Clamp(venueIndex, 0, ToloData.Venues.Length - 1)].id);
             if (rig != null) rig.SetMode(0);
             if (audioMgr != null)
             {
@@ -1040,6 +1042,7 @@ namespace Tolo
             sponsorAd = ToloData.Pick(ToloData.SponsorNames);
             gkSkill = settings.difficulty == 0 ? 0.65f : (settings.difficulty == 2 ? 1.05f : 0.85f);
             venueIndex = Mathf.Clamp(settings.venue, 0, ToloData.Venues.Length - 1);
+            audioMgr.SetVenueAmbience(ToloData.Venues[venueIndex].id);
             // registrar visita al estadio
             if (settings.records == null) settings.records = new ToloRecords();
             if (settings.records.venuesVisited == null || settings.records.venuesVisited.Length != 8)
@@ -2093,12 +2096,14 @@ namespace Tolo
 
             if (state == StateMenu)
             {
+                if (audioMgr != null) audioMgr.UpdateVenueAmbience(dt, false);
                 input.PollHotJoin();
                 UpdateWorldVisuals(dt, StateMenu);
                 UpdateCameraRig(dt, StateMenu);
                 voiceMgr.Update(dt);
                 return;
             }
+            if (audioMgr != null) audioMgr.UpdateVenueAmbience(dt, state == StatePlay || state == StateCountdown || state == StateGoal || state == StateReplay);
             if (state == StatePaused)
             {
                 return;
