@@ -233,8 +233,8 @@ export function makeSky(scene, opts = {}) {
   scene.background = new THREE.Color(0x070a13);
   scene.fog = new THREE.Fog(0x0a0e18, 48, 110);
 
-  const skyGeo = new THREE.SphereGeometry(120, 24, 16);
-  const skyMat = new THREE.ShaderMaterial({
+  const skyDomeGeo = new THREE.SphereGeometry(120, 24, 16);
+  const skyDomeMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
@@ -258,7 +258,7 @@ export function makeSky(scene, opts = {}) {
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
-  scene.add(new THREE.Mesh(skyGeo, skyMat));
+  scene.add(new THREE.Mesh(skyDomeGeo, skyDomeMat));
 
   // estrellas
   const starPos = [];
@@ -299,17 +299,23 @@ export function makeSky(scene, opts = {}) {
   skyGeo.setAttribute('color', new THREE.BufferAttribute(skyCol, 4));
   skyGeo.setAttribute('aPointSize', new THREE.BufferAttribute(skySize, 1));
   skyGeo.setAttribute('aKind', new THREE.BufferAttribute(skyKind, 1));
+  const skyUniforms = {
+    uStarAlpha: { value: 0.75 },
+    uMoonAlpha: { value: 1 },
+  };
   const skyMat = new THREE.PointsMaterial({
     map: moonTex, color: 0xffffff, size: 1, transparent: true, opacity: 1,
     depthWrite: false, vertexColors: true, sizeAttenuation: true,
   });
   skyMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uStarAlpha = skyUniforms.uStarAlpha;
+    shader.uniforms.uMoonAlpha = skyUniforms.uMoonAlpha;
     shader.vertexShader = 'attribute float aPointSize;\nattribute float aKind;\nvarying float vKind;\n' + shader.vertexShader
       .replace('gl_PointSize = size;', 'gl_PointSize = size * aPointSize * projectionMatrix[1][1];')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvKind = aKind;');
-    shader.fragmentShader = 'varying float vKind;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = 'uniform float uStarAlpha;\nuniform float uMoonAlpha;\nvarying float vKind;\n' + shader.fragmentShader.replace(
       '#include <map_particle_fragment>',
-      `vec2 p = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y );\n\tif ( vKind > 0.5 ) {\n\t\tdiffuseColor *= texture2D( map, p );\n\t} else {\n\t\tfloat d = length( gl_PointCoord - vec2( 0.5 ) );\n\t\tdiffuseColor *= vec4( 1.0, 1.0, 1.0, smoothstep( 0.5, 0.08, d ) );\n\t}`
+      `vec2 p = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y );\n\tif ( vKind > 0.5 ) {\n\t\tdiffuseColor *= texture2D( map, p );\n\t\tdiffuseColor.a *= uMoonAlpha;\n\t} else {\n\t\tfloat d = length( gl_PointCoord - vec2( 0.5 ) );\n\t\tdiffuseColor *= vec4( 1.0, 1.0, 1.0, smoothstep( 0.5, 0.08, d ) * uStarAlpha );\n\t}`
     );
   };
   skyMat.customProgramCacheKey = () => 'toloSkyMoon';
@@ -358,7 +364,14 @@ export function makeSky(scene, opts = {}) {
   // Todos los edificios (y sus ventanas) comparten material: 1 draw por lote.
   mergeStaticMeshes(city);
   scene.add(city);
-  return { moon, moonMat: moon.material, stars, skyMat, city };
+  return {
+    skyMat: skyDomeMat, skyDomeMat, skyPoints, skyMoonMat: skyMat, city,
+    setLook(stars, moon) {
+      skyUniforms.uStarAlpha.value = stars != null ? stars : 1;
+      skyUniforms.uMoonAlpha.value = moon != null ? moon : 1;
+      skyPoints.visible = (stars > 0.001) || (moon > 0.001);
+    },
+  };
 }
 
 function makeGoal(parent, side) {
@@ -443,22 +456,106 @@ function makeCrowd(parent, lowPower = false) {
   const bodyGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.52, 6);
   const headGeo = new THREE.SphereGeometry(0.135, 7, 6);
   const hairGeo = new THREE.SphereGeometry(0.15, 7, 4, 0, TAU, 0, Math.PI * 0.56);
-  const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
-  const headMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
-  const hairMat = new THREE.MeshStandardMaterial({ roughness: 0.92 });
-  const bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
-  const heads = new THREE.InstancedMesh(headGeo, headMat, count);
-  const hairs = new THREE.InstancedMesh(hairGeo, hairMat, count);
   const armGeo = new THREE.BoxGeometry(0.05, 0.28, 0.05);
-  const arms = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), count * 2);
-  bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  hairs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  bodies.castShadow = false;
-  heads.castShadow = false;
-  hairs.castShadow = false;
-  arms.castShadow = false;
+  // Cuerpo, cabeza, pelo y ambos brazos comparten UNA InstancedMesh: cada
+  // vértice lleva su parte (aPart) y el shader aplica ancho/pelo/brazos con
+  // atributos por instancia (4 draws -> 1 draw y un solo buffer de matrices).
+  const partDefs = [
+    { geo: bodyGeo, id: 0 },
+    { geo: headGeo, id: 1 },
+    { geo: hairGeo, id: 2 },
+    { geo: armGeo, id: 3 },
+    { geo: armGeo, id: 4 },
+  ];
+  const partGeos = [];
+  for (const part of partDefs) {
+    const g = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
+    for (const k of Object.keys(g.attributes)) {
+      if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    }
+    const n = g.attributes.position.count;
+    const pid = new Float32Array(n);
+    pid.fill(part.id);
+    g.setAttribute('aPart', new THREE.BufferAttribute(pid, 1));
+    partGeos.push(g);
+  }
+  const geo = mergeGeometries(partGeos, false);
+  for (const g of partGeos) g.dispose();
+  for (const part of partDefs) part.geo.dispose();
+
+  const aWidth = new Float32Array(count);
+  const aHairS = new Float32Array(count);
+  const aRaise = new Float32Array(count * 2);
+  const iBody = new Float32Array(count * 3);
+  const iSkin = new Float32Array(count * 3);
+  const iHair = new Float32Array(count * 3);
+  const raiseAttr = new THREE.InstancedBufferAttribute(aRaise, 2);
+  raiseAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aWidth', new THREE.InstancedBufferAttribute(aWidth, 1));
+  geo.setAttribute('aHairS', new THREE.InstancedBufferAttribute(aHairS, 1));
+  geo.setAttribute('aRaise', raiseAttr);
+  geo.setAttribute('iBodyColor', new THREE.InstancedBufferAttribute(iBody, 3));
+  geo.setAttribute('iSkinColor', new THREE.InstancedBufferAttribute(iSkin, 3));
+  geo.setAttribute('iHairColor', new THREE.InstancedBufferAttribute(iHair, 3));
+
+  const crowdMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uLightDir: { value: new THREE.Vector3(9, 20, 10).normalize() },
+    },
+    vertexShader: `
+      attribute float aPart;
+      attribute float aWidth;
+      attribute float aHairS;
+      attribute vec2 aRaise;
+      attribute vec3 iBodyColor;
+      attribute vec3 iSkinColor;
+      attribute vec3 iHairColor;
+      uniform vec3 uLightDir;
+      varying vec3 vColor;
+      void main() {
+        vec3 p = position;
+        vec3 n = normal;
+        vec3 col;
+        if (aPart < 0.5) {
+          p.xz *= aWidth;
+          p.y += 0.26;
+          n.xz /= aWidth;
+          col = iBodyColor;
+        } else if (aPart < 1.5) {
+          p.y += 0.62;
+          col = iSkinColor;
+        } else if (aPart < 2.5) {
+          p *= aHairS;
+          p.y += 0.67;
+          col = iHairColor;
+        } else {
+          float sx = aPart < 3.5 ? -1.0 : 1.0;
+          float a = sx * (sx < 0.0 ? aRaise.x : aRaise.y);
+          float c = cos(a);
+          float sn = sin(a);
+          p.xz *= 0.9;
+          p = vec3(c * p.x - sn * p.y, sn * p.x + c * p.y, p.z);
+          n = vec3(c * n.x - sn * n.y, sn * n.x + c * n.y, n.z);
+          p.x += sx * 0.19 * aWidth;
+          p.y += 0.55;
+          col = iSkinColor;
+        }
+        vec4 worldPos = modelMatrix * instanceMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+        vec3 nw = normalize((modelMatrix * instanceMatrix * vec4(n, 0.0)).xyz);
+        float ndl = max(dot(nw, uLightDir), 0.0);
+        float h = nw.y * 0.5 + 0.5;
+        vec3 amb = mix(vec3(0.05, 0.045, 0.06), vec3(0.42, 0.48, 0.62), h);
+        vColor = col * (amb + vec3(1.0, 1.0, 1.0) * ndl * 0.92);
+      }`,
+    fragmentShader: `
+      varying vec3 vColor;
+      void main() {
+        gl_FragColor = vec4(vColor, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
 
   const palette = [
     0xff4b42, 0x4b8cff, 0xffd23f, 0x9bff5a, 0xc08bff, 0xff8a3d, 0xe8e8e8,
@@ -470,6 +567,7 @@ function makeCrowd(parent, lowPower = false) {
   const data = [];
   const dummy = new THREE.Object3D();
   const rr = seeded(99);
+  const tmpCol = new THREE.Color();
   for (let i = 0; i < count; i++) {
     const side = i < count / 2 ? -1 : 1;
     const perSide = count / 2;
@@ -486,29 +584,27 @@ function makeCrowd(parent, lowPower = false) {
       style: (rr() * 4) | 0, cheer: 0.75 + rr() * 0.5,
     };
     data.push(d);
-    bodies.setColorAt(i, new THREE.Color(palette[(rr() * palette.length) | 0]));
-    heads.setColorAt(i, new THREE.Color(skin));
-    hairs.setColorAt(i, new THREE.Color(hairColors[(rr() * hairColors.length) | 0]));
-    arms.setColorAt(i * 2, new THREE.Color(skin));
-    arms.setColorAt(i * 2 + 1, new THREE.Color(skin));
-    dummy.position.set(x, 0.26 * s, z);
-    dummy.scale.set(s * w, s, s * w);
-    dummy.updateMatrix();
-    bodies.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = 0.62 * s;
+    aWidth[i] = w;
+    aHairS[i] = hairS;
+    tmpCol.setHex(palette[(rr() * palette.length) | 0]);
+    iBody[i * 3] = tmpCol.r; iBody[i * 3 + 1] = tmpCol.g; iBody[i * 3 + 2] = tmpCol.b;
+    tmpCol.setHex(skin);
+    iSkin[i * 3] = tmpCol.r; iSkin[i * 3 + 1] = tmpCol.g; iSkin[i * 3 + 2] = tmpCol.b;
+    tmpCol.setHex(hairColors[(rr() * hairColors.length) | 0]);
+    iHair[i * 3] = tmpCol.r; iHair[i * 3 + 1] = tmpCol.g; iHair[i * 3 + 2] = tmpCol.b;
+    dummy.position.set(x, 0, z);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    heads.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = 0.68 * s;
-    dummy.scale.set(s * hairS, s * hairS, s * hairS);
-    dummy.updateMatrix();
-    hairs.setMatrixAt(i, dummy.matrix);
+    // Guardamos la matriz base (se completa al crear la malla instanciada).
+    d._m = dummy.matrix.clone();
   }
-  bodies.instanceColor.needsUpdate = true;
-  heads.instanceColor.needsUpdate = true;
-  hairs.instanceColor.needsUpdate = true;
-  arms.instanceColor.needsUpdate = true;
-  parent.add(bodies, heads, hairs, arms);
+
+  const crowdMesh = new THREE.InstancedMesh(geo, crowdMat, count);
+  crowdMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  crowdMesh.castShadow = false;
+  crowdMesh.frustumCulled = false;
+  for (let i = 0; i < count; i++) crowdMesh.setMatrixAt(i, data[i]._m);
+  parent.add(crowdMesh);
 
   const dummy2 = new THREE.Object3D();
   let t = 0;
@@ -521,19 +617,10 @@ function makeCrowd(parent, lowPower = false) {
       const styleJump = d.style === 3 ? 1.35 : 1;
       const jump = ex * Math.max(0, Math.sin(t * 6.5 + d.phase)) * 0.24 * d.cheer * styleJump + ex * wave * 0.08;
       const bob = Math.sin(t * 1.6 + d.phase) * 0.022 + jump;
-      dummy2.rotation.set(0, 0, 0);
-      dummy2.position.set(d.x, 0.26 * d.s + bob, d.z);
-      dummy2.scale.set(d.s * d.w, d.s, d.s * d.w);
-      dummy2.updateMatrix();
-      bodies.setMatrixAt(i, dummy2.matrix);
-      dummy2.position.y = 0.62 * d.s + bob;
+      dummy2.position.set(d.x, bob, d.z);
       dummy2.scale.set(d.s, d.s, d.s);
       dummy2.updateMatrix();
-      heads.setMatrixAt(i, dummy2.matrix);
-      dummy2.position.y = 0.67 * d.s + bob;
-      dummy2.scale.set(d.s * d.hairS, d.s * d.hairS, d.s * d.hairS);
-      dummy2.updateMatrix();
-      hairs.setMatrixAt(i, dummy2.matrix);
+      crowdMesh.setMatrixAt(i, dummy2.matrix);
 
       // Brazos: 4 estilos de hinchada (aplauso arriba, saludo, ola, saltarín)
       let raiseL, raiseR;
@@ -552,20 +639,11 @@ function makeCrowd(parent, lowPower = false) {
       } else {
         raiseL = raiseR = 0.3 + ex * 1.95 * d.cheer + swing;
       }
-      for (let a = 0; a < 2; a++) {
-        const sx = a === 0 ? -1 : 1;
-        const raise = a === 0 ? raiseL : raiseR;
-        dummy2.position.set(d.x + sx * 0.19 * d.s * d.w, 0.55 * d.s + bob * 0.5, d.z);
-        dummy2.rotation.set(0, 0, sx * raise);
-        dummy2.scale.set(d.s * 0.9, d.s, d.s * 0.9);
-        dummy2.updateMatrix();
-        arms.setMatrixAt(i * 2 + a, dummy2.matrix);
-      }
+      aRaise[i * 2] = raiseL;
+      aRaise[i * 2 + 1] = raiseR;
     }
-    bodies.instanceMatrix.needsUpdate = true;
-    heads.instanceMatrix.needsUpdate = true;
-    hairs.instanceMatrix.needsUpdate = true;
-    arms.instanceMatrix.needsUpdate = true;
+    crowdMesh.instanceMatrix.needsUpdate = true;
+    raiseAttr.needsUpdate = true;
   }
   return { update };
 }
@@ -1621,9 +1699,7 @@ export function makeWeather(scene, sky, arena, renderer, opts = {}) {
       skyMat.uniforms.mid.value.setHex(p.mid);
       skyMat.uniforms.hor.value.setHex(p.hor);
     }
-    if (sky?.stars) sky.stars.material.opacity = p.stars;
-    if (sky?.moon) sky.moon.visible = p.moon > 0.05;
-    if (sky?.moonMat) sky.moonMat.opacity = p.moon;
+    if (sky?.setLook) sky.setLook(p.stars, p.moon);
     scene.background.setHex(p.bg);
     if (scene.fog) {
       scene.fog.color.setHex(p.fog);

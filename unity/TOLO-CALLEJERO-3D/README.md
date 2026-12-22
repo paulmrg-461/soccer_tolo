@@ -140,6 +140,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   multijugador LAN/WiFi UDP (puerto 45874) permite anfitrión + hasta 3 invitados
   con el panel `EN RED (LAN / WIFI)` del menú. Shader `Tolo/Lit` con `_MainTex`
   y `_Cull` para modelos double-sided.
+- **Medallas por reto e historial de partidos**: los 7 retos de práctica guardan
+  su mejor medalla (bronce/plata/oro) y los últimos 8 partidos se registran con
+  equipos, marcador, resultado, modo y penales; el menú muestra `x/7 MEDALLAS`,
+  `x/11 LOGROS`, rango de carrera y la línea `ÚLTIMOS` con los 3 más recientes.
 - **11 logros desbloqueables** (`Core/ToloGame.cs`): PRIMER GOL, HAT-TRICK,
   MATÓN (3 bajas), CAMPEÓN (solo al ganar la Copa), PENALERO, MURO (victoria
   sin goles), RENACIDO (revivir con la enfermera), VIAJERO (8 estadios),

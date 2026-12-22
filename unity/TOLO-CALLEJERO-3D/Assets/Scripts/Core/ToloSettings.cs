@@ -4,6 +4,15 @@ using UnityEngine;
 namespace Tolo
 {
     [Serializable]
+    public class ToloMatchRecord
+    {
+        public int[] score = new int[2];
+        public int winner;
+        public string mode = "";
+        public string[] teams = new string[2];
+    }
+
+    [Serializable]
     public class ToloRecords
     {
         public int matches;
@@ -21,6 +30,8 @@ namespace Tolo
         public int careerPenaltiesWon;
         public bool[] achievements = new bool[11];
         public bool[] venuesVisited = new bool[8];
+        public int[] medals = new int[7]; // 1 bronce · 2 plata · 3 oro por reto
+        public ToloMatchRecord[] history = new ToloMatchRecord[0];
 
         public int AchievementCount()
         {
@@ -28,6 +39,34 @@ namespace Tolo
             if (achievements != null)
                 for (int i = 0; i < achievements.Length; i++) if (achievements[i]) n++;
             return n;
+        }
+
+        public int MedalCount()
+        {
+            int n = 0;
+            if (medals != null)
+                for (int i = 0; i < medals.Length; i++) if (medals[i] > 0) n++;
+            return n;
+        }
+
+        public string HistoryLine(int max = 3)
+        {
+            if (history == null || history.Length == 0) return "";
+            string outText = "ÚLTIMOS: ";
+            int n = 0;
+            for (int i = 0; i < history.Length && n < max; i++)
+            {
+                ToloMatchRecord h = history[i];
+                if (h == null || h.score == null || h.score.Length < 2) continue;
+                string a = (h.teams != null && h.teams.Length > 0 && h.teams[0] != null) ? h.teams[0] : "A";
+                string b = (h.teams != null && h.teams.Length > 1 && h.teams[1] != null) ? h.teams[1] : "B";
+                string res = h.winner < 0 ? "EMPATE" : "GANA " + (h.winner == 0 ? a : b);
+                string mode = h.mode == "copa" ? " · COPA" : (h.mode == "penales" ? " · PENALES" : "");
+                if (n > 0) outText += "  ·  ";
+                outText += a + " " + h.score[0] + " - " + h.score[1] + " " + b + " (" + res + mode + ")";
+                n++;
+            }
+            return n > 0 ? outText : "";
         }
 
         public string CareerRank()
@@ -108,6 +147,10 @@ namespace Tolo
                             data.records.achievements = new bool[11];
                         if (data.records.venuesVisited == null || data.records.venuesVisited.Length != 8)
                             data.records.venuesVisited = new bool[8];
+                        if (data.records.medals == null || data.records.medals.Length != 7)
+                            data.records.medals = new int[7];
+                        if (data.records.history == null)
+                            data.records.history = new ToloMatchRecord[0];
                         if (data.records.winStreak < 0) data.records.winStreak = 0;
                         if (data.records.bestWinStreak < data.records.winStreak) data.records.bestWinStreak = data.records.winStreak;
                         data.teamA = Mathf.Clamp(data.teamA, 0, ToloData.Teams.Length - 1);

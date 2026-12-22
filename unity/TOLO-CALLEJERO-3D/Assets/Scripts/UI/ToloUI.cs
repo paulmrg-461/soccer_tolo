@@ -723,8 +723,8 @@ namespace Tolo
                 game.CycleWeather();
 
             // resumen
-            Panel(new Rect(right.x + 24, right.y + 408, right.width - 48, 170), new Color(0.03f, 0.055f, 0.105f, 0.9f));
-            GUI.DrawTexture(new Rect(right.x + 24, right.y + 408, 5, 170), Tex(Gold));
+            Panel(new Rect(right.x + 24, right.y + 408, right.width - 48, 188), new Color(0.03f, 0.055f, 0.105f, 0.9f));
+            GUI.DrawTexture(new Rect(right.x + 24, right.y + 408, 5, 188), Tex(Gold));
             if (game.settings.cupMode)
             {
                 Label(new Rect(right.x + 42, right.y + 420, right.width - 80, 30), "COPA DEL BARRIO · " + game.CupStageName(), 18, Gold, true, TextAnchor.MiddleLeft);
@@ -742,12 +742,15 @@ namespace Tolo
             ToloRecords rec = game.settings != null ? game.settings.records : null;
             if (rec != null)
             {
-                Label(new Rect(right.x + 42, right.y + 532, right.width - 80, 22),
-                    "RÉCORDS: " + rec.matches + " PARTIDOS · " + rec.wins + " VICTORIAS · " + rec.goals + " GOLES · " + rec.cups + " COPAS · MEJOR RACHA " + rec.bestWinStreak,
-                    13, Gold, false, TextAnchor.MiddleLeft);
-                Label(new Rect(right.x + 42, right.y + 552, right.width - 80, 22),
+                Label(new Rect(right.x + 42, right.y + 530, right.width - 80, 20),
+                    "RÉCORDS: " + rec.matches + " PARTIDOS · " + rec.wins + " VICTORIAS · " + rec.goals + " GOLES · " + rec.cups + " COPAS · MEJOR RACHA " + rec.bestWinStreak + " · " + rec.MedalCount() + "/7 MEDALLAS · " + rec.AchievementCount() + "/11 LOGROS",
+                    12, Gold, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 550, right.width - 80, 20),
                     "RANGO: " + rec.CareerRank() + " · CARRERA: " + rec.careerAssists + " ASIST · " + rec.careerSaves + " ATAJADAS · " + rec.careerKills + " BAJAS · " + rec.careerCleanSheets + " VALLAS" + (rec.careerPenaltiesWon > 0 ? " · " + rec.careerPenaltiesWon + " PENALES" : ""),
                     12, Cyan, false, TextAnchor.MiddleLeft);
+                string histLine = rec.HistoryLine(3);
+                if (!string.IsNullOrEmpty(histLine))
+                    Label(new Rect(right.x + 42, right.y + 570, right.width - 80, 20), histLine, 11, Muted, false, TextAnchor.MiddleLeft);
             }
             if (game.settings.cupMode && Btn(new Rect(right.x + 550, right.y + 756, 320, 48), "ABANDONAR COPA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 18))
             {

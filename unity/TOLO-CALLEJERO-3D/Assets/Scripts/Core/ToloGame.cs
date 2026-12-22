@@ -826,6 +826,12 @@ namespace Tolo
                 challenge.won = true;
                 challenge.medal = challenge.timeLeft > challenge.timeLimit * 0.5f ? "ORO" : (challenge.timeLeft > challenge.timeLimit * 0.25f ? "PLATA" : "BRONCE");
                 if (settings.records == null) settings.records = new ToloRecords();
+                if (settings.records.medals == null || settings.records.medals.Length != 7)
+                    settings.records.medals = new int[7];
+                int medalRank = challenge.medal == "ORO" ? 3 : (challenge.medal == "PLATA" ? 2 : 1);
+                if (challengeIndex >= 0 && challengeIndex < settings.records.medals.Length &&
+                    medalRank > settings.records.medals[challengeIndex])
+                    settings.records.medals[challengeIndex] = medalRank;
                 settings.records.challengesDone++;
                 settings.Save();
                 voiceMgr.Banner("¡RETO COMPLETADO!", challenge.title + " · MEDALLA " + challenge.medal, 2.6f);
@@ -1885,6 +1891,19 @@ namespace Tolo
             r.careerKills += matchKills;
             if (winner == humanTeam && winner >= 0 && score[1 - humanTeam] == 0) r.careerCleanSheets++;
             if (penaltyResult != null && penaltyResult.winner == humanTeam) r.careerPenaltiesWon++;
+            // Historial de últimos partidos (paridad web: hasta 8, se muestran 3-4).
+            int[] histScore = penaltyResult != null ? penaltyResult.score : score;
+            ToloMatchRecord rec = new ToloMatchRecord();
+            rec.score = new int[] { histScore[0], histScore[1] };
+            rec.winner = winner;
+            rec.mode = gameMode == "penales" ? "penales" : (cupMatch ? "copa" : "amistoso");
+            rec.teams = new string[] { matchTeams[0].shortName, matchTeams[1].shortName };
+            int oldCount = r.history != null ? r.history.Length : 0;
+            int keep = Mathf.Min(8, oldCount + 1);
+            ToloMatchRecord[] nextHist = new ToloMatchRecord[keep];
+            nextHist[0] = rec;
+            for (int i = 0; i < keep - 1 && i < oldCount; i++) nextHist[i + 1] = r.history[i];
+            r.history = nextHist;
             if (cupAdvanced && fx != null) fx.Confetti(new Vector3(0f, 1.6f, 0f), 24);
             settings.Save();
         }
