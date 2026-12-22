@@ -14,8 +14,31 @@ namespace Tolo
         public int winStreak;
         public int bestWinStreak;
         public int challengesDone;
+        public int careerAssists;
+        public int careerSaves;
+        public int careerKills;
+        public int careerCleanSheets;
+        public int careerPenaltiesWon;
         public bool[] achievements = new bool[11];
         public bool[] venuesVisited = new bool[8];
+
+        public int AchievementCount()
+        {
+            int n = 0;
+            if (achievements != null)
+                for (int i = 0; i < achievements.Length; i++) if (achievements[i]) n++;
+            return n;
+        }
+
+        public string CareerRank()
+        {
+            float score = wins * 2f + goals * 0.25f + cups * 5f + AchievementCount() * 1.5f;
+            if (score >= 40f) return "LEYENDA DEL BARRIO";
+            if (score >= 24f) return "IDOLO DEL BARRIO";
+            if (score >= 14f) return "CAPITAN DEL BARRIO";
+            if (score >= 6f) return "FIGURA DEL BARRIO";
+            return "PATEADOR DE BARRIO";
+        }
     }
 
     [Serializable]

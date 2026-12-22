@@ -203,6 +203,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Resumen de récords en el menú** (`ToloSettings.records`): el panel de partido
   muestra partidos, victorias, goles, copas y mejor racha de victorias; la racha
   actual/mejor se actualiza al cerrar cada partido en `ToloGame.EndMatch`.
+- **Rango y estadísticas de carrera (paridad web)**: `ToloRecords` acumula
+  asistencias, atajadas, bajas, vallas invictas y penales ganados del lado
+  humano en cada partido, y muestra `RANGO` (Pateador → Figura → Capitán → Ídolo
+  → Leyenda del Barrio) con el resumen de carrera en el menú.
 - **Escena y build**: `Assets/Scenes/Main.unity`, `EditorBuildSettings.asset`,
   `Scripts/Editor/ToloBuild.cs` (menús y métodos batch para Windows/Linux x64).
 

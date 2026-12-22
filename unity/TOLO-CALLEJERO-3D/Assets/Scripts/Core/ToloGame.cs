@@ -1869,6 +1869,22 @@ namespace Tolo
             {
                 r.winStreak = 0;
             }
+            // Estadísticas de carrera (paridad web): asistencias, atajadas, bajas,
+            // vallas invictas y penales ganados de los jugadores del lado humano.
+            int matchAssists = 0, matchSaves = 0, matchKills = 0;
+            for (int i = 0; i < players.Count; i++)
+            {
+                ToloPlayer pl = players[i];
+                if (pl == null || pl.teamId != humanTeam) continue;
+                matchAssists += pl.assists;
+                matchSaves += pl.saves;
+                matchKills += pl.kills;
+            }
+            r.careerAssists += matchAssists;
+            r.careerSaves += matchSaves;
+            r.careerKills += matchKills;
+            if (winner == humanTeam && winner >= 0 && score[1 - humanTeam] == 0) r.careerCleanSheets++;
+            if (penaltyResult != null && penaltyResult.winner == humanTeam) r.careerPenaltiesWon++;
             if (cupAdvanced && fx != null) fx.Confetti(new Vector3(0f, 1.6f, 0f), 24);
             settings.Save();
         }

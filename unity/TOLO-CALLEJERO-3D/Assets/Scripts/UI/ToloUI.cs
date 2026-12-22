@@ -742,9 +742,12 @@ namespace Tolo
             ToloRecords rec = game.settings != null ? game.settings.records : null;
             if (rec != null)
             {
-                Label(new Rect(right.x + 42, right.y + 550, right.width - 80, 26),
+                Label(new Rect(right.x + 42, right.y + 532, right.width - 80, 22),
                     "RÉCORDS: " + rec.matches + " PARTIDOS · " + rec.wins + " VICTORIAS · " + rec.goals + " GOLES · " + rec.cups + " COPAS · MEJOR RACHA " + rec.bestWinStreak,
-                    14, Gold, false, TextAnchor.MiddleLeft);
+                    13, Gold, false, TextAnchor.MiddleLeft);
+                Label(new Rect(right.x + 42, right.y + 552, right.width - 80, 22),
+                    "RANGO: " + rec.CareerRank() + " · CARRERA: " + rec.careerAssists + " ASIST · " + rec.careerSaves + " ATAJADAS · " + rec.careerKills + " BAJAS · " + rec.careerCleanSheets + " VALLAS" + (rec.careerPenaltiesWon > 0 ? " · " + rec.careerPenaltiesWon + " PENALES" : ""),
+                    12, Cyan, false, TextAnchor.MiddleLeft);
             }
             if (game.settings.cupMode && Btn(new Rect(right.x + 550, right.y + 756, 320, 48), "ABANDONAR COPA", new Color(0.5f, 0.15f, 0.17f, 0.95f), TextCol, 18))
             {
