@@ -142,7 +142,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   HUD con marcador, reloj/modo, etiqueta de cámara, radar 2D de cancha con
   10 jugadores/pelota y colores de control, tarjetas de humanos con
   vida/stamina/objeto, banners y subtítulos, cuenta regresiva, cartel de gol,
-  pausa, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
+  pausa con posesión/tiros/atajadas de ambos equipos, HUD de penales (puntería, fuerza, historial de tiros, resultado) y
   pantalla final con tabla de estadísticas, posesión, logros, **Figura del
   partido** (`BuildEndCache`: 4×goles + 3×asistencias + 3×atajadas + 2×bajas +
   0,35×golpes − 0,5×muertes) y botones Revancha / Menú. Escala a 1920×1080 virtuales con `GUI.matrix`.

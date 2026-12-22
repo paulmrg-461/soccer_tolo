@@ -87,6 +87,33 @@ export class Player {
     this.group.add(selectorArrow);
     this.selectorRing = selectorRing;
     this.selectorArrow = selectorArrow;
+    // Anillo interior + anillo exterior de control fusionados en una sola
+    // geometría (1 draw por jugador controlado); selectorRing queda como
+    // referencia ligera sin render para conservar la API de actualización.
+    if (parts.ring?.geometry && selectorRing.geometry) {
+      const inner = parts.ring.geometry.clone();
+      inner.translate(0, 0, 0.018);
+      const outer = selectorRing.geometry.clone();
+      outer.translate(0, 0, 0.022);
+      const mergedRing = mergeGeometries([inner, outer], false);
+      inner.dispose();
+      outer.dispose();
+      if (mergedRing) {
+        const oldRingGeo = parts.ring.geometry;
+        parts.ring.geometry = mergedRing;
+        parts.ring.position.y = 0;
+        parts.ring.rotation.x = -Math.PI / 2;
+        const owned = this.group.userData?.owned;
+        if (owned?.geometries) {
+          const gi = owned.geometries.indexOf(oldRingGeo);
+          if (gi >= 0) owned.geometries.splice(gi, 1);
+          owned.geometries.push(mergedRing);
+        }
+        oldRingGeo?.dispose?.();
+        this.group.remove(selectorRing);
+        selectorRing.geometry.dispose?.();
+      }
+    }
     // material propio para el flash de golpe (no compartir con el resto del equipo).
     // Conserva los hooks del shader (decals fusionados en Kit_all).
     const torsoPart = this.group.userData.parts.torso;
