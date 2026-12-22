@@ -91,6 +91,7 @@ namespace Tolo
         private string pauseScoreLine = "";
         private string pauseTimeLine = "";
         private string pauseStatsLine = "";
+        private string pauseMvpLine = "";
         private int penCacheTurn = -1;
         private bool penCacheSudden;
         private ToloPlayer penCacheKicker;
@@ -1303,7 +1304,7 @@ namespace Tolo
         private void DrawPause()
         {
             GUI.DrawTexture(new Rect(0, 0, 1920, 1080), Tex(new Color(0.02f, 0.03f, 0.06f, 0.68f)));
-            Rect r = new Rect(610, 270, 700, 500);
+            Rect r = new Rect(610, 270, 700, 540);
             Panel(r, PanelCol);
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6), Tex(Gold));
             Label(new Rect(r.x, r.y + 26, r.width, 80), "PAUSA", 64, Gold, true);
@@ -1314,25 +1315,31 @@ namespace Tolo
                 pauseScoreLine = game.matchTeams[0].name + "  " + game.score[0] + " - " + game.score[1] + "  " + game.matchTeams[1].name;
                 pauseTimeLine = "Tiempo restante: " + game.FormatTime(game.matchTime);
                 int shots0 = 0, shots1 = 0, saves0 = 0, saves1 = 0;
+                ToloPlayer mvp = null;
+                float bestScore = -999f;
                 for (int i = 0; i < game.players.Count; i++)
                 {
                     ToloPlayer pl = game.players[i];
                     if (pl == null) continue;
                     if (pl.teamId == 0) { shots0 += pl.shots; saves0 += pl.saves; }
                     else { shots1 += pl.shots; saves1 += pl.saves; }
+                    float sc = pl.goals * 4f + pl.assists * 3f + pl.saves * 3f + pl.kills * 2f + pl.hits * 0.35f - pl.deaths * 0.5f;
+                    if (sc > bestScore) { bestScore = sc; mvp = pl; }
                 }
                 float p0 = game.possessionSeconds[0], p1 = game.possessionSeconds[1];
                 int pct0 = p0 + p1 > 0.01f ? Mathf.RoundToInt(p0 / (p0 + p1) * 100f) : 50;
                 pauseStatsLine = "POSESIÓN " + pct0 + "% - " + (100 - pct0) + "%   ·   TIROS " + shots0 + " - " + shots1 + "   ·   ATAJADAS " + saves0 + " - " + saves1;
+                pauseMvpLine = mvp != null ? "★ FIGURA: " + mvp.name + "  ·  " + mvp.goals + " G · " + mvp.assists + " A · " + mvp.saves + " ATAJADAS" : "";
             }
             Label(new Rect(r.x + 30, r.y + 112, r.width - 60, 30), pauseScoreLine, 20, TextCol, true);
             Label(new Rect(r.x + 30, r.y + 148, r.width - 60, 28), pauseTimeLine, 18, Muted, true);
-            Label(new Rect(r.x + 30, r.y + 184, r.width - 60, 26), pauseStatsLine, 16, Cyan, true);
-            if (Btn(new Rect(r.x + 90, r.y + 250, 520, 70), "REANUDAR", Gold, Ink, 32))
+            Label(new Rect(r.x + 30, r.y + 184, r.width - 60, 24), pauseStatsLine, 15, Cyan, true);
+            Label(new Rect(r.x + 30, r.y + 212, r.width - 60, 24), pauseMvpLine, 15, Gold, true);
+            if (Btn(new Rect(r.x + 90, r.y + 270, 520, 70), "REANUDAR", Gold, Ink, 32))
                 game.TogglePause();
-            if (Btn(new Rect(r.x + 90, r.y + 350, 250, 56), "SALIR AL MENU", PanelLight, TextCol, 20))
+            if (Btn(new Rect(r.x + 90, r.y + 370, 250, 56), "SALIR AL MENU", PanelLight, TextCol, 20))
                 game.ToMenu();
-            if (Btn(new Rect(r.x + 360, r.y + 350, 250, 56), "AJUSTES", PanelLight, TextCol, 22))
+            if (Btn(new Rect(r.x + 360, r.y + 370, 250, 56), "AJUSTES", PanelLight, TextCol, 22))
             {
                 settingsOpen = true;
                 settingsPage = 0;
