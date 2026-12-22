@@ -125,6 +125,7 @@ namespace Tolo
                     if (target != null && target.dead)
                     {
                         target.Revive(target.pos, 0.65f);
+                        if (target.humanSlot >= 0) game.UnlockAchievement(6);
                         game.Say("¡CURADO!", target.name + " volvio a la cancha con el botiquin", "save");
                         game.audioMgr.Play("goal", 0.35f);
                     }

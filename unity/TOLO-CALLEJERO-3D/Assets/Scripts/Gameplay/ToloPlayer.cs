@@ -116,6 +116,7 @@ namespace Tolo
         public int kills;
         public int assists;
         public int tackles;
+        public int tackleHits;
         public int passes;
         public int hits;
         public int itemsPicked;
@@ -196,6 +197,7 @@ namespace Tolo
             tackleBrutal = false;
             tackleBallHit = false;
             tackleHit.Clear();
+            tackleHits = 0;
             itemCooldown = 0f;
             headerCd = 0f;
             kickAnim = 0f;
@@ -236,6 +238,7 @@ namespace Tolo
                 kills = 0;
                 assists = 0;
                 tackles = 0;
+                tackleHits = 0;
                 passes = 0;
                 hits = 0;
                 itemsPicked = 0;

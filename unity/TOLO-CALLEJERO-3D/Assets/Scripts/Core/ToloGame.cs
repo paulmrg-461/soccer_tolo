@@ -1858,7 +1858,6 @@ namespace Tolo
                 if (r.winStreak > r.bestWinStreak) r.bestWinStreak = r.winStreak;
                 r.goals += Mathf.Max(0, score[humanTeam]);
                 if (cupChampion) { r.cups++; UnlockAchievement(3); }
-                else if (!cupMatch) UnlockAchievement(3);
                 if (score[1 - humanTeam] == 0) UnlockAchievement(5);
                 if (penaltyResult != null && penaltyResult.winner == humanTeam)
                 {
@@ -3221,6 +3220,8 @@ namespace Tolo
                                 if (!already && d < 1.15f)
                                 {
                                     a.tackleHit.Add(b);
+                                    a.tackleHits++;
+                                    if (a.humanSlot >= 0 && a.tackleHits >= 3) UnlockAchievement(9);
                                     HitPlayer(b, a, "tackle", a.tackleDir.x, a.tackleDir.y, a.tacklePower);
                                 }
                             }
@@ -3231,6 +3232,8 @@ namespace Tolo
                                 if (!already && d < 1.15f)
                                 {
                                     b.tackleHit.Add(a);
+                                    b.tackleHits++;
+                                    if (b.humanSlot >= 0 && b.tackleHits >= 3) UnlockAchievement(9);
                                     HitPlayer(a, b, "tackle", b.tackleDir.x, b.tackleDir.y, b.tacklePower);
                                 }
                             }
