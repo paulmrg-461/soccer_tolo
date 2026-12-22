@@ -56,6 +56,23 @@ namespace Tolo
             clips["jingle"] = MakeChord("jingle", 0.45f, 392f, 493.9f, 587.3f, 0.24f);
             clips["end"] = MakeChord("end", 1.2f, 261.6f, 311.1f, 392f, 0.28f);
             clips["thunder"] = MakeNoise("thunder", 0.95f, 0.55f, 170f);
+            // Sonidos propios de los 21 objetos (paridad web)
+            clips["slap"] = MakeNoise("slap", 0.1f, 0.55f, 2400f);
+            clips["hammer"] = MakeTone("hammer", 170f, 55f, 0.22f, 0.62f, false, 0.25f);
+            clips["chain"] = MakeNoise("chain", 0.24f, 0.52f, 1600f);
+            clips["spray"] = MakeNoise("spray", 0.55f, 0.35f, 2200f);
+            clips["chair"] = MakeNoise("chair", 0.32f, 0.55f, 520f);
+            clips["helmet"] = MakeTone("helmet", 520f, 260f, 0.22f, 0.5f, true, 0.15f);
+            clips["stick"] = MakeTone("stick", 240f, 110f, 0.14f, 0.5f, false, 0.2f);
+            clips["baton"] = MakeTone("baton", 180f, 88f, 0.18f, 0.52f, false, 0.2f);
+            clips["pepino"] = MakeNoise("pepino", 0.16f, 0.48f, 700f);
+            clips["brick"] = MakeTone("brick", 72f, 38f, 0.35f, 0.6f, true, 0.2f);
+            clips["fish"] = MakeNoise("fish", 0.18f, 0.45f, 900f);
+            clips["pan"] = MakeChord("pan", 0.35f, 880f, 1320f, 1760f, 0.34f);
+            clips["hose"] = MakeNoise("hose", 0.4f, 0.35f, 1800f);
+            clips["rake"] = MakeNoise("rake", 0.3f, 0.42f, 2400f);
+            clips["splash"] = MakeNoise("splash", 0.38f, 0.5f, 1200f);
+            clips["smoke"] = MakeNoise("smoke", 0.55f, 0.42f, 380f);
 
             AudioClip crowdClip = MakeNoise("crowd", 2.2f, 0.26f, 480f);
             clips["crowd"] = crowdClip;

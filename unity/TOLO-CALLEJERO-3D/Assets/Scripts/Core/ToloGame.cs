@@ -3261,7 +3261,8 @@ namespace Tolo
             else
             {
                 ItemInfo def = ToloData.Item(itemType);
-                defStun = def.stun; defKnock = def.knock; defDamage = def.damage; defSlow = def.slow; defSound = "hit";
+                defStun = def.stun; defKnock = def.knock; defDamage = def.damage; defSlow = def.slow;
+                defSound = ToloData.ItemSound(def.id);
             }
             float powerMult = itemType == "tackle" ? Mathf.Min(1.7f, charge) : 1f;
             float attackerPower = source != null ? source.damage : 1f;

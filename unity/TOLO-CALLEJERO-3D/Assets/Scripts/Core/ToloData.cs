@@ -399,6 +399,32 @@ namespace Tolo
             return Items[0];
         }
 
+        public static string ItemSound(string id)
+        {
+            switch (id)
+            {
+                case "martillo": return "hammer";
+                case "cadena": return "chain";
+                case "extintor": return "spray";
+                case "silla": return "chair";
+                case "casco": return "helmet";
+                case "palo": return "stick";
+                case "bolillo": return "baton";
+                case "pepino": return "pepino";
+                case "taser": return "zap";
+                case "chancla": return "slap";
+                case "ladrillo": return "brick";
+                case "pescado": return "fish";
+                case "sarten": return "pan";
+                case "manguera": return "hose";
+                case "rastrillo": return "rake";
+                case "globo": return "splash";
+                case "bomba": return "smoke";
+                case "bocina": return "horn";
+                default: return "hit";
+            }
+        }
+
         private static KeyMap K(string label, KeyCode up, KeyCode down, KeyCode left, KeyCode right,
             KeyCode shoot, KeyCode shortP, KeyCode longP, KeyCode cross, KeyCode sprint, KeyCode sw)
         {

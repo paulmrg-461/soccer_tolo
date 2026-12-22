@@ -125,6 +125,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Audio** (`Audio/ToloAudio.cs`): todos los sonidos sintetizados en runtime con
   `AudioClip.Create` (patadas, golpes, rebote, poste, silbato, bocina, pedo, perro,
   curación, pickup, gol, jingle de logro, ambiente de tribuna y música suave).
+  Cada objeto tiene sonido propio (`ToloData.ItemSound`: martillo, cadena, spray,
+  silla, casco, palo, bolillo, pepino, taser, chancla/slap, ladrillo, pescado,
+  sartén, manguera, rastrillo, globo/splash, bomba/humo, etc.).
   `SetVenueAmbience`/`UpdateVenueAmbience` añaden un sonido de ambiente procedural
   por estadio (tráfico y bocinas en MercaYork, campanas en PopaYork, viento y
   pájaros en Caucanistan/Pichinguillo, fiesta en Guatarilla, viento frío en
