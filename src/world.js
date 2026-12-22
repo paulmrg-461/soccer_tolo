@@ -268,14 +268,7 @@ export function makeSky(scene, opts = {}) {
     const y = rand(12, 80);
     starPos.push(Math.cos(a) * r, y, Math.sin(a) * r);
   }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
-    color: 0xbfd4ff, size: 0.28, transparent: true, opacity: 0.75, depthWrite: false,
-  }));
-  scene.add(stars);
-
-  // luna
+  // luna + estrellas en un solo Points (aKind: 0 estrella procedural, 1 luna)
   const moonTex = canvasTexture(128, 128, (ctx) => {
     const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
     g.addColorStop(0, 'rgba(255,248,220,1)');
@@ -284,10 +277,45 @@ export function makeSky(scene, opts = {}) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
   });
-  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false }));
-  moon.position.set(-38, 34, -68);
-  moon.scale.set(14, 14, 1);
-  scene.add(moon);
+  const moonPos = [-38, 34, -68];
+  const totalSky = starCount + 1;
+  const skyPos = new Float32Array(totalSky * 3);
+  const skyCol = new Float32Array(totalSky * 4);
+  const skySize = new Float32Array(totalSky);
+  const skyKind = new Float32Array(totalSky);
+  const starCol = new THREE.Color(0xbfd4ff);
+  for (let i = 0; i < starCount; i++) {
+    skyPos[i * 3] = starPos[i * 3]; skyPos[i * 3 + 1] = starPos[i * 3 + 1]; skyPos[i * 3 + 2] = starPos[i * 3 + 2];
+    skyCol[i * 4] = starCol.r; skyCol[i * 4 + 1] = starCol.g; skyCol[i * 4 + 2] = starCol.b; skyCol[i * 4 + 3] = 0.75;
+    skySize[i] = 0.28;
+    skyKind[i] = 0;
+  }
+  skyPos[starCount * 3] = moonPos[0]; skyPos[starCount * 3 + 1] = moonPos[1]; skyPos[starCount * 3 + 2] = moonPos[2];
+  skyCol[starCount * 4] = 1; skyCol[starCount * 4 + 1] = 1; skyCol[starCount * 4 + 2] = 1; skyCol[starCount * 4 + 3] = 1;
+  skySize[starCount] = 14;
+  skyKind[starCount] = 1;
+  const skyGeo = new THREE.BufferGeometry();
+  skyGeo.setAttribute('position', new THREE.BufferAttribute(skyPos, 3));
+  skyGeo.setAttribute('color', new THREE.BufferAttribute(skyCol, 4));
+  skyGeo.setAttribute('aPointSize', new THREE.BufferAttribute(skySize, 1));
+  skyGeo.setAttribute('aKind', new THREE.BufferAttribute(skyKind, 1));
+  const skyMat = new THREE.PointsMaterial({
+    map: moonTex, color: 0xffffff, size: 1, transparent: true, opacity: 1,
+    depthWrite: false, vertexColors: true, sizeAttenuation: true,
+  });
+  skyMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute float aPointSize;\nattribute float aKind;\nvarying float vKind;\n' + shader.vertexShader
+      .replace('gl_PointSize = size;', 'gl_PointSize = size * aPointSize * projectionMatrix[1][1];')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvKind = aKind;');
+    shader.fragmentShader = 'varying float vKind;\n' + shader.fragmentShader.replace(
+      '#include <map_particle_fragment>',
+      `vec2 p = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y );\n\tif ( vKind > 0.5 ) {\n\t\tdiffuseColor *= texture2D( map, p );\n\t} else {\n\t\tfloat d = length( gl_PointCoord - vec2( 0.5 ) );\n\t\tdiffuseColor *= vec4( 1.0, 1.0, 1.0, smoothstep( 0.5, 0.08, d ) );\n\t}`
+    );
+  };
+  skyMat.customProgramCacheKey = () => 'toloSkyMoon';
+  const skyPoints = new THREE.Points(skyGeo, skyMat);
+  skyPoints.frustumCulled = false;
+  scene.add(skyPoints);
 
   // edificios lejanos
   const winTex = canvasTexture(128, 256, (ctx, w, h) => {

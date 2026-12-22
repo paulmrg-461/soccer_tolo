@@ -1065,13 +1065,14 @@ namespace Tolo
             int momChain = Mathf.Clamp(game.momentumChain, 0, 3);
             bool momOn = game.momentumTimer > 0f && momTeam >= 0 && momTeam < 2 && momChain > 0 &&
                 game.state != ToloGame.StateEnded && game.gameMode != "penales";
-            int momKey = momOn ? (momTeam + 1) * 10 + momChain : -1;
+            int momTenths = momOn ? Mathf.CeilToInt(game.momentumTimer * 10f) : 0;
+            int momKey = momOn ? (((momTeam + 1) * 10 + momChain) * 1000) + momTenths : -1;
             if (momKey != hudMomentumKey)
             {
                 hudMomentumKey = momKey;
                 if (momOn)
                 {
-                    hudMomentumText = "🔥 EN RACHA x" + momChain + " · " + game.matchTeams[momTeam].name;
+                    hudMomentumText = "🔥 EN RACHA x" + momChain + " · " + game.matchTeams[momTeam].name + " · " + (momTenths / 10f).ToString("0.0") + "s";
                     hudMomentumColor = game.matchTeams[momTeam].color;
                 }
                 else hudMomentumText = "";

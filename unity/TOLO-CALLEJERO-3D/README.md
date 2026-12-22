@@ -236,8 +236,9 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   convierte en racha durante `10 + 1,5×nivel` s (11,5–14,5 s) y acumula hasta
   **x3**: velocidad `1,06 + 1,5 %` por nivel extra y tiro `1,08 + 3 %` por
   nivel extra (`TeamMomentumSpeed`/`TeamMomentumShot`, aplicados en movimiento,
-  cabezazo y disparo); el HUD muestra `🔥 EN RACHA xN · equipo` con el color del
-  equipo y se reinicia en menú, inicio de partido y penales.
+  cabezazo y disparo); el HUD muestra `🔥 EN RACHA xN · equipo · restante` con
+  el color del equipo y cuenta regresiva en décimas; se reinicia en menú, inicio
+  de partido y penales.
 - **Editor de equipos**: en cada tarjeta se pueden ciclar COLOR y ACENTO entre
   12 colores (más AUTO) y ESCUDO entre 6 símbolos (● ▲ ★ ◆ ✦ ■), con guardado
   persistente; afecta camisetas, UI, barras y estadio (bloqueado en Copa).
