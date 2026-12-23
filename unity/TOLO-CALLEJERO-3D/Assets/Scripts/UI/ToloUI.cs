@@ -981,7 +981,7 @@ namespace Tolo
             ToloRecords rec = game.settings != null ? game.settings.records : null;
             int total = ToloData.AchievementNames != null ? ToloData.AchievementNames.Length : 0;
             int have = rec != null ? rec.AchievementCount() : 0;
-            Label(new Rect(r.x + 14, r.y + 4, 360, 24), "LOGROS DEL BARRIO · " + have + "/" + total, 16, Gold, true, TextAnchor.MiddleLeft);
+            Label(new Rect(r.x + 14, r.y + 4, 420, 24), "LOGROS DEL BARRIO · " + have + "/" + total + " · ESTADIOS " + (rec != null ? rec.VenueCount() : 0) + "/8", 15, Gold, true, TextAnchor.MiddleLeft);
             if (total == 0) return;
             for (int i = 0; i < total; i++)
             {

@@ -120,6 +120,7 @@ export class FX {
     });
     this.points = new THREE.Points(geo, material);
     this.points.frustumCulled = false;
+    this.points.visible = false;
     scene.add(this.points);
     this.geo = geo;
     this._free = this.max - 1;
@@ -244,7 +245,7 @@ export class FX {
       p.gravity = gravity;
       p.drag = drag;
     }
-    if (spawned > 0) this._particleDirty = true;
+    if (spawned > 0) { this._particleDirty = true; this.points.visible = true; }
   }
 
   burst(pos, color, count = 18, opts = EMPTY_OPTS) {
@@ -657,6 +658,7 @@ export class FX {
       this.geo.attributes.aAlpha.needsUpdate = true;
       this._hadParticles = any;
       this._particleDirty = false;
+      this.points.visible = any;
     }
 
     // humo

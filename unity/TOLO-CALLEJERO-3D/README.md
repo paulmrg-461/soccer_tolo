@@ -149,7 +149,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   sin goles), RENACIDO (revivir con la enfermera), VIAJERO (8 estadios),
   RESBALÓN (cáscara de plátano), PLANCHERO (3 planchas acertadas) y ASISTIDOR
   (3 asistencias), con notificación y guardado. El panel **LOGROS** muestra
-  progreso `x/11`, estado bloqueado/obtenido, icono y descripción de cada logro.
+  progreso `x/11`, estado bloqueado/obtenido, icono y descripción de cada logro,
+  además del contador de estadios visitados `ESTADIOS x/8`.
 - **UI** (`UI/ToloUI.cs`): menú completo (equipos con plantillas, unirse P1–P4,
   modo, duración, dificultad, estadio, cámara, clima, ayuda, logros, tutorial y ajustes),
   HUD con marcador, reloj/modo, etiqueta de cámara, radar 2D de cancha con

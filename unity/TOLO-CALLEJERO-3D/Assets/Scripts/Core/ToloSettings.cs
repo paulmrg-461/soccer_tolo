@@ -49,6 +49,14 @@ namespace Tolo
             return n;
         }
 
+        public int VenueCount()
+        {
+            int n = 0;
+            if (venuesVisited != null)
+                for (int i = 0; i < venuesVisited.Length; i++) if (venuesVisited[i]) n++;
+            return n;
+        }
+
         public string HistoryLine(int max = 3)
         {
             if (history == null || history.Length == 0) return "";
