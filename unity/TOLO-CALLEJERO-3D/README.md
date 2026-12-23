@@ -182,6 +182,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   cámara, límite 30/60/120 FPS, **calidad gráfica AUTO/ALTO/MEDIO/BAJO**
   (sombras, MSAA, distancia de sombras y luces por píxel), **ahorro de batería**
   (30 FPS máx., sin sombras/MSAA, pantalla despierta solo en uso),
+  botones **PROBAR SONIDO** / **PROBAR VOZ** en la sección AUDIO,
   modo zurdo, tamaño (75–135%) y opacidad
   (35–100%) de botones táctiles y remapeo de teclas P1–P4; restablecer ajustes
   y borrar récords/logros con confirmación en dos toques.

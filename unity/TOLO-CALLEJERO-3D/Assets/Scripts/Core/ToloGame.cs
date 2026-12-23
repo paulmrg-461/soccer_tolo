@@ -676,6 +676,20 @@ namespace Tolo
             if (Application.isMobilePlatform) Handheld.Vibrate();
         }
 
+        public void TestSound()
+        {
+            if (audioMgr != null) { audioMgr.Play("kick", 0.9f); audioMgr.Play("whistle", 0.35f); }
+        }
+
+        public void TestVoice()
+        {
+            if (voiceMgr != null)
+            {
+                voiceMgr.Say("Probando la voz del comentarista en español.", 2.4f, false, "");
+                voiceMgr.Banner("VOZ DE PRUEBA", "Comentarista en español", 1.8f);
+            }
+        }
+
         public void ResetRecords()
         {
             settings.records = new ToloRecords();

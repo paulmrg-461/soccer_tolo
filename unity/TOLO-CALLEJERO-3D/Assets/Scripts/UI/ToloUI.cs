@@ -1659,6 +1659,8 @@ namespace Tolo
             if (settingsPage == 0)
             {
                 Label(new Rect(r.x + 50, r.y + 116, 300, 28), "AUDIO", 20, Cyan, true, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(r.x + 650, r.y + 110, 180, 34), "PROBAR SONIDO", PanelLight, TextCol, 15)) game.TestSound();
+                if (Btn(new Rect(r.x + 840, r.y + 110, 170, 34), "PROBAR VOZ", PanelLight, TextCol, 15)) game.TestVoice();
                 float rowW = r.width - 100;
                 float d = SliderRow(new Rect(r.x + 50, r.y + 148, rowW, 44), "MÚSICA", s.music, Cyan);
                 if (d != 0f) { s.music = Mathf.Clamp01(Mathf.Round((s.music + d) * 100f) / 100f); changed = true; }

@@ -420,6 +420,7 @@ export class Game {
     this._pickupFxColor = null;
     this.pickupBatchGroup = null;
     this._pickupBatchActive = [];
+    this._pickupFxActive = [];
     this._pickupBatchMats = null;
     this._pickupTimeUniform = { value: 0 };
     this.playerShadowBatch = null;
@@ -1573,21 +1574,31 @@ export class Game {
     }
     const fx = batch.userData.fx;
     if (!fx) return;
-    const col = this._pickupFxColor || (this._pickupFxColor = new THREE.Color());
-    let idx = 0;
-    const max = fx.instanceMatrix.count;
+    const active = [];
     for (let i = 0; i < this.pickups.length; i++) {
       const pk = this.pickups[i];
-      if (!pk || !pk.active || !pk.group || !pk.group.parent || !pk.group.visible || idx >= max) continue;
-      pk.group.updateMatrix();
-      fx.setMatrixAt(idx, pk.group.matrix);
-      col.setHex(pk.def?.color ?? 0xffffff);
-      fx.setColorAt(idx, col);
-      idx++;
+      if (pk && pk.active && pk.group && pk.group.parent && pk.group.visible) active.push(pk);
     }
-    fx.count = idx;
-    fx.instanceMatrix.needsUpdate = true;
-    if (fx.instanceColor) fx.instanceColor.needsUpdate = true;
+    const prev = this._pickupFxActive || (this._pickupFxActive = []);
+    let same = prev.length === active.length;
+    if (same) for (let i = 0; i < active.length; i++) if (prev[i] !== active[i]) { same = false; break; }
+    if (!same) {
+      this._pickupFxActive = active;
+      const col = this._pickupFxColor || (this._pickupFxColor = new THREE.Color());
+      const max = fx.instanceMatrix.count;
+      let idx = 0;
+      for (let i = 0; i < active.length && idx < max; i++) {
+        const pk = active[i];
+        pk.group.updateMatrix();
+        fx.setMatrixAt(idx, pk.group.matrix);
+        col.setHex(pk.def?.color ?? 0xffffff);
+        fx.setColorAt(idx, col);
+        idx++;
+      }
+      fx.count = idx;
+      fx.instanceMatrix.needsUpdate = true;
+      if (fx.instanceColor) fx.instanceColor.needsUpdate = true;
+    }
     this._pickupTimeUniform.value = this.time;
     this.syncPickupBatch();
   }
