@@ -583,6 +583,7 @@ export class FX {
     });
     const line = new THREE.Line(geo, material);
     line.frustumCulled = false;
+    line.visible = false;
     this.scene.add(line);
     const trail = { line, positions, alphas, count, points: [] };
     this.trails.push(trail);
@@ -597,6 +598,7 @@ export class FX {
     else p = { x: 0, y: 0, z: 0 };
     p.x = pos.x; p.y = pos.y; p.z = pos.z;
     points.unshift(p);
+    trail.line.visible = true;
     for (let i = 0; i < trail.count; i++) {
       const pt = points[i];
       const a = i < points.length ? pt : points[points.length - 1] || pos;
@@ -610,9 +612,11 @@ export class FX {
   }
 
   clearTrail(trail) {
+    if (trail.points.length === 0 && !trail.line.visible) return;
     trail.points.length = 0;
     for (let i = 0; i < trail.count; i++) trail.alphas[i] = 0;
     trail.line.geometry.attributes.aAlpha.needsUpdate = true;
+    trail.line.visible = false;
   }
 
   update(dt) {

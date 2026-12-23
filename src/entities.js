@@ -1864,7 +1864,7 @@ export class Ball {
     this.group.visible = true;
     this.mesh.rotation.set(0, 0, 0);
     this.shadow.visible = true;
-    if (this.trail) this.trail.points.length = 0;
+    if (this.trail) { this.trail.points.length = 0; this.trail.line.visible = false; }
   }
 
   update(dt, game) {
@@ -1969,6 +1969,8 @@ export class Ball {
       if (sp > 5 && this._trailT > 0.016) {
         this._trailT = 0;
         game.fx.pushTrail(this.trail, this.pos);
+      } else if (sp <= 5 && this.trail.points.length > 0) {
+        game.fx.clearTrail(this.trail);
       }
     }
   }

@@ -2758,8 +2758,8 @@ export class Game {
           this.ball._trailT = 0;
           this.fx.pushTrail(this.ball.trail, this.ball.pos);
         }
-      } else {
-        this.ball.trail.points.length = 0;
+      } else if (this.ball.trail.points.length > 0) {
+        this.fx.clearTrail(this.ball.trail);
       }
     }
     const kk = 1 - Math.exp(-24 * dt);
