@@ -2027,6 +2027,9 @@ export class Pickup {
     const model = makeItemModel(type, 1.0);
     model.position.y = 0.62;
     model.rotation.z = 0.15;
+    // El modelo individual queda como ancla/API en capa 2 (sin draw): el lote
+    // dinámico del partido dibuja todos los pickups activos en pocos draws.
+    model.traverse((o) => { if (o.isMesh) o.layers.set(2); });
     this.model = model;
     this.group.add(model);
 

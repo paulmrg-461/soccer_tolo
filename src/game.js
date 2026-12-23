@@ -3,6 +3,7 @@
 //  Creado por DevPaul
 // ============================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   COURT, MATCH_SECONDS, MAX_PER_TEAM, RULES_TEXT, SPONSORS, TEAMS, TEAM_PRESETS, ITEMS, ITEM_POOL,
   BANNERS, KEYMAPS, GOAL_PHRASES, FART_PHRASES, DOG_LINES, SLOT_CSS, SLOT_COLORS, VENUES, CAMERA_MODES,
@@ -164,6 +165,34 @@ function makeDog() {
   g.add(tail);
   g.visible = false;
   return g;
+}
+
+// Inyecta la animación (giro Y + flotación) de los pickups en un material
+// compartido del lote dinámico; aBase/aPhase identifica cada pickup activo.
+function _patchPickupBatchMaterial(mat, timeUniform) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPickupTime = timeUniform;
+    const anim = `
+      float pAng = ( uPickupTime + aPhase ) * 1.6;
+      float pC = cos( pAng ), pS = sin( pAng );
+      float pBob = 0.62 + sin( ( uPickupTime + aPhase ) * 2.1 ) * 0.09;
+      vec3 pPos = vec3( pC * transformed.x + pS * transformed.z, transformed.y + pBob, -pS * transformed.x + pC * transformed.z ) + aBase;
+      transformed = pPos;`;
+    let vs = 'attribute vec3 aBase;\nattribute float aPhase;\nuniform float uPickupTime;\n' + shader.vertexShader;
+    vs = vs.replace('#include <begin_vertex>', `#include <begin_vertex>\n${anim}`);
+    if (vs.includes('#include <beginnormal_vertex>')) {
+      vs = vs.replace('#include <beginnormal_vertex>', `
+        vec3 objectNormal = vec3( normal );
+        {
+          float nAng = ( uPickupTime + aPhase ) * 1.6;
+          float nC = cos( nAng ), nS = sin( nAng );
+          objectNormal = vec3( nC * objectNormal.x + nS * objectNormal.z, objectNormal.y, -nS * objectNormal.x + nC * objectNormal.z );
+        }`);
+    }
+    shader.vertexShader = vs;
+  };
+  mat.customProgramCacheKey = () => 'toloPickupBatchAnim';
+  return mat;
 }
 
 export class Game {
@@ -389,6 +418,10 @@ export class Game {
     this.pickupFxBatch = null;
     this._pickupFxDummy = null;
     this._pickupFxColor = null;
+    this.pickupBatchGroup = null;
+    this._pickupBatchActive = [];
+    this._pickupBatchMats = null;
+    this._pickupTimeUniform = { value: 0 };
     this.playerShadowBatch = null;
     this._shadowDummy = null;
     this.projectiles = [];
@@ -1555,6 +1588,131 @@ export class Game {
     fx.count = idx;
     fx.instanceMatrix.needsUpdate = true;
     if (fx.instanceColor) fx.instanceColor.needsUpdate = true;
+    this._pickupTimeUniform.value = this.time;
+    this.syncPickupBatch();
+  }
+
+  _pickupBatchMaterial(srcMat) {
+    const mats = this._pickupBatchMats || (this._pickupBatchMats = new Map());
+    const cleanStd = srcMat.isMeshStandardMaterial && !srcMat.isMeshPhysicalMaterial &&
+      srcMat.vertexColors && !srcMat.map && !srcMat.transparent && srcMat.opacity === 1 &&
+      srcMat.alphaTest === 0 && !(srcMat.emissive && (srcMat.emissive.r + srcMat.emissive.g + srcMat.emissive.b) > 0.001);
+    const cleanBasic = srcMat.isMeshBasicMaterial && srcMat.vertexColors && !srcMat.map &&
+      !srcMat.transparent && srcMat.opacity === 1 && srcMat.alphaTest === 0;
+    let key, needColor = false, needUv = false;
+    if (cleanStd) {
+      const metal = (srcMat.metalness ?? 0) >= 0.45;
+      const flat = !!srcMat.flatShading;
+      key = `stdVC|${metal ? 'm' : 'z'}|${srcMat.side}|${flat ? 1 : 0}`;
+      needColor = true;
+      if (!mats.has(key)) {
+        const m = new THREE.MeshStandardMaterial({
+          vertexColors: true, color: 0xffffff,
+          roughness: metal ? 0.32 : 0.68, metalness: metal ? 0.75 : 0.04,
+          side: srcMat.side, flatShading: flat,
+        });
+        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
+      }
+    } else if (cleanBasic) {
+      key = `basicVC|${srcMat.side}`;
+      needColor = true;
+      if (!mats.has(key)) {
+        const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, side: srcMat.side });
+        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
+      }
+    } else {
+      key = `orig|${srcMat.uuid}`;
+      needColor = !!srcMat.vertexColors;
+      needUv = !!srcMat.map;
+      if (!mats.has(key)) {
+        const m = srcMat.clone();
+        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
+      }
+    }
+    return mats.get(key);
+  }
+
+  syncPickupBatch() {
+    const active = [];
+    for (let i = 0; i < this.pickups.length; i++) {
+      const pk = this.pickups[i];
+      if (pk && pk.active && pk.group && pk.group.parent && pk.group.visible) active.push(pk);
+    }
+    const prev = this._pickupBatchActive;
+    let same = prev.length === active.length;
+    if (same) for (let i = 0; i < active.length; i++) if (prev[i] !== active[i]) { same = false; break; }
+    if (same) return;
+    this._pickupBatchActive = active;
+    if (!this.pickupBatchGroup) {
+      this.pickupBatchGroup = new THREE.Group();
+      this.pickupBatchGroup.name = 'pickupBatch';
+      this.scene.add(this.pickupBatchGroup);
+    }
+    const group = this.pickupBatchGroup;
+    for (let i = group.children.length - 1; i >= 0; i--) {
+      const ch = group.children[i];
+      ch.geometry?.dispose?.();
+      group.remove(ch);
+    }
+    if (!active.length) return;
+    const buckets = new Map();
+    const rz = new THREE.Matrix4().makeRotationZ(0.15);
+    for (let i = 0; i < active.length; i++) {
+      const pk = active[i];
+      const model = pk.model;
+      if (!model) continue;
+      const baseX = pk.pos.x, baseZ = pk.pos.z;
+      const phase = pk.phase - this.time;
+      model.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry || Array.isArray(obj.material)) return;
+        const cls = this._pickupBatchMaterial(obj.material);
+        let g = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+        g.applyMatrix4(rz);
+        for (const k of Object.keys(g.attributes)) {
+          if (k !== 'position' && k !== 'normal' && !(cls.needColor && k === 'color') && !(cls.needUv && k === 'uv')) {
+            g.deleteAttribute(k);
+          }
+        }
+        if (!g.attributes.normal) g.computeVertexNormals();
+        const n = g.attributes.position.count;
+        if (cls.needColor && !g.attributes.color) {
+          const col = new Float32Array(n * 3).fill(1);
+          g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        }
+        if (cls.needUv && !g.attributes.uv) {
+          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+        }
+        const base = new Float32Array(n * 3);
+        const phaseArr = new Float32Array(n);
+        phaseArr.fill(phase);
+        for (let k = 0; k < n; k++) {
+          base[k * 3] = baseX; base[k * 3 + 1] = 0; base[k * 3 + 2] = baseZ;
+        }
+        g.setAttribute('aBase', new THREE.BufferAttribute(base, 3));
+        g.setAttribute('aPhase', new THREE.BufferAttribute(phaseArr, 1));
+        g.morphAttributes = {};
+        const key = cls.mat.uuid;
+        let bucket = buckets.get(key);
+        if (!bucket) buckets.set(key, bucket = { cls, geos: [] });
+        bucket.geos.push(g);
+      });
+    }
+    for (const bucket of buckets.values()) {
+      const geos = bucket.geos;
+      if (!geos.length) continue;
+      let merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      if (!merged) merged = geos[0];
+      if (geos.length > 1 && merged) {
+        for (let i = 0; i < geos.length; i++) if (geos[i] !== merged) geos[i].dispose();
+      }
+      merged.computeBoundingSphere();
+      const mesh = new THREE.Mesh(merged, bucket.cls.mat);
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      mesh.userData.noMerge = true;
+      group.add(mesh);
+    }
   }
 
   syncPlayerShadows() {

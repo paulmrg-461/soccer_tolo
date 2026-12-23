@@ -52,6 +52,7 @@ namespace Tolo
         private static readonly string[] MenuCamLabels = { "AUTOMATICA  ›", "CERCA  ›", "AEREA  ›", "LATERAL  ›" };
         private static readonly int[] FpsLimits = { 30, 60, 120 };
         private static readonly string[] FpsLabels = { "30 FPS", "60 FPS", "120 FPS" };
+        private static readonly string[] GraphicsQualityLabels = { "AUTO", "ALTO", "MEDIO", "BAJO" };
         private static Color SubWhite = new Color(1f, 1f, 1f, 0.82f);
 
         // Cache de textos del HUD para no concatenar strings en cada OnGUI.
@@ -1667,6 +1668,8 @@ namespace Tolo
                     s.aimAssist = false; s.blood = true; s.cameraZoom = 1f;
                     s.highContrast = false;
                     s.performanceMode = false;
+                    s.graphicsQuality = 0;
+                    s.batterySaver = false;
                     s.keyRemap = ToloData.DefaultKeyRemap();
                     confirmResetRecords = false;
                     changed = true;
@@ -1714,9 +1717,15 @@ namespace Tolo
                 float od = StepRow(new Rect(r.x + 50, r.y + 666, rowW, 44), "OPACIDAD DE BOTONES TACTILES", s.touchOpacity, 0.35f, 1f, 0.05f, Green);
                 if (od != 0f) { s.touchOpacity = Mathf.Clamp(Mathf.Round((s.touchOpacity + od) * 100f) / 100f, 0.35f, 1f); changed = true; }
 
-                Label(new Rect(r.x + 50, r.y + 718, r.width - 100, 24), "FPS, particulas, carteles, punteria, zurdo, tamano y opacidad se aplican al instante.", 14, TextCol, false, TextAnchor.MiddleLeft);
-                Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara y el FOV agresivo.", 15, Muted, false);
-                Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "FPS: 30 para ahorrar bateria · 60 para moviles · 120 en PC potente.", 15, Muted, false);
+                Label(new Rect(r.x + 50, r.y + 714, 240, 44), "CALIDAD GRAFICA", 20, TextCol, true, TextAnchor.MiddleLeft);
+                if (Btn(new Rect(r.x + 300, r.y + 714, 280, 44), GraphicsQualityLabels[Mathf.Clamp(s.graphicsQuality, 0, 3)], PanelLight, TextCol, 18))
+                {
+                    s.graphicsQuality = (Mathf.Clamp(s.graphicsQuality, 0, 3) + 1) % 4;
+                    changed = true;
+                }
+                if (ToggleRow(new Rect(r.x + 50, r.y + 762, rowW, 44), "AHORRO DE BATERIA (30 FPS)", s.batterySaver)) { s.batterySaver = !s.batterySaver; changed = true; }
+                Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Calidad AUTO/ALTO/MEDIO/BAJO ajusta sombras, AA y luces; ahorro fija 30 FPS y pantalla despierta solo al uso.", 14, Muted, false);
+                Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara; FPS y efectos se aplican al instante.", 14, Muted, false);
             }
 
             if (changed)

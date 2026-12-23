@@ -657,11 +657,17 @@ namespace Tolo
                 fx.SetEnabled(settings.particles);
                 fx.bloodEnabled = settings.blood;
             }
-            Application.targetFrameRate = Mathf.Clamp(settings.fpsLimit, 30, 120);
-            QualitySettings.shadows = settings.performanceMode ? ShadowQuality.Disable : ShadowQuality.All;
-            QualitySettings.antiAliasing = settings.performanceMode ? 0 : 2;
-            QualitySettings.shadowDistance = settings.performanceMode ? 0f : 45f;
-            QualitySettings.pixelLightCount = settings.performanceMode ? 1 : 4;
+            int gq = Mathf.Clamp(settings.graphicsQuality, 0, 3);
+            bool low = settings.performanceMode || settings.batterySaver || gq == 3 ||
+                (gq == 0 && Application.isMobilePlatform);
+            bool medium = !low && (gq == 2 || (gq == 0 && Application.isMobilePlatform));
+            int cap = settings.batterySaver ? Mathf.Min(30, settings.fpsLimit) : settings.fpsLimit;
+            Application.targetFrameRate = Mathf.Clamp(cap, 30, 120);
+            QualitySettings.shadows = low ? ShadowQuality.Disable : (medium ? ShadowQuality.HardOnly : ShadowQuality.All);
+            QualitySettings.antiAliasing = low ? 0 : (medium ? 0 : 2);
+            QualitySettings.shadowDistance = low ? 0f : (medium ? 24f : 45f);
+            QualitySettings.pixelLightCount = low ? 1 : (medium ? 2 : 4);
+            Screen.sleepTimeout = settings.batterySaver ? SleepTimeout.SystemSetting : SleepTimeout.NeverSleep;
         }
 
         public void Haptic()

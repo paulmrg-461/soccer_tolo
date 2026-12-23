@@ -96,6 +96,8 @@ namespace Tolo
         public bool particles = true;
         public bool reducedMotion = false;
         public bool performanceMode = false;
+        public int graphicsQuality = 0; // 0 auto, 1 alto, 2 medio, 3 bajo
+        public bool batterySaver = false;
         public bool showFps = false;
         public int fpsLimit = 120;      // 30, 60, 120
         public float touchScale = 1f;   // 0.75 .. 1.35
@@ -106,7 +108,7 @@ namespace Tolo
         public float cameraZoom = 1f;   // 0.8 .. 1.3
         public bool highContrast = false;
         public int[] keyRemap = new int[0];
-        public int version = 11;
+        public int version = 12;
         public int mode = 0;            // 0 amistoso, 1 practica, 2 penales (fase inicial)
         public int challengeIndex = 0;  // 0..6 retos de practica
         public int venue = 0;
@@ -200,6 +202,8 @@ namespace Tolo
                         if (data.version < 8) data.keyRemap = ToloData.DefaultKeyRemap();
                         if (data.version < 9) data.performanceMode = false;
                         if (data.version < 11) data.showBanners = true;
+                        if (data.version < 12) { data.graphicsQuality = 0; data.batterySaver = false; }
+                        data.graphicsQuality = Mathf.Clamp(data.graphicsQuality, 0, 3);
                         if (data.version < 10)
                         {
                             if (data.weather == 1) data.weather = 0;
@@ -230,7 +234,7 @@ namespace Tolo
                         if (data.teamAShort.Length > 6) data.teamAShort = data.teamAShort.Substring(0, 6);
                         if (data.teamBName.Length > 22) data.teamBName = data.teamBName.Substring(0, 22);
                         if (data.teamBShort.Length > 6) data.teamBShort = data.teamBShort.Substring(0, 6);
-                        data.version = 11;
+                        data.version = 12;
                         if (data.touchScale <= 0.01f) data.touchScale = 1f;
                         data.touchScale = Mathf.Clamp(data.touchScale, 0.75f, 1.35f);
                         if (data.cameraZoom <= 0.01f) data.cameraZoom = 1f;

@@ -177,7 +177,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   efectos y voz; subtítulos, sacudida de cámara, vibración, cambio automático de
   jugador, alto contraste (daltonismo), partículas/efectos, reducir movimiento,
   mostrar FPS, carteles y avisos de eventos, sangre, ayuda de puntería, zoom de
-  cámara, límite 30/60/120 FPS, modo zurdo, tamaño (75–135%) y opacidad
+  cámara, límite 30/60/120 FPS, **calidad gráfica AUTO/ALTO/MEDIO/BAJO**
+  (sombras, MSAA, distancia de sombras y luces por píxel), **ahorro de batería**
+  (30 FPS máx., sin sombras/MSAA, pantalla despierta solo en uso),
+  modo zurdo, tamaño (75–135%) y opacidad
   (35–100%) de botones táctiles y remapeo de teclas P1–P4; restablecer ajustes
   y borrar récords/logros con confirmación en dos toques.
   El botón **⌨ REMAPEAR TECLAS** abre una grilla P1–P4 con las 10 acciones por
