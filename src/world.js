@@ -970,14 +970,23 @@ function mergeOpaqueVertexColor(root, exclude = null) {
           params = { side: m.side, depthWrite: m.depthWrite, depthTest: m.depthTest, fog: m.fog };
         } else if (m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && !m.map &&
             !m.transparent && m.opacity === 1 && !m.vertexColors && m.alphaTest === 0 &&
-            !(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.001) &&
             m.blending === THREE.NormalBlending && !m.polygonOffset) {
-          const r = Math.round((m.roughness ?? 0.82) * 2) / 2;
-          const mt = Math.round((m.metalness ?? 0) * 2) / 2;
-          const e = Math.round((m.envMapIntensity ?? 1) * 2) / 2;
-          kind = 'std';
-          key = `std|${r}|${mt}|${e}|${m.side}|${m.flatShading ? 1 : 0}`;
-          params = { roughness: r, metalness: mt, envMapIntensity: e, side: m.side, flatShading: !!m.flatShading };
+          if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.001 && m.depthWrite !== false) {
+            // Materiales emisivos sin textura (luces/cajas brillantes): se
+            // hornean al mismo lote basic con color por vértice brillante.
+            if (m.side === THREE.FrontSide && m.depthWrite === true) {
+              kind = 'basic';
+              key = `basic|${m.depthTest}|${m.fog}`;
+              params = { side: m.side, depthWrite: m.depthWrite, depthTest: m.depthTest, fog: m.fog };
+            }
+          } else {
+            const r = Math.round((m.roughness ?? 0.82) * 2) / 2;
+            const mt = Math.round((m.metalness ?? 0) * 2) / 2;
+            const e = Math.round((m.envMapIntensity ?? 1) * 2) / 2;
+            kind = 'std';
+            key = `std|${r}|${mt}|${e}|${m.side}|${m.flatShading ? 1 : 0}`;
+            params = { roughness: r, metalness: mt, envMapIntensity: e, side: m.side, flatShading: !!m.flatShading };
+          }
         }
         if (kind) {
           let b = buckets.get(key);
@@ -1006,9 +1015,17 @@ function mergeOpaqueVertexColor(root, exclude = null) {
       if (!g.attributes.normal) g.computeVertexNormals();
       const n = g.attributes.position.count;
       const col = new Float32Array(n * 3);
-      const c = mesh.material.color || new THREE.Color(0xffffff);
+      const srcMat = mesh.material;
+      const c = srcMat.color || new THREE.Color(0xffffff);
+      let cr = c.r, cg = c.g, cb = c.b;
+      if (b.kind === 'basic' && srcMat.isMeshStandardMaterial && srcMat.emissive) {
+        const ei = srcMat.emissiveIntensity ?? 1;
+        cr = Math.min(2, cr * 0.55 + srcMat.emissive.r * ei * 0.65);
+        cg = Math.min(2, cg * 0.55 + srcMat.emissive.g * ei * 0.65);
+        cb = Math.min(2, cb * 0.55 + srcMat.emissive.b * ei * 0.65);
+      }
       for (let i = 0; i < n; i++) {
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        col[i * 3] = cr; col[i * 3 + 1] = cg; col[i * 3 + 2] = cb;
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       g.morphAttributes = {};
