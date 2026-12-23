@@ -183,6 +183,8 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   modo zurdo, tamaño (75–135%) y opacidad
   (35–100%) de botones táctiles y remapeo de teclas P1–P4; restablecer ajustes
   y borrar récords/logros con confirmación en dos toques.
+  El panel muestra además **diagnóstico en vivo** (`GPU`, RAM del sistema, memoria
+  GC, FPS y calidad/ahorro activos, actualizado a 2 Hz).
   El botón **⌨ REMAPEAR TECLAS** abre una grilla P1–P4 con las 10 acciones por
   jugador (mover, tiro, pases, centro, sprint, cambio): tocás una acción y se
   captura la próxima tecla pulsada, se aplica al instante en `ToloInput.ActiveMaps`

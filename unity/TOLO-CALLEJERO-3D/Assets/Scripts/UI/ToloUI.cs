@@ -17,6 +17,7 @@ namespace Tolo
         private int fpsFrames;
         private int fpsShown = -1;
         private string fpsText = "";
+        private string diagText = "";
         private bool showAchievements;
         private bool netOpen;
         private bool confirmResetRecords;
@@ -473,6 +474,16 @@ namespace Tolo
                 fpsFrames = 0;
                 fpsAccum = 0f;
                 if (v != fpsShown) { fpsShown = v; fpsText = v.ToString() + " FPS"; }
+                if (game != null && game.settings != null)
+                {
+                    string gpu = SystemInfo.graphicsDeviceName;
+                    if (string.IsNullOrEmpty(gpu)) gpu = SystemInfo.graphicsDeviceType.ToString();
+                    if (gpu.Length > 34) gpu = gpu.Substring(0, 34);
+                    int memMb = (int)(System.GC.GetTotalMemory(false) / (1024L * 1024L));
+                    diagText = "GPU " + gpu + " · " + SystemInfo.systemMemorySize + " MB RAM · " + memMb + " MB MEM · " + fpsText +
+                        " · CALIDAD " + GraphicsQualityLabels[Mathf.Clamp(game.settings.graphicsQuality, 0, 3)] +
+                        (game.settings.batterySaver ? " · AHORRO" : "");
+                }
             }
             if (game.input == null) return;
             bool mobile = Application.isMobilePlatform;
@@ -1727,6 +1738,9 @@ namespace Tolo
                 Label(new Rect(r.x + 50, r.y + 816, r.width - 100, 28), "Calidad AUTO/ALTO/MEDIO/BAJO ajusta sombras, AA y luces; ahorro fija 30 FPS y pantalla despierta solo al uso.", 14, Muted, false);
                 Label(new Rect(r.x + 50, r.y + 848, r.width - 100, 28), "Reducir movimiento desactiva la sacudida de camara; FPS y efectos se aplican al instante.", 14, Muted, false);
             }
+
+            if (diagText.Length > 0)
+                Label(new Rect(r.x + 50, r.y + 884, r.width - 100, 26), diagText, 13, Cyan, false, TextAnchor.MiddleLeft);
 
             if (changed)
             {

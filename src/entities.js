@@ -2016,6 +2016,22 @@ export function createPickupFxBatch(maxCount = 16) {
   return root;
 }
 
+// Plantilla por tipo de objeto: se construye/fusiona UNA vez y se reutiliza
+// como fuente de geometría para el lote dinámico (sin geometría ni merge por
+// pickup individual; los modelos compartidos quedan en capa 2 como ancla).
+const _pickupTemplates = new Map();
+function pickupTemplate(type) {
+  let model = _pickupTemplates.get(type);
+  if (!model) {
+    model = makeItemModel(type, 1.0);
+    model.position.y = 0.62;
+    model.rotation.z = 0.15;
+    model.traverse((o) => { if (o.isMesh) o.layers.set(2); });
+    _pickupTemplates.set(type, model);
+  }
+  return model;
+}
+
 export class Pickup {
   constructor(type, pos, scene) {
     this.type = type;
@@ -2023,15 +2039,7 @@ export class Pickup {
     this.pos = new THREE.Vector3(pos.x, 0, pos.z);
     this.group = new THREE.Group();
     this.group.position.set(pos.x, 0, pos.z);
-
-    const model = makeItemModel(type, 1.0);
-    model.position.y = 0.62;
-    model.rotation.z = 0.15;
-    // El modelo individual queda como ancla/API en capa 2 (sin draw): el lote
-    // dinámico del partido dibuja todos los pickups activos en pocos draws.
-    model.traverse((o) => { if (o.isMesh) o.layers.set(2); });
-    this.model = model;
-    this.group.add(model);
+    this.model = pickupTemplate(type);
 
     scene.add(this.group);
     this.age = 0;
@@ -2042,14 +2050,10 @@ export class Pickup {
   update(dt) {
     this.age += dt;
     this.phase += dt;
-    this.model.position.y = 0.62 + Math.sin(this.phase * 2.1) * 0.09;
-    this.model.rotation.y += dt * 1.6;
   }
 
   dispose(scene) {
     scene.remove(this.group);
-    // El modelo usa materiales compartidos, pero sus geometrías son propias.
-    disposeItemModel(this.model);
     this.active = false;
   }
 }

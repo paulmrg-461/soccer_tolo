@@ -648,7 +648,7 @@ function makeCrowd(parent, lowPower = false) {
   return { update };
 }
 
-function makeProps(parent, lowPower = false) {
+function makeProps(parent, lowPower = false, lampGlowOut = null) {
   const props = new THREE.Group();
   const rr = seeded(4242);
   const darkMetal = mat(0x2c313a, { metalness: 0.5, roughness: 0.5 });
@@ -723,15 +723,8 @@ function makeProps(parent, lowPower = false) {
     lampGroup.add(lightBox);
     lampGlowPos.push(lightBox.position.x, lightBox.position.y, lightBox.position.z);
   }
-  if (lampGlowPos.length) {
-    const glowGeo = new THREE.BufferGeometry();
-    glowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lampGlowPos), 3));
-    const glowPoints = new THREE.Points(glowGeo, new THREE.PointsMaterial({
-      map: glowTexture(), color: 0xffe9a8, size: 2.6, transparent: true, opacity: 0.30,
-      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
-    }));
-    glowPoints.frustumCulled = false;
-    lampGroup.add(glowPoints);
+  if (lampGlowPos.length && lampGlowOut) {
+    for (let i = 0; i < lampGlowPos.length; i++) lampGlowOut.push(lampGlowPos[i]);
   }
   if (lowPower) {
     // En móvil dejamos solo las torres de luz (menos draw calls y menos calor).
@@ -1394,19 +1387,80 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
       arena.add(blueLight);
     }
 
-    // polvo flotante
-    const dustGeo = new THREE.BufferGeometry();
-    const dustPos = [];
+    // Polvo flotante + 4 halos de torres de luz en un solo Points (aKind:
+    // 0 polvo animado por vertex shader, 1 halo aditivo fijo).
+    const dustPositions = [];
     for (let i = 0; i < 160; i++) {
-      dustPos.push(rand(-22, 22), rand(0.5, 8), rand(-14, 14));
+      dustPositions.push(rand(-22, 22), rand(0.5, 8), rand(-14, 14));
     }
-    dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
-    const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-      color: 0xffe9c9, size: 0.045, transparent: true, opacity: 0.35, depthWrite: false,
-    }));
+    const lampGlowPos = [];
+    makeProps(arena, lowPower, lampGlowPos);
+    const dustCount = 160;
+    const lampCount = lampGlowPos.length / 3;
+    const fxTotal = dustCount + lampCount;
+    const fxPos = new Float32Array(fxTotal * 3);
+    const fxCol = new Float32Array(fxTotal * 4);
+    const fxSize = new Float32Array(fxTotal);
+    const fxKind = new Float32Array(fxTotal);
+    const dustCol = new THREE.Color(0xffe9c9);
+    const lampCol = new THREE.Color(0xffe9a8);
+    for (let i = 0; i < dustCount; i++) {
+      fxPos[i * 3] = dustPositions[i * 3];
+      fxPos[i * 3 + 1] = dustPositions[i * 3 + 1];
+      fxPos[i * 3 + 2] = dustPositions[i * 3 + 2];
+      fxCol[i * 4] = dustCol.r; fxCol[i * 4 + 1] = dustCol.g; fxCol[i * 4 + 2] = dustCol.b; fxCol[i * 4 + 3] = 1;
+      fxSize[i] = 0.045;
+      fxKind[i] = 0;
+    }
+    for (let i = 0; i < lampCount; i++) {
+      const k = dustCount + i;
+      fxPos[k * 3] = lampGlowPos[i * 3];
+      fxPos[k * 3 + 1] = lampGlowPos[i * 3 + 1];
+      fxPos[k * 3 + 2] = lampGlowPos[i * 3 + 2];
+      fxCol[k * 4] = lampCol.r; fxCol[k * 4 + 1] = lampCol.g; fxCol[k * 4 + 2] = lampCol.b; fxCol[k * 4 + 3] = 1;
+      fxSize[k] = 2.6;
+      fxKind[k] = 1;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(fxPos, 3));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(fxCol, 4));
+    dustGeo.setAttribute('aPointSize', new THREE.BufferAttribute(fxSize, 1));
+    dustGeo.setAttribute('aKind', new THREE.BufferAttribute(fxKind, 1));
+    const dustTimeUniform = { value: 0 };
+    const dustOpacityUniform = { value: 0.35 };
+    const lampOpacityUniform = { value: 0.30 };
+    const dustMat = new THREE.PointsMaterial({
+      map: glowTexture(), color: 0xffffff, size: 1, transparent: true, opacity: 1,
+      depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true,
+    });
+    dustMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uDustTime = dustTimeUniform;
+      shader.uniforms.uDustOpacity = dustOpacityUniform;
+      shader.uniforms.uLampOpacity = lampOpacityUniform;
+      shader.vertexShader = 'attribute float aPointSize;\nattribute float aKind;\nvarying float vKind;\nuniform float uDustTime;\n' +
+        shader.vertexShader
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            if ( aKind < 0.5 ) {
+              float angD = uDustTime * 0.01;
+              float cD = cos( angD ), sD = sin( angD );
+              transformed.xz = vec2( cD * transformed.x + sD * transformed.z, -sD * transformed.x + cD * transformed.z );
+              transformed.y += sin( uDustTime * 0.2 ) * 0.15;
+            }
+            vKind = aKind;`)
+          .replace('gl_PointSize = size;', 'gl_PointSize = size * aPointSize;');
+      shader.fragmentShader = 'uniform float uDustOpacity;\nuniform float uLampOpacity;\nvarying float vKind;\n' +
+        shader.fragmentShader.replace(
+          '#include <map_particle_fragment>',
+          `vec4 fxTex = texture2D( map, gl_PointCoord );
+           diffuseColor *= fxTex;
+           diffuseColor.a *= ( vKind > 0.5 ) ? uLampOpacity : uDustOpacity;`
+        );
+    };
+    dustMat.customProgramCacheKey = () => 'toloArenaDustLamps';
+    dustMat.userData.dustOpacityUniform = dustOpacityUniform;
+    const dust = new THREE.Points(dustGeo, dustMat);
+    dust.frustumCulled = false;
     arena.add(dust);
-
-    makeProps(arena, lowPower);
 
     // marcador 3D
     const scoreTex = makeScoreTexture();
@@ -1466,8 +1520,7 @@ export function makeArena(scene, renderer, sky = null, opts = {}) {
     let crowdWasExcited = false;
     function update(dt, excitement, cameraZ = 0) {
       dustT += dt;
-      dust.rotation.y = dustT * 0.01;
-      dust.position.y = Math.sin(dustT * 0.2) * 0.15;
+      dustTimeUniform.value = dustT;
       if (fences.south) fences.south.visible = cameraZ <= COURT.wallZ - 0.2;
       if (fences.north) fences.north.visible = cameraZ >= -COURT.wallZ + 0.2;
       // La hinchada se anima a 30 Hz máx (24 Hz en móvil). En móvil, si está
@@ -1730,7 +1783,9 @@ export function makeWeather(scene, sky, arena, renderer, opts = {}) {
         arena.ground.material.color.setHex(p.groundColor);
         arena.ground.material.roughness = p.groundRough;
       }
-      if (arena.dust?.material) arena.dust.material.opacity = p.dust;
+      if (arena.dust?.material) {
+        if (arena.dust.material.userData) arena.dust.material.userData.dustOpacityUniform.value = p.dust;
+      }
     }
     rain.visible = !!p.rain;
     rainMat.opacity = current === 'lluvia' ? 0.34 : 0;
