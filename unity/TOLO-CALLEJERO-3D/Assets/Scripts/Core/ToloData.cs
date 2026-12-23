@@ -514,6 +514,21 @@ namespace Tolo
             "RENACIDO", "VIAJERO", "RESBALON", "PLANCHERO", "ASISTIDOR",
         };
 
+        public static readonly string[] AchievementDescs =
+        {
+            "Meté tu primer gol",
+            "Meté 3 goles con un mismo jugador",
+            "Hacé 3 bajas con un mismo jugador",
+            "Ganá la Copa del Barrio",
+            "Ganá una tanda de penales",
+            "Ganá un partido con la valla invicta",
+            "Que te reviva la enfermera",
+            "Jugá en los 8 estadios",
+            "Hacé resbalar a un rival con una cáscara de plátano",
+            "Acertá 3 planchas en un partido",
+            "Dá 3 asistencias en un partido",
+        };
+
         public static string Pick(string[] list)
         {
             if (list == null || list.Length == 0) return "";

@@ -978,15 +978,21 @@ namespace Tolo
         {
             Panel(r, new Color(0.02f, 0.035f, 0.07f, 0.97f));
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 3), Tex(Gold));
-            Label(new Rect(r.x + 14, r.y + 4, 300, 24), "LOGROS DEL BARRIO", 16, Gold, true, TextAnchor.MiddleLeft);
-            if (ToloData.AchievementNames == null) return;
-            for (int i = 0; i < ToloData.AchievementNames.Length; i++)
+            ToloRecords rec = game.settings != null ? game.settings.records : null;
+            int total = ToloData.AchievementNames != null ? ToloData.AchievementNames.Length : 0;
+            int have = rec != null ? rec.AchievementCount() : 0;
+            Label(new Rect(r.x + 14, r.y + 4, 360, 24), "LOGROS DEL BARRIO · " + have + "/" + total, 16, Gold, true, TextAnchor.MiddleLeft);
+            if (total == 0) return;
+            for (int i = 0; i < total; i++)
             {
-                bool got = game.settings.records != null && game.settings.records.achievements != null &&
-                           i < game.settings.records.achievements.Length && game.settings.records.achievements[i];
+                bool got = rec != null && rec.achievements != null &&
+                           i < rec.achievements.Length && rec.achievements[i];
+                string desc = ToloData.AchievementDescs != null && i < ToloData.AchievementDescs.Length
+                    ? ToloData.AchievementDescs[i] : "";
                 float x = r.x + 14 + (i % 2) * (r.width * 0.5f);
-                float y = r.y + 32 + (i / 2) * 22;
-                Label(new Rect(x, y, r.width * 0.48f, 22), (got ? "★ " : "· ") + ToloData.AchievementNames[i], 13, got ? Gold : Muted, got, TextAnchor.MiddleLeft);
+                float y = r.y + 30 + (i / 2) * 22;
+                string line = (got ? "★ " : "· ") + ToloData.AchievementNames[i] + (desc.Length > 0 ? " · " + desc : "");
+                Label(new Rect(x, y, r.width * 0.48f, 22), line, 12, got ? Gold : Muted, got, TextAnchor.MiddleLeft);
             }
         }
 

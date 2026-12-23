@@ -1594,31 +1594,35 @@ export class Game {
 
   _pickupBatchMaterial(srcMat) {
     const mats = this._pickupBatchMats || (this._pickupBatchMats = new Map());
-    const cleanStd = srcMat.isMeshStandardMaterial && !srcMat.isMeshPhysicalMaterial &&
-      srcMat.vertexColors && !srcMat.map && !srcMat.transparent && srcMat.opacity === 1 &&
-      srcMat.alphaTest === 0 && !(srcMat.emissive && (srcMat.emissive.r + srcMat.emissive.g + srcMat.emissive.b) > 0.001);
-    const cleanBasic = srcMat.isMeshBasicMaterial && srcMat.vertexColors && !srcMat.map &&
-      !srcMat.transparent && srcMat.opacity === 1 && srcMat.alphaTest === 0;
-    let key, needColor = false, needUv = false;
+    const solidStd = srcMat.isMeshStandardMaterial && !srcMat.isMeshPhysicalMaterial &&
+      !srcMat.map && !srcMat.transparent && srcMat.opacity === 1 && srcMat.alphaTest === 0 &&
+      !srcMat.polygonOffset &&
+      !(srcMat.emissive && (srcMat.emissive.r + srcMat.emissive.g + srcMat.emissive.b) > 0.001);
+    const cleanStd = solidStd;
+    const cleanBasic = srcMat.isMeshBasicMaterial && !srcMat.map &&
+      !srcMat.transparent && srcMat.opacity === 1 && srcMat.alphaTest === 0 && !srcMat.polygonOffset;
+    let key, needColor = false, needUv = false, bakeColor = null;
     if (cleanStd) {
       const metal = (srcMat.metalness ?? 0) >= 0.45;
       const flat = !!srcMat.flatShading;
       key = `stdVC|${metal ? 'm' : 'z'}|${srcMat.side}|${flat ? 1 : 0}`;
       needColor = true;
+      if (!srcMat.vertexColors) bakeColor = srcMat.color || null;
       if (!mats.has(key)) {
         const m = new THREE.MeshStandardMaterial({
           vertexColors: true, color: 0xffffff,
           roughness: metal ? 0.32 : 0.68, metalness: metal ? 0.75 : 0.04,
           side: srcMat.side, flatShading: flat,
         });
-        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
+        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor: true, needUv: false });
       }
     } else if (cleanBasic) {
       key = `basicVC|${srcMat.side}`;
       needColor = true;
+      if (!srcMat.vertexColors) bakeColor = srcMat.color || null;
       if (!mats.has(key)) {
         const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, side: srcMat.side });
-        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
+        mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor: true, needUv: false });
       }
     } else {
       key = `orig|${srcMat.uuid}`;
@@ -1629,7 +1633,8 @@ export class Game {
         mats.set(key, { mat: _patchPickupBatchMaterial(m, this._pickupTimeUniform), needColor, needUv });
       }
     }
-    return mats.get(key);
+    const entry = mats.get(key);
+    return { mat: entry.mat, needColor, needUv, bakeColor };
   }
 
   syncPickupBatch() {
@@ -1675,8 +1680,13 @@ export class Game {
         }
         if (!g.attributes.normal) g.computeVertexNormals();
         const n = g.attributes.position.count;
-        if (cls.needColor && !g.attributes.color) {
-          const col = new Float32Array(n * 3).fill(1);
+        if (cls.needColor && (cls.bakeColor || !g.attributes.color)) {
+          const col = new Float32Array(n * 3);
+          const bc = cls.bakeColor;
+          const br = bc ? bc.r : 1, bg = bc ? bc.g : 1, bb = bc ? bc.b : 1;
+          for (let k = 0; k < n; k++) {
+            col[k * 3] = br; col[k * 3 + 1] = bg; col[k * 3 + 2] = bb;
+          }
           g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         }
         if (cls.needUv && !g.attributes.uv) {
