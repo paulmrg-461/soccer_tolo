@@ -2510,7 +2510,20 @@ namespace Tolo
             }
             else
             {
-                float t = 1f - Mathf.Exp(-p.accel * dt);
+                float curSpeed = p.vel.magnitude;
+                float accelRate = p.accel;
+                if (moving && curSpeed > 1.4f)
+                {
+                    float inLen = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
+                    float dotDir = (p.vel.x * (mx / inLen) + p.vel.y * (mz / inLen)) / curSpeed;
+                    accelRate *= dotDir > 0.35f ? 1.06f : (dotDir > -0.2f ? 0.9f : 0.7f);
+                }
+                else if (!moving)
+                {
+                    accelRate *= 0.86f;
+                }
+                if (wantSprint && moving && p.stamina > 0f && !p.staminaBlocked) accelRate *= 1.06f;
+                float t = 1f - Mathf.Exp(-accelRate * dt);
                 Vector2 targetVel = new Vector2(mx, mz) * maxSpeed;
                 p.vel = Vector2.Lerp(p.vel, targetVel, t);
                 if (p.stunTimer <= 0f && p.vel.sqrMagnitude < 0.0004f) p.vel = Vector2.zero;
@@ -2720,8 +2733,8 @@ namespace Tolo
                     float latX = -nz, latZ = nx;
                     float side = (mx / al) * latX + (mz / al) * latZ;
                     if (settings.aimAssist) side *= 0.45f;
-                    targetZ = Mathf.Clamp(centerZ + side * (ToloData.GoalW - 0.7f), -ToloData.GoalW + 0.55f, ToloData.GoalW - 0.55f);
-                    curve = Mathf.Clamp(side * (0.06f + power * 0.14f), -0.3f, 0.3f);
+                    targetZ = Mathf.Clamp(centerZ + side * (ToloData.GoalW - 0.62f + power * 0.14f), -ToloData.GoalW + 0.5f, ToloData.GoalW - 0.5f);
+                    curve = Mathf.Clamp(side * (0.07f + power * 0.18f), -0.34f, 0.34f);
                 }
                 dir = ToloMath.Norm(new Vector2(goalX - ball.pos.x, targetZ - ball.pos.z), p.Forward);
             }
@@ -2738,8 +2751,10 @@ namespace Tolo
                 else dir = f;
             }
             bool volley = !p.IsGK && ball.pos.y > 0.55f;
-            float shotPowerVal = (11f + power * 16f) * p.shotPower * TeamMomentumShot(p.teamId) * (volley ? 1.1f : 1f);
-            float lift = (1.0f + power * 2.6f) * (volley ? 1.12f : 1f) + (p.IsGK ? 1.6f : 0f);
+            // Carga completa = BOMBAZO: más velocidad y trayectoria más plana.
+            float sweet = power >= 0.9f ? 1.13f : 1f;
+            float shotPowerVal = (10.2f + power * 18.4f) * p.shotPower * TeamMomentumShot(p.teamId) * (volley ? 1.12f : 1f) * sweet;
+            float lift = (0.85f + power * 2.3f - (sweet > 1f ? 0.25f : 0f)) * (volley ? 1.15f : 1f) + (p.IsGK ? 1.6f : 0f);
             KickBall(p, dir, shotPowerVal, lift, curve);
             p.kickAnim = 0.26f;
             p.lastKickAt = time;
@@ -2758,10 +2773,17 @@ namespace Tolo
             ball.lastKickTime = time;
             ball.looseTimer = 0f;
             audioMgr.Play("kick", Mathf.Clamp(power / 22f, 0.35f, 1.3f));
-            rig.AddTrauma(0.06f + power * 0.004f);
-            rig.PunchFov(power > 20f ? 1.6f : 0.4f);
-            excitement = Mathf.Min(1f, excitement + 0.12f);
-            if (power > 19f) hitStop = Mathf.Max(hitStop, 0.025f);
+            bool bomb = power >= 29.5f;
+            rig.AddTrauma(bomb ? 0.22f : 0.06f + power * 0.004f);
+            rig.PunchFov(bomb ? 2.5f : (power > 20f ? 1.6f : 0.4f));
+            excitement = Mathf.Min(1f, excitement + (bomb ? 0.18f : 0.12f));
+            if (fx != null)
+            {
+                Vector3 bp = new Vector3(ball.pos.x, Mathf.Max(0.2f, ball.pos.y), ball.pos.z);
+                if (bomb) fx.Sparks(bp, 0xfff2c9, 12, 6f);
+            }
+            if (bomb) hitStop = Mathf.Max(hitStop, 0.05f);
+            else if (power > 19f) hitStop = Mathf.Max(hitStop, 0.025f);
         }
 
         private Vector2 AimDir(ToloPlayer p, ToloControl c)
@@ -3266,6 +3288,18 @@ namespace Tolo
                         b.pos.x += nx * push; b.pos.z += nz * push;
                         ClampPlayer(a);
                         ClampPlayer(b);
+                        if (a.stunTimer <= 0f && b.stunTimer <= 0f)
+                        {
+                            float relN = (a.vel.x - b.vel.x) * nx + (a.vel.y - b.vel.y) * nz;
+                            if (relN > 0.6f)
+                            {
+                                float imp = Mathf.Min(2.8f, relN * 0.38f);
+                                float wa = a.speed >= b.speed ? 0.38f : 0.62f;
+                                float wb = 1f - wa;
+                                a.vel.x -= nx * imp * wa; a.vel.y -= nz * imp * wa;
+                                b.vel.x += nx * imp * wb; b.vel.y += nz * imp * wb;
+                            }
+                        }
                         if (a.teamId != b.teamId)
                         {
                             if (a.tackleTimer > 0f && a.tackleHit.Count < 8)
@@ -3870,27 +3904,43 @@ namespace Tolo
                 }
 
                 if (justKicked) continue;
-                if (d < 0.78f)
+                float incoming = Mathf.Sqrt(ball.vel.x * ball.vel.x + ball.vel.z * ball.vel.z);
+                if (d < 0.0001f) { dx = 0.001f; dz = 0f; d = 0.001f; }
+                float nX = dx / d, nZ = dz / d;
+                if (p.IsGK)
                 {
-                    float incoming = Mathf.Sqrt(ball.vel.x * ball.vel.x + ball.vel.z * ball.vel.z);
                     bool towardOwn = ball.vel.x * -TeamAttack(p.teamId) > 1f;
-                    if (p.IsGK && incoming > 10f && towardOwn && Mathf.Abs(ball.pos.z) < ToloData.GoalW + 1f && time - p.lastSaveAt > 1.1f)
+                    float gkReach = Mathf.Clamp(0.78f - Mathf.Max(0f, incoming - 11f) * 0.012f, 0.34f, 0.78f);
+                    if (incoming > 9f && towardOwn && Mathf.Abs(ball.pos.z) < ToloData.GoalW + 1f &&
+                        d < gkReach && time - p.lastSaveAt > 0.55f)
                     {
                         p.lastSaveAt = time;
                         p.saves++;
+                        float parryPow = 4.2f + incoming * 0.36f;
+                        float lat = Mathf.Clamp(nZ * 0.65f + (ball.vel.z / Mathf.Max(6f, incoming)) * 0.35f, -1f, 1f);
+                        int attackDir = TeamAttack(p.teamId);
+                        ball.vel = new Vector3(attackDir * parryPow, Mathf.Max(ball.vel.y, 1.2f + Mathf.Min(2.4f, incoming * 0.05f)), lat * parryPow * 0.65f);
+                        ball.curve *= 0.2f;
+                        ball.pos.x = p.pos.x + attackDir * 0.4f;
+                        ball.pos.z += nZ * Mathf.Max(0f, 0.55f - d) * 0.4f;
+                        ball.lastTouch = p;
+                        ball.looseTimer = Mathf.Max(ball.looseTimer, 0.35f);
                         audioMgr.Play("save", 0.8f);
                         Say(ToloData.Fmt(ToloData.Pick(SavePhrases), p.name), p.name + " atajó como los grandes", "save");
-                        rig.AddTrauma(0.22f);
+                        rig.AddTrauma(0.22f + Mathf.Min(0.18f, Mathf.Max(0f, incoming - 18f) * 0.012f));
                         excitement = Mathf.Min(1f, excitement + 0.15f);
                     }
+                    continue;
+                }
+                if (d < 0.78f)
+                {
                     int lastTeam = ball.lastTouch != null ? ball.lastTouch.teamId : -1;
                     bool canTrap = p.humanSlot >= 0 && !p.charging && !p.cover && p.tackleTimer <= 0f &&
                                    p.speed < 2.4f && incoming > 3f && incoming < 26f &&
-                                   (lastTeam == -1 || lastTeam == p.teamId) && ball.pos.y < 1.2f && !p.IsGK;
+                                   (lastTeam == -1 || lastTeam == p.teamId) && ball.pos.y < 1.2f;
                     if (canTrap && d > 0.0001f)
                     {
-                        float nx = dx / d, nz = dz / d;
-                        ball.pos += new Vector3(nx * (0.78f - d), 0f, nz * (0.78f - d));
+                        ball.pos += new Vector3(nX * (0.78f - d), 0f, nZ * (0.78f - d));
                         ball.vel = new Vector3(ball.vel.x * 0.12f, Mathf.Min(ball.vel.y, 0.4f), ball.vel.z * 0.12f);
                         ball.lastTouch = p;
                         if (possessionOwner == null) { possessionOwner = p; possessionTeam = p.teamId; }
@@ -3899,11 +3949,24 @@ namespace Tolo
                     }
                     float relSpeed = Mathf.Sqrt((ball.vel.x - p.vel.x) * (ball.vel.x - p.vel.x) + (ball.vel.z - p.vel.y) * (ball.vel.z - p.vel.y));
                     if (p == possessionOwner && relSpeed < 4.5f) continue;
-                    if (d < 0.0001f) { dx = 0.001f; dz = 0f; d = 0.001f; }
-                    float nx2 = dx / d, nz2 = dz / d;
-                    float push = Mathf.Max(1.4f, p.speed * 1.1f);
-                    ball.pos += new Vector3(nx2 * (0.78f - d), 0f, nz2 * (0.78f - d));
-                    ball.vel = new Vector3(ball.vel.x * 0.45f + nx2 * push + p.vel.x * 0.45f, ball.vel.y, ball.vel.z * 0.45f + nz2 * push + p.vel.y * 0.45f);
+                    float relVx = ball.vel.x - p.vel.x, relVz = ball.vel.z - p.vel.y;
+                    float vn = relVx * nX + relVz * nZ;
+                    ball.pos += new Vector3(nX * (0.78f - d), 0f, nZ * (0.78f - d));
+                    if (vn < 0f)
+                    {
+                        float rest = 0.42f;
+                        ball.vel.x -= (1f + rest) * vn * nX;
+                        ball.vel.z -= (1f + rest) * vn * nZ;
+                        ball.vel.x = ball.vel.x * 0.9f + p.vel.x * 0.35f;
+                        ball.vel.z = ball.vel.z * 0.9f + p.vel.y * 0.35f;
+                        if (incoming > 15f && ball.vel.y < 1f) ball.vel.y = Mathf.Max(ball.vel.y, 1f);
+                    }
+                    else
+                    {
+                        float push = Mathf.Max(0.8f, p.speed * 0.35f);
+                        ball.vel.x = ball.vel.x * 0.92f + nX * push * 0.25f;
+                        ball.vel.z = ball.vel.z * 0.92f + nZ * push * 0.25f;
+                    }
                     ball.lastTouch = p;
                 }
             }

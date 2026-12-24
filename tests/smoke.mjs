@@ -1178,6 +1178,8 @@ const counterTest = await p.evaluate(() => {
     other: game.counterSpeedMult(1 - gk.teamId),
     tag: document.getElementById('momentumTag').textContent,
     visible: !document.getElementById('momentumTag').classList.contains('hidden'),
+    parryX: +game.ball.vel.x.toFixed(2),
+    parrySpeed: +Math.hypot(game.ball.vel.x, game.ball.vel.z).toFixed(1),
   };
   game.counterTimer = 0.01; game.state = 'play'; T.step(0.1);
   out.expired = game.counterTeam === -1 && game.counterSpeedMult(gk.teamId) === 1;
@@ -1185,7 +1187,43 @@ const counterTest = await p.evaluate(() => {
   game.setGameMode('practice', false);
   return out;
 });
-check('contragolpe tras atajada del arquero', counterTest.save && counterTest.team === counterTest.expected && counterTest.timer > 4 && counterTest.mult > 1.08 && counterTest.other === 1 && counterTest.visible && counterTest.tag.includes('CONTRAGOLPE') && counterTest.expired, JSON.stringify(counterTest));
+check('contragolpe tras atajada del arquero', counterTest.save && counterTest.team === counterTest.expected && counterTest.timer > 4 && counterTest.mult > 1.08 && counterTest.other === 1 && counterTest.visible && counterTest.tag.includes('CONTRAGOLPE') && counterTest.parryX < -1 && counterTest.parrySpeed > 4 && counterTest.expired, JSON.stringify(counterTest));
+
+// 4d) Tiro cargado: el bombazo sale más rápido, más plano (por velocidad) y con más comba
+const shotPhys = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('friendly', false);
+  game.input.slots[0] = { type: 'key', km: 0 };
+  game.onJoin(0);
+  game.setTeam(0, 0);
+  game.startMatch();
+  T.step(3.4);
+  const pl = game.players.find((p) => p.humanSlot === 0 && p.teamId === 0);
+  const gk = game.players.find((p) => p.isGK && p.teamId === 1);
+  for (const q of game.players) { q.dead = false; q.stunTimer = 0; if (q !== pl && q !== gk) q.place(-12, 9, 0); }
+  const kick = (power) => {
+    game.state = 'play';
+    game.score = [0, 0];
+    gk.dead = false; gk.stunTimer = 0; gk.place(15.85, 0, 0); gk.lastSaveAt = -10;
+    pl.dead = false; pl.stunTimer = 0; pl.place(9, 0, Math.PI / 2);
+    pl.charging = true; pl.charge = power;
+    game.ball.reset();
+    game.ball.pos.set(9.5, 0.225, 0);
+    game.ball.vel.set(0, 0, 0);
+    game.ball.lastKick = null;
+    game.ball.looseTimer = 0;
+    pl.releaseShot(game, { mx: 0, mz: 1 });
+    const sp = Math.hypot(game.ball.vel.x, game.ball.vel.z);
+    return { speed: +sp.toFixed(1), curve: +game.ball.curve.toFixed(3), lift: +game.ball.vel.y.toFixed(2), ratio: +(game.ball.vel.y / sp).toFixed(3) };
+  };
+  const mid = kick(0.5);
+  const bomb = kick(1.0);
+  game.toMenu();
+  game.setGameMode('practice', false);
+  return { mid, bomb };
+});
+check('bombazo cargado es más rápido, más plano y con más comba que un tiro medio', shotPhys.bomb.speed > shotPhys.mid.speed * 1.45 && shotPhys.bomb.speed >= 28 && shotPhys.bomb.ratio < shotPhys.mid.ratio && shotPhys.bomb.curve > shotPhys.mid.curve, JSON.stringify(shotPhys));
 
 await p.close();
 

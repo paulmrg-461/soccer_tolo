@@ -77,6 +77,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   **8 equipos con 5 plantillas cada uno**, **8 estadios**, **21 objetos** con stats,
   pool de objetos, teclas de los 4 jugadores, frases de gol, bajas, golpes, pedo,
   patrocinadores y 11 logros.
+- **Tiro cargado, físico de pelota y arquero**: X sostenido carga hasta **BOMBAZO** (≥90%: más velocidad, tiro más plano, más comba, chispas y sacudida); el arquero tiene menos alcance y reacción ante disparos rápidos y **despeja hacia la cancha** al atajar; rebotes en postes/travesaño, Magnus dependiente de la velocidad, arrastre/rodadura, inercia direccional al correr/girar, inclinación del cuerpo y empuje hombro a hombro entre jugadores.
 - **Partido** (`Core/ToloGame.cs`): estados menú/previo/ juego/gol/pausa/penales/fin,
   reloj, marcador, saques, goles con asistencia, festejo, frustración, estadísticas,
   récords guardados con `PlayerPrefs` + `JsonUtility`, logros y visitas a estadios.

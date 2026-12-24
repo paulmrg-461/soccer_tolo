@@ -886,7 +886,18 @@ export class Player {
       const tz = this.tackleDirZ || this.forward.z;
       this.vel.set(tx * boost, 0, tz * boost);
     } else {
-      const t = 1 - Math.exp(-(this.accel || 11) * dt);
+      const curSpeed = Math.hypot(this.vel.x, this.vel.z);
+      let accelRate = this.accel || 11;
+      if (moving && curSpeed > 1.4) {
+        const inLen = Math.hypot(mx, mz) || 1;
+        const dotDir = (this.vel.x * (mx / inLen) + this.vel.z * (mz / inLen)) / curSpeed;
+        // En recta acelera más; al girar brusco primero frena/planta el pie.
+        accelRate *= dotDir > 0.35 ? 1.06 : (dotDir > -0.2 ? 0.9 : 0.7);
+      } else if (!moving) {
+        accelRate *= 0.86;
+      }
+      if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) accelRate *= 1.06;
+      const t = 1 - Math.exp(-accelRate * dt);
       this.vel.x += (mx * maxSpeed - this.vel.x) * t;
       this.vel.z += (mz * maxSpeed - this.vel.z) * t;
     }
@@ -1089,10 +1100,11 @@ export class Player {
         if (game.audioSettings && game.audioSettings.aimAssist) {
           side = (side >= 0 ? 1 : -1) * 0.88;
         }
+        // A más carga, el stick lleva el disparo más cerca del palo.
         targetZ = clamp(
-          centerZ + side * (COURT.goalW - 0.7),
-          -COURT.goalW + 0.55,
-          COURT.goalW - 0.55
+          centerZ + side * (COURT.goalW - 0.62 + power * 0.14),
+          -COURT.goalW + 0.5,
+          COURT.goalW - 0.5
         );
       }
       const tx = goalX - game.ball.pos.x;
@@ -1100,7 +1112,7 @@ export class Player {
       const dl = Math.hypot(tx, tz) || 1;
       dx = tx / dl; dz = tz / dl;
       // Efecto Magnus: el lado elegido con el stick también curva la pelota.
-      curve = clamp(side * (0.06 + power * 0.14), -0.3, 0.3);
+      curve = clamp(side * (0.07 + power * 0.18), -0.34, 0.34);
     } else {
       const f = this.forward;
       dx = f.x; dz = f.z;
@@ -1119,8 +1131,12 @@ export class Player {
       }
     }
     const volley = !this.isGK && game.ball.pos.y > 0.55;
-    const shotPower = (11 + power * 16) * (this.shotPower || 1) * (volley ? 1.1 : 1) * (game.momentumShotMult?.(this.teamId) || 1);
-    const lift = (1.0 + power * 2.6) * (volley ? 1.12 : 1) + (this.isGK ? 1.6 : 0);
+    // Carga completa = BOMBAZO: más velocidad y trayectoria más plana (más
+    // difícil de atajar), con el bonus de volea si le pega en el aire.
+    const sweet = power >= 0.9 ? 1.13 : 1;
+    const shotPower = (10.2 + power * 18.4) * (this.shotPower || 1) * (volley ? 1.12 : 1) *
+      (game.momentumShotMult?.(this.teamId) || 1) * sweet;
+    const lift = (0.85 + power * 2.3 - (sweet > 1 ? 0.25 : 0)) * (volley ? 1.15 : 1) + (this.isGK ? 1.6 : 0);
     _shotDir.x = dx; _shotDir.z = dz;
     _shotOpts.charged = power; _shotOpts.curve = curve;
     game.kickBall(this, _shotDir, shotPower, lift, _shotOpts);
@@ -1525,7 +1541,9 @@ export class Player {
         parts.bodyGroup.rotation.z = -this.saveDir * tilt * 1.25;
         parts.bodyGroup.position.x = this.saveDir * tilt * 0.36;
       } else {
-        parts.bodyGroup.rotation.z = 0;
+        const lateral = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
+        const rollT = clamp(-lateral * 0.032, -0.22, 0.22) + (this.tackleTimer > 0 ? -0.16 : 0);
+        parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollT, 10, dt);
         parts.bodyGroup.position.x = 0;
       }
     }
@@ -1692,6 +1710,11 @@ export class Player {
       12, dt
     );
     parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
+    {
+      const lateralP = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
+      const rollP = clamp(-lateralP * 0.032, -0.22, 0.22) + (this.tackleTimer > 0 ? -0.16 : 0);
+      parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollP, 10, dt);
+    }
     parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);
 
     // sostener objeto
@@ -1873,16 +1896,18 @@ export class Ball {
     this.looseTimer = Math.max(0, this.looseTimer - dt);
 
     if (this.pos.y > this.radius + 0.001 || this.vel.y > 0.001) {
-      this.vel.y -= 20.5 * dt;
+      this.vel.y -= 19.8 * dt;
     }
-    // Efecto (curva): aceleración perpendicular al movimiento mientras vuela
+    const airSpeed = Math.hypot(this.vel.x, this.vel.z);
+    // Efecto Magnus: el efecto crece con la velocidad del disparo (más
+    // curva en bombazos) y el giro se desgasta con el aire.
     if (Math.abs(this.curve) > 0.001 && this.pos.y > this.radius + 0.05) {
-      const sp = Math.hypot(this.vel.x, this.vel.z);
-      if (sp > 1) {
-        const nx = this.vel.x / sp, nz = this.vel.z / sp;
-        this.vel.x += -nz * this.curve * sp * dt;
-        this.vel.z += nx * this.curve * sp * dt;
-        this.curve *= Math.exp(-0.32 * dt);
+      if (airSpeed > 1) {
+        const nx = this.vel.x / airSpeed, nz = this.vel.z / airSpeed;
+        const magnus = this.curve * (0.85 * airSpeed + 0.014 * airSpeed * airSpeed);
+        this.vel.x += -nz * magnus * dt;
+        this.vel.z += nx * magnus * dt;
+        this.curve *= Math.exp(-(0.18 + airSpeed * 0.006) * dt);
       }
     } else if (this.curve) {
       this.curve *= Math.exp(-1.6 * dt);
@@ -1893,9 +1918,9 @@ export class Ball {
     if (this.pos.y < this.radius) {
       this.pos.y = this.radius;
       if (this.vel.y < -1.2) {
-        this.vel.y = -this.vel.y * 0.56;
-        this.vel.x *= 0.92;
-        this.vel.z *= 0.92;
+        this.vel.y = -this.vel.y * 0.58;
+        this.vel.x *= 0.93;
+        this.vel.z *= 0.93;
         this.curve *= 0.35;
         game.audio.bounce(clamp(Math.abs(this.vel.y) / 7, 0, 1));
         game.fx.dust(this.pos, null, 0xd4cbb8);
@@ -1904,11 +1929,11 @@ export class Ball {
         this.vel.y = 0;
       }
       // rodadura
-      const friction = Math.exp(-1.12 * dt);
+      const friction = Math.exp(-1.18 * dt);
       this.vel.x *= friction;
       this.vel.z *= friction;
     } else {
-      const air = Math.exp(-0.08 * dt);
+      const air = Math.exp(-(0.055 + Math.min(0.16, airSpeed * 0.002)) * dt);
       this.vel.x *= air;
       this.vel.z *= air;
     }
@@ -1930,16 +1955,21 @@ export class Ball {
       this.vel.x *= -0.6;
       game.audio.bounce(0.35);
     }
-    // postes (rebote seco)
-    if (Math.abs(Math.abs(this.pos.x) - bx) < 0.3 && Math.abs(Math.abs(this.pos.z) - COURT.goalW) < 0.22 && this.pos.y < COURT.goalH) {
+    // postes y travesaño (rebote seco)
+    const nearGoalX = Math.abs(this.pos.x) - bx;
+    const nearPost = Math.abs(nearGoalX) < 0.3 &&
+      Math.abs(Math.abs(this.pos.z) - COURT.goalW) < 0.22 && this.pos.y < COURT.goalH;
+    const nearBar = Math.abs(nearGoalX) < 0.3 && Math.abs(this.pos.z) < COURT.goalW - 0.04 &&
+      Math.abs(this.pos.y - COURT.goalH) < 0.16;
+    if ((nearPost || nearBar) && this.vel.x * Math.sign(this.pos.x) > 0.2) {
       if (this.goalCooldown <= 0) {
         game.audio.post();
-        game.camera.addTrauma(0.35);
+        game.camera.addTrauma(nearBar ? 0.42 : 0.35);
         game.fx.hit(this.pos, 0xffffff, false);
         this.goalCooldown = 0.4;
       }
-      this.vel.x *= -0.75;
-      this.vel.z *= -0.4;
+      if (nearBar) { this.vel.x *= -0.6; this.vel.y = -Math.abs(this.vel.y) * 0.5 - 0.4; }
+      else { this.vel.x *= -0.75; this.vel.z *= -0.45; }
     }
 
     // techo invisible de seguridad (la pelota jamás sale)

@@ -548,7 +548,10 @@ namespace Tolo
             else
             {
                 if (celebrateTimer > 0f) { yaw += time * 620f; y += Mathf.Abs(Mathf.Sin(time * 9f)) * 0.35f; }
-                vis.model.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                float lateral = vel.x * Mathf.Cos(faceAngle) - vel.y * Mathf.Sin(faceAngle);
+                float roll = Mathf.Clamp(-lateral * 1.8f, -12f, 12f) + (tackleTimer > 0f ? -9f : 0f);
+                float forwardLean = charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f);
+                vis.model.localRotation = Quaternion.Euler(forwardLean, yaw, roll);
                 vis.model.localPosition = Vector3.zero;
             }
 

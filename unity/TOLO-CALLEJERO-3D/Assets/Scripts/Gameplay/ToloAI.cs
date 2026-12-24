@@ -125,7 +125,9 @@ namespace Tolo
             float bdz = ball.pos.z - p.pos.z;
             float ballDist = Mathf.Sqrt(bdx * bdx + bdz * bdz);
 
-            float skill = Mathf.Clamp(game.gkSkill, 0.45f, 1.15f);
+            float incoming = Mathf.Sqrt(ball.vel.x * ball.vel.x + ball.vel.z * ball.vel.z);
+            float reaction = incoming > 14f ? Mathf.Clamp(1.16f - incoming * 0.012f, 0.55f, 1.05f) : 1f;
+            float skill = Mathf.Clamp(game.gkSkill * reaction, 0.35f, 1.15f);
             float targetZ = Mathf.Clamp(ball.pos.z * (0.6f + skill * 0.18f), -2.15f, 2.15f);
             if (Mathf.Abs(ball.vel.x) > 2f && Mathf.Sign(ball.vel.x) == Mathf.Sign(ogx))
             {

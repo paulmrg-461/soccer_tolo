@@ -55,7 +55,8 @@ Un partido de barrio 5 contra 5 (4 jugadores de campo + 1 arquero por equipo) en
 
 ![Jugadores caídos tirados en el piso](capturas/caidos.png)
 - **Control Xbox estilo FIFA**: X disparo/cubrirse, A pase corto, Y pase largo/arquero, B centro/objeto/planchazo, RT sprint, **LT cambio de jugador en defensa**.
-- **Tiro cargado**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y **efecto Magnus real** (la pelota se curva en el aire). Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo: una **mira** en el arco rival te muestra exactamente dónde va a entrar el disparo. Al cargar **B** también aparece un **cono en el piso** con el alcance y la dirección del objeto o de la plancha. Con **asistencia de tiro** activada, el stick snapea al palo elegido.
+- **Tiro cargado y BOMBAZO**: mantené **X** cerca de la pelota; la barra sube **SUAVE → MEDIO → DURO → BOMBAZO** y al soltar le pegás con más fuerza y **efecto Magnus real** (la pelota se curva en el aire, con más comba y arrastre según la velocidad). Con carga completa (≥90%) el remate entra en modo **BOMBAZO**: más velocidad, trayectoria más plana, más comba, chispas/onda y sacudida; el arquero tiene menos alcance efectivo y más retraso de reacción cuanto más fuerte llega el disparo. Un toque rápido es un remate suave. Mientras cargás, mové el stick para elegir el palo: una **mira** en el arco rival te muestra exactamente dónde va a entrar el disparo y a más carga más se acerca al palo. Al cargar **B** también aparece un **cono en el piso** con el alcance y la dirección del objeto o de la plancha. Con **asistencia de tiro** activada, el stick snapea al palo elegido.
+- **Física de pelota y arquero más reales**: gravedad, rebotes en el piso, rodadura, resistencia del aire, efecto Magnus dependiente de la velocidad y choques en **postes y travesaño**; el arquero ataja con alcance reducido ante bombazos y **despeja la pelota hacia la cancha** en vez de dejarla viva dentro del arco. Los rivales bloquean disparos con rebote relativo según su inercia. La movida tiene **inercia direccional** (arranca más vivo en recta, frena/planta el pie al girar brusco) y **empuje hombro a hombro** al chocar; el cuerpo se inclina al doblar y al cargar.
 - **Cabezazo y chilena**: con la pelota en el aire, un toque rápido de **X** remata de cabeza hacia abajo; si la pelota viene más alta sale una **chilena**.
 - **Pared / uno-dos**: cuando le pasás con **A** a un compañero IA, el receptor te devuelve la pared si seguís corriendo; los AI también encadenan paredes.
 - **Barrida dirigida**: al cargar **B** para la plancha, el stick elige la dirección; el cono del piso muestra hacia dónde salís.
@@ -426,7 +427,7 @@ soccer_tolo/
 │   ├── tolo-callejero-3d_1.0.0_amd64.deb   # paquete .deb listo
 │   └── TOLO-CALLEJERO-3D-x86_64.AppImage   # AppImage listo
 ├── tests/
-│   └── smoke.mjs          # 62 pruebas de humo automatizadas (Chromium headless)
+│   └── smoke.mjs          # 84 pruebas de humo automatizadas (Chromium headless)
 ├── package.json           # build reproducible con esbuild, Electron Packager y tests
 └── LICENSE
 ```

@@ -3396,6 +3396,18 @@ export class Game {
         a.pos.z -= nz * overlap * 0.5;
         b.pos.x += nx * overlap * 0.5;
         b.pos.z += nz * overlap * 0.5;
+        // Empuje hombro a hombro: la inercia del que llega más lanzado pasa al
+        // otro (sin empujar si están quietos o aturdidos).
+        if (a.stunTimer <= 0 && b.stunTimer <= 0) {
+          const relN = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
+          if (relN > 0.6) {
+            const imp = Math.min(2.8, relN * 0.38);
+            const wa = a.speed2 >= b.speed2 ? 0.38 : 0.62;
+            const wb = 1 - wa;
+            a.vel.x -= nx * imp * wa; a.vel.z -= nz * imp * wa;
+            b.vel.x += nx * imp * wb; b.vel.z += nz * imp * wb;
+          }
+        }
         if (a.tackleTimer > 0 && a.stunTimer <= 0 && !a.tackleHit.has(b) && b.stunTimer <= 0) {
           a.tackleHit.add(b);
           a.tackleHits = (a.tackleHits || 0) + 1;
@@ -3599,28 +3611,45 @@ export class Game {
       }
       // El que acaba de patear no se choca con su propio disparo.
       if (justKicked) continue;
-      if (d < 0.78) {
-        const incoming = Math.hypot(ball.vel.x, ball.vel.z);
+      const incoming = Math.hypot(ball.vel.x, ball.vel.z);
+      const nx = (ball.pos.x - p.pos.x) / (d || 1);
+      const nz = (ball.pos.z - p.pos.z) / (d || 1);
+      // Arquero: su alcance efectivo baja cuanto más fuerte llega el disparo y
+      // al atajar la rechaza hacia la cancha (no la deja viva dentro del arco).
+      if (p.isGK) {
         const towardOwn = ball.vel.x * -p.team.attack > 1;
-        if (p.isGK && incoming > 10 && towardOwn && Math.abs(ball.pos.z) < COURT.goalW + 1 && this.time - (p.lastSaveAt || -10) > 1.1) {
+        const gkReach = clamp(0.78 - Math.max(0, incoming - 11) * 0.012, 0.34, 0.78);
+        if (incoming > 9 && towardOwn && Math.abs(ball.pos.z) < COURT.goalW + 1 &&
+            d < gkReach && this.time - (p.lastSaveAt || -10) > 0.55) {
           p.lastSaveAt = this.time;
           p.stats.saves = (p.stats.saves || 0) + 1;
           p.saveAnim = 0.55;
           p.saveDir = Math.sign(ball.pos.z - p.pos.z) || (Math.random() < 0.5 ? -1 : 1);
+          const parryPow = 4.2 + incoming * 0.36;
+          const lat = clamp(nz * 0.65 + (ball.vel.z / Math.max(6, incoming)) * 0.35, -1, 1);
+          ball.vel.x = p.team.attack * parryPow;
+          ball.vel.z = lat * parryPow * 0.65;
+          ball.vel.y = Math.max(ball.vel.y, 1.2 + Math.min(2.4, incoming * 0.05));
+          ball.curve *= 0.2;
+          ball.pos.x = p.pos.x + p.team.attack * 0.4;
+          ball.pos.z += nz * Math.max(0, 0.55 - d) * 0.4;
+          ball.lastTouch = p;
+          ball.looseTimer = Math.max(ball.looseTimer, 0.35);
           this.audio.save();
           this.say(fmt(pick(BANNERS.save), { p: p.cfg.name }), '', 'save');
           this.audio.commentSave(p.cfg.full, this.time);
-          this.camera.addTrauma(0.22);
+          this.camera.addTrauma(0.22 + Math.min(0.18, Math.max(0, incoming - 18) * 0.012));
           this.excitement = Math.min(1, this.excitement + 0.15);
           this.setCounter(p.teamId);
         }
-        const nx = (ball.pos.x - p.pos.x) / (d || 1);
-        const nz = (ball.pos.z - p.pos.z) / (d || 1);
+        continue;
+      }
+      if (d < 0.78) {
         // primer toque: si estás parado y llega una pelota de tu equipo, la domás
         const lastTeam = ball.lastTouch ? ball.lastTouch.teamId : null;
         const canTrap = p.humanSlot >= 0 && !p.charging && !p.cover && p.ballLock <= 0 &&
           p.tackleTimer <= 0 && p.speed2 < 2.4 && incoming > 3 && incoming < 26 &&
-          (lastTeam === null || lastTeam === p.teamId) && ball.pos.y < 1.2 && !p.isGK;
+          (lastTeam === null || lastTeam === p.teamId) && ball.pos.y < 1.2;
         if (canTrap) {
           ball.pos.x += nx * (0.78 - d);
           ball.pos.z += nz * (0.78 - d);
@@ -3638,11 +3667,25 @@ export class Game {
         // el bloque de gambeta la mantiene pegada al pie.
         const relSpeed = Math.hypot(ball.vel.x - p.vel.x, ball.vel.z - p.vel.z);
         if (p === this.possessionOwner && relSpeed < 4.5) continue;
-        const push = Math.max(1.4, p.speed2 * 1.1);
+        // Bloqueo físico con rebote relativo: un rival que se cruza amortigua
+        // y desvía el disparo según su inercia en vez de sumarle dirección.
+        const relVx = ball.vel.x - p.vel.x;
+        const relVz = ball.vel.z - p.vel.z;
+        const vn = relVx * nx + relVz * nz;
         ball.pos.x += nx * (0.78 - d);
         ball.pos.z += nz * (0.78 - d);
-        ball.vel.x = ball.vel.x * 0.45 + nx * push + p.vel.x * 0.45;
-        ball.vel.z = ball.vel.z * 0.45 + nz * push + p.vel.z * 0.45;
+        if (vn < 0) {
+          const rest = 0.42;
+          ball.vel.x -= (1 + rest) * vn * nx;
+          ball.vel.z -= (1 + rest) * vn * nz;
+          ball.vel.x = ball.vel.x * 0.9 + p.vel.x * 0.35;
+          ball.vel.z = ball.vel.z * 0.9 + p.vel.z * 0.35;
+          if (incoming > 15 && ball.vel.y < 1.0) ball.vel.y = Math.max(ball.vel.y, 1.0);
+        } else {
+          const push = Math.max(0.8, p.speed2 * 0.35);
+          ball.vel.x = ball.vel.x * 0.92 + nx * push * 0.25;
+          ball.vel.z = ball.vel.z * 0.92 + nz * push * 0.25;
+        }
         ball.lastTouch = p;
       }
     }
@@ -3923,12 +3966,15 @@ export class Game {
     if (player.humanSlot >= 0) this.input.rumble(player.humanSlot, 0.35, 0.2, 70);
     this.haptic(18);
     _fxP.x = this.ball.pos.x; _fxP.y = this.ball.pos.y; _fxP.z = this.ball.pos.z;
+    const bomb = power >= 29.5;
     this.fx.hit(_fxP, 0xfff2c9, power > 19);
-    this.camera.addTrauma(0.06 + power * 0.004);
-    this.rig.punchFov(power > 20 ? 1.6 : 0.4);
-    this.excitement = Math.min(1, this.excitement + 0.12);
-    this.audio.crowdSwell(0.06);
-    if (power > 19) this.hitStop = Math.max(this.hitStop, 0.025);
+    if (bomb) this.fx.wave(this.ball.pos, 0xfff2c9, 3.3, 0.035);
+    this.camera.addTrauma(bomb ? 0.22 : 0.06 + power * 0.004);
+    this.rig.punchFov(bomb ? 2.5 : (power > 20 ? 1.6 : 0.4));
+    this.excitement = Math.min(1, this.excitement + (bomb ? 0.18 : 0.12));
+    this.audio.crowdSwell(bomb ? 0.14 : 0.06);
+    if (bomb) this.hitStop = Math.max(this.hitStop, 0.05);
+    else if (power > 19) this.hitStop = Math.max(this.hitStop, 0.025);
   }
 
   _aimDir(player, intent) {

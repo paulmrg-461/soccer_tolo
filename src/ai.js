@@ -143,8 +143,11 @@ function decideGK(p, game, int) {
   const onMySide = ball.pos.x * Math.sign(ogx) > -2;
   const ballDist = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
 
-  // predicción del cruce por la línea (más precisa según dificultad/reflejos)
-  const skill = clamp(game.gkSkill ?? 0.85, 0.45, 1.15);
+  // predicción del cruce por la línea (más precisa según dificultad/reflejos;
+  // un bombazo a mucha velocidad reduce el tiempo de reacción del arquero)
+  const incoming = Math.hypot(ball.vel.x, ball.vel.z);
+  const reaction = incoming > 14 ? clamp(1.16 - incoming * 0.012, 0.55, 1.05) : 1;
+  const skill = clamp((game.gkSkill ?? 0.85) * reaction, 0.35, 1.15);
   let targetZ = clamp(ball.pos.z * (0.6 + skill * 0.18), -2.15, 2.15);
   if (Math.abs(ball.vel.x) > 2 && Math.sign(ball.vel.x) === Math.sign(ogx)) {
     const t = (lineX - ball.pos.x) / ball.vel.x;

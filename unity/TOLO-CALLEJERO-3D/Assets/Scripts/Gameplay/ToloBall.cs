@@ -79,18 +79,20 @@ namespace Tolo
             goalCooldown = Mathf.Max(0f, goalCooldown - dt);
             looseTimer = Mathf.Max(0f, looseTimer - dt);
 
-            if (pos.y > radius + 0.001f || vel.y > 0.001f) vel.y -= 20.5f * dt;
+            if (pos.y > radius + 0.001f || vel.y > 0.001f) vel.y -= 19.8f * dt;
+            float airSp = Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z);
 
-            // Efecto (curva): aceleracion perpendicular al movimiento mientras vuela
+            // Efecto Magnus: crece con la velocidad del disparo y el giro se
+            // desgasta con el aire (más curva en bombazos).
             if (Mathf.Abs(curve) > 0.001f && pos.y > radius + 0.05f)
             {
-                float sp = Mathf.Sqrt(vel.x * vel.x + vel.z * vel.z);
-                if (sp > 1f)
+                if (airSp > 1f)
                 {
-                    float nx = vel.x / sp, nz = vel.z / sp;
-                    vel.x += -nz * curve * sp * dt;
-                    vel.z += nx * curve * sp * dt;
-                    curve *= Mathf.Exp(-0.32f * dt);
+                    float nx = vel.x / airSp, nz = vel.z / airSp;
+                    float magnus = curve * (0.85f * airSp + 0.014f * airSp * airSp);
+                    vel.x += -nz * magnus * dt;
+                    vel.z += nx * magnus * dt;
+                    curve *= Mathf.Exp(-(0.18f + airSp * 0.006f) * dt);
                 }
             }
             else if (Mathf.Abs(curve) > 0.0001f)
@@ -106,9 +108,9 @@ namespace Tolo
                 pos.y = radius;
                 if (vel.y < -1.2f)
                 {
-                    vel.y = -vel.y * 0.56f;
-                    vel.x *= 0.92f;
-                    vel.z *= 0.92f;
+                    vel.y = -vel.y * 0.58f;
+                    vel.x *= 0.93f;
+                    vel.z *= 0.93f;
                     curve *= 0.35f;
                     if (game != null)
                     {
@@ -121,13 +123,13 @@ namespace Tolo
                 {
                     vel.y = 0f;
                 }
-                float friction = Mathf.Exp(-1.12f * dt);
+                float friction = Mathf.Exp(-1.18f * dt);
                 vel.x *= friction;
                 vel.z *= friction;
             }
             else
             {
-                float air = Mathf.Exp(-0.08f * dt);
+                float air = Mathf.Exp(-(0.055f + Mathf.Min(0.16f, airSp * 0.002f)) * dt);
                 vel.x *= air;
                 vel.z *= air;
             }
@@ -155,18 +157,31 @@ namespace Tolo
                 inNet = false;
             }
 
-            // postes (rebote seco)
-            if (Mathf.Abs(Mathf.Abs(pos.x) - bx) < 0.3f && Mathf.Abs(Mathf.Abs(pos.z) - ToloData.GoalW) < 0.22f && pos.y < ToloData.GoalH)
+            // postes y travesaño (rebote seco)
+            float nearGoalX = Mathf.Abs(pos.x) - bx;
+            bool nearPost = Mathf.Abs(nearGoalX) < 0.3f &&
+                            Mathf.Abs(Mathf.Abs(pos.z) - ToloData.GoalW) < 0.22f && pos.y < ToloData.GoalH;
+            bool nearBar = Mathf.Abs(nearGoalX) < 0.3f && Mathf.Abs(pos.z) < ToloData.GoalW - 0.04f &&
+                           Mathf.Abs(pos.y - ToloData.GoalH) < 0.16f;
+            if ((nearPost || nearBar) && vel.x * Mathf.Sign(pos.x) > 0.2f)
             {
                 if (goalCooldown <= 0f && game != null)
                 {
                     game.audioMgr.Play("post");
-                    game.rig.AddTrauma(0.35f);
+                    game.rig.AddTrauma(nearBar ? 0.42f : 0.35f);
                     game.goalCooldownFx();
                     goalCooldown = 0.4f;
                 }
-                vel.x *= -0.75f;
-                vel.z *= -0.4f;
+                if (nearBar)
+                {
+                    vel.x *= -0.6f;
+                    vel.y = -Mathf.Abs(vel.y) * 0.5f - 0.4f;
+                }
+                else
+                {
+                    vel.x *= -0.75f;
+                    vel.z *= -0.45f;
+                }
             }
 
             // techo invisible de seguridad (la pelota jamas sale)
