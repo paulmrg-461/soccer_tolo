@@ -1242,6 +1242,48 @@ const shotPhys = await p.evaluate(() => {
 });
 check('bombazo cargado es más rápido, más plano y con más comba que un tiro medio', shotPhys.bomb.speed > shotPhys.mid.speed * 1.45 && shotPhys.bomb.speed >= 28 && shotPhys.bomb.ratio < shotPhys.mid.ratio && shotPhys.bomb.curve > shotPhys.mid.curve, JSON.stringify(shotPhys));
 
+const moveReal2 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz, sprint = false) => ({ ...base, mx, mz, sprint });
+  const reset = (x, z, face) => {
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0; pl.stamina = 100; pl.staminaBlocked = false;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0;
+    pl.place(x, z, face); pl.vel.set(0, 0, 0);
+  };
+  // 1) sprint progresivo: arranca con cambio de ritmo y acelera hasta tope
+  reset(0, 0, Math.PI / 2);
+  for (let i = 0; i < 8; i++) pl.update(1 / 60, game, intent(0, 1, true));
+  const sprintEarly = { speed: pl.speed2, ramp: pl._sprintRamp };
+  for (let i = 0; i < 42; i++) pl.update(1 / 60, game, intent(0, 1, true));
+  const sprintLate = { speed: pl.speed2, ramp: pl._sprintRamp, max: pl.sprintSpeed };
+  // 2) giro de 90° a velocidad: planta el pie, conserva inercia lateral y describe curva
+  reset(0, 0, Math.PI / 2);
+  pl.vel.set(8, 0, 0);
+  pl.update(1 / 60, game, intent(0, 1, false));
+  pl.update(1 / 60, game, intent(0, 1, false));
+  const turnEarly = { vx: pl.vel.x, vz: pl.vel.z, pivot: pl._pivotTimer, skid: pl._skidTimer };
+  for (let i = 0; i < 18; i++) pl.update(1 / 60, game, intent(0, 1, false));
+  const turnLate = { vx: pl.vel.x, vz: pl.vel.z };
+  // 3) frenada con peso desde sprint: desliza, levanta polvo y después se detiene
+  reset(0, 0, Math.PI / 2);
+  pl.vel.set(0, 0, 7.6);
+  for (let i = 0; i < 6; i++) pl.update(1 / 60, game, intent(0, 0, false));
+  const brakeSlide = { speed: pl.speed2, skid: pl._skidTimer, accelKick: pl._accelKick };
+  for (let i = 0; i < 55; i++) pl.update(1 / 60, game, intent(0, 0, false));
+  const brakeRest = { speed: pl.speed2 };
+  reset(0, 0, Math.PI / 2);
+  game.toMenu();
+  return { sprintEarly, sprintLate, turnEarly, turnLate, brakeSlide, brakeRest };
+});
+check('movimiento realista 2: sprint progresivo, inercia lateral al girar, planta el pie y frenada con peso', moveReal2.sprintLate.ramp > 0.95 && moveReal2.sprintEarly.ramp < 0.45 && moveReal2.sprintLate.speed > moveReal2.sprintEarly.speed * 1.25 && moveReal2.turnEarly.pivot > 0 && moveReal2.turnEarly.skid > 0 && Math.abs(moveReal2.turnEarly.vx) > 2.0 && moveReal2.turnEarly.vz > 0.25 && moveReal2.turnLate.vz > moveReal2.turnLate.vx * 1.4 && moveReal2.brakeSlide.skid > 0 && moveReal2.brakeSlide.speed > 3.2 && moveReal2.brakeSlide.accelKick < -0.05 && moveReal2.brakeRest.speed < 0.7, JSON.stringify(moveReal2));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)
@@ -1297,7 +1339,7 @@ for (let i = 0; i < 12; i++) {
 }
 await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })));
 const afterPos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
-check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[1] - afterPos[1]) > 0.1));
+check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[1] - afterPos[1]) > 0.1), JSON.stringify({ beforePos, afterPos }));
 // simular corte y reconexión automática
 await client.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));
 await host.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));

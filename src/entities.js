@@ -135,6 +135,8 @@ export class Player {
     this.aimZ = 0;
     this.stamina = 100;
     this.staminaBlocked = false;
+    this._sprintRamp = 0;
+    this._pivotTimer = 0;
     this.stunTimer = 0;
     this.slowTimer = 0;
     this.helmet = 0;
@@ -418,6 +420,9 @@ export class Player {
     this.kickAnim = 0;
     this.stamina = 100;
     this.staminaBlocked = false;
+    this._sprintRamp = 0;
+    this._pivotTimer = 0;
+    this._skidTimer = 0;
     this.lastSaveAt = -10;
     this.cover = false;
     this.coverLock = 0;
@@ -668,6 +673,7 @@ export class Player {
     this.fartCd = Math.max(0, this.fartCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
     this._skidTimer = Math.max(0, (this._skidTimer || 0) - dt);
+    this._pivotTimer = Math.max(0, (this._pivotTimer || 0) - dt);
     this.dribbleCd = Math.max(0, this.dribbleCd - dt);
     this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
     this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
@@ -848,10 +854,16 @@ export class Player {
     let maxSpeed = this.baseSpeed;
     const moving = Math.hypot(mx, mz) > 0.08;
     if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) {
-      maxSpeed = this.sprintSpeed;
+      // El sprint arranca con un cambio de ritmo y va soltando piernas: el
+      // cuerpo tarda ~0.5 s en llegar a velocidad máxima.
+      this._sprintRamp = Math.min(1, (this._sprintRamp || 0) + dt / 0.5);
+      const ease = 1 - (1 - this._sprintRamp) * (1 - this._sprintRamp);
+      const rampEase = 0.12 + 0.88 * ease;
+      maxSpeed = this.baseSpeed + (this.sprintSpeed - this.baseSpeed) * rampEase * (maxSpeed / Math.max(this.baseSpeed, 0.01));
       this.stamina = Math.max(0, this.stamina - (this.staminaDrain || 25) * dt);
       if (this.stamina <= 0.5) this.staminaBlocked = true;
     } else {
+      this._sprintRamp = Math.max(0, (this._sprintRamp || 0) - dt / 0.28);
       // Recupera más rápido parado que trotando; agotado arrastra las piernas.
       const regenMul = moving ? 0.68 : 1.12;
       this.stamina = Math.min(100, this.stamina + (this.staminaRegen || 19) * regenMul * dt);
@@ -896,24 +908,58 @@ export class Player {
     } else {
       const curSpeed = Math.hypot(this.vel.x, this.vel.z);
       let accelRate = this.accel || 11;
-      if (moving && curSpeed > 1.4) {
+      let dotDir = 1;
+      if (moving && curSpeed > 1.2) {
         const inLen = Math.hypot(mx, mz) || 1;
-        const dotDir = (this.vel.x * (mx / inLen) + this.vel.z * (mz / inLen)) / curSpeed;
-        // En recta acelera más; al girar brusco primero frena/planta el pie.
-        accelRate *= dotDir > 0.35 ? 1.06 : (dotDir > -0.2 ? 0.9 : 0.7);
-        if (curSpeed > 5.4 && dotDir < 0.12 && (this._skidTimer || 0) <= 0) {
+        const nx = mx / inLen, nz = mz / inLen;
+        dotDir = (this.vel.x * nx + this.vel.z * nz) / curSpeed;
+        // En recta acelera más; al girar brusco planta el pie y frena el envión.
+        accelRate *= dotDir > 0.35 ? 1.08 : (dotDir > -0.2 ? 0.88 : 0.64);
+        if (curSpeed > 5.2) accelRate *= 0.92;
+        if (curSpeed > 4.8 && dotDir < 0.05 && (this._skidTimer || 0) <= 0) {
           this._skidTimer = 0.32;
+          this._pivotTimer = Math.max(this._pivotTimer || 0, dotDir < -0.25 ? 0.2 : 0.13);
           _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
           game.fx.dust(this.pos, _dustDir, 0xc8b79c);
-          game.audio.bounce?.(0.1);
+          game.audio.bounce?.(dotDir < -0.25 ? 0.16 : 0.1);
         }
+        if ((this._skidTimer || 0) > 0 && dotDir < 0.2) this.vel.multiplyScalar(1 - 1.1 * dt);
       } else if (!moving) {
-        accelRate *= 0.86;
+        // Frenada con peso: a más velocidad menos agarre de frenado, así que
+        // el cuerpo desliza antes de clavar los pies; al trote responde directo.
+        accelRate *= 0.5 + 0.36 * clamp(1 - curSpeed / 8, 0, 1);
+        if (curSpeed > 6.2 && (this._skidTimer || 0) <= 0) {
+          this._skidTimer = 0.3;
+          _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
+          game.fx.dust(this.pos, _dustDir, 0xc8b79c);
+          game.audio.bounce?.(0.12);
+        }
+      } else {
+        // primer paso explosivo desde parado
+        accelRate *= 1.12;
       }
+      if ((this._pivotTimer || 0) > 0) accelRate *= 0.74;
       if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) accelRate *= 1.06;
-      const t = 1 - Math.exp(-accelRate * dt);
-      this.vel.x += (mx * maxSpeed - this.vel.x) * t;
-      this.vel.z += (mz * maxSpeed - this.vel.z) * t;
+
+      if (moving) {
+        // Inercia vectorial: el avance acelera rápido, pero la componente
+        // lateral del cuerpo tarda en morir (curva real, no giro de robot).
+        const len = Math.hypot(mx, mz) || 1;
+        const dx = mx / len, dz = mz / len;
+        let vf = this.vel.x * dx + this.vel.z * dz;
+        let vlx = this.vel.x - dx * vf, vlz = this.vel.z - dz * vf;
+        const tF = 1 - Math.exp(-accelRate * dt);
+        const latGrip = accelRate * ((curSpeed > 5.5 || (this._pivotTimer || 0) > 0) ? 0.58 : 0.76);
+        const tL = 1 - Math.exp(-latGrip * dt);
+        vf += (maxSpeed - vf) * tF;
+        vlx *= (1 - tL); vlz *= (1 - tL);
+        this.vel.x = dx * vf + vlx;
+        this.vel.z = dz * vf + vlz;
+      } else {
+        const t = 1 - Math.exp(-accelRate * dt);
+        this.vel.x += (0 - this.vel.x) * t;
+        this.vel.z += (0 - this.vel.z) * t;
+      }
     }
     this.pos.addScaledVector(this.vel, dt);
     this._clampPos();
@@ -1702,7 +1748,8 @@ export class Player {
 
     const stride = Math.sin(this.animPhase);
     const step = Math.cos(this.animPhase);
-    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.1;
+    const pivotAmt = clamp((this._pivotTimer || 0) / 0.2, 0, 1);
+    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.14 - pivotAmt * 0.05;
 
     // piernas con rodilla
     parts.leftThigh.rotation.x = -stride * 0.70 * run;
@@ -1722,13 +1769,13 @@ export class Player {
     parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean + (this.tackleTimer > 0 ? 0.55 : 0), 10, dt);
     parts.bodyGroup.position.y = damp(
       parts.bodyGroup.position.y,
-      Math.abs(Math.sin(this.animPhase * 2)) * 0.028 * run,
+      Math.abs(Math.sin(this.animPhase * 2)) * 0.03 * run - pivotAmt * 0.045,
       12, dt
     );
     parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
     {
       const lateralP = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
-      const rollP = clamp(-lateralP * 0.032, -0.22, 0.22) + (this.tackleTimer > 0 ? -0.16 : 0);
+      const rollP = clamp(-lateralP * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0) + pivotAmt * clamp(-lateralP * 0.018, -0.1, 0.1);
       parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollP, 10, dt);
     }
     parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);

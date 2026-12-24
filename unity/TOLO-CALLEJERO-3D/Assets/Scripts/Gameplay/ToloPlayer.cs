@@ -59,6 +59,8 @@ namespace Tolo
         public float skidTimer;
         public float touchTimer;
         public float accelKick;
+        public float sprintRamp;
+        public float pivotTimer;
         public float deadTime;
         public float reviveIn;
         public float chargingTime;
@@ -214,6 +216,10 @@ namespace Tolo
             fussReset();
             cover = false;
             staminaBlocked = false;
+            sprintRamp = 0f;
+            pivotTimer = 0f;
+            skidTimer = 0f;
+            accelKick = 0f;
             celebrateTimer = 0f;
             hitFlash = 0f;
             cover = false;
@@ -275,6 +281,10 @@ namespace Tolo
             reviveIn = 0f;
             lowHealthSaid = false;
             stamina = Mathf.Max(stamina, 70f);
+            sprintRamp = 0f;
+            pivotTimer = 0f;
+            skidTimer = 0f;
+            accelKick = 0f;
             pos = new Vector3(at.x, 0f, at.z);
             vel = Vector2.zero;
             ResetKnock();
@@ -507,6 +517,7 @@ namespace Tolo
             if (headerCd > 0f) headerCd = Mathf.Max(0f, headerCd - dt);
             if (kickAnim > 0f) kickAnim = Mathf.Max(0f, kickAnim - dt);
             if (skidTimer > 0f) skidTimer = Mathf.Max(0f, skidTimer - dt);
+            if (pivotTimer > 0f) pivotTimer = Mathf.Max(0f, pivotTimer - dt);
             if (touchTimer > 0f) touchTimer = Mathf.Max(0f, touchTimer - dt);
             if (fartCd > 0f) fartCd = Mathf.Max(0f, fartCd - dt);
             if (dashTimer > 0f) dashTimer = Mathf.Max(0f, dashTimer - dt);
@@ -531,11 +542,12 @@ namespace Tolo
             UpdateKnockPose(dt, dead);
             float y = 0f;
             float sp = speed;
+            float pivotAmt = Mathf.Clamp01(pivotTimer / 0.2f);
             if (!dead && stunTimer <= 0f && sp > 0.15f)
             {
                 float cadence = 7f + Mathf.Min(7f, sp * 1.1f);
                 stepTimer += dt * cadence;
-                y = Mathf.Abs(Mathf.Sin(stepTimer)) * 0.045f;
+                y = Mathf.Abs(Mathf.Sin(stepTimer)) * 0.048f;
             }
             vis.root.position = new Vector3(pos.x, y, pos.z);
             float yaw = faceAngle * Mathf.Rad2Deg;
@@ -554,10 +566,11 @@ namespace Tolo
             {
                 if (celebrateTimer > 0f) { yaw += time * 620f; y += Mathf.Abs(Mathf.Sin(time * 9f)) * 0.35f; }
                 float lateral = vel.x * Mathf.Cos(faceAngle) - vel.y * Mathf.Sin(faceAngle);
-                float roll = Mathf.Clamp(-lateral * 1.8f, -12f, 12f) + (tackleTimer > 0f ? -9f : 0f);
-                float forwardLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 5f;
+                float roll = Mathf.Clamp(-lateral * (1.8f + sp * 0.07f), -14f, 14f) + (tackleTimer > 0f ? -9f : 0f)
+                    + pivotAmt * Mathf.Clamp(-lateral * 1.0f, -5f, 5f);
+                float forwardLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 8f - pivotAmt * 3f;
                 vis.model.localRotation = Quaternion.Euler(forwardLean, yaw, roll);
-                vis.model.localPosition = Vector3.zero;
+                vis.model.localPosition = new Vector3(0f, -pivotAmt * 0.045f, 0f);
             }
 
             float swing = 0f;

@@ -2472,12 +2472,17 @@ namespace Tolo
             float maxSpeed = p.baseSpeed;
             if (wantSprint && moving && p.stamina > 0f && !p.staminaBlocked)
             {
-                maxSpeed = p.sprintSpeed;
+                // sprint progresivo: cambio de ritmo inicial y ~0.5 s hasta el tope
+                p.sprintRamp = Mathf.Min(1f, p.sprintRamp + dt / 0.5f);
+                float ease = 1f - (1f - p.sprintRamp) * (1f - p.sprintRamp);
+                float rampEase = 0.12f + 0.88f * ease;
+                maxSpeed = p.baseSpeed + (p.sprintSpeed - p.baseSpeed) * rampEase * (maxSpeed / Mathf.Max(p.baseSpeed, 0.01f));
                 p.stamina = Mathf.Max(0f, p.stamina - p.size.staminaDrain * dt);
                 if (p.stamina <= 0.5f) p.staminaBlocked = true;
             }
             else
             {
+                p.sprintRamp = Mathf.Max(0f, p.sprintRamp - dt / 0.28f);
                 float regenMul = moving ? 0.68f : 1.12f;
                 p.stamina = Mathf.Min(100f, p.stamina + p.size.staminaRegen * regenMul * dt);
             }
@@ -2516,26 +2521,61 @@ namespace Tolo
             {
                 float curSpeed = p.vel.magnitude;
                 float accelRate = p.accel;
-                if (moving && curSpeed > 1.4f)
+                if (moving && curSpeed > 1.2f)
                 {
                     float inLen = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
-                    float dotDir = (p.vel.x * (mx / inLen) + p.vel.y * (mz / inLen)) / curSpeed;
-                    accelRate *= dotDir > 0.35f ? 1.06f : (dotDir > -0.2f ? 0.9f : 0.7f);
-                    if (curSpeed > 5.4f && dotDir < 0.12f && p.skidTimer <= 0f)
+                    float nx = mx / inLen, nz = mz / inLen;
+                    float dotDir = (p.vel.x * nx + p.vel.y * nz) / curSpeed;
+                    accelRate *= dotDir > 0.35f ? 1.08f : (dotDir > -0.2f ? 0.88f : 0.64f);
+                    if (curSpeed > 5.2f) accelRate *= 0.92f;
+                    if (curSpeed > 4.8f && dotDir < 0.05f && p.skidTimer <= 0f)
                     {
                         p.skidTimer = 0.32f;
+                        p.pivotTimer = Mathf.Max(p.pivotTimer, dotDir < -0.25f ? 0.2f : 0.13f);
                         if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
-                        audioMgr.Play("bounce", 0.1f);
+                        audioMgr.Play("bounce", dotDir < -0.25f ? 0.16f : 0.1f);
                     }
+                    if (p.skidTimer > 0f && dotDir < 0.2f) p.vel *= 1f - 1.1f * dt;
                 }
                 else if (!moving)
                 {
-                    accelRate *= 0.86f;
+                    // frenada con peso: a mas velocidad desliza antes de clavar los pies
+                    accelRate *= 0.5f + 0.36f * Mathf.Clamp01(1f - curSpeed / 8f);
+                    if (curSpeed > 6.2f && p.skidTimer <= 0f)
+                    {
+                        p.skidTimer = 0.3f;
+                        if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
+                        audioMgr.Play("bounce", 0.12f);
+                    }
                 }
+                else
+                {
+                    accelRate *= 1.12f;
+                }
+                if (p.pivotTimer > 0f) accelRate *= 0.74f;
                 if (wantSprint && moving && p.stamina > 0f && !p.staminaBlocked) accelRate *= 1.06f;
-                float t = 1f - Mathf.Exp(-accelRate * dt);
-                Vector2 targetVel = new Vector2(mx, mz) * maxSpeed;
-                p.vel = Vector2.Lerp(p.vel, targetVel, t);
+
+                if (moving)
+                {
+                    // inercia vectorial: avance rapido, componente lateral tarda en morir
+                    float len = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
+                    float dx = mx / len, dz = mz / len;
+                    float vf = p.vel.x * dx + p.vel.y * dz;
+                    float vlx = p.vel.x - dx * vf;
+                    float vlz = p.vel.y - dz * vf;
+                    float tF = 1f - Mathf.Exp(-accelRate * dt);
+                    float latGrip = accelRate * ((curSpeed > 5.5f || p.pivotTimer > 0f) ? 0.58f : 0.76f);
+                    float tL = 1f - Mathf.Exp(-latGrip * dt);
+                    vf += (maxSpeed - vf) * tF;
+                    vlx *= 1f - tL;
+                    vlz *= 1f - tL;
+                    p.vel = new Vector2(dx * vf + vlx, dz * vf + vlz);
+                }
+                else
+                {
+                    float t = 1f - Mathf.Exp(-accelRate * dt);
+                    p.vel = Vector2.Lerp(p.vel, Vector2.zero, t);
+                }
                 if (p.stunTimer <= 0f && p.vel.sqrMagnitude < 0.0004f) p.vel = Vector2.zero;
             }
             p.pos.x += p.vel.x * dt;
