@@ -264,6 +264,23 @@ const cascoVoice = await p.evaluate(() => {
   return { ok, line: said[0] || '' };
 });
 check('frases al agarrar el Casco', cascoVoice.ok && cascoVoice.line.toLowerCase() === 'saca las panochas, saca las panochas', cascoVoice.line);
+const crucetaVoice = await p.evaluate(() => {
+  const v = window.__TOLO__.audio.voice;
+  const origPick = v._pick, origSay = v.say;
+  const said = [];
+  v.say = (t) => { said.push(t); return true; };
+  const needles = ['culo', 'Ortencio', 'sin esquinas', 'Anastasio'];
+  const out = {};
+  for (const needle of needles) {
+    v._pick = (arr) => arr.find((x) => x.includes(needle)) || '';
+    v.lastPickup = 300;
+    v.pickup('Vitor Tolo', 'Cruceta', 301, 'cruceta');
+    out[needle] = said[said.length - 1] || '';
+  }
+  v._pick = origPick; v.say = origSay;
+  return out;
+});
+check('frases al agarrar la Cruceta', crucetaVoice.culo.includes('cruceta por el culo') && crucetaVoice.Ortencio.includes('cruceta en el Ortencio') && crucetaVoice['sin esquinas'].includes('sin esquinas con esa cruceta') && crucetaVoice.Anastasio.includes('Vitor Tolo te va a meter la cruceta por el Anastasio'), JSON.stringify(crucetaVoice));
 const carryVoice = await p.evaluate(() => {
   const T = window.__TOLO__, { game } = T;
   const v = game.audio.voice;

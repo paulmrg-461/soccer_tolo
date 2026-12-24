@@ -56,6 +56,9 @@ namespace Tolo
         public float itemCooldown;
         public float headerCd;
         public float kickAnim;
+        public float skidTimer;
+        public float touchTimer;
+        public float accelKick;
         public float deadTime;
         public float reviveIn;
         public float chargingTime;
@@ -503,6 +506,8 @@ namespace Tolo
             if (itemCooldown > 0f) itemCooldown = Mathf.Max(0f, itemCooldown - dt);
             if (headerCd > 0f) headerCd = Mathf.Max(0f, headerCd - dt);
             if (kickAnim > 0f) kickAnim = Mathf.Max(0f, kickAnim - dt);
+            if (skidTimer > 0f) skidTimer = Mathf.Max(0f, skidTimer - dt);
+            if (touchTimer > 0f) touchTimer = Mathf.Max(0f, touchTimer - dt);
             if (fartCd > 0f) fartCd = Mathf.Max(0f, fartCd - dt);
             if (dashTimer > 0f) dashTimer = Mathf.Max(0f, dashTimer - dt);
             if (aiShootCd > 0f) aiShootCd = Mathf.Max(0f, aiShootCd - dt);
@@ -550,7 +555,7 @@ namespace Tolo
                 if (celebrateTimer > 0f) { yaw += time * 620f; y += Mathf.Abs(Mathf.Sin(time * 9f)) * 0.35f; }
                 float lateral = vel.x * Mathf.Cos(faceAngle) - vel.y * Mathf.Sin(faceAngle);
                 float roll = Mathf.Clamp(-lateral * 1.8f, -12f, 12f) + (tackleTimer > 0f ? -9f : 0f);
-                float forwardLean = charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f);
+                float forwardLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 5f;
                 vis.model.localRotation = Quaternion.Euler(forwardLean, yaw, roll);
                 vis.model.localPosition = Vector3.zero;
             }

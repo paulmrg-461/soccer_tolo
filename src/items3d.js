@@ -1066,6 +1066,35 @@ function buildBomba(g) {
   }
 }
 
+function buildCruceta(g) {
+  const steel = sm(0xb8c2d0, { roughness: 0.28, metalness: 0.88 });
+  const steelDark = sm(0x4d5663, { roughness: 0.4, metalness: 0.78 });
+  const chrome = sm(0xe4ebf5, { roughness: 0.18, metalness: 0.92 });
+  const accent = sm(0xffd23f, { roughness: 0.45, metalness: 0.25 });
+  // cubo central y llave de cruz de 4 bocas
+  g.add(mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.15, 16), steelDark, 0, 0.04, 0, Math.PI / 2, 0, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 20), accent, 0, 0.04, 0.078, 0, 0, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 20), accent, 0, 0.04, -0.078, 0, 0, 0));
+  // barra vertical y horizontal (envión en X/Y, con espesor Z)
+  g.add(mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.88, 14), steel, 0, 0.04, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.88, 14), steel, 0, 0.04, 0, 0, 0, Math.PI / 2));
+  // bocas de 12 puntas en los 4 extremos
+  const ends = [
+    [0, 0.535, 0, 0, 0, 0],
+    [0, -0.455, 0, 0, 0, 0],
+    [0.535, 0.04, 0, 0, 0, Math.PI / 2],
+    [-0.455, 0.04, 0, 0, 0, Math.PI / 2],
+  ];
+  for (const [x, y, z, rx, ry, rz] of ends) {
+    g.add(mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.11, 14), steelDark, x, y, z, rx, ry, rz));
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.056, 0.035, 12), chrome, x + (x > 0.2 ? 0.04 : x < -0.2 ? -0.04 : 0), y + (y > 0.3 ? 0.04 : y < -0.3 ? -0.04 : 0), z, rx, ry, rz));
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.128, 12), sm(0x171b22, { roughness: 0.55, metalness: 0.5 }), x, y, z, rx, ry, rz));
+  }
+  // mango engomado en una punta y detalles de taller
+  g.add(mesh(new THREE.TorusGeometry(0.05, 0.014, 7, 16), accent, 0, 0.31, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.025, 0.12, 0.024), sm(0x8f2b22, { roughness: 0.7 }), 0.012, -0.22, 0.044, 0, 0, 0.65));
+}
+
 // Libera solo las geometrías (los materiales/texturas se comparten en caché).
 export function disposeItemModel(root) {
   if (!root) return;
@@ -1221,6 +1250,7 @@ export function makeItemModel(type, scale = 1) {
     bomba: buildBomba,
     bocina: buildBocina,
     banana: buildBanana,
+    cruceta: buildCruceta,
   };
   const fn = builders[type];
   if (fn) fn(g);

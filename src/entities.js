@@ -667,6 +667,7 @@ export class Player {
     this.tackleCd = Math.max(0, this.tackleCd - dt);
     this.fartCd = Math.max(0, this.fartCd - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
+    this._skidTimer = Math.max(0, (this._skidTimer || 0) - dt);
     this.dribbleCd = Math.max(0, this.dribbleCd - dt);
     this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
     this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
@@ -851,7 +852,12 @@ export class Player {
       this.stamina = Math.max(0, this.stamina - (this.staminaDrain || 25) * dt);
       if (this.stamina <= 0.5) this.staminaBlocked = true;
     } else {
-      this.stamina = Math.min(100, this.stamina + (this.staminaRegen || 19) * dt);
+      // Recupera más rápido parado que trotando; agotado arrastra las piernas.
+      const regenMul = moving ? 0.68 : 1.12;
+      this.stamina = Math.min(100, this.stamina + (this.staminaRegen || 19) * regenMul * dt);
+    }
+    if (this.staminaBlocked || this.stamina < 24) {
+      maxSpeed *= 0.88 + 0.12 * clamp(this.stamina / 24, 0, 1);
     }
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
@@ -876,12 +882,14 @@ export class Player {
     maxSpeed *= game.counterSpeedMult?.(this.teamId) || 1;
     if (this.paredTimer > 0) maxSpeed *= 1.12;
 
+    const prevSpeed = this.speed2;
     // tackle lunge / amague
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
       this.vel.set(this.dashX * 12.5, 0, this.dashZ * 12.5);
     } else if (this.tackleTimer > 0) {
-      const boost = 13.5 + (this.tacklePower - 1) * 4.5;
+      const fade = 0.72 + 0.28 * clamp(this.tackleTimer / 0.32, 0, 1);
+      const boost = (13.5 + (this.tacklePower - 1) * 4.5) * fade;
       const tx = this.tackleDirX || this.forward.x;
       const tz = this.tackleDirZ || this.forward.z;
       this.vel.set(tx * boost, 0, tz * boost);
@@ -893,6 +901,12 @@ export class Player {
         const dotDir = (this.vel.x * (mx / inLen) + this.vel.z * (mz / inLen)) / curSpeed;
         // En recta acelera más; al girar brusco primero frena/planta el pie.
         accelRate *= dotDir > 0.35 ? 1.06 : (dotDir > -0.2 ? 0.9 : 0.7);
+        if (curSpeed > 5.4 && dotDir < 0.12 && (this._skidTimer || 0) <= 0) {
+          this._skidTimer = 0.32;
+          _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
+          game.fx.dust(this.pos, _dustDir, 0xc8b79c);
+          game.audio.bounce?.(0.1);
+        }
       } else if (!moving) {
         accelRate *= 0.86;
       }
@@ -903,6 +917,8 @@ export class Player {
     }
     this.pos.addScaledVector(this.vel, dt);
     this._clampPos();
+    const accelNow = clamp(((this.speed2 - prevSpeed) / Math.max(dt, 0.001)) / 18, -1, 1);
+    this._accelKick = damp(this._accelKick || 0, accelNow, 6, dt);
 
     // orientación
     let fx = 0, fz = 0;
@@ -1516,7 +1532,7 @@ export class Player {
         rig.playLoop(desired, 0.16, ts);
       }
 
-      const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0);
+      const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.1;
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0), 10, dt);
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 12, dt);
@@ -1686,7 +1702,7 @@ export class Player {
 
     const stride = Math.sin(this.animPhase);
     const step = Math.cos(this.animPhase);
-    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0);
+    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.1;
 
     // piernas con rodilla
     parts.leftThigh.rotation.x = -stride * 0.70 * run;

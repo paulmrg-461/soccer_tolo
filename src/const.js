@@ -473,12 +473,18 @@ export const ITEMS = {
     knock: 1.5, stun: 1.25, damage: 0, slow: 0, anim: 'throw', sound: 'hit', ballPower: 2,
     desc: 'La tirás al piso: queda ahí un rato y hace resbalar al que la pise.',
   },
+  cruceta: {
+    id: 'cruceta', name: 'Cruceta', emoji: '🛠️', color: '#b8c2d0',
+    uses: 3, cooldown: 0.62, range: 2.85, arc: Math.PI * 0.55,
+    knock: 11, stun: 1.35, damage: 38, anim: 'swing', sound: 'wrench', ballPower: 17,
+    desc: 'Llave de cruz para desmontar llantas: pesada, metálica y con planazo que manda la pelota lejos.',
+  },
 };
 
 export const ITEM_POOL = [
   'martillo', 'cadena', 'extintor', 'silla', 'casco', 'palo', 'pavo', 'taser', 'mortadela',
   'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino',
-  'globo', 'bomba', 'banana', 'bocina',
+  'globo', 'bomba', 'banana', 'bocina', 'cruceta',
 ];
 
 // Teclado para 4 jugadores. El gamepad Xbox usa el esquema FIFA:
@@ -546,6 +552,7 @@ export const BANNERS = {
   rastrillo: ['¡RASTRILLAZO DE {p}!', '¡{p} LE METIÓ EL RASTRILLO!', '¡QUEDÓ PEINADO, {p}!'],
   killed: ['¡{k} MANDÓ A {p} AL HOSPITAL!', '¡{p} NO SE LEVANTA MÁS!', '¡{k} LO BORRÓ DE LA CANCHA!', '¡{k} SE CHUMÓ A {p}!'],
   bocina: ['¡BOCINAZO DE {p}!', '¡{p} DESPERTÓ AL BARRIO ENTERO!', '¡CORNETA VA, {p}!'],
+  cruceta: ['¡CRUCETAZO DE {p}!', '¡{p} LE METIÓ LA CRUCETA!', '¡LE DESMONTRÓ HASTA LAS LLANTAS, {p}!'],
   brutal: ['¡PLANCHAZO BRUTAL DE {p}!', '¡{p} FUE CON TODO!', '¡SE LLEVÓ TODO, {p}!'],
   cover: ['¡{p} SE CUBRE!', '¡AGUANTÁ, {p}!'],
   gkRush: ['¡SALE EL ARQUERO!', '¡EL ARQUERO VA CON TODO!'],

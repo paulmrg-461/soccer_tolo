@@ -24,6 +24,29 @@ namespace Tolo
             go.transform.position = this.pos;
             t = go.transform;
             itemT = t.childCount > 2 ? t.GetChild(2) : null;
+            if (type == "cruceta" && itemT != null)
+            {
+                itemT.localScale = Vector3.one;
+                Renderer hr = itemT.GetComponent<Renderer>();
+                if (hr != null) hr.enabled = false;
+                Color steel = ToloData.C(0xb8c2d0);
+                Color dark = ToloData.C(0x4d5663);
+                Color accent = ToloData.C(0xffd23f);
+                ToloVisuals.Prim(itemT, PrimitiveType.Sphere, "Cubo", Vector3.zero, new Vector3(0.18f, 0.18f, 0.18f), dark, 0.8f, 0.35f);
+                GameObject vy = ToloVisuals.Prim(itemT, PrimitiveType.Cylinder, "BrazoY", Vector3.zero, new Vector3(0.075f, 0.44f, 0.075f), steel, 0.8f, 0.3f);
+                GameObject vx = ToloVisuals.Prim(itemT, PrimitiveType.Cylinder, "BrazoX", Vector3.zero, new Vector3(0.075f, 0.44f, 0.075f), steel, 0.8f, 0.3f);
+                vx.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 sp = i == 0 ? new Vector3(0f, 0.45f, 0f) : i == 1 ? new Vector3(0f, -0.45f, 0f) : i == 2 ? new Vector3(0.45f, 0f, 0f) : new Vector3(-0.45f, 0f, 0f);
+                    GameObject soc = ToloVisuals.Prim(itemT, PrimitiveType.Cylinder, "Boca" + i, sp,
+                        new Vector3(0.16f, 0.05f, 0.16f), dark, 0.7f, 0.35f);
+                    if (i >= 2) soc.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+                GameObject ring = ToloVisuals.Prim(itemT, PrimitiveType.Cylinder, "Aro", Vector3.zero,
+                    new Vector3(0.17f, 0.02f, 0.17f), accent, 0.3f, 0.4f);
+                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
             phase = ToloMath.Rand(0f, ToloMath.Tau);
             age = 0f;
             active = true;

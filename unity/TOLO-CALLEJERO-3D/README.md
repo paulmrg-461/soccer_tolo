@@ -74,10 +74,10 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 
 - **Datos** (`Assets/Scripts/Core/ToloData.cs`): cancha (`HalfL=17`, `HalfW=11.5`,
   `GoalW=2.75`, `GoalH=2.35`, `WallX=18.9`, `WallZ=12.25`), 3 perfiles de tamaño,
-  **8 equipos con 5 plantillas cada uno**, **8 estadios**, **21 objetos** con stats,
+  **8 equipos con 5 plantillas cada uno**, **8 estadios**, **22 objetos** con stats,
   pool de objetos, teclas de los 4 jugadores, frases de gol, bajas, golpes, pedo,
   patrocinadores y 11 logros.
-- **Tiro cargado, físico de pelota y arquero**: X sostenido carga hasta **BOMBAZO** (≥90%: más velocidad, tiro más plano, más comba, chispas y sacudida); el arquero tiene menos alcance y reacción ante disparos rápidos y **despeja hacia la cancha** al atajar; rebotes en postes/travesaño, Magnus dependiente de la velocidad, arrastre/rodadura, inercia direccional al correr/girar, inclinación del cuerpo y empuje hombro a hombro entre jugadores.
+- **Tiro cargado, físico de pelota y arquero**: X sostenido carga hasta **BOMBAZO** (≥90%: más velocidad, tiro más plano, más comba, chispas y sacudida); el arquero tiene menos alcance y reacción ante disparos rápidos y **despeja hacia la cancha** al atajar; rebotes en postes/travesaño, Magnus dependiente de la velocidad, arrastre/rodadura, inercia direccional al correr/girar, inclinación del cuerpo (giro, aceleración/frenado), empuje hombro a hombro, stamina con fatiga/recuperación según movimiento, plancha con desaceleración final y toques rítmicos al llevar la pelota.
 - **Partido** (`Core/ToloGame.cs`): estados menú/previo/ juego/gol/pausa/penales/fin,
   reloj, marcador, saques, goles con asistencia, festejo, frustración, estadísticas,
   récords guardados con `PlayerPrefs` + `JsonUtility`, logros y visitas a estadios.
@@ -91,12 +91,14 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
   con persecución, presión, desmarque, marcas, pase/pared, centros, disparos,
   cobertura, objetos y planchas, y evasión de pedo/cáscaras/perro. Dificultad afecta
   reflejos y decisiones.
-- **Objetos** (`Gameplay/ToloPickup.cs` + `UseItem` en `ToloGame`): los 21 objetos
+- **Objetos** (`Gameplay/ToloPickup.cs` + `UseItem` en `ToloGame`): los 22 objetos
   con efectos propios — martillo, cadena, extintor, silla, casco, palo, pavo,
   bolillo, pepino, mortadela (proyectil), taser (hasta 2 rivales), chancla,
   ladrillo, pescado, sartén, manguera, rastrillo, globo de agua, bomba de humo,
-  bocina y cáscara de plátano (zona que hace resbalar). Aparición periódica,
-  regalos de la tribuna y drops al ser golpeado.
+  bocina, **cruceta** (llave de cruz de 3 usos con planazo que empuja pelota y
+  rivales, sonido metálico `wrench` y frases propias al recogerla) y cáscara de
+  plátano (zona que hace resbalar). Aparición periódica, regalos de la tribuna
+  y drops al ser golpeado.
 - **Trosky el perro** (`Gameplay/ToloDog.cs`): usa el GLB original
   `dog_shiba.glb` con skin y animaciones Gallop/Idle/Death cargado por
   `Utilities/GlbModel.cs` (sin glTFast); si el asset falta cae al modelo
@@ -267,7 +269,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 - **Editor de equipos**: en cada tarjeta se pueden ciclar COLOR y ACENTO entre
   12 colores (más AUTO) y ESCUDO entre 6 símbolos (● ▲ ★ ◆ ✦ ■), con guardado
   persistente; afecta camisetas, UI, barras y estadio (bloqueado en Copa).
-- Se mantienen los 8 equipos, 8 estadios, 21 objetos, penales, Trosky, enfermera,
+- Se mantienen los 8 equipos, 8 estadios, 22 objetos, penales, Trosky, enfermera,
   logros, récords y pantalla dividida 1–4.
 
 ## Qué falta / no migrado todavía
@@ -383,5 +385,5 @@ ProjectSettings/ProjectVersion.txt (6000.3.29f1), EditorBuildSettings.asset
   frame en menú ni en la pantalla de resultados (se posan una vez al entrar); la
   pelota tampoco se sincroniza en esos estados.
 - **Búsqueda O(1) de objetos**: `ToloData.Item(id)` usa un diccionario interno en vez
-  de recorrer los 21 objetos en cada consulta (HUD, IA, pickups, uso de objetos).
+  de recorrer los 22 objetos en cada consulta (HUD, IA, pickups, uso de objetos).
 - **Instancing y UI** documentados también en la sección de estructura.

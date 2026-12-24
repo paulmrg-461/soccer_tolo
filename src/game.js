@@ -21,7 +21,7 @@ import {
 
 const CONE_SEGS = 18;
 const _camDir = new THREE.Vector3();
-const MELEE_TYPES = new Set(['martillo', 'silla', 'palo', 'pavo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino']);
+const MELEE_TYPES = new Set(['martillo', 'silla', 'palo', 'pavo', 'cadena', 'chancla', 'ladrillo', 'pescado', 'sarten', 'manguera', 'rastrillo', 'bolillo', 'pepino', 'cruceta']);
 // Objetos temporales compartidos para FX/direcciones (se copian en el acto).
 const _fxP = { x: 0, y: 0, z: 0 };
 const _fxD = { x: 0, z: 0 };
@@ -3718,17 +3718,27 @@ export class Game {
         const f = owner.forward;
         const sp = owner.speed2;
         // más rápido = pelota un poco más adelante, pero siempre al alcance.
-        const targetDist = (owner.charging ? 0.6 : 0.58 + Math.min(0.5, sp * 0.055)) * (owner.control || 1);
+        const targetDist = (owner.charging ? 0.6 : 0.56 + Math.min(0.54, sp * 0.06)) * (owner.control || 1);
         const tx = owner.pos.x + f.x * targetDist;
         const tz = owner.pos.z + f.z * targetDist;
-        const k = owner.charging ? 24 : (sp > 6 ? 14 : 18);
-        const follow = 1 - Math.exp(-k * dt);
-        ball.pos.x += (tx - ball.pos.x) * follow;
-        ball.pos.z += (tz - ball.pos.z) * follow;
-        ball.vel.x = damp(ball.vel.x, owner.vel.x + (tx - ball.pos.x) * 5, 14, dt);
-        ball.vel.z = damp(ball.vel.z, owner.vel.z + (tz - ball.pos.z) * 5, 14, dt);
+        const dxB = tx - ball.pos.x;
+        const dzB = tz - ball.pos.z;
+        const footDist = Math.hypot(dxB, dzB);
+        // Control menos magnético: si la pelota está lejos del pie la busca
+        // rápido; cerca lo acompaña suave y con toques rítmicos al correr.
+        const pullRate = (owner.charging ? 24 : (footDist > 0.6 ? 15.5 : (sp > 6 ? 5.4 : 8.5))) * clamp(owner.control || 1, 0.75, 1.2);
+        const follow = 1 - Math.exp(-pullRate * dt);
+        ball.pos.x += dxB * follow;
+        ball.pos.z += dzB * follow;
+        ball.vel.x = damp(ball.vel.x, owner.vel.x + dxB * (footDist > 0.5 ? 5.5 : 3.2), 12, dt);
+        ball.vel.z = damp(ball.vel.z, owner.vel.z + dzB * (footDist > 0.5 ? 5.5 : 3.2), 12, dt);
         if (ball.pos.y < 0.34) ball.vel.y = 0;
         ball.lastTouch = owner;
+        owner._touchTimer = Math.max(0, (owner._touchTimer || 0) - dt);
+        if (!owner.charging && sp > 1.6 && owner._touchTimer <= 0) {
+          owner._touchTimer = sp > owner.baseSpeed * 1.05 ? 0.22 : 0.34;
+          owner.kickAnim = Math.max(owner.kickAnim, 0.07);
+        }
       }
     }
   }

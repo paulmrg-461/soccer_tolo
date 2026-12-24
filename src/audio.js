@@ -380,6 +380,12 @@ export class GameAudio {
         this._noise(0.55, { gain: 0.18, freq: 420, q: 0.5, filter: 'lowpass', sweep: 0.35, attack: 0.05 });
         this._tone(88, 0.25, { type: 'triangle', gain: 0.09, slide: 0.45 });
         break;
+      case 'wrench':
+      case 'cruceta':
+        this._tone(1240, 0.24, { type: 'triangle', gain: 0.09, slide: 0.5 });
+        this._tone(240, 0.2, { type: 'square', gain: 0.08, slide: 0.45 });
+        this._noise(0.13, { gain: 0.13, freq: 2600, q: 2, filter: 'bandpass' });
+        break;
       case 'horn':
         this._tone(196, 0.36, { type: 'sawtooth', gain: 0.11, slide: 1.12 });
         this._tone(294, 0.36, { type: 'square', gain: 0.06, slide: 1.12 });

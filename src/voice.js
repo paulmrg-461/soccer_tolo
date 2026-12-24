@@ -21,6 +21,13 @@ const POSSESSION_LINES = [
   '¡Ahí va la ultima hembra!',
 ];
 
+const CRUCETA_PICKUP_LINES = [
+  '¿Quién sería el hijueputa para meterle esta cruceta por el culo?',
+  '¡Cuidado, le meten esa cruceta en el Ortencio!',
+  '¡Cuidado, le dañan el sin esquinas con esa cruceta!',
+  '¡{p} te va a meter la cruceta por el Anastasio!',
+];
+
 const PICKUP_LINES = [
   '¡{p} agarramela ver Gabriel {i}!',
   '¡{p} tocamela ver Gabriel {i}!',
@@ -708,8 +715,10 @@ export class Commentator {
     const pavo = type === 'pavo';
     const bocina = type === 'bocina';
     const casco = type === 'casco';
-    if (!special && !palo && !pavo && !bocina && !casco && now - this.lastPickup < 2.5) return false;
-    const lines = casco ? CASCO_PICKUP_LINES
+    const cruceta = type === 'cruceta';
+    if (!special && !palo && !pavo && !bocina && !casco && !cruceta && now - this.lastPickup < 2.5) return false;
+    const lines = cruceta ? CRUCETA_PICKUP_LINES
+      : casco ? CASCO_PICKUP_LINES
       : bocina ? BOCINA_PICKUP_LINES
         : pavo ? PAVO_PICKUP_LINES
           : (palo ? PALO_PICKUP_LINES : (special ? PEPINO_PICKUP_LINES : PICKUP_LINES));
@@ -717,9 +726,9 @@ export class Commentator {
       .replace('{p}', name)
       .replace('{i}', item);
     const ok = this.say(line, {
-      priority: (special || palo || pavo || bocina || casco) ? 2 : 1,
+      priority: (special || palo || pavo || bocina || casco || cruceta) ? 2 : 1,
       rate: 1.12,
-      pitch: special ? 0.78 : pavo ? 0.86 : palo ? 0.82 : bocina ? 0.8 : casco ? 0.84 : 0.86,
+      pitch: special ? 0.78 : pavo ? 0.86 : palo ? 0.82 : bocina ? 0.8 : casco ? 0.84 : cruceta ? 0.8 : 0.86,
     });
     if (ok) this.lastPickup = now;
     return ok;

@@ -225,7 +225,7 @@ namespace Tolo
         {
             "martillo", "cadena", "extintor", "silla", "casco", "palo", "pavo", "taser",
             "mortadela", "chancla", "ladrillo", "pescado", "sarten", "manguera", "rastrillo",
-            "bolillo", "pepino", "globo", "bomba", "banana", "bocina",
+            "bolillo", "pepino", "globo", "bomba", "banana", "bocina", "cruceta",
         };
 
         private static readonly Dictionary<string, ItemInfo> ItemMap = BuildItemMap();
@@ -386,6 +386,7 @@ namespace Tolo
                 I("bomba", "Bomba de Humo", "BOMBA", 0x9ca3af, 2, 0.7f, 4.4f, 6.28f, 3.5f, 1.1f, 4f, "throw", "Bomba de humo: nube espesa que aturde y desorienta.", true, 0.5f, 5f, false, false, false, true),
                 I("bocina", "Bocina", "BOCINA", 0xffd23f, 2, 0.75f, 4.2f, 6.28f, 8.2f, 1.25f, 12f, "shout", "Bocinazo de barrio: aturde a todos los que esten cerca y empuja la pelota y a los rivales.", false, 0f, 18f),
                 I("banana", "Cascara de Platano", "BANANA", 0xffe14a, 2, 0.55f, 4.6f, 2.67f, 1.5f, 1.25f, 0f, "throw", "La tiras al piso: queda ahi un rato y hace resbalar al que la pise.", true, 0f, 2f),
+                I("cruceta", "Cruceta", "CRUCETA", 0xb8c2d0, 3, 0.62f, 2.85f, 1.73f, 11f, 1.35f, 38f, "swing", "Llave de cruz para desmontar llantas: pesada, metalica y con planazo que manda la pelota lejos.", false, 0f, 17f),
             };
         }
 
@@ -421,6 +422,7 @@ namespace Tolo
                 case "globo": return "splash";
                 case "bomba": return "smoke";
                 case "bocina": return "horn";
+                case "cruceta": return "wrench";
                 default: return "hit";
             }
         }
@@ -467,6 +469,14 @@ namespace Tolo
             "{k} lo borro de la cancha", "{k} se chumo a {p}",
             "{k} le rompio el anuel doble a", "{k} le quebro el ortencio",
             "{k} le desfrangullo el sin esquinas",
+        };
+
+        public static readonly string[] CrucetaPickupLines =
+        {
+            "¿Quién sería el hijueputa para meterle esta cruceta por el culo?",
+            "¡Cuidado, le meten esa cruceta en el Ortencio!",
+            "¡Cuidado, le dañan el sin esquinas con esa cruceta!",
+            "¡{p} te va a meter la cruceta por el Anastasio!",
         };
 
         public static readonly string[] HitPhrases =

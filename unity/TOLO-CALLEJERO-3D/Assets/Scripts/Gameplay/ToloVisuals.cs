@@ -222,6 +222,7 @@ namespace Tolo
             if (item.id == "chancla" || item.id == "silla" || item.id == "sarten") scale = new Vector3(0.42f, 0.75f, 0.34f);
             else if (item.id == "pepino" || item.id == "palo" || item.id == "bolillo") scale = new Vector3(0.26f, 0.95f, 0.26f);
             else if (item.id == "casco") scale = new Vector3(0.4f, 0.4f, 0.4f);
+            else if (item.id == "cruceta") scale = new Vector3(0.62f, 0.38f, 0.38f);
             v.heldItem.localScale = scale;
             v.heldItem.localRotation = Quaternion.Euler(15f, 0f, -20f);
         }

@@ -2478,8 +2478,11 @@ namespace Tolo
             }
             else
             {
-                p.stamina = Mathf.Min(100f, p.stamina + p.size.staminaRegen * dt);
+                float regenMul = moving ? 0.68f : 1.12f;
+                p.stamina = Mathf.Min(100f, p.stamina + p.size.staminaRegen * regenMul * dt);
             }
+            if (p.staminaBlocked || p.stamina < 24f)
+                maxSpeed *= 0.88f + 0.12f * Mathf.Clamp01(p.stamina / 24f);
             if (p.slowTimer > 0f) maxSpeed *= 0.46f;
             if (p.charging) maxSpeed *= 0.55f;
             if (p.cover) maxSpeed *= 0.62f;
@@ -2505,7 +2508,8 @@ namespace Tolo
             }
             else if (p.tackleTimer > 0f)
             {
-                float boost = 12.5f + (p.tacklePower - 1f) * 4.5f;
+                float fade = 0.72f + 0.28f * Mathf.Clamp01(p.tackleTimer / 0.32f);
+                float boost = (12.5f + (p.tacklePower - 1f) * 4.5f) * fade;
                 p.vel = p.tackleDir * boost;
             }
             else
@@ -2517,6 +2521,12 @@ namespace Tolo
                     float inLen = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
                     float dotDir = (p.vel.x * (mx / inLen) + p.vel.y * (mz / inLen)) / curSpeed;
                     accelRate *= dotDir > 0.35f ? 1.06f : (dotDir > -0.2f ? 0.9f : 0.7f);
+                    if (curSpeed > 5.4f && dotDir < 0.12f && p.skidTimer <= 0f)
+                    {
+                        p.skidTimer = 0.32f;
+                        if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
+                        audioMgr.Play("bounce", 0.1f);
+                    }
                 }
                 else if (!moving)
                 {
@@ -2531,7 +2541,10 @@ namespace Tolo
             p.pos.x += p.vel.x * dt;
             p.pos.z += p.vel.y * dt;
             ClampPlayer(p);
+            float prevSp = p.speed;
             p.speed = p.vel.magnitude;
+            if (dt > 0.0001f)
+                p.accelKick = ToloMath.Damp(p.accelKick, Mathf.Clamp(((p.speed - prevSp) / dt) / 18f, -1f, 1f), 6f, dt);
 
             // orientacion
             float fx = 0f, fz = 0f;
@@ -3131,7 +3144,8 @@ namespace Tolo
             // objetos de cuerpo a cuerpo
             bool melee = type == "martillo" || type == "silla" || type == "palo" || type == "pavo" ||
                          type == "cadena" || type == "chancla" || type == "ladrillo" || type == "pescado" ||
-                         type == "sarten" || type == "manguera" || type == "rastrillo" || type == "bolillo" || type == "pepino";
+                         type == "sarten" || type == "manguera" || type == "rastrillo" || type == "bolillo" ||
+                         type == "pepino" || type == "cruceta";
             if (melee)
             {
                 for (int i = 0; i < targets.Count; i++) HitPlayer(targets[i], p, type, f.x, f.y, mult);
@@ -3159,7 +3173,7 @@ namespace Tolo
                     }
                 }
                 bool heavy = type == "silla" || type == "ladrillo";
-                bool mid = type == "martillo" || type == "sarten";
+                bool mid = type == "martillo" || type == "sarten" || type == "cruceta";
                 rig.AddTrauma((heavy ? 0.7f : (mid ? 0.5f : 0.3f)) * Mathf.Min(1.5f, mult));
                 rig.PunchFov(heavy ? 4f : (mid ? 2f : 1f));
                 if (targets.Count == 0) audioMgr.Play("whoosh", 0.45f);
@@ -3700,7 +3714,10 @@ namespace Tolo
                         p.itemCooldown = 0.1f;
                         audioMgr.Play("pickup", 0.7f);
                         if (p.humanSlot >= 0) OnTutorialEvent("item");
-                        Say(p.name + " AGARRÓ " + pk.def.upperName, "", "info");
+                        if (pk.type == "cruceta")
+                            Say(ToloData.Fmt(ToloData.Pick(ToloData.CrucetaPickupLines), p.name), "", "info");
+                        else
+                            Say(p.name + " AGARRÓ " + pk.def.upperName, "", "info");
                         pk.Dispose();
                         pickups.RemoveAt(i);
                     }
@@ -3980,18 +3997,26 @@ namespace Tolo
                 if (!justKicked && d < 1.8f && (relSpeed < 14f || d < 0.95f))
                 {
                     Vector2 f = owner.Forward;
-                    float targetDist = (owner.charging ? 0.6f : 0.58f + Mathf.Min(0.5f, owner.speed * 0.055f)) * owner.control;
+                    float spO = owner.speed;
+                    float targetDist = (owner.charging ? 0.6f : 0.56f + Mathf.Min(0.54f, spO * 0.06f)) * owner.control;
                     float tx = owner.pos.x + f.x * targetDist;
                     float tz = owner.pos.z + f.y * targetDist;
-                    float k = owner.charging ? 24f : (owner.speed > 6f ? 14f : 18f);
-                    float follow = 1f - Mathf.Exp(-k * dt);
-                    ball.pos = new Vector3(ball.pos.x + (tx - ball.pos.x) * follow, ball.pos.y, ball.pos.z + (tz - ball.pos.z) * follow);
+                    float dxB = tx - ball.pos.x, dzB = tz - ball.pos.z;
+                    float footDist = Mathf.Sqrt(dxB * dxB + dzB * dzB);
+                    float pullRate = (owner.charging ? 24f : (footDist > 0.6f ? 15.5f : (spO > 6f ? 5.4f : 8.5f))) * Mathf.Clamp(owner.control, 0.75f, 1.2f);
+                    float follow = 1f - Mathf.Exp(-pullRate * dt);
+                    ball.pos = new Vector3(ball.pos.x + dxB * follow, ball.pos.y, ball.pos.z + dzB * follow);
                     ball.vel = new Vector3(
-                        ToloMath.Damp(ball.vel.x, owner.vel.x + (tx - ball.pos.x) * 5f, 14f, dt),
+                        ToloMath.Damp(ball.vel.x, owner.vel.x + dxB * (footDist > 0.5f ? 5.5f : 3.2f), 12f, dt),
                         ball.vel.y,
-                        ToloMath.Damp(ball.vel.z, owner.vel.y + (tz - ball.pos.z) * 5f, 14f, dt));
+                        ToloMath.Damp(ball.vel.z, owner.vel.y + dzB * (footDist > 0.5f ? 5.5f : 3.2f), 12f, dt));
                     if (ball.pos.y < 0.34f) ball.vel = new Vector3(ball.vel.x, 0f, ball.vel.z);
                     ball.lastTouch = owner;
+                    if (!owner.charging && spO > 1.6f && owner.touchTimer <= 0f)
+                    {
+                        owner.touchTimer = spO > owner.baseSpeed * 1.05f ? 0.22f : 0.34f;
+                        owner.kickAnim = Mathf.Max(owner.kickAnim, 0.07f);
+                    }
                 }
             }
         }

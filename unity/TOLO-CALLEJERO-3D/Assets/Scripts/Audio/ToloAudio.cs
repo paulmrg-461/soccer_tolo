@@ -73,6 +73,7 @@ namespace Tolo
             clips["rake"] = MakeNoise("rake", 0.3f, 0.42f, 2400f);
             clips["splash"] = MakeNoise("splash", 0.38f, 0.5f, 1200f);
             clips["smoke"] = MakeNoise("smoke", 0.55f, 0.42f, 380f);
+            clips["wrench"] = MakeTone("wrench", 1320f, 540f, 0.24f, 0.52f, true, 0.12f);
 
             AudioClip crowdClip = MakeNoise("crowd", 2.2f, 0.26f, 480f);
             clips["crowd"] = crowdClip;
