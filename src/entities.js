@@ -137,6 +137,9 @@ export class Player {
     this.staminaBlocked = false;
     this._sprintRamp = 0;
     this._pivotTimer = 0;
+    this._jostleTimer = 0;
+    this._jostleX = 0;
+    this._jostleZ = 0;
     this.stunTimer = 0;
     this.slowTimer = 0;
     this.helmet = 0;
@@ -423,6 +426,9 @@ export class Player {
     this._sprintRamp = 0;
     this._pivotTimer = 0;
     this._skidTimer = 0;
+    this._jostleTimer = 0;
+    this._jostleX = 0;
+    this._jostleZ = 0;
     this.lastSaveAt = -10;
     this.cover = false;
     this.coverLock = 0;
@@ -674,6 +680,7 @@ export class Player {
     this.dashCd = Math.max(0, this.dashCd - dt);
     this._skidTimer = Math.max(0, (this._skidTimer || 0) - dt);
     this._pivotTimer = Math.max(0, (this._pivotTimer || 0) - dt);
+    this._jostleTimer = Math.max(0, (this._jostleTimer || 0) - dt);
     this.dribbleCd = Math.max(0, this.dribbleCd - dt);
     this.dribbleWindow = Math.max(0, this.dribbleWindow - dt);
     this.celebrateTimer = Math.max(0, this.celebrateTimer - dt);
@@ -939,6 +946,8 @@ export class Player {
         accelRate *= 1.12;
       }
       if ((this._pivotTimer || 0) > 0) accelRate *= 0.74;
+      // piernas cansadas: por debajo de 24 de stamina también cuesta arrancar
+      if (this.staminaBlocked || this.stamina < 24) accelRate *= 0.86 + 0.14 * clamp(this.stamina / 24, 0, 1);
       if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) accelRate *= 1.06;
 
       if (moving) {
@@ -996,7 +1005,11 @@ export class Player {
     if (this.dashTimer > 0) { fx = this.dashX; fz = this.dashZ; }
     if (fx || fz) {
       const target = Math.atan2(fx, fz);
-      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14), dt);
+      // A sprint cuesta más girar el cuerpo; cuando planta el pie en el pivote
+      // recupera agilidad para cambiar de dirección.
+      const speedTurn = 1 - 0.32 * clamp(this.speed2 / Math.max(this.sprintSpeed || 8.5, 0.01), 0, 1);
+      const plantTurn = (this._pivotTimer || 0) > 0 ? 1.18 : 1;
+      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14) * speedTurn * plantTurn, dt);
     }
 
     // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
@@ -1749,7 +1762,10 @@ export class Player {
     const stride = Math.sin(this.animPhase);
     const step = Math.cos(this.animPhase);
     const pivotAmt = clamp((this._pivotTimer || 0) / 0.2, 0, 1);
-    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.14 - pivotAmt * 0.05;
+    const jostleAmt = clamp((this._jostleTimer || 0) / 0.22, 0, 1);
+    const jostleLat = (this._jostleX || 0) * Math.cos(this.face) - (this._jostleZ || 0) * Math.sin(this.face);
+    const jostleFwd = (this._jostleX || 0) * Math.sin(this.face) + (this._jostleZ || 0) * Math.cos(this.face);
+    const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.14 - pivotAmt * 0.05 + jostleFwd * 0.05 * jostleAmt;
 
     // piernas con rodilla
     parts.leftThigh.rotation.x = -stride * 0.70 * run;
@@ -1769,13 +1785,14 @@ export class Player {
     parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean + (this.tackleTimer > 0 ? 0.55 : 0), 10, dt);
     parts.bodyGroup.position.y = damp(
       parts.bodyGroup.position.y,
-      Math.abs(Math.sin(this.animPhase * 2)) * 0.03 * run - pivotAmt * 0.045,
+      Math.abs(Math.sin(this.animPhase * 2)) * 0.03 * run - pivotAmt * 0.045 - jostleAmt * 0.025,
       12, dt
     );
     parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
     {
       const lateralP = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
-      const rollP = clamp(-lateralP * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0) + pivotAmt * clamp(-lateralP * 0.018, -0.1, 0.1);
+      const rollP = clamp(-lateralP * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0) + pivotAmt * clamp(-lateralP * 0.018, -0.1, 0.1)
+        + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16);
       parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollP, 10, dt);
     }
     parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);

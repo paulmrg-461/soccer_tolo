@@ -3392,20 +3392,30 @@ export class Game {
           continue;
         }
 
-        a.pos.x -= nx * overlap * 0.5;
-        a.pos.z -= nz * overlap * 0.5;
-        b.pos.x += nx * overlap * 0.5;
-        b.pos.z += nz * overlap * 0.5;
-        // Empuje hombro a hombro: la inercia del que llega más lanzado pasa al
-        // otro (sin empujar si están quietos o aturdidos).
+        // El peso corporal manda: el grandote corre al chiquito y el flaquito
+        // sale despedido mucho más fácil que al revés.
+        const ma = Math.max(0.35, (a.bodyScale || 1) ** 2);
+        const mb = Math.max(0.35, (b.bodyScale || 1) ** 2);
+        const shareA = mb / (ma + mb);
+        const shareB = ma / (ma + mb);
+        a.pos.x -= nx * overlap * shareA;
+        a.pos.z -= nz * overlap * shareA;
+        b.pos.x += nx * overlap * shareB;
+        b.pos.z += nz * overlap * shareB;
+        // Empuje hombro a hombro: el más liviano retrocede más y ambos
+        // reaccionan con el torso inclinado un instante (sin empujar si
+        // están quietos o aturdidos).
         if (a.stunTimer <= 0 && b.stunTimer <= 0) {
           const relN = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
           if (relN > 0.6) {
-            const imp = Math.min(2.8, relN * 0.38);
-            const wa = a.speed2 >= b.speed2 ? 0.38 : 0.62;
-            const wb = 1 - wa;
-            a.vel.x -= nx * imp * wa; a.vel.z -= nz * imp * wa;
-            b.vel.x += nx * imp * wb; b.vel.z += nz * imp * wb;
+            const imp = Math.min(3.1, relN * 0.36);
+            a.vel.x -= nx * imp * shareA; a.vel.z -= nz * imp * shareA;
+            b.vel.x += nx * imp * shareB; b.vel.z += nz * imp * shareB;
+            const strength = Math.min(1.2, relN / 6);
+            a._jostleTimer = Math.max(a._jostleTimer || 0, 0.22);
+            a._jostleX = -nx * strength; a._jostleZ = -nz * strength;
+            b._jostleTimer = Math.max(b._jostleTimer || 0, 0.22);
+            b._jostleX = nx * strength; b._jostleZ = nz * strength;
           }
         }
         if (a.tackleTimer > 0 && a.stunTimer <= 0 && !a.tackleHit.has(b) && b.stunTimer <= 0) {

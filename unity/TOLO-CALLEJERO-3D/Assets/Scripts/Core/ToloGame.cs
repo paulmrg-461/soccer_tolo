@@ -2553,6 +2553,8 @@ namespace Tolo
                     accelRate *= 1.12f;
                 }
                 if (p.pivotTimer > 0f) accelRate *= 0.74f;
+                // piernas cansadas: por debajo de 24 de stamina tambien cuesta arrancar
+                if (p.staminaBlocked || p.stamina < 24f) accelRate *= 0.86f + 0.14f * Mathf.Clamp01(p.stamina / 24f);
                 if (wantSprint && moving && p.stamina > 0f && !p.staminaBlocked) accelRate *= 1.06f;
 
                 if (moving)
@@ -2623,7 +2625,10 @@ namespace Tolo
             if (Mathf.Abs(fx) > 0.0001f || Mathf.Abs(fz) > 0.0001f)
             {
                 float targetAngle = Mathf.Atan2(fx, fz);
-                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn, dt);
+                // a sprint cuesta mas girar el cuerpo; plantando el pie recupera agilidad
+                float speedTurn = 1f - 0.32f * Mathf.Clamp01(p.speed / Mathf.Max(0.01f, p.sprintSpeed));
+                float plantTurn = p.pivotTimer > 0f ? 1.18f : 1f;
+                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn, dt);
                 p.facing = new Vector2(Mathf.Sin(p.faceAngle), Mathf.Cos(p.faceAngle));
             }
 
@@ -3337,9 +3342,14 @@ namespace Tolo
                     {
                         float nx = d > 0.001f ? dx / d : 1f;
                         float nz = d > 0.001f ? dz / d : 0f;
-                        float push = (minD - d) * 0.5f;
-                        a.pos.x -= nx * push; a.pos.z -= nz * push;
-                        b.pos.x += nx * push; b.pos.z += nz * push;
+                        // el peso corporal manda: el grandote corre al chiquito
+                        float ma = Mathf.Max(0.35f, a.size.scale * a.size.scale);
+                        float mb = Mathf.Max(0.35f, b.size.scale * b.size.scale);
+                        float shareA = mb / (ma + mb);
+                        float shareB = ma / (ma + mb);
+                        float overlap = minD - d;
+                        a.pos.x -= nx * overlap * shareA; a.pos.z -= nz * overlap * shareA;
+                        b.pos.x += nx * overlap * shareB; b.pos.z += nz * overlap * shareB;
                         ClampPlayer(a);
                         ClampPlayer(b);
                         if (a.stunTimer <= 0f && b.stunTimer <= 0f)
@@ -3347,11 +3357,14 @@ namespace Tolo
                             float relN = (a.vel.x - b.vel.x) * nx + (a.vel.y - b.vel.y) * nz;
                             if (relN > 0.6f)
                             {
-                                float imp = Mathf.Min(2.8f, relN * 0.38f);
-                                float wa = a.speed >= b.speed ? 0.38f : 0.62f;
-                                float wb = 1f - wa;
-                                a.vel.x -= nx * imp * wa; a.vel.y -= nz * imp * wa;
-                                b.vel.x += nx * imp * wb; b.vel.y += nz * imp * wb;
+                                float imp = Mathf.Min(3.1f, relN * 0.36f);
+                                a.vel.x -= nx * imp * shareA; a.vel.y -= nz * imp * shareA;
+                                b.vel.x += nx * imp * shareB; b.vel.y += nz * imp * shareB;
+                                float strength = Mathf.Min(1.2f, relN / 6f);
+                                a.jostleTimer = Mathf.Max(a.jostleTimer, 0.22f);
+                                a.jostleX = -nx * strength; a.jostleZ = -nz * strength;
+                                b.jostleTimer = Mathf.Max(b.jostleTimer, 0.22f);
+                                b.jostleX = nx * strength; b.jostleZ = nz * strength;
                             }
                         }
                         if (a.teamId != b.teamId)

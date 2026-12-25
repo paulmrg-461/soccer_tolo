@@ -1284,6 +1284,58 @@ const moveReal2 = await p.evaluate(() => {
 });
 check('movimiento realista 2: sprint progresivo, inercia lateral al girar, planta el pie y frenada con peso', moveReal2.sprintLate.ramp > 0.95 && moveReal2.sprintEarly.ramp < 0.45 && moveReal2.sprintLate.speed > moveReal2.sprintEarly.speed * 1.25 && moveReal2.turnEarly.pivot > 0 && moveReal2.turnEarly.skid > 0 && Math.abs(moveReal2.turnEarly.vx) > 2.0 && moveReal2.turnEarly.vz > 0.25 && moveReal2.turnLate.vz > moveReal2.turnLate.vx * 1.4 && moveReal2.brakeSlide.skid > 0 && moveReal2.brakeSlide.speed > 3.2 && moveReal2.brakeSlide.accelKick < -0.05 && moveReal2.brakeRest.speed < 0.7, JSON.stringify(moveReal2));
 
+const moveReal3 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz, sprint = false) => ({ ...base, mx, mz, sprint });
+  const reset = (x, z, face, stamina = 100) => {
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl.place(x, z, face); pl.vel.set(0, 0, 0);
+    pl.stamina = stamina; pl.staminaBlocked = false;
+  };
+  // 1) a sprint el cuerpo gira más lento que al trote (sin plantar el pie)
+  reset(0, 0, Math.PI / 2);
+  pl.vel.set(2.0, 0, 0);
+  const f0low = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 1, false));
+  const turnLow = Math.abs(pl.face - f0low);
+  reset(0, 0, Math.PI / 2);
+  pl.vel.set(8.5, 0, 0);
+  const f0high = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 1, false));
+  const turnHigh = Math.abs(pl.face - f0high);
+  // 2) piernas cansadas: por debajo de 24 de stamina el arranque es más pesado
+  reset(0, 0, Math.PI / 2, 100);
+  for (let i = 0; i < 5; i++) pl.update(1 / 60, game, intent(0, 1, false));
+  const freshSpeed = pl.speed2;
+  reset(0, 0, Math.PI / 2, 5);
+  for (let i = 0; i < 5; i++) pl.update(1 / 60, game, intent(0, 1, false));
+  const tiredSpeed = pl.speed2;
+  // 3) hombro a hombro con peso corporal: el grandote corre al chiquito
+  const big = game.players.find((p) => p.size === 'big' && !p.isGK && p !== pl) || game.players.find((p) => p.size === 'big');
+  const small = game.players.find((p) => p.size === 'small' && !p.isGK && p !== big) || game.players.find((p) => p.size === 'small' && p !== big);
+  const rad = ((big.radius || 0.42) + (small.radius || 0.42)) * 0.978;
+  for (const q of [big, small]) { q.dead = false; q.stunTimer = 0; q.slowTimer = 0; q.tackleTimer = 0; q.vel.set(0, 0, 0); q._jostleTimer = 0; }
+  big.place(0, 0, Math.PI / 2); small.place(rad - 0.08, 0, -Math.PI / 2);
+  big.vel.set(6.2, 0, 0);
+  const bigX0 = big.pos.x, smallX0 = small.pos.x, bigV0 = big.vel.x;
+  game.resolvePlayerCollisions();
+  const bigMove = Math.abs(big.pos.x - bigX0), smallMove = Math.abs(small.pos.x - smallX0);
+  const bigSlow = bigV0 - big.vel.x, smallKick = small.vel.x;
+  const jostle = { a: big._jostleTimer || 0, b: small._jostleTimer || 0, ax: big._jostleX || 0, bx: small._jostleX || 0 };
+  reset(0, 0, Math.PI / 2);
+  game.toMenu();
+  return { turnLow, turnHigh, freshSpeed, tiredSpeed, bigMove, smallMove, bigSlow, smallKick, jostle, scales: [big.bodyScale, small.bodyScale] };
+});
+check('movimiento realista 3: giro más pesado a sprint, fatiga en el arranque y choque hombro a hombro según peso corporal', moveReal3.turnHigh > 0.02 && moveReal3.turnHigh < moveReal3.turnLow * 0.93 && moveReal3.tiredSpeed < moveReal3.freshSpeed * 0.96 && moveReal3.smallMove > moveReal3.bigMove * 1.2 && moveReal3.bigSlow > 0.2 && moveReal3.smallKick > moveReal3.bigSlow * 1.1 && moveReal3.jostle.a > 0 && moveReal3.jostle.b > 0 && moveReal3.jostle.ax < 0 && moveReal3.jostle.bx > 0, JSON.stringify({ turnLow: +moveReal3.turnLow.toFixed(3), turnHigh: +moveReal3.turnHigh.toFixed(3), fresh: +moveReal3.freshSpeed.toFixed(2), tired: +moveReal3.tiredSpeed.toFixed(2), bigMove: +moveReal3.bigMove.toFixed(4), smallMove: +moveReal3.smallMove.toFixed(4), bigSlow: +moveReal3.bigSlow.toFixed(2), smallKick: +moveReal3.smallKick.toFixed(2), jostle: moveReal3.jostle, scales: moveReal3.scales }));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)
@@ -1339,7 +1391,7 @@ for (let i = 0; i < 12; i++) {
 }
 await client.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })));
 const afterPos = await host.evaluate(() => window.__TOLO__.game.players.find((p) => p.humanSlot === 1)?.pos.toArray().map((v) => +v.toFixed(2)));
-check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[1] - afterPos[1]) > 0.1), JSON.stringify({ beforePos, afterPos }));
+check('entrada del invitado mueve su jugador en el host', !!beforePos && !!afterPos && (Math.abs(beforePos[0] - afterPos[0]) + Math.abs(beforePos[2] - afterPos[2]) > 0.1), JSON.stringify({ beforePos, afterPos }));
 // simular corte y reconexión automática
 await client.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));
 await host.evaluate(() => window.__TOLO__.net._onBridgeEvent('closed', ''));
