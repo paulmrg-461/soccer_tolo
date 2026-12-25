@@ -2532,6 +2532,7 @@ namespace Tolo
                     {
                         p.skidTimer = 0.32f;
                         p.pivotTimer = Mathf.Max(p.pivotTimer, dotDir < -0.25f ? 0.2f : 0.13f);
+                        p.vel *= dotDir < -0.25f ? 0.86f : 0.94f;
                         if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
                         audioMgr.Play("bounce", dotDir < -0.25f ? 0.16f : 0.1f);
                     }
@@ -2628,7 +2629,8 @@ namespace Tolo
                 // a sprint cuesta mas girar el cuerpo; plantando el pie recupera agilidad
                 float speedTurn = 1f - 0.32f * Mathf.Clamp01(p.speed / Mathf.Max(0.01f, p.sprintSpeed));
                 float plantTurn = p.pivotTimer > 0f ? 1.18f : 1f;
-                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn, dt);
+                float actionTurn = p.charging ? 0.88f : (!string.IsNullOrEmpty(p.crossMode) ? 0.92f : 1f);
+                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn, dt);
                 p.facing = new Vector2(Mathf.Sin(p.faceAngle), Mathf.Cos(p.faceAngle));
             }
 

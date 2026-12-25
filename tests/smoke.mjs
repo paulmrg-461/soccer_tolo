@@ -1336,6 +1336,60 @@ const moveReal3 = await p.evaluate(() => {
 });
 check('movimiento realista 3: giro más pesado a sprint, fatiga en el arranque y choque hombro a hombro según peso corporal', moveReal3.turnHigh > 0.02 && moveReal3.turnHigh < moveReal3.turnLow * 0.93 && moveReal3.tiredSpeed < moveReal3.freshSpeed * 0.96 && moveReal3.smallMove > moveReal3.bigMove * 1.2 && moveReal3.bigSlow > 0.2 && moveReal3.smallKick > moveReal3.bigSlow * 1.1 && moveReal3.jostle.a > 0 && moveReal3.jostle.b > 0 && moveReal3.jostle.ax < 0 && moveReal3.jostle.bx > 0, JSON.stringify({ turnLow: +moveReal3.turnLow.toFixed(3), turnHigh: +moveReal3.turnHigh.toFixed(3), fresh: +moveReal3.freshSpeed.toFixed(2), tired: +moveReal3.tiredSpeed.toFixed(2), bigMove: +moveReal3.bigMove.toFixed(4), smallMove: +moveReal3.smallMove.toFixed(4), bigSlow: +moveReal3.bigSlow.toFixed(2), smallKick: +moveReal3.smallKick.toFixed(2), jostle: moveReal3.jostle, scales: moveReal3.scales }));
 
+const moveReal4 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz, extra = {}) => ({ ...base, mx, mz, ...extra });
+  const reset = (face = Math.PI / 2) => {
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0; pl.stamina = 100; pl.staminaBlocked = false;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0;
+    pl.place(0, 0, face); pl.vel.set(0, 0, 0);
+  };
+  // 1) quiebre a 180° frena más el envión que un quiebre de 90°
+  reset();
+  pl.vel.set(8, 0, 0);
+  pl.update(1 / 60, game, intent(0, 1, { shootHeld: false })); // 90° hacia +z
+  const speedPerp = pl.speed2;
+  reset();
+  pl.vel.set(8, 0, 0);
+  pl.update(1 / 60, game, intent(-1, 0, { shootHeld: false })); // 180° hacia -x
+  const speedRev = pl.speed2;
+  const pivot = { perp: speedPerp, rev: speedRev, timer: pl._pivotTimer };
+  // 2) el torso entra al quiebre con resorte propio: se inclina, se pasa y se asienta
+  reset();
+  pl.vel.set(8, 0, 0);
+  for (let i = 0; i < 4; i++) pl.update(1 / 60, game, intent(0, 1));
+  const rollEarly = pl._bodyRoll;
+  const rollVel = pl._bodyRollVel;
+  for (let i = 0; i < 10; i++) pl.update(1 / 60, game, intent(0, 1));
+  const rollPeak = pl._bodyRoll;
+  // al seguir derecho el resorte lo devuelve cerca de cero con un pequeño rebote
+  for (let i = 0; i < 70; i++) pl.update(1 / 60, game, intent(1, 0));
+  const rollSettled = pl._bodyRoll;
+  // 3) cargando el disparo el cuerpo gira más plantado
+  reset();
+  pl.vel.set(2, 0, 0);
+  const f0 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 1));
+  const turnFree = Math.abs(pl.face - f0);
+  reset();
+  pl.vel.set(2, 0, 0); pl.charging = true; pl.charge = 0.5;
+  const c0 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 1, { shootHeld: true }));
+  const turnCharge = Math.abs(pl.face - c0);
+  reset();
+  game.toMenu();
+  return { pivot, rollEarly, rollPeak, rollVel, rollSettled, turnFree, turnCharge };
+});
+check('movimiento realista 4: freno al revertir 180°, balanceo del torso con resorte y giro plantado al cargar el disparo', moveReal4.pivot.perp > 5 && moveReal4.pivot.rev < moveReal4.pivot.perp * 0.93 && moveReal4.pivot.timer > 0 && Math.abs(moveReal4.rollEarly) > 0.003 && Math.abs(moveReal4.rollPeak) > 0.04 && Math.abs(moveReal4.rollVel) > 0.15 && Math.abs(moveReal4.rollSettled) < 0.05 && moveReal4.turnFree > 0.02 && moveReal4.turnCharge < moveReal4.turnFree * 0.95, JSON.stringify({ perp: +moveReal4.pivot.perp.toFixed(2), rev: +moveReal4.pivot.rev.toFixed(2), rollEarly: +moveReal4.rollEarly.toFixed(3), rollPeak: +moveReal4.rollPeak.toFixed(3), rollVel: +moveReal4.rollVel.toFixed(3), rollSettled: +moveReal4.rollSettled.toFixed(3), turnFree: +moveReal4.turnFree.toFixed(3), turnCharge: +moveReal4.turnCharge.toFixed(3) }));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

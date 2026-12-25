@@ -64,6 +64,8 @@ namespace Tolo
         public float jostleTimer;
         public float jostleX;
         public float jostleZ;
+        public float bodyRoll;
+        public float bodyRollVel;
         public float deadTime;
         public float reviveIn;
         public float chargingTime;
@@ -224,6 +226,8 @@ namespace Tolo
             jostleTimer = 0f;
             jostleX = 0f;
             jostleZ = 0f;
+            bodyRoll = 0f;
+            bodyRollVel = 0f;
             skidTimer = 0f;
             accelKick = 0f;
             celebrateTimer = 0f;
@@ -411,6 +415,21 @@ namespace Tolo
             return true;
         }
 
+        // Resorte ligeramente subamortiguado para el balanceo del torso.
+        public float IntegrateBodyRoll(float dt, float target)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt / 0.016f));
+            float h = dt / steps;
+            float x = bodyRoll, v = bodyRollVel;
+            for (int i = 0; i < steps; i++)
+            {
+                v += (-118f * (x - target) - 14.5f * v) * h;
+                x = Mathf.Clamp(x + v * h, -22f, 22f);
+            }
+            bodyRoll = x; bodyRollVel = v;
+            return x;
+        }
+
         public void ResetKnock()
         {
             knockActive = false;
@@ -579,9 +598,10 @@ namespace Tolo
             {
                 if (celebrateTimer > 0f) { yaw += time * 620f; y += Mathf.Abs(Mathf.Sin(time * 9f)) * 0.35f; }
                 float lateral = vel.x * Mathf.Cos(faceAngle) - vel.y * Mathf.Sin(faceAngle);
-                float roll = Mathf.Clamp(-lateral * (1.8f + sp * 0.07f), -14f, 14f) + (tackleTimer > 0f ? -9f : 0f)
+                float targetRoll = Mathf.Clamp(-lateral * (1.8f + sp * 0.07f), -14f, 14f) + (tackleTimer > 0f ? -9f : 0f)
                     + pivotAmt * Mathf.Clamp(-lateral * 1.0f, -5f, 5f)
                     + Mathf.Clamp(-jostleLat * 0.12f * jostleAmt, -0.16f, 0.16f) * Mathf.Rad2Deg;
+                float roll = IntegrateBodyRoll(dt, targetRoll);
                 float forwardLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 8f - pivotAmt * 3f
                     + jostleFwd * 0.05f * jostleAmt * Mathf.Rad2Deg;
                 vis.model.localRotation = Quaternion.Euler(forwardLean, yaw, roll);

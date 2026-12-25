@@ -140,6 +140,8 @@ export class Player {
     this._jostleTimer = 0;
     this._jostleX = 0;
     this._jostleZ = 0;
+    this._bodyRoll = 0;
+    this._bodyRollVel = 0;
     this.stunTimer = 0;
     this.slowTimer = 0;
     this.helmet = 0;
@@ -429,6 +431,8 @@ export class Player {
     this._jostleTimer = 0;
     this._jostleX = 0;
     this._jostleZ = 0;
+    this._bodyRoll = 0;
+    this._bodyRollVel = 0;
     this.lastSaveAt = -10;
     this.cover = false;
     this.coverLock = 0;
@@ -926,6 +930,8 @@ export class Player {
         if (curSpeed > 4.8 && dotDir < 0.05 && (this._skidTimer || 0) <= 0) {
           this._skidTimer = 0.32;
           this._pivotTimer = Math.max(this._pivotTimer || 0, dotDir < -0.25 ? 0.2 : 0.13);
+          // frenar en seco el envión: girar 180° cuesta más que un quiebre de 90°
+          this.vel.multiplyScalar(dotDir < -0.25 ? 0.86 : 0.94);
           _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
           game.fx.dust(this.pos, _dustDir, 0xc8b79c);
           game.audio.bounce?.(dotDir < -0.25 ? 0.16 : 0.1);
@@ -1009,7 +1015,8 @@ export class Player {
       // recupera agilidad para cambiar de dirección.
       const speedTurn = 1 - 0.32 * clamp(this.speed2 / Math.max(this.sprintSpeed || 8.5, 0.01), 0, 1);
       const plantTurn = (this._pivotTimer || 0) > 0 ? 1.18 : 1;
-      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14) * speedTurn * plantTurn, dt);
+      const actionTurn = this.charging ? 0.88 : (this.crossMode ? 0.92 : 1);
+      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14) * speedTurn * plantTurn * actionTurn, dt);
     }
 
     // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
@@ -1338,6 +1345,21 @@ export class Player {
     }
   }
 
+  // Resorte ligeramente subamortiguado para el balanceo del torso: el cuerpo
+  // entra al quiebre, se pasa un poco y se asienta (peso real, no robot).
+  _integrateBodyRoll(dt, target) {
+    const steps = Math.max(1, Math.ceil(dt / 0.016));
+    const h = dt / steps;
+    let x = this._bodyRoll || 0, v = this._bodyRollVel || 0;
+    for (let i = 0; i < steps; i++) {
+      v += (-118 * (x - target) - 14.5 * v) * h;
+      x = clamp(x + v * h, -0.38, 0.38);
+    }
+    this._bodyRoll = x;
+    this._bodyRollVel = v;
+    return x;
+  }
+
   _clampPos() {
     const limX = COURT.halfL - 0.5;
     const limZ = COURT.halfW - 0.5;
@@ -1591,10 +1613,14 @@ export class Player {
         rig.playLoop(desired, 0.16, ts);
       }
 
-      const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.1;
+      const pivotAmt = clamp((this._pivotTimer || 0) / 0.2, 0, 1);
+      const jostleAmt = clamp((this._jostleTimer || 0) / 0.22, 0, 1);
+      const jostleLat = (this._jostleX || 0) * Math.cos(this.face) - (this._jostleZ || 0) * Math.sin(this.face);
+      const jostleFwd = (this._jostleX || 0) * Math.sin(this.face) + (this._jostleZ || 0) * Math.cos(this.face);
+      const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.14 - pivotAmt * 0.05 + jostleFwd * 0.05 * jostleAmt;
       parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0), 10, dt);
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
-      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, 0, 12, dt);
+      parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, -pivotAmt * 0.03 - jostleAmt * 0.02, 12, dt);
       const rigUpdated = this._updateRigMixer(rig, dt);
       if (rigUpdated) applyRigKick(rig, this.kickAnim);
       if (this.shockTimer > 0) {
@@ -1617,8 +1643,9 @@ export class Player {
         parts.bodyGroup.position.x = this.saveDir * tilt * 0.36;
       } else {
         const lateral = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
-        const rollT = clamp(-lateral * 0.032, -0.22, 0.22) + (this.tackleTimer > 0 ? -0.16 : 0);
-        parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollT, 10, dt);
+        const rollT = clamp(-lateral * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0)
+          + pivotAmt * clamp(-lateral * 0.018, -0.1, 0.1) + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16);
+        parts.bodyGroup.rotation.z = this._integrateBodyRoll(dt, rollT);
         parts.bodyGroup.position.x = 0;
       }
     }
@@ -1793,7 +1820,7 @@ export class Player {
       const lateralP = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
       const rollP = clamp(-lateralP * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0) + pivotAmt * clamp(-lateralP * 0.018, -0.1, 0.1)
         + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16);
-      parts.bodyGroup.rotation.z = damp(parts.bodyGroup.rotation.z, rollP, 10, dt);
+      parts.bodyGroup.rotation.z = this._integrateBodyRoll(dt, rollP);
     }
     parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);
 
