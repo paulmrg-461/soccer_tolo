@@ -66,6 +66,8 @@ namespace Tolo
         public float jostleZ;
         public float bodyRoll;
         public float bodyRollVel;
+        public float bodyPitch;
+        public float bodyPitchVel;
         public float deadTime;
         public float reviveIn;
         public float chargingTime;
@@ -228,6 +230,8 @@ namespace Tolo
             jostleZ = 0f;
             bodyRoll = 0f;
             bodyRollVel = 0f;
+            bodyPitch = 0f;
+            bodyPitchVel = 0f;
             skidTimer = 0f;
             accelKick = 0f;
             celebrateTimer = 0f;
@@ -430,6 +434,20 @@ namespace Tolo
             return x;
         }
 
+        public float IntegrateBodyPitch(float dt, float target)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt / 0.016f));
+            float h = dt / steps;
+            float x = bodyPitch, v = bodyPitchVel;
+            for (int i = 0; i < steps; i++)
+            {
+                v += (-132f * (x - target) - 15f * v) * h;
+                x = Mathf.Clamp(x + v * h, -28f, 28f);
+            }
+            bodyPitch = x; bodyPitchVel = v;
+            return x;
+        }
+
         public void ResetKnock()
         {
             knockActive = false;
@@ -602,8 +620,9 @@ namespace Tolo
                     + pivotAmt * Mathf.Clamp(-lateral * 1.0f, -5f, 5f)
                     + Mathf.Clamp(-jostleLat * 0.12f * jostleAmt, -0.16f, 0.16f) * Mathf.Rad2Deg;
                 float roll = IntegrateBodyRoll(dt, targetRoll);
-                float forwardLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 8f - pivotAmt * 3f
+                float targetLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 8f - pivotAmt * 3f
                     + jostleFwd * 0.05f * jostleAmt * Mathf.Rad2Deg;
+                float forwardLean = IntegrateBodyPitch(dt, targetLean);
                 vis.model.localRotation = Quaternion.Euler(forwardLean, yaw, roll);
                 vis.model.localPosition = new Vector3(0f, -pivotAmt * 0.045f - jostleAmt * 0.025f, 0f);
             }

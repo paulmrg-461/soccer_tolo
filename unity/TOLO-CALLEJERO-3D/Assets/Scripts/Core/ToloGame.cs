@@ -2494,6 +2494,8 @@ namespace Tolo
             if (p.IsGK) maxSpeed *= 0.95f;
             if (p.buffSpeedTimer > 0f) maxSpeed *= p.buffSpeed;
             maxSpeed *= TeamMomentumSpeed(p.teamId);
+            // llevar la pelota pegada al pie cuesta un poquito de velocidad
+            if (hasBall) maxSpeed *= 0.975f;
 
             if (!locked && c.switchPressed && hasBall && p.tackleTimer <= 0f && p.stamina > 12f)
             {
@@ -2556,6 +2558,9 @@ namespace Tolo
                 if (p.pivotTimer > 0f) accelRate *= 0.74f;
                 // piernas cansadas: por debajo de 24 de stamina tambien cuesta arrancar
                 if (p.staminaBlocked || p.stamina < 24f) accelRate *= 0.86f + 0.14f * Mathf.Clamp01(p.stamina / 24f);
+                // desbalanceado tras un choque de hombro
+                float jostleMove = Mathf.Clamp01(p.jostleTimer / 0.22f);
+                if (jostleMove > 0f) accelRate *= 1f - 0.15f * jostleMove;
                 if (wantSprint && moving && p.stamina > 0f && !p.staminaBlocked) accelRate *= 1.06f;
 
                 if (moving)
@@ -2630,7 +2635,9 @@ namespace Tolo
                 float speedTurn = 1f - 0.32f * Mathf.Clamp01(p.speed / Mathf.Max(0.01f, p.sprintSpeed));
                 float plantTurn = p.pivotTimer > 0f ? 1.18f : 1f;
                 float actionTurn = p.charging ? 0.88f : (!string.IsNullOrEmpty(p.crossMode) ? 0.92f : 1f);
-                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn, dt);
+                float tiredTurn = (p.staminaBlocked || p.stamina < 24f) ? 0.92f + 0.08f * Mathf.Clamp01(p.stamina / 24f) : 1f;
+                float jostleTurn = 1f - 0.12f * Mathf.Clamp01(p.jostleTimer / 0.22f);
+                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn, dt);
                 p.facing = new Vector2(Mathf.Sin(p.faceAngle), Mathf.Cos(p.faceAngle));
             }
 
@@ -3474,7 +3481,8 @@ namespace Tolo
             else if (source != null)
             {
                 string banner = itemType == "tackle" ? (ToloMath.Chance(0.5f) ? "¡PLANCHA CALLEJERA!" : ToloData.Pick(HitBanners)) : ToloData.Pick(HitBanners);
-                Say(banner, source.name + " le pegó a " + target.name, "hit");
+                string hitLine = ToloData.Fmt(ToloData.Pick(ToloData.HitPhrases), target.name, source.name);
+                Say(banner, hitLine, "hit");
             }
             if (target != null && target.IsGK && !killed && itemType == "tackle" && charge > 1.2f)
             {

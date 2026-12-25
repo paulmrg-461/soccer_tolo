@@ -381,7 +381,7 @@ const hitFlowers = await p.evaluate(() => {
   const origPick = v._pick, origSay = v.say;
   const seen = [];
   v.say = (t) => { seen.push(t); return true; };
-  const needles = ['florecieron el Ortencio', 'florecieron el Ortega', 'florecieron el rasca y huele'];
+  const needles = ['florecieron el Ortencio', 'florecieron el Ortega', 'florecieron el rasca y huele', 'hermana Zulay'];
   const out = {};
   for (const needle of needles) {
     v._pick = (arr) => arr.find((x) => x.includes(needle)) || '';
@@ -392,7 +392,7 @@ const hitFlowers = await p.evaluate(() => {
   v._pick = origPick; v.say = origSay;
   return out;
 });
-check('frases nuevas al pegarle a un jugador', hitFlowers['florecieron el Ortencio'].includes('Le florecieron el Ortencio a Vitor Tolo') && hitFlowers['florecieron el Ortega'].includes('Le florecieron el Ortega') && hitFlowers['florecieron el rasca y huele'].includes('Le florecieron el rasca y huele'), JSON.stringify(hitFlowers));
+check('frases nuevas al pegarle a un jugador', hitFlowers['florecieron el Ortencio'].includes('Le florecieron el Ortencio a Vitor Tolo') && hitFlowers['florecieron el Ortega'].includes('Le florecieron el Ortega') && hitFlowers['florecieron el rasca y huele'].includes('Le florecieron el rasca y huele') && hitFlowers['hermana Zulay'].includes('La hermana Zulay se fue de culo padre'), JSON.stringify(hitFlowers));
 
 // 2) Palo Grande + entrenamiento + frase
 await p.evaluate(() => {
@@ -1389,6 +1389,73 @@ const moveReal4 = await p.evaluate(() => {
   return { pivot, rollEarly, rollPeak, rollVel, rollSettled, turnFree, turnCharge };
 });
 check('movimiento realista 4: freno al revertir 180°, balanceo del torso con resorte y giro plantado al cargar el disparo', moveReal4.pivot.perp > 5 && moveReal4.pivot.rev < moveReal4.pivot.perp * 0.93 && moveReal4.pivot.timer > 0 && Math.abs(moveReal4.rollEarly) > 0.003 && Math.abs(moveReal4.rollPeak) > 0.04 && Math.abs(moveReal4.rollVel) > 0.15 && Math.abs(moveReal4.rollSettled) < 0.05 && moveReal4.turnFree > 0.02 && moveReal4.turnCharge < moveReal4.turnFree * 0.95, JSON.stringify({ perp: +moveReal4.pivot.perp.toFixed(2), rev: +moveReal4.pivot.rev.toFixed(2), rollEarly: +moveReal4.rollEarly.toFixed(3), rollPeak: +moveReal4.rollPeak.toFixed(3), rollVel: +moveReal4.rollVel.toFixed(3), rollSettled: +moveReal4.rollSettled.toFixed(3), turnFree: +moveReal4.turnFree.toFixed(3), turnCharge: +moveReal4.turnCharge.toFixed(3) }));
+
+const moveReal5 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz, extra = {}) => ({ ...base, mx, mz, ...extra });
+  const parkBall = () => { game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null; };
+  const reset = (face = 0, stamina = 100) => {
+    parkBall();
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, face); pl.vel.set(0, 0, 0);
+    pl.stamina = stamina; pl.staminaBlocked = false;
+  };
+  // 1) después de un choque de hombro el cuerpo queda un instante desbalanceado
+  reset(0);
+  for (let i = 0; i < 5; i++) pl.update(1 / 60, game, intent(0, 1));
+  const freeSpeed = pl.speed2;
+  reset(0); pl._jostleTimer = 0.22; pl._jostleX = 1; pl._jostleZ = 0;
+  for (let i = 0; i < 5; i++) pl.update(1 / 60, game, intent(0, 1));
+  const jostleSpeed = pl.speed2;
+  // 2) y también gira más lento mientras se recompone
+  reset(0); pl.vel.set(0, 0, 2);
+  const f0 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnFree = Math.abs(pl.face - f0);
+  reset(0); pl.vel.set(0, 0, 2); pl._jostleTimer = 0.22; pl._jostleX = 1; pl._jostleZ = 0;
+  const f1 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnJostle = Math.abs(pl.face - f1);
+  // 3) piernas cansadas también giran más pesado
+  reset(0, 100); pl.vel.set(0, 0, 2);
+  const f2 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnFresh = Math.abs(pl.face - f2);
+  reset(0, 5); pl.vel.set(0, 0, 2);
+  const f3 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnTired = Math.abs(pl.face - f3);
+  // 4) llevar la pelota pegada al pie resta un poco de velocidad
+  reset(0);
+  for (let i = 0; i < 30; i++) pl.update(1 / 60, game, intent(0, 1));
+  const runFree = pl.speed2;
+  reset(0);
+  game.ball.pos.set(0, 0.225, 0.7);
+  game.possessionTeam = pl.teamId; game.possessionOwner = pl;
+  for (let i = 0; i < 30; i++) pl.update(1 / 60, game, intent(0, 1));
+  const runCarry = pl.speed2;
+  // 5) resorte de cabeceo: se inclina al arrancar y frena hacia atrás al parar
+  reset(0); parkBall();
+  let pitchAccel = 0;
+  for (let i = 0; i < 25; i++) { pl.update(1 / 60, game, intent(0, 1)); pitchAccel = Math.max(pitchAccel, pl._bodyPitch); }
+  let pitchStopMin = 0;
+  for (let i = 0; i < 25; i++) { pl.update(1 / 60, game, intent(0, 0)); pitchStopMin = Math.min(pitchStopMin, pl._bodyPitch); }
+  for (let i = 0; i < 35; i++) pl.update(1 / 60, game, intent(0, 0));
+  const pitchSettled = pl._bodyPitch;
+  reset(0);
+  game.toMenu();
+  return { freeSpeed, jostleSpeed, turnFree, turnJostle, turnFresh, turnTired, runFree, runCarry, pitchAccel, pitchStopMin, pitchSettled };
+});
+check('movimiento realista 5: desequilibrio tras choque, fatiga al girar, peso de llevar la pelota y resorte de cabeceo del torso', moveReal5.jostleSpeed < moveReal5.freeSpeed * 0.95 && moveReal5.turnJostle < moveReal5.turnFree * 0.97 && moveReal5.turnTired < moveReal5.turnFresh * 0.98 && moveReal5.runCarry < moveReal5.runFree * 0.99 && moveReal5.pitchAccel > 0.01 && moveReal5.pitchStopMin < -0.003 && Math.abs(moveReal5.pitchSettled) < 0.02, JSON.stringify({ freeSpeed: +moveReal5.freeSpeed.toFixed(2), jostleSpeed: +moveReal5.jostleSpeed.toFixed(2), turnFree: +moveReal5.turnFree.toFixed(3), turnJostle: +moveReal5.turnJostle.toFixed(3), turnFresh: +moveReal5.turnFresh.toFixed(3), turnTired: +moveReal5.turnTired.toFixed(3), runFree: +moveReal5.runFree.toFixed(2), runCarry: +moveReal5.runCarry.toFixed(2), pitchAccel: +moveReal5.pitchAccel.toFixed(3), pitchStopMin: +moveReal5.pitchStopMin.toFixed(3), pitchSettled: +moveReal5.pitchSettled.toFixed(3) }));
 
 await p.close();
 

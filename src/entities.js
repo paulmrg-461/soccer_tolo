@@ -142,6 +142,8 @@ export class Player {
     this._jostleZ = 0;
     this._bodyRoll = 0;
     this._bodyRollVel = 0;
+    this._bodyPitch = 0;
+    this._bodyPitchVel = 0;
     this.stunTimer = 0;
     this.slowTimer = 0;
     this.helmet = 0;
@@ -433,6 +435,8 @@ export class Player {
     this._jostleZ = 0;
     this._bodyRoll = 0;
     this._bodyRollVel = 0;
+    this._bodyPitch = 0;
+    this._bodyPitchVel = 0;
     this.lastSaveAt = -10;
     this.cover = false;
     this.coverLock = 0;
@@ -904,6 +908,8 @@ export class Player {
     maxSpeed *= game.momentumSpeedMult?.(this.teamId) || 1;
     maxSpeed *= game.counterSpeedMult?.(this.teamId) || 1;
     if (this.paredTimer > 0) maxSpeed *= 1.12;
+    // llevar la pelota pegada al pie cuesta un poquito de velocidad
+    if (hasBall) maxSpeed *= 0.975;
 
     const prevSpeed = this.speed2;
     // tackle lunge / amague
@@ -954,6 +960,9 @@ export class Player {
       if ((this._pivotTimer || 0) > 0) accelRate *= 0.74;
       // piernas cansadas: por debajo de 24 de stamina también cuesta arrancar
       if (this.staminaBlocked || this.stamina < 24) accelRate *= 0.86 + 0.14 * clamp(this.stamina / 24, 0, 1);
+      // después de un choque de hombro queda un instante desbalanceado
+      const jostleMove = clamp((this._jostleTimer || 0) / 0.22, 0, 1);
+      if (jostleMove > 0) accelRate *= 1 - 0.15 * jostleMove;
       if (wantSprint && moving && this.stamina > 0 && !this.staminaBlocked) accelRate *= 1.06;
 
       if (moving) {
@@ -1016,7 +1025,12 @@ export class Player {
       const speedTurn = 1 - 0.32 * clamp(this.speed2 / Math.max(this.sprintSpeed || 8.5, 0.01), 0, 1);
       const plantTurn = (this._pivotTimer || 0) > 0 ? 1.18 : 1;
       const actionTurn = this.charging ? 0.88 : (this.crossMode ? 0.92 : 1);
-      this.face = dampAngle(this.face, target, locked ? 5 : (this.turnRate || 14) * speedTurn * plantTurn * actionTurn, dt);
+      const tiredTurn = (this.staminaBlocked || this.stamina < 24) ? 0.92 + 0.08 * clamp(this.stamina / 24, 0, 1) : 1;
+      const jostleTurn = 1 - 0.12 * clamp((this._jostleTimer || 0) / 0.22, 0, 1);
+      if (this.charging) { /* el cuerpo queda plantado */ }
+      const turnRateNow = this.turnRate || 14;
+      const turnMul = speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn;
+      this.face = dampAngle(this.face, target, locked ? 5 : turnRateNow * turnMul, dt);
     }
 
     // acciones (FIFA: A corto, Y largo, X tiro, B centro/objeto/plancha)
@@ -1360,6 +1374,20 @@ export class Player {
     return x;
   }
 
+  // Segundo resorte para el cabeceo del torso (arranque/frenada/plancha).
+  _integrateBodyPitch(dt, target) {
+    const steps = Math.max(1, Math.ceil(dt / 0.016));
+    const h = dt / steps;
+    let x = this._bodyPitch || 0, v = this._bodyPitchVel || 0;
+    for (let i = 0; i < steps; i++) {
+      v += (-132 * (x - target) - 15 * v) * h;
+      x = clamp(x + v * h, -0.5, 0.5);
+    }
+    this._bodyPitch = x;
+    this._bodyPitchVel = v;
+    return x;
+  }
+
   _clampPos() {
     const limX = COURT.halfL - 0.5;
     const limZ = COURT.halfW - 0.5;
@@ -1618,7 +1646,7 @@ export class Player {
       const jostleLat = (this._jostleX || 0) * Math.cos(this.face) - (this._jostleZ || 0) * Math.sin(this.face);
       const jostleFwd = (this._jostleX || 0) * Math.sin(this.face) + (this._jostleZ || 0) * Math.cos(this.face);
       const lean = clamp(speed / 14, 0, 0.16) + (this.charging ? 0.05 : 0) + (this._accelKick || 0) * 0.14 - pivotAmt * 0.05 + jostleFwd * 0.05 * jostleAmt;
-      parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0), 10, dt);
+      parts.bodyGroup.rotation.x = this._integrateBodyPitch(dt, lean * 0.7 + (this.tackleTimer > 0 ? 0.45 : 0));
       parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
       parts.bodyGroup.position.y = damp(parts.bodyGroup.position.y, -pivotAmt * 0.03 - jostleAmt * 0.02, 12, dt);
       const rigUpdated = this._updateRigMixer(rig, dt);
@@ -1809,7 +1837,7 @@ export class Player {
     parts.rightForearm.rotation.x = -0.20 - Math.max(0, -stride) * 0.55 * run;
 
     // torso
-    parts.bodyGroup.rotation.x = damp(parts.bodyGroup.rotation.x, lean + (this.tackleTimer > 0 ? 0.55 : 0), 10, dt);
+    parts.bodyGroup.rotation.x = this._integrateBodyPitch(dt, lean + (this.tackleTimer > 0 ? 0.55 : 0));
     parts.bodyGroup.position.y = damp(
       parts.bodyGroup.position.y,
       Math.abs(Math.sin(this.animPhase * 2)) * 0.03 * run - pivotAmt * 0.045 - jostleAmt * 0.025,

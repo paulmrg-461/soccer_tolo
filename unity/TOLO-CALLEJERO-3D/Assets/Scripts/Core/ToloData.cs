@@ -490,6 +490,7 @@ namespace Tolo
             "Me desfrangullaste el Anuel doble A", "Me mataste gonorrea",
             "No me vas a dejar tan desfrangullao", "Me florecieron el Anastasio",
             "Me dejaste desfrangullao", "Me desfrangullaste el sin esquinas",
+            "La hermana Zulay se fue de culo padre",
         };
 
         public static readonly string[] CopDownPhrases =
