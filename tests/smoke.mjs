@@ -1500,6 +1500,56 @@ const moveReal6 = await p.evaluate(() => {
 });
 check('movimiento realista 6: el quiebre brusco gasta stamina y llevar la pelota hace girar más pesado', moveReal6.staminaStraight - moveReal6.staminaCut > 0.8 && moveReal6.staminaCut < 99 && moveReal6.turnFree > 0.02 && moveReal6.turnCarry < moveReal6.turnFree * 0.98, JSON.stringify({ staminaCut: +moveReal6.staminaCut.toFixed(2), staminaStraight: +moveReal6.staminaStraight.toFixed(2), turnFree: +moveReal6.turnFree.toFixed(3), turnCarry: +moveReal6.turnCarry.toFixed(3) }));
 
+const moveReal7 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const oldWeather = game.weatherMode, oldResolved = game.resolvedWeather;
+  const setWet = (on) => {
+    game.weatherMode = on ? 'lluvia' : (oldWeather === 'lluvia' ? 'noche' : oldWeather);
+    game.resolvedWeather = on ? 'lluvia' : (oldResolved === 'lluvia' ? 'noche' : oldResolved);
+  };
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz) => ({ ...base, mx, mz });
+  const parkBall = () => { game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null; };
+  const reset = (face = 0) => {
+    parkBall();
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, face); pl.vel.set(0, 0, 0); pl.stamina = 100; pl.staminaBlocked = false;
+  };
+  // 1) cancha mojada: menos arranque
+  setWet(false); reset();
+  for (let i = 0; i < 10; i++) pl.update(1 / 60, game, intent(0, 1));
+  const dryAccel = pl.speed2;
+  setWet(true); reset();
+  for (let i = 0; i < 10; i++) pl.update(1 / 60, game, intent(0, 1));
+  const wetAccel = pl.speed2;
+  // 2) mojada: conserva más el deslizamiento lateral
+  setWet(false); reset(0); pl.vel.set(8, 0, 0);
+  for (let i = 0; i < 12; i++) pl.update(1 / 60, game, intent(0, 1));
+  const dryVx = pl.vel.x;
+  setWet(true); reset(0); pl.vel.set(8, 0, 0);
+  for (let i = 0; i < 12; i++) pl.update(1 / 60, game, intent(0, 1));
+  const wetVx = pl.vel.x;
+  // 3) mojada: frena más largo
+  setWet(false); reset(0); pl.vel.set(0, 0, 7.6);
+  for (let i = 0; i < 6; i++) pl.update(1 / 60, game, intent(0, 0));
+  const dryBrake = pl.speed2;
+  setWet(true); reset(0); pl.vel.set(0, 0, 7.6);
+  for (let i = 0; i < 6; i++) pl.update(1 / 60, game, intent(0, 0));
+  const wetBrake = pl.speed2;
+  setWet(false); game.weatherMode = oldWeather; game.resolvedWeather = oldResolved;
+  reset(); game.toMenu();
+  return { dryAccel, wetAccel, dryVx, wetVx, dryBrake, wetBrake };
+});
+check('movimiento realista 7: con lluvia la cancha mojada arranca menos, desliza más y frena más largo', moveReal7.wetAccel < moveReal7.dryAccel * 0.96 && moveReal7.wetVx > moveReal7.dryVx * 1.05 && moveReal7.wetBrake > moveReal7.dryBrake * 1.05, JSON.stringify({ dryAccel: +moveReal7.dryAccel.toFixed(2), wetAccel: +moveReal7.wetAccel.toFixed(2), dryVx: +moveReal7.dryVx.toFixed(2), wetVx: +moveReal7.wetVx.toFixed(2), dryBrake: +moveReal7.dryBrake.toFixed(2), wetBrake: +moveReal7.wetBrake.toFixed(2) }));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

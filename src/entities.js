@@ -811,6 +811,8 @@ export class Player {
 
     const nearBall = game.ballNear(this, 1.9);
     const enemyPossession = game.possessionTeam !== null && game.possessionTeam !== this.teamId;
+    // cancha mojada (lluvia): menos agarre, frenadas más largas y arranque más suave
+    const wet = (game.weatherMode === 'lluvia' || game.resolvedWeather === 'lluvia') ? 1 : 0;
 
     // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
     this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
@@ -910,6 +912,7 @@ export class Player {
     if (this.paredTimer > 0) maxSpeed *= 1.12;
     // llevar la pelota pegada al pie cuesta un poquito de velocidad
     if (hasBall) maxSpeed *= 0.975;
+    if (wet) maxSpeed *= 1 - 0.025 * wet;
 
     const prevSpeed = this.speed2;
     // tackle lunge / amague
@@ -924,7 +927,7 @@ export class Player {
       this.vel.set(tx * boost, 0, tz * boost);
     } else {
       const curSpeed = Math.hypot(this.vel.x, this.vel.z);
-      let accelRate = this.accel || 11;
+      let accelRate = (this.accel || 11) * (1 - 0.11 * wet);
       let dotDir = 1;
       if (moving && curSpeed > 1.2) {
         const inLen = Math.hypot(mx, mz) || 1;
@@ -933,7 +936,7 @@ export class Player {
         // En recta acelera más; al girar brusco planta el pie y frena el envión.
         accelRate *= dotDir > 0.35 ? 1.08 : (dotDir > -0.2 ? 0.88 : 0.64);
         if (curSpeed > 5.2) accelRate *= 0.92;
-        if (curSpeed > 4.8 && dotDir < 0.05 && (this._skidTimer || 0) <= 0) {
+        if (curSpeed > 4.8 - 0.9 * wet && dotDir < 0.05 && (this._skidTimer || 0) <= 0) {
           this._skidTimer = 0.32;
           this._pivotTimer = Math.max(this._pivotTimer || 0, dotDir < -0.25 ? 0.2 : 0.13);
           // frenar en seco el envión: girar 180° cuesta más que un quiebre de 90°
@@ -949,7 +952,7 @@ export class Player {
       } else if (!moving) {
         // Frenada con peso: a más velocidad menos agarre de frenado, así que
         // el cuerpo desliza antes de clavar los pies; al trote responde directo.
-        accelRate *= 0.5 + 0.36 * clamp(1 - curSpeed / 8, 0, 1);
+        accelRate *= (0.5 + 0.36 * clamp(1 - curSpeed / 8, 0, 1)) * (1 - 0.25 * wet);
         if (curSpeed > 6.2 && (this._skidTimer || 0) <= 0) {
           this._skidTimer = 0.3;
           _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
@@ -976,7 +979,7 @@ export class Player {
         let vf = this.vel.x * dx + this.vel.z * dz;
         let vlx = this.vel.x - dx * vf, vlz = this.vel.z - dz * vf;
         const tF = 1 - Math.exp(-accelRate * dt);
-        const latGrip = accelRate * ((curSpeed > 5.5 || (this._pivotTimer || 0) > 0) ? 0.58 : 0.76);
+        const latGrip = accelRate * ((curSpeed > 5.5 || (this._pivotTimer || 0) > 0) ? 0.58 : 0.76) * (1 - 0.26 * wet);
         const tL = 1 - Math.exp(-latGrip * dt);
         vf += (maxSpeed - vf) * tF;
         vlx *= (1 - tL); vlz *= (1 - tL);

@@ -2443,6 +2443,8 @@ namespace Tolo
 
             bool nearBall = BallNear(p, 1.95f);
             bool hasBall = nearBall && possessionTeam == p.teamId;
+            // cancha mojada (LLUVIA = 2): menos agarre, frenada mas larga y arranque mas suave
+            float wet = (settings != null && settings.weather == 2) ? 1f : 0f;
             p.cover = !locked && c.shootHeld && !nearBall;
 
             // pedo directo (P1) y carga de pedo con G
@@ -2496,6 +2498,7 @@ namespace Tolo
             maxSpeed *= TeamMomentumSpeed(p.teamId);
             // llevar la pelota pegada al pie cuesta un poquito de velocidad
             if (hasBall) maxSpeed *= 0.975f;
+            if (wet > 0f) maxSpeed *= 1f - 0.025f * wet;
 
             if (!locked && c.switchPressed && hasBall && p.tackleTimer <= 0f && p.stamina > 12f)
             {
@@ -2522,7 +2525,7 @@ namespace Tolo
             else
             {
                 float curSpeed = p.vel.magnitude;
-                float accelRate = p.accel;
+                float accelRate = p.accel * (1f - 0.11f * wet);
                 if (moving && curSpeed > 1.2f)
                 {
                     float inLen = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
@@ -2530,7 +2533,7 @@ namespace Tolo
                     float dotDir = (p.vel.x * nx + p.vel.y * nz) / curSpeed;
                     accelRate *= dotDir > 0.35f ? 1.08f : (dotDir > -0.2f ? 0.88f : 0.64f);
                     if (curSpeed > 5.2f) accelRate *= 0.92f;
-                    if (curSpeed > 4.8f && dotDir < 0.05f && p.skidTimer <= 0f)
+                    if (curSpeed > 4.8f - 0.9f * wet && dotDir < 0.05f && p.skidTimer <= 0f)
                     {
                         p.skidTimer = 0.32f;
                         p.pivotTimer = Mathf.Max(p.pivotTimer, dotDir < -0.25f ? 0.2f : 0.13f);
@@ -2545,7 +2548,7 @@ namespace Tolo
                 else if (!moving)
                 {
                     // frenada con peso: a mas velocidad desliza antes de clavar los pies
-                    accelRate *= 0.5f + 0.36f * Mathf.Clamp01(1f - curSpeed / 8f);
+                    accelRate *= (0.5f + 0.36f * Mathf.Clamp01(1f - curSpeed / 8f)) * (1f - 0.25f * wet);
                     if (curSpeed > 6.2f && p.skidTimer <= 0f)
                     {
                         p.skidTimer = 0.3f;
@@ -2574,7 +2577,7 @@ namespace Tolo
                     float vlx = p.vel.x - dx * vf;
                     float vlz = p.vel.y - dz * vf;
                     float tF = 1f - Mathf.Exp(-accelRate * dt);
-                    float latGrip = accelRate * ((curSpeed > 5.5f || p.pivotTimer > 0f) ? 0.58f : 0.76f);
+                    float latGrip = accelRate * ((curSpeed > 5.5f || p.pivotTimer > 0f) ? 0.58f : 0.76f) * (1f - 0.26f * wet);
                     float tL = 1f - Mathf.Exp(-latGrip * dt);
                     vf += (maxSpeed - vf) * tF;
                     vlx *= 1f - tL;
