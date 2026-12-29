@@ -595,6 +595,7 @@ namespace Tolo
             float jostleAmt = Mathf.Clamp01(jostleTimer / 0.22f);
             float jostleLat = jostleX * Mathf.Cos(faceAngle) - jostleZ * Mathf.Sin(faceAngle);
             float jostleFwd = jostleX * Mathf.Sin(faceAngle) + jostleZ * Mathf.Cos(faceAngle);
+            float limpAmt = (!dead && hp > 0f && hp <= maxHp * 0.3f) ? 1f : 0f;
             if (!dead && stunTimer <= 0f && sp > 0.15f)
             {
                 float cadence = 7f + Mathf.Min(7f, sp * 1.1f);
@@ -620,7 +621,8 @@ namespace Tolo
                 float lateral = vel.x * Mathf.Cos(faceAngle) - vel.y * Mathf.Sin(faceAngle);
                 float targetRoll = Mathf.Clamp(-lateral * (1.8f + sp * 0.07f), -14f, 14f) + (tackleTimer > 0f ? -9f : 0f)
                     + pivotAmt * Mathf.Clamp(-lateral * 1.0f, -5f, 5f)
-                    + Mathf.Clamp(-jostleLat * 0.12f * jostleAmt, -0.16f, 0.16f) * Mathf.Rad2Deg;
+                    + Mathf.Clamp(-jostleLat * 0.12f * jostleAmt, -0.16f, 0.16f) * Mathf.Rad2Deg
+                    + limpAmt * Mathf.Sin(stepTimer * 2f) * 3.2f * Mathf.Clamp01(sp / 5f);
                 float roll = IntegrateBodyRoll(dt, targetRoll);
                 float targetLean = (charging ? 7f + charge * 6f : (sp > 7f ? 6f : 0f)) + accelKick * 8f - pivotAmt * 3f
                     + jostleFwd * 0.05f * jostleAmt * Mathf.Rad2Deg;

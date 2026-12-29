@@ -2445,6 +2445,8 @@ namespace Tolo
             bool hasBall = nearBall && possessionTeam == p.teamId;
             // cancha mojada (LLUVIA = 2): menos agarre, frenada mas larga y arranque mas suave
             float wet = (settings != null && settings.weather == 2) ? 1f : 0f;
+            // malherido: cojea y pierde algo de reaccion
+            float limp = (!p.dead && p.hp > 0f && p.hp <= p.maxHp * 0.3f) ? 1f : 0f;
             p.cover = !locked && c.shootHeld && !nearBall;
 
             // pedo directo (P1) y carga de pedo con G
@@ -2499,6 +2501,7 @@ namespace Tolo
             // llevar la pelota pegada al pie cuesta un poquito de velocidad
             if (hasBall) maxSpeed *= 0.975f;
             if (wet > 0f) maxSpeed *= 1f - 0.025f * wet;
+            if (limp > 0f) maxSpeed *= 0.92f;
 
             if (!locked && c.switchPressed && hasBall && p.tackleTimer <= 0f && p.stamina > 12f)
             {
@@ -2525,7 +2528,7 @@ namespace Tolo
             else
             {
                 float curSpeed = p.vel.magnitude;
-                float accelRate = p.accel * (1f - 0.11f * wet);
+                float accelRate = p.accel * (1f - 0.11f * wet) * (1f - 0.1f * limp);
                 if (moving && curSpeed > 1.2f)
                 {
                     float inLen = Mathf.Max(0.001f, Mathf.Sqrt(mx * mx + mz * mz));
@@ -2658,7 +2661,8 @@ namespace Tolo
                 float tiredTurn = (p.staminaBlocked || p.stamina < 24f) ? 0.92f + 0.08f * Mathf.Clamp01(p.stamina / 24f) : 1f;
                 float jostleTurn = 1f - 0.12f * Mathf.Clamp01(p.jostleTimer / 0.22f);
                 float carryTurn = hasBall ? 0.95f : 1f;
-                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn, dt);
+                float limpTurn = 1f - 0.06f * limp;
+                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn * limpTurn, dt);
                 p.facing = new Vector2(Mathf.Sin(p.faceAngle), Mathf.Cos(p.faceAngle));
             }
 

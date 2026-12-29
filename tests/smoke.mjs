@@ -1059,7 +1059,7 @@ const pen = await p.evaluate(() => {
     guard++;
   }
   const out = {
-    nonTie, waitNurse, nurses, visible, allRevived,
+    nonTie, waitNurse, nurses, visible, allRevived, steps,
     nurseLine, nurseBanner, nurseGone: game.nurses.length === 0,
     inPen, penScene, revivedForPen,
     stateEnd: game.state,
@@ -1075,7 +1075,7 @@ const pen = await p.evaluate(() => {
   return out;
 });
 check('tiempo agotado sin empate no va a penales', pen.nonTie);
-check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, ${pen.nurseLine}`);
+check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, steps=${pen.steps}, wait=${pen.waitNurse}, vis=${pen.visible}, revived=${pen.allRevived}, gone=${pen.nurseGone}, ${pen.nurseLine}`);
 check('comentaristas dicen frases de la enfermera', !!pen.nurseLine && pen.nurseBanner.includes(pen.nurseLine), pen.nurseLine);
 check('penales solo con empate, escena válida y reviven a los caídos', pen.inPen && pen.penScene && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
 const penMode = await p.evaluate(() => {
@@ -1587,6 +1587,43 @@ const moveReal8 = await p.evaluate(() => {
   return { dryCalls, wetCalls };
 });
 check('movimiento realista 8: las pisadas levantan polvo y con lluvia salpican agua', moveReal8.dryCalls.length >= 2 && moveReal8.dryCalls.every((c) => c === 0xbfae94) && moveReal8.wetCalls.length >= 2 && moveReal8.wetCalls.every((c) => c === 0x9fb7c9), JSON.stringify({ dry: moveReal8.dryCalls, wet: moveReal8.wetCalls }));
+
+const moveReal9 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz) => ({ ...base, mx, mz });
+  const reset = (hpFactor = 1) => {
+    game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null;
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, 0); pl.vel.set(0, 0, 0); pl.stamina = 100; pl.staminaBlocked = false;
+    pl.hp = pl.maxHp * hpFactor; pl.lowHealthSaid = false;
+  };
+  reset(1);
+  for (let i = 0; i < 30; i++) pl.update(1 / 60, game, intent(0, 1));
+  const fullSpeed = pl.speed2;
+  reset(0.2);
+  for (let i = 0; i < 30; i++) pl.update(1 / 60, game, intent(0, 1));
+  const limpSpeed = pl.speed2;
+  reset(1); pl.vel.set(0, 0, 2);
+  const f0 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnFull = Math.abs(pl.face - f0);
+  reset(0.2); pl.vel.set(0, 0, 2);
+  const f1 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnLimp = Math.abs(pl.face - f1);
+  reset(1); game.toMenu();
+  return { fullSpeed, limpSpeed, turnFull, turnLimp };
+});
+check('movimiento realista 9: malherido el jugador cojea y pierde arranque y giro', moveReal9.limpSpeed < moveReal9.fullSpeed * 0.97 && moveReal9.turnLimp < moveReal9.turnFull * 0.97, JSON.stringify({ fullSpeed: +moveReal9.fullSpeed.toFixed(2), limpSpeed: +moveReal9.limpSpeed.toFixed(2), turnFull: +moveReal9.turnFull.toFixed(3), turnLimp: +moveReal9.turnLimp.toFixed(3) }));
 
 await p.close();
 

@@ -813,6 +813,8 @@ export class Player {
     const enemyPossession = game.possessionTeam !== null && game.possessionTeam !== this.teamId;
     // cancha mojada (lluvia): menos agarre, frenadas más largas y arranque más suave
     const wet = (game.weatherMode === 'lluvia' || game.resolvedWeather === 'lluvia') ? 1 : 0;
+    // malherido: cojea y pierde algo de reacción
+    const limping = this.hp > 0 && this.hp <= this.maxHp * 0.3 ? 1 : 0;
 
     // X: disparo si está cerca de la pelota, cubrirse si no la tiene (o si la tiene el rival)
     this.cover = !locked && !!intent.shootHeld && this.coverLock <= 0 && (!nearBall || enemyPossession);
@@ -913,6 +915,7 @@ export class Player {
     // llevar la pelota pegada al pie cuesta un poquito de velocidad
     if (hasBall) maxSpeed *= 0.975;
     if (wet) maxSpeed *= 1 - 0.025 * wet;
+    if (limping) maxSpeed *= 0.92;
 
     const prevSpeed = this.speed2;
     // tackle lunge / amague
@@ -927,7 +930,7 @@ export class Player {
       this.vel.set(tx * boost, 0, tz * boost);
     } else {
       const curSpeed = Math.hypot(this.vel.x, this.vel.z);
-      let accelRate = (this.accel || 11) * (1 - 0.11 * wet);
+      let accelRate = (this.accel || 11) * (1 - 0.11 * wet) * (1 - 0.1 * limping);
       let dotDir = 1;
       if (moving && curSpeed > 1.2) {
         const inLen = Math.hypot(mx, mz) || 1;
@@ -1035,9 +1038,10 @@ export class Player {
       const tiredTurn = (this.staminaBlocked || this.stamina < 24) ? 0.92 + 0.08 * clamp(this.stamina / 24, 0, 1) : 1;
       const jostleTurn = 1 - 0.12 * clamp((this._jostleTimer || 0) / 0.22, 0, 1);
       const carryTurn = hasBall ? 0.95 : 1;
+      const limpTurn = 1 - 0.06 * limping;
       if (this.charging) { /* el cuerpo queda plantado */ }
       const turnRateNow = this.turnRate || 14;
-      const turnMul = speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn;
+      const turnMul = speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn * limpTurn;
       this.face = dampAngle(this.face, target, locked ? 5 : turnRateNow * turnMul, dt);
     }
 
@@ -1679,8 +1683,10 @@ export class Player {
         parts.bodyGroup.position.x = this.saveDir * tilt * 0.36;
       } else {
         const lateral = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
+        const limpSway = (this.hp > 0 && this.hp <= this.maxHp * 0.3)
+          ? Math.sin(this.animPhase * 2) * 0.055 * clamp(speed / 5, 0, 1) : 0;
         const rollT = clamp(-lateral * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0)
-          + pivotAmt * clamp(-lateral * 0.018, -0.1, 0.1) + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16);
+          + pivotAmt * clamp(-lateral * 0.018, -0.1, 0.1) + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16) + limpSway;
         parts.bodyGroup.rotation.z = this._integrateBodyRoll(dt, rollT);
         parts.bodyGroup.position.x = 0;
       }
@@ -1854,8 +1860,10 @@ export class Player {
     parts.bodyGroup.rotation.y = damp(parts.bodyGroup.rotation.y, 0, 10, dt);
     {
       const lateralP = this.vel.x * Math.cos(this.face) - this.vel.z * Math.sin(this.face);
+      const limpSway = (this.hp > 0 && this.hp <= this.maxHp * 0.3)
+        ? Math.sin(this.animPhase * 2) * 0.06 * clamp(speed / 5, 0, 1) : 0;
       const rollP = clamp(-lateralP * (0.032 + speed * 0.0012), -0.24, 0.24) + (this.tackleTimer > 0 ? -0.16 : 0) + pivotAmt * clamp(-lateralP * 0.018, -0.1, 0.1)
-        + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16);
+        + clamp(-jostleLat * 0.12 * jostleAmt, -0.16, 0.16) + limpSway;
       parts.bodyGroup.rotation.z = this._integrateBodyRoll(dt, rollP);
     }
     parts.head.rotation.x = damp(parts.head.rotation.x, -lean * 0.55, 8, dt);
