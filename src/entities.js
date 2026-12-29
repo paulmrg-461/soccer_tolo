@@ -938,6 +938,9 @@ export class Player {
           this._pivotTimer = Math.max(this._pivotTimer || 0, dotDir < -0.25 ? 0.2 : 0.13);
           // frenar en seco el envión: girar 180° cuesta más que un quiebre de 90°
           this.vel.multiplyScalar(dotDir < -0.25 ? 0.86 : 0.94);
+          // plantar el pie y frenar en seco también gasta piernas
+          this.stamina = Math.max(0, this.stamina - (dotDir < -0.25 ? 2.4 : 1.4));
+          if (this.stamina <= 0.5) this.staminaBlocked = true;
           _dustDir.x = -this.vel.x; _dustDir.z = -this.vel.z;
           game.fx.dust(this.pos, _dustDir, 0xc8b79c);
           game.audio.bounce?.(dotDir < -0.25 ? 0.16 : 0.1);
@@ -1027,9 +1030,10 @@ export class Player {
       const actionTurn = this.charging ? 0.88 : (this.crossMode ? 0.92 : 1);
       const tiredTurn = (this.staminaBlocked || this.stamina < 24) ? 0.92 + 0.08 * clamp(this.stamina / 24, 0, 1) : 1;
       const jostleTurn = 1 - 0.12 * clamp((this._jostleTimer || 0) / 0.22, 0, 1);
+      const carryTurn = hasBall ? 0.95 : 1;
       if (this.charging) { /* el cuerpo queda plantado */ }
       const turnRateNow = this.turnRate || 14;
-      const turnMul = speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn;
+      const turnMul = speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn;
       this.face = dampAngle(this.face, target, locked ? 5 : turnRateNow * turnMul, dt);
     }
 

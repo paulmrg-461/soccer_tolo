@@ -1457,6 +1457,49 @@ const moveReal5 = await p.evaluate(() => {
 });
 check('movimiento realista 5: desequilibrio tras choque, fatiga al girar, peso de llevar la pelota y resorte de cabeceo del torso', moveReal5.jostleSpeed < moveReal5.freeSpeed * 0.95 && moveReal5.turnJostle < moveReal5.turnFree * 0.97 && moveReal5.turnTired < moveReal5.turnFresh * 0.98 && moveReal5.runCarry < moveReal5.runFree * 0.99 && moveReal5.pitchAccel > 0.01 && moveReal5.pitchStopMin < -0.003 && Math.abs(moveReal5.pitchSettled) < 0.02, JSON.stringify({ freeSpeed: +moveReal5.freeSpeed.toFixed(2), jostleSpeed: +moveReal5.jostleSpeed.toFixed(2), turnFree: +moveReal5.turnFree.toFixed(3), turnJostle: +moveReal5.turnJostle.toFixed(3), turnFresh: +moveReal5.turnFresh.toFixed(3), turnTired: +moveReal5.turnTired.toFixed(3), runFree: +moveReal5.runFree.toFixed(2), runCarry: +moveReal5.runCarry.toFixed(2), pitchAccel: +moveReal5.pitchAccel.toFixed(3), pitchStopMin: +moveReal5.pitchStopMin.toFixed(3), pitchSettled: +moveReal5.pitchSettled.toFixed(3) }));
 
+const moveReal6 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const intent = (mx, mz) => ({ ...base, mx, mz });
+  const parkBall = () => { game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null; };
+  const reset = (stamina = 100) => {
+    parkBall();
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, 0); pl.vel.set(0, 0, 0);
+    pl.stamina = stamina; pl.staminaBlocked = false;
+  };
+  // 1) plantar y frenar un quiebre brusco gasta más stamina que seguir derecho
+  reset(100); pl.vel.set(8, 0, 0);
+  pl.update(1 / 60, game, intent(0, 1));
+  const staminaCut = pl.stamina;
+  reset(100); pl.vel.set(2, 0, 0);
+  pl.update(1 / 60, game, intent(0, 1));
+  const staminaStraight = pl.stamina;
+  // 2) llevar la pelota también hace girar un poco más pesado
+  reset(100); pl.vel.set(0, 0, 2);
+  const f0 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnFree = Math.abs(pl.face - f0);
+  reset(100);
+  game.ball.pos.set(0, 0.225, 0.7); game.possessionTeam = pl.teamId; game.possessionOwner = pl;
+  pl.vel.set(0, 0, 2);
+  const f1 = pl.face;
+  for (let i = 0; i < 3; i++) pl.update(1 / 60, game, intent(1, 0));
+  const turnCarry = Math.abs(pl.face - f1);
+  reset(100);
+  game.toMenu();
+  return { staminaCut, staminaStraight, turnFree, turnCarry };
+});
+check('movimiento realista 6: el quiebre brusco gasta stamina y llevar la pelota hace girar más pesado', moveReal6.staminaStraight - moveReal6.staminaCut > 0.8 && moveReal6.staminaCut < 99 && moveReal6.turnFree > 0.02 && moveReal6.turnCarry < moveReal6.turnFree * 0.98, JSON.stringify({ staminaCut: +moveReal6.staminaCut.toFixed(2), staminaStraight: +moveReal6.staminaStraight.toFixed(2), turnFree: +moveReal6.turnFree.toFixed(3), turnCarry: +moveReal6.turnCarry.toFixed(3) }));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

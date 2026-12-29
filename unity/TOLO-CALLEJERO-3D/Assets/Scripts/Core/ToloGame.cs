@@ -2535,6 +2535,8 @@ namespace Tolo
                         p.skidTimer = 0.32f;
                         p.pivotTimer = Mathf.Max(p.pivotTimer, dotDir < -0.25f ? 0.2f : 0.13f);
                         p.vel *= dotDir < -0.25f ? 0.86f : 0.94f;
+                        p.stamina = Mathf.Max(0f, p.stamina - (dotDir < -0.25f ? 2.4f : 1.4f));
+                        if (p.stamina <= 0.5f) p.staminaBlocked = true;
                         if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
                         audioMgr.Play("bounce", dotDir < -0.25f ? 0.16f : 0.1f);
                     }
@@ -2637,7 +2639,8 @@ namespace Tolo
                 float actionTurn = p.charging ? 0.88f : (!string.IsNullOrEmpty(p.crossMode) ? 0.92f : 1f);
                 float tiredTurn = (p.staminaBlocked || p.stamina < 24f) ? 0.92f + 0.08f * Mathf.Clamp01(p.stamina / 24f) : 1f;
                 float jostleTurn = 1f - 0.12f * Mathf.Clamp01(p.jostleTimer / 0.22f);
-                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn, dt);
+                float carryTurn = hasBall ? 0.95f : 1f;
+                p.faceAngle = ToloMath.DampAngle(p.faceAngle, targetAngle, p.turn * speedTurn * plantTurn * actionTurn * tiredTurn * jostleTurn * carryTurn, dt);
                 p.facing = new Vector2(Mathf.Sin(p.faceAngle), Mathf.Cos(p.faceAngle));
             }
 
