@@ -2599,6 +2599,21 @@ namespace Tolo
             if (dt > 0.0001f)
                 p.accelKick = ToloMath.Damp(p.accelKick, Mathf.Clamp(((p.speed - prevSp) / dt) / 18f, -1f, 1f), 6f, dt);
 
+            // pasos: polvito al correr o salpicadura si la cancha esta mojada
+            if (playing && !p.dead && p.stunTimer <= 0f && p.speed > 2.2f)
+            {
+                p.stepFxTimer -= dt;
+                if (p.stepFxTimer <= 0f)
+                {
+                    p.stepFxTimer = p.IsGK ? 0.3f : 0.26f - Mathf.Min(0.08f, p.speed * 0.008f);
+                    if (this.fx != null)
+                    {
+                        int dustCol = wet > 0f ? 0x9fb7c9 : (p.IsGK ? 0x9fd8ff : 0xbfae94);
+                        this.fx.SmokePuff(new Vector3(p.pos.x, 0.06f, p.pos.z), dustCol, 1);
+                    }
+                }
+            }
+
             // orientacion
             float fx = 0f, fz = 0f;
             if (c.faceX != 0f || c.faceZ != 0f)

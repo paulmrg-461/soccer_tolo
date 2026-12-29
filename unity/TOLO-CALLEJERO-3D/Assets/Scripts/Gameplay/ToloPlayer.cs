@@ -68,6 +68,7 @@ namespace Tolo
         public float bodyRollVel;
         public float bodyPitch;
         public float bodyPitchVel;
+        public float stepFxTimer;
         public float deadTime;
         public float reviveIn;
         public float chargingTime;
@@ -232,6 +233,7 @@ namespace Tolo
             bodyRollVel = 0f;
             bodyPitch = 0f;
             bodyPitchVel = 0f;
+            stepFxTimer = 0f;
             skidTimer = 0f;
             accelKick = 0f;
             celebrateTimer = 0f;

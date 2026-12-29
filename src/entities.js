@@ -996,6 +996,7 @@ export class Player {
     const accelNow = clamp(((this.speed2 - prevSpeed) / Math.max(dt, 0.001)) / 18, -1, 1);
     this._accelKick = damp(this._accelKick || 0, accelNow, 6, dt);
 
+
     // orientación
     let fx = 0, fz = 0;
     if (intent.faceX || intent.faceZ) {
@@ -1163,7 +1164,7 @@ export class Player {
       if (this.stepTimer <= 0) {
         this.stepTimer = this.isGK ? 0.3 : 0.26 - Math.min(0.08, sp * 0.008);
         _dustDir.x = this.vel.x; _dustDir.z = this.vel.z;
-        game.fx.dust(this.pos, _dustDir, this.isGK ? 0x9fd8ff : 0xbfae94);
+        game.fx.dust(this.pos, _dustDir, wet ? 0x9fb7c9 : (this.isGK ? 0x9fd8ff : 0xbfae94));
         if (sp > 5.5 && Math.random() < 0.4) game.audio.bounce(0.18);
       }
     }
