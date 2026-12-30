@@ -44,8 +44,8 @@ export class Player {
     this.stunResist = profile.stunResist;
     this.accel = profile.accel * bodyAccel;
     this.turnRate = profile.turn * bodyTurn;
-    this.staminaDrain = profile.staminaDrain;
-    this.staminaRegen = profile.staminaRegen;
+    this.staminaDrain = profile.staminaDrain * (this.bodyType === 'fat' ? 1.12 : this.bodyType === 'thin' ? 0.9 : 1);
+    this.staminaRegen = profile.staminaRegen * (this.bodyType === 'fat' ? 0.92 : this.bodyType === 'thin' ? 1.08 : 1);
     this.chargeRate = profile.chargeRate;
     this.shotPower = profile.shotPower;
     this.control = profile.control;

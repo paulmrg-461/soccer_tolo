@@ -1681,6 +1681,23 @@ const moveReal11 = await p.evaluate(() => {
 });
 check('movimiento realista 11: con lluvia la plancha desliza más lejos, dura más y recupera más lento', moveReal11.wet.timer > moveReal11.dry.timer * 1.12 && moveReal11.wet.cd > moveReal11.dry.cd * 1.04 && moveReal11.wet.dist > moveReal11.dry.dist * 1.04, JSON.stringify({ dry: { timer: +moveReal11.dry.timer.toFixed(2), cd: +moveReal11.dry.cd.toFixed(2), dist: +moveReal11.dry.dist.toFixed(2) }, wet: { timer: +moveReal11.wet.timer.toFixed(2), cd: +moveReal11.wet.cd.toFixed(2), dist: +moveReal11.wet.dist.toFixed(2) } }));
 
+const moveReal12 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const fat = game.players.find((p) => p.cfg?.bodyType === 'fat');
+  const thin = game.players.find((p) => p.cfg?.bodyType === 'thin');
+  const ratio = (p) => ({
+    drain: +(p.staminaDrain / p.profile.staminaDrain).toFixed(3),
+    regen: +(p.staminaRegen / p.profile.staminaRegen).toFixed(3),
+  });
+  game.toMenu();
+  return { fat: fat ? ratio(fat) : null, thin: thin ? ratio(thin) : null };
+});
+check('movimiento realista 12: la complexión también cambia el aguante (gordito gasta más y recupera menos; flaco aguanta más)', !!moveReal12.fat && !!moveReal12.thin && moveReal12.fat.drain > moveReal12.thin.drain * 1.1 && moveReal12.fat.regen < moveReal12.thin.regen * 0.95, JSON.stringify(moveReal12));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

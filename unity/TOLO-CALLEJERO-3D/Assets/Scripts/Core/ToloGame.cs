@@ -2447,6 +2447,8 @@ namespace Tolo
             float wet = (settings != null && settings.weather == 2) ? 1f : 0f;
             // malherido: cojea y pierde algo de reaccion
             float limp = (!p.dead && p.hp > 0f && p.hp <= p.maxHp * 0.3f) ? 1f : 0f;
+            float bodyDrain = p.info != null && p.info.bodyType == "fat" ? 1.12f : (p.info != null && p.info.bodyType == "thin" ? 0.9f : 1f);
+            float bodyRegen = p.info != null && p.info.bodyType == "fat" ? 0.92f : (p.info != null && p.info.bodyType == "thin" ? 1.08f : 1f);
             p.cover = !locked && c.shootHeld && !nearBall;
 
             // pedo directo (P1) y carga de pedo con G
@@ -2481,14 +2483,14 @@ namespace Tolo
                 float ease = 1f - (1f - p.sprintRamp) * (1f - p.sprintRamp);
                 float rampEase = 0.12f + 0.88f * ease;
                 maxSpeed = p.baseSpeed + (p.sprintSpeed - p.baseSpeed) * rampEase * (maxSpeed / Mathf.Max(p.baseSpeed, 0.01f));
-                p.stamina = Mathf.Max(0f, p.stamina - p.size.staminaDrain * dt);
+                p.stamina = Mathf.Max(0f, p.stamina - p.size.staminaDrain * bodyDrain * dt);
                 if (p.stamina <= 0.5f) p.staminaBlocked = true;
             }
             else
             {
                 p.sprintRamp = Mathf.Max(0f, p.sprintRamp - dt / 0.28f);
                 float regenMul = moving ? 0.68f : 1.12f;
-                p.stamina = Mathf.Min(100f, p.stamina + p.size.staminaRegen * regenMul * dt);
+                p.stamina = Mathf.Min(100f, p.stamina + p.size.staminaRegen * bodyRegen * regenMul * dt);
             }
             if (p.staminaBlocked || p.stamina < 24f)
                 maxSpeed *= 0.88f + 0.12f * Mathf.Clamp01(p.stamina / 24f);
