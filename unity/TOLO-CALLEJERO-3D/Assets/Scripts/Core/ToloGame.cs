@@ -2522,7 +2522,8 @@ namespace Tolo
             else if (p.tackleTimer > 0f)
             {
                 float fade = 0.72f + 0.28f * Mathf.Clamp01(p.tackleTimer / 0.32f);
-                float boost = (12.5f + (p.tacklePower - 1f) * 4.5f) * fade;
+                float wetBoost = (settings != null && settings.weather == 2) ? 1.08f : 1f;
+                float boost = (12.5f + (p.tacklePower - 1f) * 4.5f) * fade * wetBoost;
                 p.vel = p.tackleDir * boost;
             }
             else
@@ -2759,8 +2760,9 @@ namespace Tolo
         {
             if (p.tackleCd > 0f || p.stunTimer > 0f || p.dead) return;
             float ch = Mathf.Clamp(charge, 0.1f, 1f);
-            p.tackleTimer = 0.24f + ch * 0.26f;
-            p.tackleCd = (1.1f + ch * 0.6f) * p.tackleCdMult;
+            float wetSlide = (settings != null && settings.weather == 2) ? 1f : 0f;
+            p.tackleTimer = (0.24f + ch * 0.26f) * (1f + 0.16f * wetSlide);
+            p.tackleCd = (1.1f + ch * 0.6f) * p.tackleCdMult * (1f + 0.06f * wetSlide);
             p.tackleBrutal = ch >= 0.45f;
             p.tacklePower = 1f + ch * 1.15f;
             p.tackleHit.Clear();

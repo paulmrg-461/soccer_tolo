@@ -1644,6 +1644,43 @@ const moveReal10 = await p.evaluate(() => {
 });
 check('movimiento realista 10: la complexión pesa (gordito más pesado y lento, flaco más liviano y ágil)', !!moveReal10.fat && !!moveReal10.thin && moveReal10.fat.mass > moveReal10.thin.mass * 1.2 && moveReal10.fat.mass > 1 && moveReal10.thin.mass < 1 && moveReal10.fat.speed < 1 && moveReal10.thin.speed > 1 && moveReal10.fat.accel < moveReal10.thin.accel && moveReal10.fat.turn < moveReal10.thin.turn, JSON.stringify(moveReal10));
 
+const moveReal11 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const oldWeather = game.weatherMode, oldResolved = game.resolvedWeather;
+  const setWet = (on) => {
+    game.weatherMode = on ? 'lluvia' : (oldWeather === 'lluvia' ? 'noche' : oldWeather);
+    game.resolvedWeather = on ? 'lluvia' : (oldResolved === 'lluvia' ? 'noche' : oldResolved);
+  };
+  const base = { mx: 0, mz: 0, shootHeld: false, shootPressed: false, shortPressed: false, longPressed: false, crossPressed: false, crossHeld: false, itemPressed: false, sprint: false, switchPressed: false, switchHeld: false };
+  const reset = () => {
+    game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null;
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.tackleCd = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, 0); pl.vel.set(0, 0, 0); pl.stamina = 100; pl.staminaBlocked = false; pl.hp = pl.maxHp;
+  };
+  const run = (wet) => {
+    setWet(wet); reset();
+    pl.startTackle(game, 0.5);
+    const timer0 = pl.tackleTimer, cd0 = pl.tackleCd;
+    const x0 = pl.pos.x, z0 = pl.pos.z;
+    for (let i = 0; i < 12; i++) pl.update(1 / 60, game, base);
+    return { timer: timer0, cd: cd0, dist: Math.hypot(pl.pos.x - x0, pl.pos.z - z0), speed: pl.speed2 };
+  };
+  const dry = run(false);
+  const wet = run(true);
+  setWet(false); game.weatherMode = oldWeather; game.resolvedWeather = oldResolved;
+  reset(); game.toMenu();
+  return { dry, wet };
+});
+check('movimiento realista 11: con lluvia la plancha desliza más lejos, dura más y recupera más lento', moveReal11.wet.timer > moveReal11.dry.timer * 1.12 && moveReal11.wet.cd > moveReal11.dry.cd * 1.04 && moveReal11.wet.dist > moveReal11.dry.dist * 1.04, JSON.stringify({ dry: { timer: +moveReal11.dry.timer.toFixed(2), cd: +moveReal11.dry.cd.toFixed(2), dist: +moveReal11.dry.dist.toFixed(2) }, wet: { timer: +moveReal11.wet.timer.toFixed(2), cd: +moveReal11.wet.cd.toFixed(2), dist: +moveReal11.wet.dist.toFixed(2) } }));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

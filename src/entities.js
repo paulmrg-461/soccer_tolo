@@ -931,7 +931,7 @@ export class Player {
       this.vel.set(this.dashX * 12.5, 0, this.dashZ * 12.5);
     } else if (this.tackleTimer > 0) {
       const fade = 0.72 + 0.28 * clamp(this.tackleTimer / 0.32, 0, 1);
-      const boost = (13.5 + (this.tacklePower - 1) * 4.5) * fade;
+      const boost = (13.5 + (this.tacklePower - 1) * 4.5) * fade * (1 + 0.08 * wet);
       const tx = this.tackleDirX || this.forward.x;
       const tz = this.tackleDirZ || this.forward.z;
       this.vel.set(tx * boost, 0, tz * boost);
@@ -1349,8 +1349,10 @@ export class Player {
   startTackle(game, charge = 0.2) {
     if (this.tackleCd > 0 || this.stunTimer > 0 || this.dead) return;
     const ch = clamp(charge, 0.1, 1);
-    this.tackleTimer = 0.24 + ch * 0.26;
-    this.tackleCd = (1.1 + ch * 0.6) * (this.tackleCdMult || 1);
+    // con lluvia la plancha desliza más lejos y cuesta un poco más recuperarse
+    const wetSlide = (game.weatherMode === 'lluvia' || game.resolvedWeather === 'lluvia') ? 1 : 0;
+    this.tackleTimer = (0.24 + ch * 0.26) * (1 + 0.16 * wetSlide);
+    this.tackleCd = (1.1 + ch * 0.6) * (this.tackleCdMult || 1) * (1 + 0.06 * wetSlide);
     this.tackleBrutal = ch >= 0.45;
     this.tacklePower = 1 + ch * 1.15;
     this.tackleHits = 0;
