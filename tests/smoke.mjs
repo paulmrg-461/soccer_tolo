@@ -1625,6 +1625,25 @@ const moveReal9 = await p.evaluate(() => {
 });
 check('movimiento realista 9: malherido el jugador cojea y pierde arranque y giro', moveReal9.limpSpeed < moveReal9.fullSpeed * 0.97 && moveReal9.turnLimp < moveReal9.turnFull * 0.97, JSON.stringify({ fullSpeed: +moveReal9.fullSpeed.toFixed(2), limpSpeed: +moveReal9.limpSpeed.toFixed(2), turnFull: +moveReal9.turnFull.toFixed(3), turnLimp: +moveReal9.turnLimp.toFixed(3) }));
 
+const moveReal10 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const fat = game.players.find((p) => p.cfg?.bodyType === 'fat');
+  const thin = game.players.find((p) => p.cfg?.bodyType === 'thin');
+  const ratio = (p) => ({
+    mass: +p.bodyMass.toFixed(2),
+    speed: +(p.sprintSpeed / p.profile.sprintSpeed).toFixed(3),
+    accel: +(p.accel / p.profile.accel).toFixed(3),
+    turn: +(p.turnRate / p.profile.turn).toFixed(3),
+  });
+  game.toMenu();
+  return { fat: fat ? ratio(fat) : null, thin: thin ? ratio(thin) : null };
+});
+check('movimiento realista 10: la complexión pesa (gordito más pesado y lento, flaco más liviano y ágil)', !!moveReal10.fat && !!moveReal10.thin && moveReal10.fat.mass > moveReal10.thin.mass * 1.2 && moveReal10.fat.mass > 1 && moveReal10.thin.mass < 1 && moveReal10.fat.speed < 1 && moveReal10.thin.speed > 1 && moveReal10.fat.accel < moveReal10.thin.accel && moveReal10.fat.turn < moveReal10.thin.turn, JSON.stringify(moveReal10));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

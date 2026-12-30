@@ -162,8 +162,9 @@ namespace Tolo
             hp = maxHp;
             baseSpeed = size.baseSpeed * (pi.bodyType == "fat" ? 0.96f : (pi.bodyType == "thin" ? 1.035f : 1f));
             sprintSpeed = size.sprintSpeed * (pi.bodyType == "thin" ? 1.03f : (pi.bodyType == "fat" ? 0.97f : 1f));
-            accel = size.accel;
-            turn = size.turn;
+            float bodyAgility = pi.bodyType == "fat" ? 0.95f : (pi.bodyType == "thin" ? 1.04f : 1f);
+            accel = size.accel * bodyAgility;
+            turn = size.turn * bodyAgility;
             damage = size.damage;
             damageTaken = size.damageTaken;
             shotPower = size.shotPower;

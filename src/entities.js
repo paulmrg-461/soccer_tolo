@@ -29,22 +29,29 @@ export class Player {
     this.isGK = !!cfg.gk;
     const profile = SIZE_PROFILES[cfg.size] || SIZE_PROFILES.normal;
     this.size = cfg.size || 'normal';
+    this.bodyType = cfg.bodyType || 'normal';
     this.profile = profile;
     this.bodyScale = profile.scale;
+    // complexión: el gordito pesa y empuja más pero arranca/gira más pesado;
+    // el flaco es más liviano y ágil (paridad con la versión Unity).
+    this.bodyMass = this.bodyType === 'fat' ? 1.18 : this.bodyType === 'thin' ? 0.9 : 1;
+    const bodySpeed = this.bodyType === 'fat' ? 0.97 : this.bodyType === 'thin' ? 1.03 : 1;
+    const bodyAccel = this.bodyType === 'fat' ? 0.95 : this.bodyType === 'thin' ? 1.04 : 1;
+    const bodyTurn = this.bodyType === 'fat' ? 0.95 : this.bodyType === 'thin' ? 1.04 : 1;
     this.damageMult = profile.damage;
     this.damageTaken = profile.damageTaken;
     this.knockResist = profile.knockResist;
     this.stunResist = profile.stunResist;
-    this.accel = profile.accel;
-    this.turnRate = profile.turn;
+    this.accel = profile.accel * bodyAccel;
+    this.turnRate = profile.turn * bodyTurn;
     this.staminaDrain = profile.staminaDrain;
     this.staminaRegen = profile.staminaRegen;
     this.chargeRate = profile.chargeRate;
     this.shotPower = profile.shotPower;
     this.control = profile.control;
     this.tackleCdMult = profile.tackleCd;
-    this.baseSpeed = profile.baseSpeed;
-    this.sprintSpeed = profile.sprintSpeed;
+    this.baseSpeed = profile.baseSpeed * bodySpeed;
+    this.sprintSpeed = profile.sprintSpeed * bodySpeed;
     this.radius = P_RADIUS * this.bodyScale;
     this.group = makeCharacter(cfg, teamId, {
       showTag: humanSlot >= 0,

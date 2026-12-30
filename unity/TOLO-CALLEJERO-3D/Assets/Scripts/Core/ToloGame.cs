@@ -3377,8 +3377,10 @@ namespace Tolo
                         float nx = d > 0.001f ? dx / d : 1f;
                         float nz = d > 0.001f ? dz / d : 0f;
                         // el peso corporal manda: el grandote corre al chiquito
-                        float ma = Mathf.Max(0.35f, a.size.scale * a.size.scale);
-                        float mb = Mathf.Max(0.35f, b.size.scale * b.size.scale);
+                        float bodyA = a.info != null && a.info.bodyType == "fat" ? 1.18f : (a.info != null && a.info.bodyType == "thin" ? 0.9f : 1f);
+                        float bodyB = b.info != null && b.info.bodyType == "fat" ? 1.18f : (b.info != null && b.info.bodyType == "thin" ? 0.9f : 1f);
+                        float ma = Mathf.Max(0.35f, a.size.scale * a.size.scale * bodyA);
+                        float mb = Mathf.Max(0.35f, b.size.scale * b.size.scale * bodyB);
                         float shareA = mb / (ma + mb);
                         float shareB = ma / (ma + mb);
                         float overlap = minD - d;

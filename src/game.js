@@ -3394,8 +3394,8 @@ export class Game {
 
         // El peso corporal manda: el grandote corre al chiquito y el flaquito
         // sale despedido mucho más fácil que al revés.
-        const ma = Math.max(0.35, (a.bodyScale || 1) ** 2);
-        const mb = Math.max(0.35, (b.bodyScale || 1) ** 2);
+        const ma = Math.max(0.35, (a.bodyScale || 1) ** 2 * (a.bodyMass || 1));
+        const mb = Math.max(0.35, (b.bodyScale || 1) ** 2 * (b.bodyMass || 1));
         const shareA = mb / (ma + mb);
         const shareB = ma / (ma + mb);
         a.pos.x -= nx * overlap * shareA;
