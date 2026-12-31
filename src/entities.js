@@ -1349,6 +1349,9 @@ export class Player {
   startTackle(game, charge = 0.2) {
     if (this.tackleCd > 0 || this.stunTimer > 0 || this.dead) return;
     const ch = clamp(charge, 0.1, 1);
+    // lanzarse en plancha gasta piernas (más si es cargada)
+    this.stamina = Math.max(0, this.stamina - (3 + ch * 5));
+    if (this.stamina <= 0.5) this.staminaBlocked = true;
     // con lluvia la plancha desliza más lejos y cuesta un poco más recuperarse
     const wetSlide = (game.weatherMode === 'lluvia' || game.resolvedWeather === 'lluvia') ? 1 : 0;
     this.tackleTimer = (0.24 + ch * 0.26) * (1 + 0.16 * wetSlide);

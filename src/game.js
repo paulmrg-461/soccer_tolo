@@ -5400,7 +5400,7 @@ export class Game {
         }
       } else if (n.phase === 'leave') {
         n.timer -= dt;
-        const dx = n.x - n.exitX, dz = n.exitZ - n.z;
+        const dx = n.exitX - n.x, dz = n.exitZ - n.z;
         const d = Math.hypot(dx, dz);
         if (d > 0.1) {
           const step = Math.min(d, n.speed * 1.15 * dt);
@@ -5410,7 +5410,7 @@ export class Game {
           ud?.animate(dt, n.speed, false);
           model.position.set(n.x, 0, n.z);
         }
-        if (d <= 0.2 || n.timer <= 0) {
+        if (d <= 0.2) {
           this.scene.remove(model);
           model.traverse((o) => {
             if (o.geometry) o.geometry.dispose();

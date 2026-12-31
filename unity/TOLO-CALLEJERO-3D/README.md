@@ -4,19 +4,25 @@ Migración nativa a **Unity 6.3 LTS (`6000.3.29f1`)** con **C#** de TOLO CALLEJE
 (`soccer_tolo`), el juego de fútbol callejero 5 vs 5 para 1–4 jugadores locales.
 La versión web/Electron original de `soccer_tolo/` queda intacta.
 
-> **Estado:** el proyecto Unity está completo a nivel de código, escena, datos,
-> assets y `.meta`, y pasó los checkers de `awesome-gamedev-agent-skills`.
-> En la máquina donde se armó **no hay Unity Editor/Hub, dotnet, csc, mono ni msbuild**,
-> así que **todavía no fue compilado ni ejecutado dentro de Unity**. El primer
-> import/compilación/PlayMode se hace al abrirlo en Unity 6.3 (ver abajo).
+> **Estado:** compilado y verificado con **Unity 6.3 LTS (`6000.3.29f1`)** en Linux.
+> Artefactos ya generados en `Builds/`:
+> - **Windows x64:** `Builds/Windows/ToloCallejero3D.exe` (+ su carpeta `ToloCallejero3D_Data/`).
+> - **Android:** `Builds/Android/ToloCallejero3D.apk` (IL2CPP, `arm64-v8a` + `armeabi-v7a`,
+>   minSdk 25 / Android 7.1, targetSdk 36, firma debug de Unity).
+> - **Linux x64:** `Builds/Linux/ToloCallejero3D.x86_64` (extra, usado para probar el arranque).
+>
+> Se corrigieron errores de compilación C# del port inicial (`streaker`, `fx`,
+> `Emit` de efectos, `forceShot`) y se agregaron los targets/módulos que faltaban.
 
 ---
 
 ## Cómo abrirlo y jugarlo
 
-1. Instalar **Unity 6.3 LTS (`6000.3.29f1`)** con el módulo **Windows Build Support (Mono)**.
-   No hacen falta paquetes externos: `Packages/manifest.json` sólo usa módulos
-   integrados de Unity (`audio`, `imgui`, `jsonserialize`, `physics`).
+1. Instalar **Unity 6.3 LTS (`6000.3.29f1`)** con los módulos
+   **Windows Build Support (Mono)** y **Android Build Support** (con OpenJDK,
+   Android SDK & NDK Tools). No hacen falta paquetes externos:
+   `Packages/manifest.json` sólo usa módulos integrados de Unity (`androidjni`,
+   `audio`, `imageconversion`, `imgui`, `jsonserialize`, `particlesystem`, `physics`).
 2. En Unity Hub: **Add → Add project from disk** y elegir esta carpeta
    (`soccer_tolo/unity/TOLO-CALLEJERO-3D`).
 3. Esperar el primer import (Unity genera `Library/` y los `.csproj`).
@@ -41,6 +47,25 @@ UNITY="/ruta/a/Unity/6000.3.29f1/Editor/Unity"
   -executeMethod Tolo.ToloBuild.BuildWindowsFromCommandLine \
   -logFile build-windows.log
 ```
+
+## Cómo compilar el APK de Android
+
+Desde Unity: **menú `TOLO CALLEJERO → Compilar Android APK`**.
+Genera `Builds/Android/ToloCallejero3D.apk` con paquete
+`com.devpaul.tolocallejero3d`, orientación horizontal, IL2CPP y arquitecturas
+ARMv7 + ARM64 (Mono en Unity 6.3 sólo compila ARMv7).
+
+Desde linea de comandos:
+
+```bash
+UNITY="/ruta/a/Unity/6000.3.29f1/Editor/Unity"
+"$UNITY" -batchmode -quit -projectPath "$(pwd)" -buildTarget Android \
+  -executeMethod Tolo.ToloBuild.BuildAndroidFromCommandLine \
+  -logFile build-android.log
+```
+
+El APK sale firmado con la clave debug de Unity; para distribuir en Play Store
+hay que configurar un keystore release en Player Settings (o en `ToloBuild.cs`).
 
 También existe `Tolo.ToloBuild.BuildLinuxFromCommandLine` y los menús equivalentes
 para Linux x64. El método lanza una excepción si `BuildPipeline.BuildPlayer` no
@@ -275,9 +300,7 @@ dificultad Fácil/Normal/Duro, 8 equipos con plantillas, 8 estadios y cámara.
 
 ## Qué falta / no migrado todavía
 
-- **Compilar y probar en Unity**: no se pudo ejecutar PlayMode/EditMode acá por
-  falta de Unity/dotnet. El primer paso al abrir Unity es revisar la consola de
-  importación y jugar una partida; los checkers estáticos ya pasaron.
+- **Probar en Unity**: ya compila; falta jugar una partida completa.
 - **Multijugador en Android**: `Core/ToloNet.cs` usa UDP WiFi/LAN (mismo puerto
   45874); en Android activar **Internet Access = Require** en Player Settings.
   Bluetooth RFCOMM y pruebas en dispositivos reales quedan pendientes (requieren

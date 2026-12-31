@@ -1041,7 +1041,17 @@ const pen = await p.evaluate(() => {
   const nurseLine = said.find((t) => /salchicha|frenos|churro|el burro|baldosa|profesor|magistrado/.test(t)) || '';
   const nurseBanner = document.getElementById('bannerSub').textContent;
   let steps = 0;
-  while ((game.players.some((pl) => pl.dead) || game.nurses.length) && steps < 400) { T.step(0.05); steps++; }
+  // sin tackles al azar de la IA: asustar a la enfermera suma 25 s de espera y vuelve inestable la prueba
+  game.hitNurse = () => false;
+  const n0 = game.nurses[0];
+  let leaveDrift = 0;
+  while ((game.players.some((pl) => pl.dead) || game.nurses.length) && steps < 400) {
+    const before = n0.phase === 'leave' ? Math.abs(n0.x - n0.exitX) : null;
+    T.step(0.05); steps++;
+    if (before !== null) leaveDrift = Math.max(leaveDrift, Math.abs(n0.x - n0.exitX) - before);
+  }
+  delete game.hitNurse;
+  const exitGap = Math.hypot(n0.x - n0.exitX, n0.z - n0.exitZ);
   const allRevived = game.players.every((pl) => !pl.dead && pl.hp > 0);
   // Tiempo agotado en empate -> penales, reviviendo a todos para cobrar
   game.score = [1, 1];
@@ -1059,7 +1069,7 @@ const pen = await p.evaluate(() => {
     guard++;
   }
   const out = {
-    nonTie, waitNurse, nurses, visible, allRevived, steps,
+    nonTie, waitNurse, nurses, visible, allRevived, steps, leaveDrift, exitGap,
     nurseLine, nurseBanner, nurseGone: game.nurses.length === 0,
     inPen, penScene, revivedForPen,
     stateEnd: game.state,
@@ -1075,7 +1085,7 @@ const pen = await p.evaluate(() => {
   return out;
 });
 check('tiempo agotado sin empate no va a penales', pen.nonTie);
-check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone, `${pen.nurses} enfermeras, steps=${pen.steps}, wait=${pen.waitNurse}, vis=${pen.visible}, revived=${pen.allRevived}, gone=${pen.nurseGone}, ${pen.nurseLine}`);
+check('caídos esperan a la enfermera tras 1 minuto', pen.waitNurse && pen.nurses > 0 && pen.visible && pen.allRevived && pen.nurseGone && pen.leaveDrift < 0.001 && pen.exitGap < 0.5, `${pen.nurses} enfermeras, steps=${pen.steps}, wait=${pen.waitNurse}, vis=${pen.visible}, revived=${pen.allRevived}, gone=${pen.nurseGone}, ${pen.nurseLine}`);
 check('comentaristas dicen frases de la enfermera', !!pen.nurseLine && pen.nurseBanner.includes(pen.nurseLine), pen.nurseLine);
 check('penales solo con empate, escena válida y reviven a los caídos', pen.inPen && pen.penScene && pen.revivedForPen && pen.stateEnd === 'ended' && pen.endKicker === 'DEFINIDO EN PENALES' && pen.winner === 0 && pen.endScore.includes('PENALES 3 - 0') && pen.endNote.includes('PENALES') && pen.panelHidden, `${pen.endTitle} · ${pen.endScore}`);
 const penMode = await p.evaluate(() => {
@@ -1697,6 +1707,32 @@ const moveReal12 = await p.evaluate(() => {
   return { fat: fat ? ratio(fat) : null, thin: thin ? ratio(thin) : null };
 });
 check('movimiento realista 12: la complexión también cambia el aguante (gordito gasta más y recupera menos; flaco aguanta más)', !!moveReal12.fat && !!moveReal12.thin && moveReal12.fat.drain > moveReal12.thin.drain * 1.1 && moveReal12.fat.regen < moveReal12.thin.regen * 0.95, JSON.stringify(moveReal12));
+
+const moveReal13 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const reset = (stamina = 100) => {
+    game.ball.pos.set(18, 0.225, 18); game.ball.vel.set(0, 0, 0); game.possessionTeam = null; game.possessionOwner = null;
+    pl.dead = false; pl.stunTimer = 0; pl.slowTimer = 0; pl.shockTimer = 0; pl.cover = false; pl.charging = false;
+    pl.tackleTimer = 0; pl.tackleCd = 0; pl.dashTimer = 0; pl.coverLock = 0;
+    pl._sprintRamp = 0; pl._pivotTimer = 0; pl._skidTimer = 0; pl._accelKick = 0; pl._jostleTimer = 0;
+    pl._bodyRoll = 0; pl._bodyRollVel = 0; pl._bodyPitch = 0; pl._bodyPitchVel = 0;
+    pl.place(0, 0, 0); pl.vel.set(0, 0, 0); pl.stamina = stamina; pl.staminaBlocked = false; pl.hp = pl.maxHp;
+  };
+  reset(100); pl.startTackle(game, 0.2);
+  const lightCost = 100 - pl.stamina;
+  reset(100); pl.startTackle(game, 0.9);
+  const heavyCost = 100 - pl.stamina;
+  reset(2); pl.startTackle(game, 1);
+  const exhausted = { stamina: pl.stamina, blocked: pl.staminaBlocked };
+  reset(100); game.toMenu();
+  return { lightCost, heavyCost, exhausted };
+});
+check('movimiento realista 13: la plancha gasta stamina y una cargada gasta más; si no queda aire queda bloqueado', moveReal13.lightCost >= 3.5 && moveReal13.heavyCost > moveReal13.lightCost * 1.5 && moveReal13.exhausted.stamina === 0 && moveReal13.exhausted.blocked, JSON.stringify({ lightCost: +moveReal13.lightCost.toFixed(2), heavyCost: +moveReal13.heavyCost.toFixed(2), exhausted: moveReal13.exhausted }));
 
 await p.close();
 

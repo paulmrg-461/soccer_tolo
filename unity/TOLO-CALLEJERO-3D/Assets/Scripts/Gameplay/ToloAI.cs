@@ -250,7 +250,7 @@ namespace Tolo
                     }
                 }
 
-                if (!c.forceShot && !c.shortPressed && !c.longPressed && !c.crossPressed)
+                if (c.forceShot <= 0f && !c.shortPressed && !c.longPressed && !c.crossPressed)
                 {
                     float tx = gx;
                     float tz = Mathf.Clamp(-p.pos.z * 0.35f, -4f, 4f);

@@ -187,6 +187,9 @@ namespace Tolo
         public ToloFx fx;
         public ToloCrowd crowd;
         public ToloBirds birds;
+        public ToloStreaker streaker;
+        public float streakerTimer;
+        public float lastStreakerAt = -99f;
         private float birdTimer = 14f;
         private const int ReplayCap = 120;
         private readonly ToloReplayFrame[] replayPool = new ToloReplayFrame[ReplayCap];
@@ -673,7 +676,9 @@ namespace Tolo
         public void Haptic()
         {
             if (settings == null || !settings.vibration) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
             if (Application.isMobilePlatform) Handheld.Vibrate();
+#endif
         }
 
         public void TestSound()
@@ -2546,7 +2551,7 @@ namespace Tolo
                         p.vel *= dotDir < -0.25f ? 0.86f : 0.94f;
                         p.stamina = Mathf.Max(0f, p.stamina - (dotDir < -0.25f ? 2.4f : 1.4f));
                         if (p.stamina <= 0.5f) p.staminaBlocked = true;
-                        if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
+                        if (this.fx != null) this.fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
                         audioMgr.Play("bounce", dotDir < -0.25f ? 0.16f : 0.1f);
                     }
                     if (p.skidTimer > 0f && dotDir < 0.2f) p.vel *= 1f - 1.1f * dt;
@@ -2558,7 +2563,7 @@ namespace Tolo
                     if (curSpeed > 6.2f && p.skidTimer <= 0f)
                     {
                         p.skidTimer = 0.3f;
-                        if (fx != null) fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
+                        if (this.fx != null) this.fx.SmokePuff(new Vector3(p.pos.x, 0.1f, p.pos.z), 0xc8b79c, 1);
                         audioMgr.Play("bounce", 0.12f);
                     }
                 }
@@ -2762,6 +2767,9 @@ namespace Tolo
         {
             if (p.tackleCd > 0f || p.stunTimer > 0f || p.dead) return;
             float ch = Mathf.Clamp(charge, 0.1f, 1f);
+            // lanzarse en plancha gasta piernas (mas si es cargada)
+            p.stamina = Mathf.Max(0f, p.stamina - (3f + ch * 5f));
+            if (p.stamina <= 0.5f) p.staminaBlocked = true;
             float wetSlide = (settings != null && settings.weather == 2) ? 1f : 0f;
             p.tackleTimer = (0.24f + ch * 0.26f) * (1f + 0.16f * wetSlide);
             p.tackleCd = (1.1f + ch * 0.6f) * p.tackleCdMult * (1f + 0.06f * wetSlide);
