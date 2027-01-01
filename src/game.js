@@ -3986,7 +3986,8 @@ export class Game {
     if (player.humanSlot >= 0) this.input.rumble(player.humanSlot, 0.35, 0.2, 70);
     this.haptic(18);
     _fxP.x = this.ball.pos.x; _fxP.y = this.ball.pos.y; _fxP.z = this.ball.pos.z;
-    const bomb = power >= 29.5;
+    // el BOMBAZO depende de la carga: cansado sale más débil pero sigue siendo bombazo
+    const bomb = power >= 29.5 || (opts.charged || 0) >= 0.9;
     this.fx.hit(_fxP, 0xfff2c9, power > 19);
     if (bomb) this.fx.wave(this.ball.pos, 0xfff2c9, 3.3, 0.035);
     this.camera.addTrauma(bomb ? 0.22 : 0.06 + power * 0.004);

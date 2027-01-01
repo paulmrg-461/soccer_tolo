@@ -1734,6 +1734,26 @@ const moveReal13 = await p.evaluate(() => {
 });
 check('movimiento realista 13: la plancha gasta stamina y una cargada gasta más; si no queda aire queda bloqueado', moveReal13.lightCost >= 3.5 && moveReal13.heavyCost > moveReal13.lightCost * 1.5 && moveReal13.exhausted.stamina === 0 && moveReal13.exhausted.blocked, JSON.stringify({ lightCost: +moveReal13.lightCost.toFixed(2), heavyCost: +moveReal13.heavyCost.toFixed(2), exhausted: moveReal13.exhausted }));
 
+const moveReal14 = await p.evaluate(() => {
+  const T = window.__TOLO__, { game } = T;
+  game.toMenu();
+  game.setGameMode('practice', false);
+  game.input.slots[0] = { type: 'key', km: 0 }; game.onJoin(0); game.setTeam(0, 0);
+  game.startMatch(); T.step(3.4);
+  const pl = game.humanEntries[0].player;
+  const shoot = (stamina, jostle, charge = 0.6) => {
+    pl.dead = false; pl.stunTimer = 0; pl.place(0, 0, 0); pl.vel.set(0, 0, 0);
+    pl.stamina = stamina; pl._jostleTimer = jostle; pl.charge = charge; game.hitStop = 0;
+    game.ball.pos.set(0.5, 0.225, 0); game.ball.vel.set(0, 0, 0);
+    pl.releaseShot(game);
+    return { speed: Math.hypot(game.ball.vel.x, game.ball.vel.z), lift: game.ball.vel.y, hitStop: game.hitStop };
+  };
+  const fresh = shoot(100, 0), tired = shoot(0, 0), off = shoot(100, 0.22), tiredBomb = shoot(0, 0, 1);
+  game.toMenu();
+  return { fresh, tired, off, tiredBomb };
+});
+check('movimiento realista 14: cansado patea más débil y desbalanceado el tiro sale mordido y más alto', moveReal14.fresh.speed > 15 && moveReal14.tired.speed < moveReal14.fresh.speed * 0.92 && moveReal14.off.speed < moveReal14.fresh.speed * 0.94 && moveReal14.off.lift > moveReal14.fresh.lift * 1.15 && moveReal14.tiredBomb.hitStop >= 0.05, JSON.stringify(moveReal14));
+
 await p.close();
 
 // 6) Multijugador local de demostración (host + invitado)

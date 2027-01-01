@@ -256,10 +256,11 @@ namespace Tolo
             oneTwoTimer = 0f;
             ctrl.Clear();
             aiCtrl.Clear();
+            // como en web: cada saque arranca con las piernas descansadas
+            stamina = 100f;
             if (fullHeal)
             {
                 hp = maxHp;
-                stamina = 100f;
                 goals = 0;
                 kills = 0;
                 assists = 0;

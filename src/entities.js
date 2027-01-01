@@ -1249,9 +1249,12 @@ export class Player {
     // Carga completa = BOMBAZO: más velocidad y trayectoria más plana (más
     // difícil de atajar), con el bonus de volea si le pega en el aire.
     const sweet = power >= 0.9 ? 1.13 : 1;
+    // piernas cansadas pegan más débil; desbalanceado por un choque sale mordido y más alto
+    const tired = 1 - clamp(this.stamina / 24, 0, 1);
+    const off = clamp((this._jostleTimer || 0) / 0.22, 0, 1);
     const shotPower = (10.2 + power * 18.4) * (this.shotPower || 1) * (volley ? 1.12 : 1) *
-      (game.momentumShotMult?.(this.teamId) || 1) * sweet;
-    const lift = (0.85 + power * 2.3 - (sweet > 1 ? 0.25 : 0)) * (volley ? 1.15 : 1) + (this.isGK ? 1.6 : 0);
+      (game.momentumShotMult?.(this.teamId) || 1) * sweet * (1 - 0.12 * tired) * (1 - 0.1 * off);
+    const lift = (0.85 + power * 2.3 - (sweet > 1 ? 0.25 : 0)) * (volley ? 1.15 : 1) * (1 + 0.25 * off) + (this.isGK ? 1.6 : 0);
     _shotDir.x = dx; _shotDir.z = dz;
     _shotOpts.charged = power; _shotOpts.curve = curve;
     game.kickBall(this, _shotDir, shotPower, lift, _shotOpts);

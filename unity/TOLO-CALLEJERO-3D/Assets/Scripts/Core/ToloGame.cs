@@ -2857,16 +2857,19 @@ namespace Tolo
             bool volley = !p.IsGK && ball.pos.y > 0.55f;
             // Carga completa = BOMBAZO: más velocidad y trayectoria más plana.
             float sweet = power >= 0.9f ? 1.13f : 1f;
-            float shotPowerVal = (10.2f + power * 18.4f) * p.shotPower * TeamMomentumShot(p.teamId) * (volley ? 1.12f : 1f) * sweet;
-            float lift = (0.85f + power * 2.3f - (sweet > 1f ? 0.25f : 0f)) * (volley ? 1.15f : 1f) + (p.IsGK ? 1.6f : 0f);
-            KickBall(p, dir, shotPowerVal, lift, curve);
+            // piernas cansadas pegan mas debil; desbalanceado por un choque sale mordido y mas alto
+            float tired = 1f - Mathf.Clamp01(p.stamina / 24f);
+            float off = Mathf.Clamp01(p.jostleTimer / 0.22f);
+            float shotPowerVal = (10.2f + power * 18.4f) * p.shotPower * TeamMomentumShot(p.teamId) * (volley ? 1.12f : 1f) * sweet * (1f - 0.12f * tired) * (1f - 0.1f * off);
+            float lift = (0.85f + power * 2.3f - (sweet > 1f ? 0.25f : 0f)) * (volley ? 1.15f : 1f) * (1f + 0.25f * off) + (p.IsGK ? 1.6f : 0f);
+            KickBall(p, dir, shotPowerVal, lift, curve, power >= 0.9f);
             p.kickAnim = 0.26f;
             p.lastKickAt = time;
             p.shots++;
             if (p.humanSlot >= 0) OnTutorialEvent("shot");
         }
 
-        private void KickBall(ToloPlayer p, Vector2 dir, float power, float lift, float curve = 0f)
+        private void KickBall(ToloPlayer p, Vector2 dir, float power, float lift, float curve = 0f, bool bombazo = false)
         {
             if (ball == null) return;
             Vector2 d = ToloMath.Norm(dir, p.Forward);
@@ -2877,7 +2880,7 @@ namespace Tolo
             ball.lastKickTime = time;
             ball.looseTimer = 0f;
             audioMgr.Play("kick", Mathf.Clamp(power / 22f, 0.35f, 1.3f));
-            bool bomb = power >= 29.5f;
+            bool bomb = bombazo || power >= 29.5f;
             rig.AddTrauma(bomb ? 0.22f : 0.06f + power * 0.004f);
             rig.PunchFov(bomb ? 2.5f : (power > 20f ? 1.6f : 0.4f));
             excitement = Mathf.Min(1f, excitement + (bomb ? 0.18f : 0.12f));
